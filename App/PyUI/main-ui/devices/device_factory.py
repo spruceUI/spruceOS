@@ -89,6 +89,9 @@ def initialize_device(device, main_ui_mode):
     elif "MAGICX_XU_MINI_M" == device:
         from devices.darkmoss.xumini import XuMiniM
         Device.init(XuMiniM(device))
+    elif "MAGICX_XU10" == device:
+        from devices.darkmoss.xu10 import Xu10
+        Device.init(Xu10(device))
     elif "G350" == device:
         from devices.darkmoss.g350 import G350
         Device.init(G350(device))
