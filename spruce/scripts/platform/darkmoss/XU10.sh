@@ -4,6 +4,19 @@
 
 . "/mnt/SDCARD/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
 
+# No onboard radio, as on the RG351P: Wi-Fi is a USB dongle that may be absent,
+# so a radio exists only while a dongle's driver has a wireless interface.
+device_has_wifi_radio() {
+    for _xu10_w in /sys/class/net/*/phy80211 /sys/class/net/*/wireless; do
+        [ -e "$_xu10_w" ] && return 0
+    done
+    return 1
+}
+
+device_wifi_is_available() {
+    device_has_wifi_radio
+}
+
 # The rk817 codec switches to the jack itself (codec-hp-det in the dts), and
 # there is no jack state for spruce to read, so the base's path is left alone.
 apply_playback_path() {
