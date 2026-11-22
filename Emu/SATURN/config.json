@@ -163,7 +163,7 @@
   "brand": "Sega",
   "type": "homeconsole",
   "releaseYear": 1994,
-  "default_emulator": "yabasanshiro-libretro",
+  "default_emulator": "yabasanshiro_generic_libretro",
   "scaling_min_freq": 1008000,
   "alternativeFolderNames": [
     "segasaturn",
