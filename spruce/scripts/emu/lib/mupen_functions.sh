@@ -242,9 +242,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 					--set "CoreEvents[Joy Mapping Pause]=J0B16/B2" \
 					--set "CoreEvents[Joy Mapping Mute]=J0B16/B1" \
 					--set "CoreEvents[Joy Mapping Speed Limiter Toggle]=J0B16/B8"
-				# The emulator menu reads raw numbers too: confirm and back by the print, the
-				# d-pad's own buttons, SELECT as its modifier (it ignores b16, the MENU key).
-				export EMU_OVERLAY_BTNMAP="a=0,b=1,l1=4,r1=5,menu=-1,select=8,up=12,down=13,left=14,right=15"
+				# The emulator menu reads raw numbers too: confirm right and back bottom (retro layout),
+				# the d-pad's own buttons, SELECT as its modifier (it ignores b16, the MENU key).
+				# The names below are the pad's print.
+				export EMU_OVERLAY_BTNMAP="a=1,b=0,l1=4,r1=5,menu=-1,select=8,up=12,down=13,left=14,right=15"
 				export EMU_OVERLAY_BTNLABELS="A,B,Y,X,L1,R1,L2,R2,Select,Start,L3,R3,Up,Down,Left,Right"
 				;;
 		esac
