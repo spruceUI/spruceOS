@@ -1,3 +1,5 @@
+import glob
+
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
@@ -31,6 +33,15 @@ class Xu10(DarkmossDevice):
             key_mappings[KeyEvent(1, code, 1)] = [InputResult(control, KeyState.PRESS)]
             key_mappings[KeyEvent(1, code, 0)] = [InputResult(control, KeyState.RELEASE)]
         return key_mappings
+
+    def supports_wifi(self):
+        # The radio is a USB dongle that may be absent, as on the RG351P: check sysfs as
+        # XU10.sh's device_has_wifi_radio does, and ask the shell only while WiFi is on.
+        if not (glob.glob("/sys/class/net/*/phy80211") or glob.glob("/sys/class/net/*/wireless")):
+            return False
+        if not self.is_wifi_enabled():
+            return True
+        return self._wifi_status().get("radio", "1") == "1"
 
     def screen_width(self):
         return 640
