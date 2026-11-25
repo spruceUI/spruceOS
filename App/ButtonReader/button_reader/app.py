@@ -13,7 +13,8 @@ from button_reader.joystick_input import JoystickInput
 from button_reader.spruce_query import SpruceQuery
 from button_reader.manifest import SLOT_VARS
 from button_reader.names import ABSENT, EV_ABS, EV_KEY, EV_SW, HAT_FIRST, HAT_LAST, KEY_POWER, SLOTS, STICKS, SW_NAMES
-from button_reader.names import Names, abs_name, cfg_spec, face_print_text, face_prompt, parse_spec, pyui_tables, sign
+from button_reader.names import (Names, abs_name, cfg_spec, face_label, face_print_text, face_prompt, parse_spec,
+                                 pyui_tables, sign)
 from button_reader.names import spec_control, stick_axis
 
 EXIT_HOLD = 10.0
@@ -764,7 +765,9 @@ class Session:
         held = {c for _s, c in self.pad.pressed}
         m = self.manifest
         for slot, _var, _pyui in SLOTS:
-            s.labels[slot] = m.control(slot).get("label") or self.names.label(slot)
+            # an Xbox-style print (the manifest's face_print) shows its own letters, whatever PyUI names the codes
+            s.labels[slot] = (m.control(slot).get("label") or face_label(slot, m.face_print)
+                              or self.names.label(slot))
             s.state[slot] = self.slot_state(slot, held)
         s.labels["FN"], s.state["FN"] = self.fn_state(held)
         raw = []

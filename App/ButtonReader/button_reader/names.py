@@ -92,6 +92,11 @@ def face_prompt(slot, style):
     return f"Press FACE_{FACE_DIRECTION[slot]}/{FACE_PRINT.get(style, FACE_PRINT['nintendo'])[slot]}"
 
 
+def face_label(slot, style):
+    """The picture's letter for a face slot on a print that is not Nintendo's; else None: PyUI's name stands."""
+    return FACE_PRINT[style].get(slot) if style != "nintendo" and style in FACE_PRINT else None
+
+
 def signed(value):
     """Values read with PyUI's unsigned 'llHHI' format come back as 2**32 - n."""
     return value - (1 << 32) if value >= (1 << 31) else value
