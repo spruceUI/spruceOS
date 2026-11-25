@@ -228,6 +228,21 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 				export EMU_OVERLAY_BTNMAP="a=0,b=1,l1=4,r1=5,menu=$_mupen_hk,select=7,up=-1,down=-1,left=-1,right=-1"
 				export EMU_OVERLAY_BTNLABELS="A,B,X,Y,L1,R1,Start,Select,L3,R3,L2,R2"
 				;;
+			"XU10")
+				# Raw SDL: B b0 A b1 X b2 Y b3 L1 b4 R1 b5 SELECT b8 START b9, d-pad b12-b15
+				# (no hat), MENU b16. The shared cfg's J0B8 chords would sit on SELECT, this
+				# pad's C-Up; give the fleet's MENU chords on b16 (slot: d-pad right).
+				set -- "$@" \
+					--set "CoreEvents[Joy Mapping Stop]=J0B16/B9" \
+					--set "CoreEvents[Joy Mapping Save State]=J0B16/B5" \
+					--set "CoreEvents[Joy Mapping Load State]=J0B16/B4" \
+					--set "CoreEvents[Joy Mapping Increment Slot]=J0B16/B15" \
+					--set "CoreEvents[Joy Mapping Reset]=J0B16/B0" \
+					--set "CoreEvents[Joy Mapping Screenshot]=J0B16/B3" \
+					--set "CoreEvents[Joy Mapping Pause]=J0B16/B2" \
+					--set "CoreEvents[Joy Mapping Mute]=J0B16/B1" \
+					--set "CoreEvents[Joy Mapping Speed Limiter Toggle]=J0B16/B8"
+				;;
 		esac
 		case "$PLATFORM" in
 			"A30")
