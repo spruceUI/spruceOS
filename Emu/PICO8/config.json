@@ -6,13 +6,13 @@
   "launch": "../../spruce/scripts/emu/standard_launch.sh",
   "requiredfiles": [
     [
-      "/mnt/SDCARD/BIOS/pico8.dat"
+      "$SPRUCE_ROOT/BIOS/pico8.dat"
     ],
     [
-      "/mnt/SDCARD/BIOS/pico8_64"
+      "$SPRUCE_ROOT/BIOS/pico8_64"
     ],
     [
-      "/mnt/SDCARD/BIOS/pico8_dyn"
+      "$SPRUCE_ROOT/BIOS/pico8_dyn"
     ]
   ],
   "extlist": "p8|png|splore",

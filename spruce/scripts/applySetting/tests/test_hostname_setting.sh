@@ -96,9 +96,9 @@ check "unchanged: config untouched" "$before" "$(ls -l "$cfg")"
 check "unchanged: selected" "my-brick" "$(selected)"
 
 # Shipped changeCmds: the source passes its value alone, the custom name passes "name" first.
-check "source changeCmd" "$SPRUCE_ROOT/spruce/scripts/applySetting/hostname.sh" \
+check "source changeCmd" '$SPRUCE_ROOT/spruce/scripts/applySetting/hostname.sh' \
     "$(jq -r '.menuOptions."Network Settings".hostnameSource.changeCmd' "$repo/Saves/spruce/spruce-config.json")"
-check "name changeCmd" "$SPRUCE_ROOT/spruce/scripts/applySetting/hostname.sh name" \
+check "name changeCmd" '$SPRUCE_ROOT/spruce/scripts/applySetting/hostname.sh name' \
     "$(jq -r '.menuOptions."Network Settings".hostname.changeCmd' "$repo/Saves/spruce/spruce-config.json")"
 
 # Changing the source leaves the typed name alone, even one that normalisation would change.

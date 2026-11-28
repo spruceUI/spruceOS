@@ -14,6 +14,7 @@ from display.display import Display
 from menus.language.language import Language
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.spruce_root import expand_root
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
@@ -368,7 +369,7 @@ class OptionSelectUI:
         json_path = Path(json_path)
 
         with open(json_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
+            data = expand_root(json.load(f))
 
         data = OptionSelectUI._filter_compatible_entries(data)
 
