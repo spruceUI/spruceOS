@@ -1,18 +1,20 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Allwinner A133P (sun50iw10p1): the functions that belong to the SoC, not to a
 # vendor's userland. Sourced by trimui_a133p.sh (Brick, Brick Pro, Smart Pro,
 # which add TrimUI's daemons, OSD and RGB LEDs on top) and by oakmoss/oakmoss_a133p.sh
 # (the oakMOSS boards, on our own Tina base). Anything that needs
 # /usr/trimui, trimui_inputd or the TrimUI OSD stays out of this file.
 
-. "/mnt/SDCARD/spruce/scripts/platform/common64bit.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/rumble.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/cpu_control_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
-. "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/usb_wifi_dongle.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/common64bit.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/rumble.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/cpu_control_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "$SPRUCE_ROOT/spruce/scripts/retroarch_utils.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/sleep_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/usb_wifi_dongle.sh"
 
 
 ###############################################################################
@@ -48,7 +50,7 @@ device_enter_sleep() {
     log_message "Entering sleep w/ IDLE_TIMEOUT of $IDLE_TIMEOUT"
 
     wifi_request suspend --wait
-    /mnt/SDCARD/spruce/scripts/bluetooth.sh sleep
+    $SPRUCE_ROOT/spruce/scripts/bluetooth.sh sleep
     # Whichever driver is the radio comes out for the suspend: a USB dongle's
     # module (it is reloaded by enable_wifi on the way back, after the resume
     # wait usb_wifi_note_sleep arms) or the onboard one.
@@ -93,7 +95,7 @@ device_exit_sleep(){
 
 # WiFi first on the shared chip; in the background so the wake is not held up.
 a133p_bluetooth_wake() {
-    ( ( /mnt/SDCARD/spruce/scripts/bluetooth.sh apply ) & ) </dev/null >/dev/null 2>&1
+    ( ( $SPRUCE_ROOT/spruce/scripts/bluetooth.sh apply ) & ) </dev/null >/dev/null 2>&1
 }
 
 get_current_volume() {
@@ -145,7 +147,7 @@ check_if_fw_needs_update() {
 
 take_screenshot() {
     screenshot_path="$1"
-    /mnt/SDCARD/spruce/bin64/fbscreenshot "$screenshot_path"
+    $SPRUCE_ROOT/spruce/bin64/fbscreenshot "$screenshot_path"
 }
 
 
@@ -161,7 +163,7 @@ set_event_arg_for_idlemon() {
 
 set_default_ra_hotkeys() {
         
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
     #TODO Are these right for TrimUI A133P?
@@ -315,9 +317,9 @@ launch_startup_watchdogs() {
 
     SYSTEM_CPU=${DEVICE_MAX_CORES_ONLINE%"${DEVICE_MAX_CORES_ONLINE#?}"}
 
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/usb_wifi_watchdog.sh
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/usb_wifi_watchdog.sh
     if [ -n "$WIFI_USB_MODULES_DIR" ]; then
-        /mnt/SDCARD/spruce/scripts/usb_wifi_watchdog.sh &
+        $SPRUCE_ROOT/spruce/scripts/usb_wifi_watchdog.sh &
         pin_cpu "$SYSTEM_CPU" -n usb_wifi_watchdog.sh &
     fi
 }

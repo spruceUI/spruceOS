@@ -1,7 +1,9 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/syncthingFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/syncthingFunctions.sh
 
 if ! check_and_connect_wifi; then
     log_and_display_message "No network connection. Connect to WiFi and try again."
@@ -24,4 +26,4 @@ if [ ! -f "$config_file" ]; then
     exit 1
 fi
 
-exec /mnt/SDCARD/spruce/scripts/network/syncthing_sync_check.sh --monitor
+exec $SPRUCE_ROOT/spruce/scripts/network/syncthing_sync_check.sh --monitor

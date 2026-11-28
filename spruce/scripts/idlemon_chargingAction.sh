@@ -1,9 +1,11 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # This script is a wrapper to take action on an idle event sourced from:
 # ./idlemon -p MainUI -t 30 -c 5 -s "/mnt/SDCARD/spruce/scripts/idlemon_chargingAction.sh" -i
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 
 if [ "$(device_get_charging_status)" = "Charging" ]; then

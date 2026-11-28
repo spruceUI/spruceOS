@@ -8,6 +8,8 @@
 # carries keyboard bindings, so gptokeyb2 maps the pad to those keys rather
 # than binding each device's controller GUID.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 run_bigpemu_standalone() {
     BIGPEMU_DIR="$EMU_DIR/bigpemu"
 
@@ -16,13 +18,13 @@ run_bigpemu_standalone() {
     set_performance
 
     # Config + saves on the card, seeded once from the shipped default.
-    export HOME="/mnt/SDCARD/Saves/spruce/bigpemu"
+    export HOME="$SPRUCE_ROOT/Saves/spruce/bigpemu"
     mkdir -p "$HOME/.bigpemu_userdata"
     [ -f "$HOME/.bigpemu_userdata/BigPEmuConfig.bigpcfg" ] || \
         cp "$BIGPEMU_DIR/defaultconfigs/BigPEmuConfig.bigpcfg" \
            "$HOME/.bigpemu_userdata/BigPEmuConfig.bigpcfg" 2>/dev/null
 
-    /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" 2>/dev/null
+    $SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME" 2>/dev/null
 
     # Jaguar images load directly; only unpack archives.
     TEMP_ROM=""

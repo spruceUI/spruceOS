@@ -26,6 +26,8 @@
 # PyUI has no default for these, so the cfg sets them: POWER_OFF_CMD, REBOOT_CMD (unset: no
 # reboot), CONTROLLER_EVENT_FORMAT, and STICK_DEADZONE when it has sticks (else PyUI ignores them).
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Exports $1 with the value $2 unless the cfg already set it; an empty value stays unset.
 spruce_env_default() {
     if eval "[ -n \"\${$1}\" ]"; then
@@ -116,29 +118,29 @@ else
 fi
 
 # The Volume row steps through the device's own volume_up/volume_down, which every platform defines.
-spruce_env_default VOL_UP_CMD "/mnt/SDCARD/spruce/scripts/step-volume.sh up"
-spruce_env_default VOL_DOWN_CMD "/mnt/SDCARD/spruce/scripts/step-volume.sh down"
+spruce_env_default VOL_UP_CMD "$SPRUCE_ROOT/spruce/scripts/step-volume.sh up"
+spruce_env_default VOL_DOWN_CMD "$SPRUCE_ROOT/spruce/scripts/step-volume.sh down"
 
 # Hardware goes through PyUI's action scripts, for the hooks this device's functions define.
 command -v apply_backlight >/dev/null 2>&1 &&
-    spruce_env_default BACKLIGHT_CMD "/mnt/SDCARD/App/PyUI/set-backlight.sh"
+    spruce_env_default BACKLIGHT_CMD "$SPRUCE_ROOT/App/PyUI/set-backlight.sh"
 for _setting in contrast saturation brightness hue; do
     command -v "apply_display_$_setting" >/dev/null 2>&1 &&
-        spruce_env_default "$(echo "$_setting" | tr a-z A-Z)_CMD" "/mnt/SDCARD/App/PyUI/set-display.sh $_setting"
+        spruce_env_default "$(echo "$_setting" | tr a-z A-Z)_CMD" "$SPRUCE_ROOT/App/PyUI/set-display.sh $_setting"
 done
 command -v apply_stick_calibration >/dev/null 2>&1 &&
-    spruce_env_default APPLY_STICK_CALIBRATION "/mnt/SDCARD/App/PyUI/apply-stick-calibration.sh"
+    spruce_env_default APPLY_STICK_CALIBRATION "$SPRUCE_ROOT/App/PyUI/apply-stick-calibration.sh"
 command -v device_get_fw_version >/dev/null 2>&1 &&
     spruce_env_default FW_VERSION "$(device_get_fw_version)"
 
 command -v ffmpeg >/dev/null 2>&1 && spruce_env_default HAS_FFMPEG "true"
 spruce_env_default CLEAR_DISPLAY_CACHE_BELOW_MB "100"
-spruce_env_default ROMS_PATH "/mnt/SDCARD/Roms/"
-spruce_env_default FAVORITES_PATH "/mnt/SDCARD/Saves/pyui-favorites.json"
-spruce_env_default RECENTS_PATH "/mnt/SDCARD/Saves/pyui-recents.json"
-spruce_env_default APPS_CONFIG_PATH "/mnt/SDCARD/Saves/pyui-apps.json"
-spruce_env_default COLLECTIONS_PATH "/mnt/SDCARD/Collections/"
-spruce_env_default STATE_PATH "/mnt/SDCARD/Saves/pyui-state.json"
+spruce_env_default ROMS_PATH "$SPRUCE_ROOT/Roms/"
+spruce_env_default FAVORITES_PATH "$SPRUCE_ROOT/Saves/pyui-favorites.json"
+spruce_env_default RECENTS_PATH "$SPRUCE_ROOT/Saves/pyui-recents.json"
+spruce_env_default APPS_CONFIG_PATH "$SPRUCE_ROOT/Saves/pyui-apps.json"
+spruce_env_default COLLECTIONS_PATH "$SPRUCE_ROOT/Collections/"
+spruce_env_default STATE_PATH "$SPRUCE_ROOT/Saves/pyui-state.json"
 
 unset _button _buttons _rest _setting
 

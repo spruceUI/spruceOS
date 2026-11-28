@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 case "$1" in
     defer-startup)
         FUNCTION="device_defer_startup_audio"
@@ -21,7 +23,7 @@ if [ -f "$CACHE" ]; then
     exit "${answer:-1}"
 fi
 
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 
 if [ ! -f "$HELPER_FUNCTIONS" ]; then
     echo "Error: helperFunctions.sh not found: $HELPER_FUNCTIONS" >&2

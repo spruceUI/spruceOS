@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # Disable idle/shutdown timer during game downloads
 killall -q idlemon 2>/dev/null
@@ -8,7 +10,7 @@ killall -q idle_watchdog.sh 2>/dev/null
 
 ##### CONSTANTS #####
 
-CONFIG_DIR="/mnt/SDCARD/Saves/GameNursery"
+CONFIG_DIR="$SPRUCE_ROOT/Saves/GameNursery"
 RELEASE_URL="https://github.com/spruceUI/Ports-and-Free-Games/releases/download/Nursery"
 CONFIG_URL="$RELEASE_URL/nursery_config_v2"
 BOXART_URL="$RELEASE_URL/boxart.7z"
@@ -32,7 +34,7 @@ is_wifi_connected() {
 
 show_slideshow_if_first_run() {
     if ! flag_check "nursery_accessed"; then
-        /mnt/SDCARD/App/GameNursery/first_run.sh
+        $SPRUCE_ROOT/App/GameNursery/first_run.sh
         flag_add "nursery_accessed"
     fi
 }
@@ -175,13 +177,13 @@ get_system_icon_from_theme() {
         return 1
     fi
 
-    theme_root="/mnt/SDCARD/Themes/${current_theme}"
+    theme_root="$SPRUCE_ROOT/Themes/${current_theme}"
     theme_dir="${theme_root}/icons"
     resolution_theme_dir="$(find_highest_resolution_icon_dir "$theme_root")"
     if [ -n "$resolution_theme_dir" ]; then
         log_message "Game Nursery: Using highest-resolution theme icon folder '$resolution_theme_dir'"
     fi
-    fallback_dir="/mnt/SDCARD/Emu/${emu_name}"
+    fallback_dir="$SPRUCE_ROOT/Emu/${emu_name}"
 
     if [ -n "$resolution_theme_dir" ]; then
         selected_icon="$(find_first_existing_icon \
@@ -217,8 +219,8 @@ get_system_icon_from_theme() {
     [ -n "$selected_icon" ] || return 1
 
     ext="${selected_icon##*.}"
-    dest_path="/mnt/SDCARD/Saves/GameNursery/Imgs/${category}.${ext}"
-    mkdir -p "/mnt/SDCARD/Saves/GameNursery/Imgs"
+    dest_path="$SPRUCE_ROOT/Saves/GameNursery/Imgs/${category}.${ext}"
+    mkdir -p "$SPRUCE_ROOT/Saves/GameNursery/Imgs"
     cp -f "$selected_icon" "$dest_path"
     log_message "Game Nursery: Copied system icon for '$category' from '$selected_icon' → '$dest_path'"
 }
@@ -239,7 +241,7 @@ if ! is_cache_valid; then
     apply_system_icons
 fi
 
-RESULT_FILE="/mnt/SDCARD/App/PyUI/selection.txt"
+RESULT_FILE="$SPRUCE_ROOT/App/PyUI/selection.txt"
 rm -f "$RESULT_FILE"
 
 display_option_list "$CONFIG_DIR/nursery_config_v2"
@@ -264,4 +266,4 @@ while true; do
 
 done
 
-touch /mnt/SDCARD/App/PyUI/pyui_resize_boxart_trigger
+touch $SPRUCE_ROOT/App/PyUI/pyui_resize_boxart_trigger

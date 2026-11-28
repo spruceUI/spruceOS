@@ -1,11 +1,13 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # This script is a wrapper to take action on an idle event sourced from:
 # ./idlemon -p MainUI -t 30 -c 5 -s "/mnt/SDCARD/spruce/scripts/idlemon_poweroffAction.sh" -i
 
 [ -z "$1" ] && exit 1
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 process_name=$1
 
 # A long job (long_task.sh start) is running: skip; idlemon fires again later.
@@ -18,7 +20,7 @@ fi
 case "$process_name" in
 
     MainUI|ra32*|ra64*|retroarch*|drastic*|PPSSPP*)
-        /mnt/SDCARD/spruce/scripts/save_poweroff.sh
+        $SPRUCE_ROOT/spruce/scripts/save_poweroff.sh
         ;;
     *)
         exit 1

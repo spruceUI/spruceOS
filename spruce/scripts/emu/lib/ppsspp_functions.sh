@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   PLATFORM
 #   EMU_DIR
@@ -14,11 +16,11 @@
 #   run_ppsspp
 
 
-PPSSPP_DEFAULT_CONFIG_DIR="/mnt/SDCARD/Emu/PSP/default_configs"
-PPSSPP_SCREENSHOT_UPPER_DIR="/mnt/SDCARD/Saves/screenshots/PPSSPP"
-PPSSPP_SCREENSHOT_LOWER_DIR="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SCREENSHOT"
-PPSSPP_LIVE_CONFIG_DIR="/mnt/SDCARD/Saves/.config/ppsspp/PSP"
-PPSSPP_LIVE_SYSTEM_DIR="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SYSTEM"
+PPSSPP_DEFAULT_CONFIG_DIR="$SPRUCE_ROOT/Emu/PSP/default_configs"
+PPSSPP_SCREENSHOT_UPPER_DIR="$SPRUCE_ROOT/Saves/screenshots/PPSSPP"
+PPSSPP_SCREENSHOT_LOWER_DIR="$SPRUCE_ROOT/Saves/.config/ppsspp/PSP/SCREENSHOT"
+PPSSPP_LIVE_CONFIG_DIR="$SPRUCE_ROOT/Saves/.config/ppsspp/PSP"
+PPSSPP_LIVE_SYSTEM_DIR="$SPRUCE_ROOT/Saves/.config/ppsspp/PSP/SYSTEM"
 
 set_up_default_configs_if_needed() {
 	if [ ! -d "$PPSSPP_DEFAULT_CONFIG_DIR" ]; then
@@ -57,7 +59,7 @@ run_ppsspp() {
 	configure_raproxy_host
 	configure_language
 
-	export HOME=/mnt/SDCARD/Saves
+	export HOME=$SPRUCE_ROOT/Saves
 	cd $EMU_DIR
 
 	mkdir -p "$PPSSPP_SCREENSHOT_LOWER_DIR"
@@ -110,7 +112,7 @@ run_ppsspp() {
 		*)    PPSSPPSDL="./$PSP_BIN" ;;
 	esac
 
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 	if [ -z "$ROM_FILE" ]; then
 		LD_PRELOAD="$(vk_display_preload)" "$PPSSPPSDL" --fullscreen > "$(emu_log_file)" 2>&1
 	else
@@ -170,7 +172,7 @@ configure_retroachievements() {
 			ini_user="$(grep '^AchievementsUserName' "$PPSSPP_LIVE_SYSTEM_DIR/ppsspp.ini" | sed 's/.*= *"\(.*\)".*/\1/')"
 			if [ "$ini_user" != "$rac_user" ] || [ ! -f "$PPSSPP_LIVE_SYSTEM_DIR/ppsspp_retroachievements.dat" ]; then
 				rac_pass="$(get_config_value '.menuOptions."RetroAchievements Settings".password.selected' "")"
-				/mnt/SDCARD/spruce/scripts/emu/psp_rac_auth.sh "$rac_user" "$rac_pass"
+				$SPRUCE_ROOT/spruce/scripts/emu/psp_rac_auth.sh "$rac_user" "$rac_pass"
 			fi
 			;;
 	esac
@@ -184,7 +186,7 @@ configure_raproxy_host() {
 	_host=""
 	case "$rac_mode" in
 		Casual|Softcore|Hardcore)
-			. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+			. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 			_host="$(raproxy_address)"
 			;;
 	esac

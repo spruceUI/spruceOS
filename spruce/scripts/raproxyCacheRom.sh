@@ -1,8 +1,10 @@
 #!/bin/sh
 # Usage: raproxyCacheRom.sh <rom path>
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 
 ROM="$1"
 [ -f "$ROM" ] || { echo "No such ROM"; exit 1; }

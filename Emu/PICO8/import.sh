@@ -1,11 +1,13 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-BBS_PATH="/mnt/SDCARD/Saves/.lexaloffle/pico-8/bbs"
-ROM_PATH="/mnt/SDCARD/Roms/PICO8"
-FAVE_PATH="/mnt/SDCARD/Saves/.lexaloffle/pico-8/favourites.txt"
-SPRUCE_LOGO="/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+BBS_PATH="$SPRUCE_ROOT/Saves/.lexaloffle/pico-8/bbs"
+ROM_PATH="$SPRUCE_ROOT/Roms/PICO8"
+FAVE_PATH="$SPRUCE_ROOT/Saves/.lexaloffle/pico-8/favourites.txt"
+SPRUCE_LOGO="$SPRUCE_ROOT/spruce/imgs/tree_sm_close_crop.png"
 
 start_pyui_message_writer
 display_image_and_text "$SPRUCE_LOGO" 35 25 "Importing carts from Splore" 75

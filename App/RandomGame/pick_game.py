@@ -5,9 +5,11 @@ import os
 import random
 import sys
 
-ROMS = "/mnt/SDCARD/Roms"
-EMU = "/mnt/SDCARD/Emu"
-HISTORY = "/mnt/SDCARD/App/RandomGame/5_previous.txt"
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
+ROMS = f"{SPRUCE_ROOT}/Roms"
+EMU = f"{SPRUCE_ROOT}/Emu"
+HISTORY = f"{SPRUCE_ROOT}/App/RandomGame/5_previous.txt"
 REMEMBER = 5
 
 

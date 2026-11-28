@@ -1,10 +1,12 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/firstbootLaneCommon.sh
-. /mnt/SDCARD/spruce/scripts/network/sambaFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/sshFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/firstbootLaneCommon.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sambaFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sshFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 
 # Pids of device_init background jobs that must be gone before the frontend starts.
 # Only runtime.sh's shell owns them, so only it can wait on them.
@@ -60,9 +62,9 @@ wait_device_init_jobs() {
 
 run_sd_card_fix_if_triggered() {
     needs_fix=false
-    if [ -e /mnt/SDCARD/FIX_MY_SDCARD ]; then
+    if [ -e $SPRUCE_ROOT/FIX_MY_SDCARD ]; then
         needs_fix=true
-        log_message "/mnt/SDCARD/FIX_MY_SDCARD detected."
+        log_message "$SPRUCE_ROOT/FIX_MY_SDCARD detected."
     elif read_only_check; then
         needs_fix=true
     fi
@@ -70,7 +72,7 @@ run_sd_card_fix_if_triggered() {
     if [ "$needs_fix" = "true" ]; then
         log_message "Running repairSD.sh..."
         mkdir -p /tmp/sdfix
-        cp /mnt/SDCARD/spruce/scripts/tasks/repairSD.sh /tmp/sdfix/
+        cp $SPRUCE_ROOT/spruce/scripts/tasks/repairSD.sh /tmp/sdfix/
         chmod 777 /tmp/sdfix/repairSD.sh
         # Without spruce's library path: a shell started with it can map libraries from the card
         # and would hold the card it is about to unmount. The repair gets the path as
@@ -86,8 +88,8 @@ run_sd_card_fix_if_triggered() {
 
 manage_ds_bootmenu_stubs() {
     _show_stubs="$(get_config_value '.menuOptions."Emulator Settings".showDSBootMenuStubs.selected' "True")"
-    _nds_dir="/mnt/SDCARD/Roms/NDS"
-    _ndsi_dir="/mnt/SDCARD/Roms/NDSI"
+    _nds_dir="$SPRUCE_ROOT/Roms/NDS"
+    _ndsi_dir="$SPRUCE_ROOT/Roms/NDSI"
     _nds_stub="$_nds_dir/BootMenu.nds"
     _ndsi_stub="$_ndsi_dir/BootMenuDSi.nds"
 
@@ -142,11 +144,11 @@ EOF
 }
 
 hide_fw_app() {
-    jq 'if .label then ."#label" = .label | del(.label) else . end' /mnt/SDCARD/App/-FirmwareUpdate-/config.json > /mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp && mv /mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp /mnt/SDCARD/App/-FirmwareUpdate-/config.json
+    jq 'if .label then ."#label" = .label | del(.label) else . end' $SPRUCE_ROOT/App/-FirmwareUpdate-/config.json > $SPRUCE_ROOT/App/-FirmwareUpdate-/config.json.tmp && mv $SPRUCE_ROOT/App/-FirmwareUpdate-/config.json.tmp $SPRUCE_ROOT/App/-FirmwareUpdate-/config.json
 }
 
 show_fw_app() {
-    jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' /mnt/SDCARD/App/-FirmwareUpdate-/config.json > /mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp && mv /mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp /mnt/SDCARD/App/-FirmwareUpdate-/config.json
+    jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' $SPRUCE_ROOT/App/-FirmwareUpdate-/config.json > $SPRUCE_ROOT/App/-FirmwareUpdate-/config.json.tmp && mv $SPRUCE_ROOT/App/-FirmwareUpdate-/config.json.tmp $SPRUCE_ROOT/App/-FirmwareUpdate-/config.json
 }
 
 # Define the function to check and hide the firmware update app
@@ -182,7 +184,7 @@ check_for_update() {
         return 1
     fi
 
-    SD_CARD="/mnt/SDCARD"
+    SD_CARD="$SPRUCE_ROOT"
     OTA_URL="https://spruceui.github.io/OTA/spruce"
     OTA_URL_BACKUP="https://raw.githubusercontent.com/spruceUI/spruceui.github.io/refs/heads/main/OTA/spruce"
     OTA_URL_BACKUP_BACKUP="https://raw.githubusercontent.com/spruceUI/spruceSource/refs/heads/main/OTA/spruce"
@@ -293,7 +295,7 @@ check_for_update() {
     # version counts as an update. Unknown on either side = no opinion.
     current_build=""
     if [ -n "$current_date" ]; then
-        current_build=$(sed -n 's/^Last commit: *//p' /mnt/SDCARD/commits_nightly.txt 2>/dev/null | head -n 1 | tr -d '[:space:]' | tr 'A-F' 'a-f')
+        current_build=$(sed -n 's/^Last commit: *//p' $SPRUCE_ROOT/commits_nightly.txt 2>/dev/null | head -n 1 | tr -d '[:space:]' | tr 'A-F' 'a-f')
     fi
     target_build=""
     [ "$TARGET_VERSION" = "$NIGHTLY_VERSION" ] && target_build="$NIGHTLY_COMMIT"
@@ -394,13 +396,13 @@ update_checker(){
 # WiFi and RAOfflineProxy normally wait for PyUI's first frame. $1 says why they start
 # now, for the log; only the first start of a boot does anything.
 start_boot_jobs() {
-    sh /mnt/SDCARD/spruce/scripts/boot/after_first_frame.sh "$1" </dev/null >/dev/null 2>&1 &
+    sh $SPRUCE_ROOT/spruce/scripts/boot/after_first_frame.sh "$1" </dev/null >/dev/null 2>&1 &
 }
 
 check_for_update_file() {
     # An incremental OTA leaves spruceOTA-*.7z archives plus a queue file
     # rather than a spruceV*.7z, and "install later" must survive a reboot.
-    if [ -f /mnt/SDCARD/App/-OTA/tmp/ota_queue ]; then
+    if [ -f $SPRUCE_ROOT/App/-OTA/tmp/ota_queue ]; then
         echo "Pending OTA queue found"
         return 0
     fi
@@ -409,7 +411,7 @@ check_for_update_file() {
     # Pad each version field into a fixed-width key before sorting. The old
     # awk -F'V' | sort -n keyed on "4.4.0.7z", so sort -n only ever read the
     # leading 4.4, every candidate tied, and 4.4.10 lost to 4.4.9.
-    UPDATE_FILE=$(find /mnt/SDCARD/ -maxdepth 1 -name "spruceV*.7z" | awk '
+    UPDATE_FILE=$(find $SPRUCE_ROOT/ -maxdepth 1 -name "spruceV*.7z" | awk '
         {
             v = $0
             sub(/.*\/spruceV/, "", v)
@@ -433,10 +435,10 @@ check_for_update_file() {
 # Function to check and hide the Update App if necessary
 check_and_hide_update_app() {
     if ! check_for_update_file; then
-        jq 'if .label then ."#label" = .label | del(.label) else . end' "/mnt/SDCARD/App/-Updater/config.json" > "/mnt/SDCARD/App/-Updater/config.json.tmp" && mv "/mnt/SDCARD/App/-Updater/config.json.tmp" "/mnt/SDCARD/App/-Updater/config.json"
+        jq 'if .label then ."#label" = .label | del(.label) else . end' "$SPRUCE_ROOT/App/-Updater/config.json" > "$SPRUCE_ROOT/App/-Updater/config.json.tmp" && mv "$SPRUCE_ROOT/App/-Updater/config.json.tmp" "$SPRUCE_ROOT/App/-Updater/config.json"
         log_message "No update file found; hiding Updater app"
     else
-        jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "/mnt/SDCARD/App/-Updater/config.json" > "/mnt/SDCARD/App/-Updater/config.json.tmp" && mv "/mnt/SDCARD/App/-Updater/config.json.tmp" "/mnt/SDCARD/App/-Updater/config.json"
+        jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "$SPRUCE_ROOT/App/-Updater/config.json" > "$SPRUCE_ROOT/App/-Updater/config.json.tmp" && mv "$SPRUCE_ROOT/App/-Updater/config.json.tmp" "$SPRUCE_ROOT/App/-Updater/config.json"
         log_message "Update file found; Updater app is visible"
     fi
 }
@@ -458,7 +460,7 @@ rotate_logs_background() {
 }
 
 rotate_logs() {
-    log_dir="/mnt/SDCARD/Saves/spruce"
+    log_dir="$SPRUCE_ROOT/Saves/spruce"
     log_target="$log_dir/spruce.log"
     max_log_files=5
 
@@ -480,7 +482,7 @@ rotate_logs() {
 }
 
 unstage_archive() {
-    ARC_DIR="/mnt/SDCARD/spruce/archives"
+    ARC_DIR="$SPRUCE_ROOT/spruce/archives"
     STAGED_ARCHIVE="$1"
     TARGET="$2"
     # Only the two unpacker lanes are valid targets; anything else lands in
@@ -533,7 +535,7 @@ restore_volume_after_audio_service() {
     done
 }
 
-UNPACK_STATE_FILE="/mnt/SDCARD/Saves/spruce/unpacker_state"
+UNPACK_STATE_FILE="$SPRUCE_ROOT/Saves/spruce/unpacker_state"
 
 read_unpack_state() {
     if [ -f "$UNPACK_STATE_FILE" ]; then
@@ -546,7 +548,7 @@ read_unpack_state() {
 # Checks whether any archive is waiting to be unpacked; returns 0 if one is.
 # The lanes checked must match archiveUnpacker.sh.
 archives_queued() {
-    for _aq in /mnt/SDCARD/Themes/*.7z /mnt/SDCARD/spruce/archives/preMenu/*.7z /mnt/SDCARD/spruce/archives/preCmd/*.7z; do
+    for _aq in $SPRUCE_ROOT/Themes/*.7z $SPRUCE_ROOT/spruce/archives/preMenu/*.7z $SPRUCE_ROOT/spruce/archives/preCmd/*.7z; do
         [ -e "$_aq" ] && return 0
     done
     return 1
@@ -556,7 +558,7 @@ run_archive_unpacker_foreground() {
     SPRUCE_FIRSTBOOT_UI="$FIRSTBOOT_PROGRESS_CONTEXT_UI" \
     SPRUCE_FIRSTBOOT_ARCHIVE_TOTAL="${FIRSTBOOT_PROGRESS_CONTEXT_TOTAL:-0}" \
     SPRUCE_FIRSTBOOT_ARCHIVE_COMPLETED="${FIRSTBOOT_PROGRESS_CONTEXT_COMPLETED:-0}" \
-    /mnt/SDCARD/spruce/scripts/archiveUnpacker.sh
+    $SPRUCE_ROOT/spruce/scripts/archiveUnpacker.sh
 }
 
 run_unpacker_foreground() {
@@ -583,7 +585,7 @@ auto_resume_game() {
     # Ensure device is properly initialized (volume, wifi, etc) before launching auto-resume
     AUTORESUME_INIT_TIMEOUT_SEC=20
     log_message "Auto Resume[$AUTORESUME_ID] init start: launching PyUI startupInitOnly timeout=${AUTORESUME_INIT_TIMEOUT_SEC}s"
-    /mnt/SDCARD/App/PyUI/launch.sh -startupInitOnly True &
+    $SPRUCE_ROOT/App/PyUI/launch.sh -startupInitOnly True &
     init_pid="$!"
     init_timed_out=0
     init_degraded=0
@@ -600,7 +602,7 @@ auto_resume_game() {
         if [ "$elapsed" -ge "$AUTORESUME_INIT_TIMEOUT_SEC" ]; then
             init_timed_out=1
             listener_state="absent"
-            [ -f /mnt/SDCARD/App/PyUI/realtime_message_network_listener.txt ] && listener_state="present"
+            [ -f $SPRUCE_ROOT/App/PyUI/realtime_message_network_listener.txt ] && listener_state="present"
             init_cmdline="unavailable"
             if [ -r "/proc/$init_pid/cmdline" ]; then
                 init_cmdline="$(tr '\000' ' ' < "/proc/$init_pid/cmdline" 2>/dev/null)"
@@ -650,8 +652,8 @@ auto_resume_game() {
     fi
 
     rm -f "$STAGED_TMP" "$STAGED_PATH"
-    log_message "Auto Resume[$AUTORESUME_ID] stage attempt: source=/mnt/SDCARD/spruce/flags/lastgame.lock target=$STAGED_PATH mode=$MOVE_OR_COPY degraded_init=$init_degraded"
-    if $MOVE_OR_COPY "/mnt/SDCARD/spruce/flags/lastgame.lock" "$STAGED_TMP"; then
+    log_message "Auto Resume[$AUTORESUME_ID] stage attempt: source=$SPRUCE_ROOT/spruce/flags/lastgame.lock target=$STAGED_PATH mode=$MOVE_OR_COPY degraded_init=$init_degraded"
+    if $MOVE_OR_COPY "$SPRUCE_ROOT/spruce/flags/lastgame.lock" "$STAGED_TMP"; then
         mv -f "$STAGED_TMP" "$STAGED_PATH" || return 1
         chmod a+x "$STAGED_PATH"
         flag_add "$AUTORESUME_STAGED_FLAG" --tmp
@@ -678,10 +680,10 @@ set_up_boot_action() {
         log_message "Selected boot action is $BOOT_ACTION."
         case "$BOOT_ACTION" in
             "Random Game")
-                echo "\"/mnt/SDCARD/App/RandomGame/random.sh\"" > /tmp/cmd_to_run.sh
+                echo "\"$SPRUCE_ROOT/App/RandomGame/random.sh\"" > /tmp/cmd_to_run.sh
                 ;;
             "Game Switcher")
-                touch /mnt/SDCARD/App/PyUI/pyui_gs_trigger
+                touch $SPRUCE_ROOT/App/PyUI/pyui_gs_trigger
                 ;;
             "Splore")
                 log_message "Attempting to boot into Pico-8. Checking for binaries"
@@ -690,40 +692,40 @@ set_up_boot_action() {
                 else
                     PICO8_EXE="pico8_64"
                 fi
-                if [ -f "/mnt/SDCARD/BIOS/pico8.dat" ] && [ -f "/mnt/SDCARD/BIOS/$PICO8_EXE" ]; then
-                    echo "\"/mnt/SDCARD/Emu/PICO8/../../spruce/scripts/emu/standard_launch.sh\" \"/mnt/SDCARD/Roms/PICO8/-=☆ Launch Splore ☆=-.splore\"" > /tmp/cmd_to_run.sh
+                if [ -f "$SPRUCE_ROOT/BIOS/pico8.dat" ] && [ -f "$SPRUCE_ROOT/BIOS/$PICO8_EXE" ]; then
+                    echo "\"$SPRUCE_ROOT/Emu/PICO8/../../spruce/scripts/emu/standard_launch.sh\" \"$SPRUCE_ROOT/Roms/PICO8/-=☆ Launch Splore ☆=-.splore\"" > /tmp/cmd_to_run.sh
                 else
                     log_message "Pico-8 binaries not found; booting to spruceUI instead."
                 fi
                 ;;
             "NDS firmware")
                 log_message "Attempting to boot into Nintendo DS firmware via DSperate BootMenu.nds"
-                touch "/mnt/SDCARD/Roms/NDS/BootMenu.nds"
-                echo "\"/mnt/SDCARD/Emu/NDS/../../spruce/scripts/emu/standard_launch.sh\" \"/mnt/SDCARD/Roms/NDS/BootMenu.nds\"" > /tmp/cmd_to_run.sh
+                touch "$SPRUCE_ROOT/Roms/NDS/BootMenu.nds"
+                echo "\"$SPRUCE_ROOT/Emu/NDS/../../spruce/scripts/emu/standard_launch.sh\" \"$SPRUCE_ROOT/Roms/NDS/BootMenu.nds\"" > /tmp/cmd_to_run.sh
                 ;;
             "DSi firmware")
                 log_message "Attempting to boot into Nintendo DSi firmware via DSperate BootMenuDSi.nds"
-                touch "/mnt/SDCARD/Roms/NDSI/BootMenuDSi.nds"
-                echo "\"/mnt/SDCARD/Emu/NDSI/../../spruce/scripts/emu/standard_launch.sh\" \"/mnt/SDCARD/Roms/NDSI/BootMenuDSi.nds\"" > /tmp/cmd_to_run.sh
+                touch "$SPRUCE_ROOT/Roms/NDSI/BootMenuDSi.nds"
+                echo "\"$SPRUCE_ROOT/Emu/NDSI/../../spruce/scripts/emu/standard_launch.sh\" \"$SPRUCE_ROOT/Roms/NDSI/BootMenuDSi.nds\"" > /tmp/cmd_to_run.sh
                 ;;
             "PPSSPP")
-                echo "\"/mnt/SDCARD/App/PPSSPP/launch.sh\"" > /tmp/cmd_to_run.sh
+                echo "\"$SPRUCE_ROOT/App/PPSSPP/launch.sh\"" > /tmp/cmd_to_run.sh
                 ;;
             "Songo#5")
-                echo "\"/mnt/SDCARD/App/Songo#5/launch.sh\"" > /tmp/cmd_to_run.sh
+                echo "\"$SPRUCE_ROOT/App/Songo#5/launch.sh\"" > /tmp/cmd_to_run.sh
                 ;;
             "Apotris"*)
                 log_message "Sun mode engaged."
-                GAME_PATH=/mnt/SDCARD/Roms/GBA/Apotris.gba
+                GAME_PATH=$SPRUCE_ROOT/Roms/GBA/Apotris.gba
                 if [ -f "$GAME_PATH" ]; then
-                    echo "\"/mnt/SDCARD/Emu/GBA/../../spruce/scripts/emu/standard_launch.sh\" \"$GAME_PATH\"" > /tmp/cmd_to_run.sh
+                    echo "\"$SPRUCE_ROOT/Emu/GBA/../../spruce/scripts/emu/standard_launch.sh\" \"$GAME_PATH\"" > /tmp/cmd_to_run.sh
                 else
                     log_message "Sun's literal entire romset not found; booting to spruceUI instead."
                 fi
                 ;;
             "Mega Mode")
                 log_message "In the year 20XX AD... the first annual Ry mode was launched!"
-                log_message "$("$(get_python_path)" /mnt/SDCARD/spruce/scripts/megamode.py "$PLATFORM" $(device_names) 2>&1)"
+                log_message "$("$(get_python_path)" $SPRUCE_ROOT/spruce/scripts/megamode.py "$PLATFORM" $(device_names) 2>&1)"
                 ;;
         esac
     fi
@@ -733,6 +735,6 @@ randomize_theme_if_requested() {
     _setting="$(get_config_value '.menuOptions."System Settings".randomThemeAtBoot.selected' "False")"
     if [ "$_setting" = "True" ]; then
         log_message "Randomizing theme per user settings."
-        /mnt/SDCARD/spruce/scripts/random_theme.sh
+        $SPRUCE_ROOT/spruce/scripts/random_theme.sh
     fi
 }

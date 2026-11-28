@@ -25,6 +25,7 @@ from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from menus.language.language import Language
+from utils.spruce_root import SPRUCE_ROOT
 
 class MiyooFlip(MiyooDevice):
     OUTPUT_MIXER = 2
@@ -75,7 +76,7 @@ class MiyooFlip(MiyooDevice):
         
         script_dir = Path(__file__).resolve().parent
         source = script_dir / 'flip-system.json'
-        self._load_system_config("/mnt/SDCARD/Saves/flip-system.json", source)
+        self._load_system_config(f"{SPRUCE_ROOT}/Saves/flip-system.json", source)
 
         if(main_ui_mode):
             self.miyoo_games_file_parser = MiyooGamesFileParser()        
@@ -95,7 +96,7 @@ class MiyooFlip(MiyooDevice):
           
             # Done to try to account for external systems editting the config file
             self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
-                "/mnt/SDCARD/Saves/flip-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
+                f"{SPRUCE_ROOT}/Saves/flip-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
 
         super().__init__()
 

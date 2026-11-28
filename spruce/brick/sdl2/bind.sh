@@ -1,9 +1,11 @@
 #!/bin/sh
 # Bind all /usr/trimui/lib files into /mnt/SDCARD/brick/sdl2
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-DST_DIR="/mnt/SDCARD/spruce/brick/sdl2"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+DST_DIR="$SPRUCE_ROOT/spruce/brick/sdl2"
 
 
 case "$PLATFORM" in

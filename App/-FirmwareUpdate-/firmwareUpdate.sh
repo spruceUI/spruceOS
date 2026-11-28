@@ -1,7 +1,9 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/runtimeHelper.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/runtimeHelper.sh
 
 # Disable idle/shutdown timer during firmware update
 killall -q idlemon 2>/dev/null
@@ -9,14 +11,14 @@ killall -q idle_watchdog.sh 2>/dev/null
 
 start_pyui_message_writer
 
-SD_ROOT="/mnt/SDCARD"
-FW_DIR="/mnt/SDCARD/spruce/FIRMWARE_UPDATE"
+SD_ROOT="$SPRUCE_ROOT"
+FW_DIR="$SPRUCE_ROOT/spruce/FIRMWARE_UPDATE"
 
 # get the free space on the SD card in MiB
-FREE_SPACE="$(df -m /mnt/SDCARD | awk '{print $4}' | tail -n 1)"
+FREE_SPACE="$(df -m $SPRUCE_ROOT | awk '{print $4}' | tail -n 1)"
 
 # BaseOS (Anbernic XX, Miyoo Flip) updates itself from a .bosupd file at the root of the card.
-{ [ -f /etc/baseos-release ] || [ -f /etc/flipbase-release ]; } && exec /mnt/SDCARD/App/-FirmwareUpdate-/baseosUpdate.sh
+{ [ -f /etc/baseos-release ] || [ -f /etc/flipbase-release ]; } && exec $SPRUCE_ROOT/App/-FirmwareUpdate-/baseosUpdate.sh
 
 unsupported_device() {
 	log_and_display_message "The firmware updater app does not currently support the ${BRAND} ${SPRUCE_DEVICE_NAME:-$PLATFORM}."
@@ -34,10 +36,10 @@ case "$PLATFORM_FAMILY" in
 		NEEDS_UPDATE="$(check_if_fw_needs_update)"
 		;;
 	"darkmoss")
-		exec /mnt/SDCARD/App/-FirmwareUpdate-/darkmossUpdate.sh
+		exec $SPRUCE_ROOT/App/-FirmwareUpdate-/darkmossUpdate.sh
 		;;
 	"oakmoss")
-		exec /mnt/SDCARD/App/-FirmwareUpdate-/oakmossUpdate.sh
+		exec $SPRUCE_ROOT/App/-FirmwareUpdate-/oakmossUpdate.sh
 		;;
 	*)
 		unsupported_device
@@ -93,22 +95,22 @@ confirm_update() {
 	flag_add "first_boot_$PLATFORM"
 	sync
 	if [ "$PLATFORM" = "MiyooMini" ]; then
-		/mnt/SDCARD/spruce/scripts/save_poweroff.sh
+		$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh
 	else
-		/mnt/SDCARD/spruce/scripts/save_poweroff.sh --reboot
+		$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh --reboot
 	fi
 }
 
 check_for_connection() {
     wifi_enabled="$(jq -r '.wifi' "$SYSTEM_JSON")"
     if [ $wifi_enabled -eq 0 ]; then
-		display_image_and_text "/mnt/SDCARD/spruce/imgs/notfound.png" 25 25 "Wi-Fi not enabled. You must enable Wi-Fi to download the firmware update." 75
+		display_image_and_text "$SPRUCE_ROOT/spruce/imgs/notfound.png" 25 25 "Wi-Fi not enabled. You must enable Wi-Fi to download the firmware update." 75
 		sleep 5
         exit 1
     fi
 
     if ! internet_reachable https://github.com; then
-		display_image_and_text "/mnt/SDCARD/spruce/imgs/notfound.png" 25 25 "Unable to connect to GitHub repository. Please check your connection and try again." 75
+		display_image_and_text "$SPRUCE_ROOT/spruce/imgs/notfound.png" 25 25 "Unable to connect to GitHub repository. Please check your connection and try again." 75
 		sleep 5
         exit 1
     fi
@@ -122,7 +124,7 @@ check_for_connection() {
 if [ "$SKIP_VERSION_CHECK" = false ] && [ "$NEEDS_UPDATE" = false ]; then
 	log_and_display_message "Firmware is up to date - happy gaming!!!!!!!!!!"
 	sleep 5
-	jq 'if .label then ."#label" = .label | del(.label) else . end' "/mnt/SDCARD/App/-FirmwareUpdate-/config.json" > "/mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp" && mv "/mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp" "/mnt/SDCARD/App/-FirmwareUpdate-/config.json"
+	jq 'if .label then ."#label" = .label | del(.label) else . end' "$SPRUCE_ROOT/App/-FirmwareUpdate-/config.json" > "$SPRUCE_ROOT/App/-FirmwareUpdate-/config.json.tmp" && mv "$SPRUCE_ROOT/App/-FirmwareUpdate-/config.json.tmp" "$SPRUCE_ROOT/App/-FirmwareUpdate-/config.json"
 	exit 0
 else
 	log_message "firmwareUpdate.sh: Firmware requires update. Continuing."

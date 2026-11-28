@@ -1,7 +1,9 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/emu/lib/ppsspp_functions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/emu/lib/ppsspp_functions.sh
 
 # The pair the launcher loads: shared on h700 boards, the parent's on a variant.
 suffix="$(get_ppsspp_config_suffix)"

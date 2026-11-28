@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Shared button-action dispatch.
 #
 # Both the Menu button (menubutton_watchdog.sh) and, on devices that have one,
@@ -205,11 +207,11 @@ update_gameswitcher_json() {
     # and the game just kept running, for every emulator on that device.
     rom_file_path=$(printf '%s' "$rom_file_path" | sed 's|/sdcard/|/SDCARD/|g')
     case "$rom_file_path" in
-        /mnt/SDCARD/mmc*/?*)
-            rom_file_path="/mnt/SDCARD/${rom_file_path#*/mnt/SDCARD/mmc*/}"
+        $SPRUCE_ROOT/mmc*/?*)
+            rom_file_path="$SPRUCE_ROOT/${rom_file_path#*$SPRUCE_ROOT/mmc*/}"
             ;;
     esac
-    gameswitcher_json="/mnt/SDCARD/Saves/gameswitcher.json"
+    gameswitcher_json="$SPRUCE_ROOT/Saves/gameswitcher.json"
 
     # Create file if missing
     [ ! -f "$gameswitcher_json" ] && echo "[]" > "$gameswitcher_json"
@@ -251,8 +253,8 @@ capture_screen(){
     GAME_PATH=$(echo "$CMD" | grep -o '".*"' | tail -n1 | tr -d '"')
     GAME_NAME="${GAME_PATH##*/}"
     SHORT_NAME="${GAME_NAME%.*}"
-    mkdir -p "/mnt/SDCARD/Saves/states/.gameswitcher"
-    SCREENSHOT_NAME="/mnt/SDCARD/Saves/states/.gameswitcher/${SHORT_NAME}.state.auto.png"
+    mkdir -p "$SPRUCE_ROOT/Saves/states/.gameswitcher"
+    SCREENSHOT_NAME="$SPRUCE_ROOT/Saves/states/.gameswitcher/${SHORT_NAME}.state.auto.png"
 
     take_screenshot "$SCREENSHOT_NAME"
 
@@ -278,7 +280,7 @@ prepare_game_switcher() {
         SCREENSHOT_NAME=$(capture_screen)
 
         update_gameswitcher_json "$CMD" "$SCREENSHOT_NAME"
-        touch /mnt/SDCARD/App/PyUI/pyui_gs_trigger
+        touch $SPRUCE_ROOT/App/PyUI/pyui_gs_trigger
 
         kill_emulator
         kill_port
@@ -325,8 +327,8 @@ perform_action() {
         ;;
     "Screenshot")
         ts="$(date '+_%Y.%m.%d_%H.%M.%S.png')"
-        mkdir -p /mnt/SDCARD/Saves/screenshots
-        take_screenshot "/mnt/SDCARD/Saves/screenshots/$PLATFORM$ts"
+        mkdir -p $SPRUCE_ROOT/Saves/screenshots
+        take_screenshot "$SPRUCE_ROOT/Saves/screenshots/$PLATFORM$ts"
         vibrate &
         ;;
     "Nothing")

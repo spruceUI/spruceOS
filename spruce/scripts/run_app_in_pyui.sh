@@ -9,7 +9,9 @@
 # scripts stop while they work. PyUI starts this with principal.sh's environment and
 # PYUI_HOSTS_MESSAGES set, so start_pyui_message_writer leaves the socket to the menu.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 folder="$1"
 launch="$2"
@@ -23,9 +25,9 @@ chmod a+x "$launch"
 
 log_message "Running $launch inside PyUI"
 log_activity_event "$launch" "START"
-_tz="$(jq -r '.timezone // empty' /mnt/SDCARD/Saves/spruce/shared-system.json 2>/dev/null)"
-if [ -n "$_tz" ] && [ -f "/mnt/SDCARD/spruce/zoneinfo/$_tz" ]; then
-    TZ=":/mnt/SDCARD/spruce/zoneinfo/$_tz" "$launch" "$@" >/dev/null 2>&1
+_tz="$(jq -r '.timezone // empty' $SPRUCE_ROOT/Saves/spruce/shared-system.json 2>/dev/null)"
+if [ -n "$_tz" ] && [ -f "$SPRUCE_ROOT/spruce/zoneinfo/$_tz" ]; then
+    TZ=":$SPRUCE_ROOT/spruce/zoneinfo/$_tz" "$launch" "$@" >/dev/null 2>&1
 else
     "$launch" "$@" >/dev/null 2>&1
 fi
@@ -34,5 +36,5 @@ log_activity_event "$launch" "STOP"
 log_message "$launch exited with status $status; back in PyUI"
 
 # principal.sh does this after every command: the script may have stopped idlemon.
-/mnt/SDCARD/spruce/scripts/idle_watchdog.sh >/dev/null 2>&1 &
+$SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh >/dev/null 2>&1 &
 exit "$status"

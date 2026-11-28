@@ -1,12 +1,14 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # mDNS responder lifecycle. Callers must already have sourced helperFunctions.sh
 # and hostnameFunctions.sh. Run contract: spruce/bin/mdns/README.md.
 
 if [ "${PLATFORM_ARCHITECTURE:-}" = "armhf" ]; then
-    MDNS_BIN="${MDNS_BIN:-/mnt/SDCARD/spruce/bin/mdns/mdnsd}"
+    MDNS_BIN="${MDNS_BIN:-$SPRUCE_ROOT/spruce/bin/mdns/mdnsd}"
 else # aarch64
-    MDNS_BIN="${MDNS_BIN:-/mnt/SDCARD/spruce/bin64/mdns/mdnsd}"
+    MDNS_BIN="${MDNS_BIN:-$SPRUCE_ROOT/spruce/bin64/mdns/mdnsd}"
 fi
 MDNS_SERVICE_DIR="${MDNS_SERVICE_DIR:-/tmp/mdns}"
 MDNS_PID_FILE="${MDNS_PID_FILE:-/tmp/mdnsd.pid}"

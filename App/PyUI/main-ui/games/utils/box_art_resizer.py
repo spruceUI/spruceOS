@@ -12,6 +12,7 @@ from utils.cached_exists import CachedExists
 from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
 from menus.language.language import Language
+from utils.spruce_root import SPRUCE_ROOT
 
 
 class BoxArtResizer():
@@ -195,7 +196,7 @@ class BoxArtResizer():
     def process_rom_folders(cls):
         """Search through ROM directories and scale images inside Imgs folders."""
         Display.display_message(Language.label("startingBoxartPatching", "Starting boxart patching"), 500)
-        rom_paths = ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"]
+        rom_paths = [f"{SPRUCE_ROOT}/Roms/", "/media/sdcard1/Roms/"]
         cls._aborted = False
         cls._monitoring = True
         cls.scan_count = 0

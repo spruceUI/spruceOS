@@ -3,16 +3,18 @@
 # SPDX-License-Identifier: MIT
 #
 
-export HOME="/mnt/SDCARD"
-export PATH="/mnt/SDCARD/Persistent/portmaster/bin/:$PATH"
-export LD_LIBRARY_PATH="/mnt/SDCARD/Persistent/portmaster/lib:$LD_LIBRARY_PATH"
-PM_PYTHON="/mnt/SDCARD/Persistent/portmaster/bin/python3"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+export HOME="$SPRUCE_ROOT"
+export PATH="$SPRUCE_ROOT/Persistent/portmaster/bin/:$PATH"
+export LD_LIBRARY_PATH="$SPRUCE_ROOT/Persistent/portmaster/lib:$LD_LIBRARY_PATH"
+PM_PYTHON="$SPRUCE_ROOT/Persistent/portmaster/bin/python3"
 export LD_PRELOAD=""
-controlfolder="/mnt/SDCARD/Persistent/portmaster/PortMaster"
-directory="/mnt/SDCARD/Roms/"
+controlfolder="$SPRUCE_ROOT/Persistent/portmaster/PortMaster"
+directory="$SPRUCE_ROOT/Roms/"
 
 # Device-specific settings live on the spruce card.
-[ -f /mnt/SDCARD/spruce/portmaster/portmaster.txt ] && source /mnt/SDCARD/spruce/portmaster/portmaster.txt
+[ -f $SPRUCE_ROOT/spruce/portmaster/portmaster.txt ] && source $SPRUCE_ROOT/spruce/portmaster/portmaster.txt
 
 
 ESUDO=""
@@ -22,7 +24,7 @@ export SDL_GAMECONTROLLERCONFIG_FILE="/usr/lib/gamecontrollerdb.txt"
 
 source "$controlfolder/device_info.txt"
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
-export HOME="/mnt/SDCARD"
+export HOME="$SPRUCE_ROOT"
 
 ## TODO: Change to PortMaster/tty when Johnnyonflame merges the changes in,
 CUR_TTY=/dev/tty0

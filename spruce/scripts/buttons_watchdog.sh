@@ -1,9 +1,11 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 # Shared button-action dispatch (perform_action), used by the top Home button
 # via device_home_button_pressed on devices that have one (e.g. Smart Pro S).
-. /mnt/SDCARD/spruce/scripts/button_actions.sh
+. $SPRUCE_ROOT/spruce/scripts/button_actions.sh
 
 START_DOWN=false
 SELECT_DOWN=false
@@ -84,9 +86,9 @@ take_screenshot_bg() {
     # XX line rumbled but saved nothing. $$ (this backgrounded subshell's PID)
     # keeps names unique across rapid presses and works on every date build.
     timestamp=$(date '+_%Y.%m.%d_%H.%M.%S')_$$.png
-    ss_name="/mnt/SDCARD/Saves/screenshots/$PLATFORM$timestamp"
+    ss_name="$SPRUCE_ROOT/Saves/screenshots/$PLATFORM$timestamp"
 
-    mkdir -p /mnt/SDCARD/Saves/screenshots
+    mkdir -p $SPRUCE_ROOT/Saves/screenshots
     vibrate &
     take_screenshot "$ss_name"
 }

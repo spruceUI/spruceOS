@@ -1,13 +1,15 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # Standalone only: user configuration lives in Saves/flycast, seeded from
 # Emu/DC/default_configs. RetroArch's Flycast files and the DC/NAOMI/Atomiswave menu picks are left alone.
-DEF="/mnt/SDCARD/Emu/DC/default_configs"
-LIVE_CFG="/mnt/SDCARD/Saves/flycast/emu.cfg"
+DEF="$SPRUCE_ROOT/Emu/DC/default_configs"
+LIVE_CFG="$SPRUCE_ROOT/Saves/flycast/emu.cfg"
 DEFAULT_CFG="$DEF/flycast/emu.cfg"
-LIVE_MAP="/mnt/SDCARD/Saves/flycast/mappings/SDL_Xbox 360 Controller.cfg"
+LIVE_MAP="$SPRUCE_ROOT/Saves/flycast/mappings/SDL_Xbox 360 Controller.cfg"
 DEFAULT_MAP="$DEF/flycast/mappings/SDL_Xbox 360 Controller.cfg"
 
 log_message "Resetting Flycast config to default."

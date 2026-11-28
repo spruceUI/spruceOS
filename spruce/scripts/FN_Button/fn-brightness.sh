@@ -4,7 +4,9 @@
 # in-UI brightness slider all stay in sync (the stock /tmp/system/set_brightness
 # path is not honored under spruce and desyncs the slider).
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 CURRENT=$(current_backlight)
 echo "get brightness:$CURRENT"

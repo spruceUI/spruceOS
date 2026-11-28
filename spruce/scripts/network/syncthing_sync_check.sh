@@ -1,14 +1,16 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/network/syncthingFunctions.sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SYNCTHING_CONFIG_DIR="${ST_DIR:=/mnt/SDCARD/Saves/syncthing}/config"
+. $SPRUCE_ROOT/spruce/scripts/network/syncthingFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+SYNCTHING_CONFIG_DIR="${ST_DIR:=$SPRUCE_ROOT/Saves/syncthing}/config"
 API_ENDPOINT="http://localhost:8384/rest"
 CONFIG_XML="$SYNCTHING_CONFIG_DIR/config.xml"
 API_KEY=""
 SYNC_TIMEOUT="${SYNC_TIMEOUT:-600}"  # Allow override, default 10 minutes
-[ "$DISPLAY_ASPECT_RATIO" = "16:9" ] && BG_TREE="/mnt/SDCARD/spruce/imgs/bg_tree_wide.png" || BG_TREE="/mnt/SDCARD/spruce/imgs/bg_tree.png"
+[ "$DISPLAY_ASPECT_RATIO" = "16:9" ] && BG_TREE="$SPRUCE_ROOT/spruce/imgs/bg_tree_wide.png" || BG_TREE="$SPRUCE_ROOT/spruce/imgs/bg_tree.png"
 
 show_sync_message() {
     start_pyui_message_writer 1

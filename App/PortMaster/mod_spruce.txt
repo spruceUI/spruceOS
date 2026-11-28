@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: MIT
 #
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 CUR_TTY="/dev/null"
 GODOT2_OPTS="-r ${DISPLAY_WIDTH}x${DISPLAY_HEIGHT} -f"
 GODOT_OPTS="--resolution ${DISPLAY_WIDTH}x${DISPLAY_HEIGHT} -f"
@@ -20,4 +22,4 @@ pm_platform_helper() {
 }
 
 # Device-specific settings live on the spruce card.
-[ -f /mnt/SDCARD/spruce/portmaster/mod.txt ] && source /mnt/SDCARD/spruce/portmaster/mod.txt
+[ -f $SPRUCE_ROOT/spruce/portmaster/mod.txt ] && source $SPRUCE_ROOT/spruce/portmaster/mod.txt

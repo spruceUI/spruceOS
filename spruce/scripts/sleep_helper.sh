@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 if ! mkdir /tmp/sleep_helper_started 2>/dev/null; then
     log_message "Sleep helper already active, skipping. /tmp/sleep_helper_started exists" -v
@@ -237,4 +239,4 @@ sleep 2 #don't allow resleeping for a few seconds
 rmdir /tmp/sleep_helper_started 2>/dev/null
 
 # Restart idle timer if needed (idle_watchdog checks for it)
-/mnt/SDCARD/spruce/scripts/idle_watchdog.sh &
+$SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh &

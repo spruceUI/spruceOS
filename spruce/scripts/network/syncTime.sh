@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Sync the clock now, out of band.
 #
 # networkservices.sh already syncs when it runs - at boot once WiFi is up, and
@@ -8,8 +10,8 @@
 # take effect there and then rather than at the next game exit, so the menu
 # launches this detached.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/timeFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/timeFunctions.sh
 
 # This is the user asking, from Time Settings, so run both even if they already
 # ran this boot.

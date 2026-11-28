@@ -4,11 +4,13 @@
 # Libraries are copied to RAM and the image unmounted, so nothing maps the card at shutdown.
 # Binds go through the static busybox so no exec runs with a half-swapped libc.
 
-FLIP=/mnt/SDCARD/spruce/flip
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+FLIP=$SPRUCE_ROOT/spruce/flip
 SQSH=$FLIP/muOS-pixie-reduced.sqsh
 MUOS=$FLIP/muOS
 LIBS=/tmp/glibc
-BB=/mnt/SDCARD/spruce/bin64/busybox
+BB=$SPRUCE_ROOT/spruce/bin64/busybox
 
 [ -f /lib/libc-2.33.so ] || exit 0
 

@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   EMU_DIR
 #   ROM_FILE
@@ -17,7 +19,7 @@ run_drastic() {
 	load_drastic_configs
 	export HOME="$EMU_DIR"
 	cd "$EMU_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 	case "$PLATFORM_FAMILY" in
 		"h700")		run_drastic_AnbernicH700 ;;
 		"darkmoss") run_drastic_DarkMoss ;;

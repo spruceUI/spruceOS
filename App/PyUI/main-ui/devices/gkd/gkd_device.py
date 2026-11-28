@@ -16,6 +16,7 @@ from menus.settings.button_remapper import ButtonRemapper
 from utils import throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.spruce_root import SPRUCE_ROOT
 
 class GKDDevice(DeviceCommon):
 
@@ -229,19 +230,19 @@ class GKDDevice(DeviceCommon):
         return None
 
     def get_favorites_path(self):
-        return "/mnt/SDCARD/Saves/pyui-favorites.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-favorites.json"
 
     def get_recents_path(self):
-        return "/mnt/SDCARD/Saves/pyui-recents.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-recents.json"
 
     def get_apps_config_path(self):
-        return "/mnt/SDCARD/Saves/pyui-apps.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-apps.json"
 
     def get_collections_path(self):
-        return "/mnt/SDCARD/Collections/"
+        return f"{SPRUCE_ROOT}/Collections/"
 
     def get_state_path(self):
-        return "/mnt/SDCARD/Saves/pyui-state.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-state.json"
 
     def launch_stock_os_menu(self):
         pass
@@ -265,7 +266,7 @@ class GKDDevice(DeviceCommon):
         return self.game_utils
 
     def get_roms_dir(self):
-        return "/mnt/SDCARD/Roms/"
+        return f"{SPRUCE_ROOT}/Roms/"
 
     def take_snapshot(self, path):
         return None

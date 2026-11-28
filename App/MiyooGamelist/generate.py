@@ -15,6 +15,8 @@ from display.display import Display
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
 def display_image_and_text(
     image_path: str,
     text: str,
@@ -417,9 +419,9 @@ class GamelistGenerator:
         csv_file = None
 
         if system_name == "FBNEO":
-            csv_file = "/mnt/SDCARD/Emu/FBNEO/fbneo.csv"
+            csv_file = f"{SPRUCE_ROOT}/Emu/FBNEO/fbneo.csv"
         if system_name == "SCUMMVM":
-            csv_file = "/mnt/SDCARD/Emu/SCUMMVM/scummvm.csv"
+            csv_file = f"{SPRUCE_ROOT}/Emu/SCUMMVM/scummvm.csv"
 
         if csv_file is None:
             return 0
@@ -459,10 +461,10 @@ class GamelistGenerator:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
-    image_path = "/mnt/SDCARD/Themes/SPRUCE/icons/app/gamelist.png"
-    roms_dir = "/mnt/SDCARD/Roms"
-    emu_dir = "/mnt/SDCARD/Emu"
-    log_path = "/mnt/SDCARD/App/MiyooGamelist/generate.log"
+    image_path = f"{SPRUCE_ROOT}/Themes/SPRUCE/icons/app/gamelist.png"
+    roms_dir = f"{SPRUCE_ROOT}/Roms"
+    emu_dir = f"{SPRUCE_ROOT}/Emu"
+    log_path = f"{SPRUCE_ROOT}/App/MiyooGamelist/generate.log"
 
     generator = GamelistGenerator(roms_dir, emu_dir, image_path, log_path)
     generator.generate_all()

@@ -1,10 +1,12 @@
 #! /bin/sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # RAOfflineProxy: a local stand-in for retroachievements.org, so achievements
 # can be earned offline and flushed when the network returns.
 # https://github.com/misantronic/RAOfflineProxy
-RA_PROXY_DIR=/mnt/SDCARD/App/RAOfflineProxy
+RA_PROXY_DIR=$SPRUCE_ROOT/App/RAOfflineProxy
 RA_PROXY_COMMON="$RA_PROXY_DIR/common.sh"
 
 # raofflineproxy.boot only forks the daemon and exits, so matching it finds
@@ -84,7 +86,7 @@ raproxy_apply() {
 # Saves the RAOfflineProxy setting as off. Hardcore and the proxy don't mix: the
 # proxy can't validate a hardcore run.
 raproxy_setting_off() {
-	_json=/mnt/SDCARD/Saves/spruce/spruce-config.json
+	_json=$SPRUCE_ROOT/Saves/spruce/spruce-config.json
 	_tmp="$(mktemp)"
 	if jq --indent 4 '.menuOptions["RetroAchievements Settings"].enableOfflineProxy.selected = "False"' "$_json" > "$_tmp"; then
 		mv "$_tmp" "$_json"

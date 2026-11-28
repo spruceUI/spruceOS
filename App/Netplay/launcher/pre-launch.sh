@@ -15,7 +15,9 @@
 #
 # Expects NETPLAY_PAK to be set by the caller.
 
-: "${SDCARD_PATH:=/mnt/SDCARD}"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+: "${SDCARD_PATH:=$SPRUCE_ROOT}"
 : "${PLATFORM:=tg5040}"
 : "${NETPLAY_PAK:=$SDCARD_PATH/Tools/$PLATFORM/Netplay.pak}"
 # Exported for the minarch shadow and any launcher helpers it invokes.

@@ -1,9 +1,11 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # BaseOS-my355 layer for the Miyoo Flip: sourced at the end of Flip.sh when Flip.cfg
 # found BaseOS (baseos-my355/my355.cfg), so these replace the stock definitions. PLATFORM=Flip.
 
-. "/mnt/SDCARD/spruce/scripts/platform/utils/baseos_session_shield.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/baseos_session_shield.sh"
 
 # BaseOS replaces the Miyoo firmware: compare against its own releases.
 check_if_fw_needs_update() {

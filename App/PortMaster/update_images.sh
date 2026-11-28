@@ -1,6 +1,8 @@
 #!/bin/bash
 #Directory to search in
-directory="/mnt/SDCARD/Roms/ports"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+directory="$SPRUCE_ROOT/Roms/ports"
 
 mkdir -p "$directory/Imgs"
 
@@ -8,10 +10,10 @@ mkdir -p "$directory/Imgs"
 image_names="cover screenshot splash"
 
 # Ensure pillow is installed 
-if [ -f /mnt/SDCARD/Persistent/portmaster/bin/python3 ] ; then
-	PM_PYTHON_PATH="/mnt/SDCARD/Persistent/portmaster/bin/python3"
-	if [ ! -d "/mnt/SDCARD/Persistent/portmaster/site-packages/PIL/" ] ; then
-		$PM_PYTHON_PATH -m pip install --no-index --find-links=/mnt/SDCARD/App/PortMaster/pillow_offline Pillow
+if [ -f $SPRUCE_ROOT/Persistent/portmaster/bin/python3 ] ; then
+	PM_PYTHON_PATH="$SPRUCE_ROOT/Persistent/portmaster/bin/python3"
+	if [ ! -d "$SPRUCE_ROOT/Persistent/portmaster/site-packages/PIL/" ] ; then
+		$PM_PYTHON_PATH -m pip install --no-index --find-links=$SPRUCE_ROOT/App/PortMaster/pillow_offline Pillow
 	fi
 else # Pixel2 stock portmaster
 	PM_PYTHON_PATH="/usr/bin/python"
@@ -46,7 +48,7 @@ for file in "$directory"/*; do
 			jpg_path="$directory/$dir_name/${name}.jpg"
 			if [ -f "$jpg_path" ]; then
 				echo "Converting $jpg_path to png"
-				$PM_PYTHON_PATH /mnt/SDCARD/App/PortMaster/jpg_to_png.py "$jpg_path"
+				$PM_PYTHON_PATH $SPRUCE_ROOT/App/PortMaster/jpg_to_png.py "$jpg_path"
 				break
 			fi
 		done

@@ -13,18 +13,19 @@ from controller.controller_inputs import ControllerInput
 from display.display import Display
 from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
 from menus.language.language import Language
+from utils.spruce_root import SPRUCE_ROOT
 
-APP_DIR = "/mnt/SDCARD/App/Cheevos"
+APP_DIR = f"{SPRUCE_ROOT}/App/Cheevos"
 # Cheevos's headless helper: saved path matches, then RAOfflineProxy's hasher and RA.
 IDENTIFY_SCRIPT = os.path.join(APP_DIR, "identify-rom.sh")
 # config.json "gameProgress": 1 opens a game (its "pyuiEntry" takes game_id); 2 also ships
 # identify-rom.sh.
 IDENTIFY_CONTRACT = 2
-WORK_DIR = "/mnt/SDCARD/Saves/cheevos/cache/identify-work"
+WORK_DIR = f"{SPRUCE_ROOT}/Saves/cheevos/cache/identify-work"
 IDENTIFY_TIMEOUT = 60
 # Cheevos writes the helper's results here; Spruce reads only its matches, so a game
 # identified before opens without starting the helper.
-SAVED_IDENTIFICATIONS = "/mnt/SDCARD/Saves/cheevos/cache/rom-identifications.json"
+SAVED_IDENTIFICATIONS = f"{SPRUCE_ROOT}/Saves/cheevos/cache/rom-identifications.json"
 SAVED_VERSIONS = (1, 2)
 SAVED_MAX_BYTES = 256 * 1024
 # Above this, RA's ID is virtual (a hash it hasn't marked compatible); the helper decodes it.

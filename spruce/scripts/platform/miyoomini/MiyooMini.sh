@@ -1,15 +1,17 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Intended to be sourced by helperFunctions.sh but NOT anywhere else
 # It relies on functions inside helperFunctions.sh to operate properly
 # (Not everything was cleanly broken apart since this is a refactor, in the future
 #  we can try to make the file import chain cleaner)
 
-. "/mnt/SDCARD/spruce/scripts/platform/common32bit.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/common32bit.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/watchdog_launcher.sh"
 
 get_config_path() {
-    echo "/mnt/SDCARD/Saves/miyoo-mini-system.json"
+    echo "$SPRUCE_ROOT/Saves/miyoo-mini-system.json"
 }
 
 ###############################################################################
@@ -59,7 +61,7 @@ set_overclock() {
 
 # ra32.mini re-pins the clock in this file at start, after its own menu and on SIGCONT;
 # without it, leaving RetroArch's menu drops the CPU to 1200 MHz until the game is closed.
-RA_CPUCLOCK_FILE="/mnt/SDCARD/RetroArch/cpuclock.txt"
+RA_CPUCLOCK_FILE="$SPRUCE_ROOT/RetroArch/cpuclock.txt"
 RA_CPUCLOCK_MARK="# written by spruce MiyooMini.sh"
 
 mode_clock_mhz() {
@@ -94,8 +96,8 @@ device_init() {
     mini_model_init
 
     # The firmware updater leaves its image at the card root; drop it once flashed
-    if [ -n "$FW_FILE" ] && [ -f "/mnt/SDCARD/$FW_FILE" ] && [ "$(check_if_fw_needs_update)" = "false" ]; then
-        rm -f "/mnt/SDCARD/$FW_FILE"
+    if [ -n "$FW_FILE" ] && [ -f "$SPRUCE_ROOT/$FW_FILE" ] && [ "$(check_if_fw_needs_update)" = "false" ]; then
+        rm -f "$SPRUCE_ROOT/$FW_FILE"
     fi
 
     # Export and prime the pwm backlight channel.
@@ -208,7 +210,7 @@ new_execution_loop() {
 }
 
 setup_for_retroarch(){
-    export CORE_DIR="/mnt/SDCARD/RetroArch/.retroarch/cores"
+    export CORE_DIR="$SPRUCE_ROOT/RetroArch/.retroarch/cores"
 
     # Without audioserver, RA's oss driver drops all audio during fast-forward.
     # The boot-time start fails on some units, and DraStic/PICO-8 kill it.
@@ -292,7 +294,7 @@ set_volume() {
     if pgrep -f "./drastic(32|64)?|pico8_dyn" >/dev/null; then
         VOLUME_LV="$1"
         SAVE_TO_CONFIG="${2:-true}"   # Optional 2nd arg, defaults to true
-        /mnt/SDCARD/spruce/miyoomini/bin/mm_set_volume.py "$VOLUME_LV" &
+        $SPRUCE_ROOT/spruce/miyoomini/bin/mm_set_volume.py "$VOLUME_LV" &
 
         # Call save_volume_to_config_file only if SAVE_TO_CONFIG is true
         if [ "$SAVE_TO_CONFIG" = true ]; then
@@ -315,7 +317,7 @@ set_backlight() {
 
     jq ".backlight = $value" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
     # Should we get this from path or always from PyUI?
-    /mnt/SDCARD/App/PyUI/main-ui/devices/miyoo/mini/set_shared_memory 1 "$value"
+    $SPRUCE_ROOT/App/PyUI/main-ui/devices/miyoo/mini/set_shared_memory 1 "$value"
 }
 
 device_backlight_down() {
@@ -349,7 +351,7 @@ device_get_charging_status() {
 
 device_get_battery_percent() {
     if is_mini_og; then
-        /mnt/SDCARD/spruce/miyoomini/bin/read_battery || echo 0
+        $SPRUCE_ROOT/spruce/miyoomini/bin/read_battery || echo 0
     else
         /customer/app/axp_test 2>/dev/null | jq -r '.battery // empty'
     fi
@@ -475,7 +477,7 @@ device_wifi_power_on() {
     is_mini_og && return 1
     [ -d /sys/class/net/wlan0 ] && return 0
     # Log level 3 keeps the driver's warnings and errors; its default (4, info) fills dmesg with "Turbo EDCA" lines
-    grep -q "^8188fu " /proc/modules 2>/dev/null || insmod /mnt/SDCARD/spruce/miyoomini/drivers/8188fu.ko rtw_drv_log_level=3 2>/dev/null
+    grep -q "^8188fu " /proc/modules 2>/dev/null || insmod $SPRUCE_ROOT/spruce/miyoomini/drivers/8188fu.ko rtw_drv_log_level=3 2>/dev/null
     ifconfig lo up 2>/dev/null
     /customer/app/axp_test wifion >/dev/null 2>&1
     _left=10
@@ -532,6 +534,6 @@ work_led_on() {
 }
 
 # What only one model does, last so its definitions win (as RGB20SX.sh over RGB30.sh)
-if [ -f "/mnt/SDCARD/spruce/scripts/platform/miyoomini/${MINI_MODEL:-}.sh" ]; then
-    . "/mnt/SDCARD/spruce/scripts/platform/miyoomini/$MINI_MODEL.sh"
+if [ -f "$SPRUCE_ROOT/spruce/scripts/platform/miyoomini/${MINI_MODEL:-}.sh" ]; then
+    . "$SPRUCE_ROOT/spruce/scripts/platform/miyoomini/$MINI_MODEL.sh"
 fi

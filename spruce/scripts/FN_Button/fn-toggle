@@ -19,9 +19,11 @@
 # the actions themselves: they restore volume, LED colour and the radio from
 # spruce's own settings at boot, so "off" is genuinely where they start.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SELF_DIR="/mnt/SDCARD/spruce/scripts/FN_Button"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+SELF_DIR="$SPRUCE_ROOT/spruce/scripts/FN_Button"
 SCRIPT="$1"
 STATE_KEY="$2"
 

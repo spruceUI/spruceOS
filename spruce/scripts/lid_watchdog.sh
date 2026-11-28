@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # Wait until hall sensor is ready
 for i in $(seq 1 25); do
@@ -28,7 +30,7 @@ launch_sleep_helper_once() {
     if [ -e /tmp/sleep_helper_started ]; then
         return 0
     fi
-    /mnt/SDCARD/spruce/scripts/sleep_helper.sh
+    $SPRUCE_ROOT/spruce/scripts/sleep_helper.sh
     # The helper returns only after the lid opened, so a lid shut by now is a new close.
     close_handled=0
 }

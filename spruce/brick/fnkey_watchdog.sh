@@ -35,7 +35,9 @@
 # The node is read non-exclusively, alongside the home/buttons watchdogs that
 # already read it.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 F1_LAUNCH="/usr/trimui/fnkeys/f1key_launch"
 F2_LAUNCH="/usr/trimui/fnkeys/f2key_launch"

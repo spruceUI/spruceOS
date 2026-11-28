@@ -1,5 +1,9 @@
 #!/bin/sh
 
+# Where spruce lives. Everything started from here inherits it; scripts started
+# any other way fall back to the same default on their own.
+export SPRUCE_ROOT="${SPRUCE_ROOT:-/mnt/SDCARD}"
+
 # mnt "/mnt/SDCARD/spruce/scripts/whte_rbt.obj"
 # >access security
 # access: PERMISSION DENIED.
@@ -8,16 +12,16 @@
 # >access main security grid
 # access: PERMISSION DENIED.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/runtimeHelper.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/runtimeHelper.sh
 
-WIKI_ICON="/mnt/SDCARD/spruce/imgs/book.png"
-HAPPY_ICON="/mnt/SDCARD/spruce/imgs/smile.png"
-SPRUCE_ICON="/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png"
+WIKI_ICON="$SPRUCE_ROOT/spruce/imgs/book.png"
+HAPPY_ICON="$SPRUCE_ROOT/spruce/imgs/smile.png"
+SPRUCE_ICON="$SPRUCE_ROOT/spruce/imgs/tree_sm_close_crop.png"
 
 [ "$LED_PATH" != "not applicable" ] && echo mmc0 > "$LED_PATH"/trigger 2>/dev/null
 
-export HOME="/mnt/SDCARD"
+export HOME="$SPRUCE_ROOT"
 
 # A shutdown is in progress and init respawned us. Leave immediately - before
 # rotate_logs, which would destroy the log of the shutdown, and long before
@@ -28,7 +32,7 @@ if flag_check "shutting_down"; then
 fi
 
 rotate_logs
-log_file="/mnt/SDCARD/Saves/spruce/spruce.log" # Resetting log file location
+log_file="$SPRUCE_ROOT/Saves/spruce/spruce.log" # Resetting log file location
 log_message "---------Starting up---------"
 write_device_info
 
@@ -41,8 +45,8 @@ if ! flag_check "setting_cpu" && set_performance --no-offline; then
     boot_performance=--boot-performance
 fi
 # Roms/PORTS -> Roms/ports on the first boot after an install/update; before device_init.
-if [ -f /mnt/SDCARD/spruce/flags/ports_PORTS_migration ]; then
-    . /mnt/SDCARD/spruce/scripts/ports_migration.sh
+if [ -f $SPRUCE_ROOT/spruce/flags/ports_PORTS_migration ]; then
+    . $SPRUCE_ROOT/spruce/scripts/ports_migration.sh
     migrate_ports_dir
 fi
 # HOME is shared by every device on the card; the device that needs one writes it in device_init.
@@ -73,7 +77,7 @@ if flag_check "first_boot_$(get_firstboot_key)"; then
     boot_performance=
     start_boot_jobs "first boot"
     wait_device_init_jobs   # firstboot.sh puts a PyUI on screen
-    SPRUCE_FIRSTBOOT_UI=1 "/mnt/SDCARD/spruce/scripts/firstboot.sh"
+    SPRUCE_FIRSTBOOT_UI=1 "$SPRUCE_ROOT/spruce/scripts/firstboot.sh"
     firstboot_rc="$?"
 
     if [ "$firstboot_rc" -eq 0 ] || [ "$firstboot_rc" -eq 2 ]; then
@@ -116,8 +120,8 @@ if flag_check "run_upgrades"; then
 fi
 
 (
-    /mnt/SDCARD/spruce/scripts/set_up_swap.sh || true
-    /mnt/SDCARD/spruce/scripts/enable_zram.sh || true
+    $SPRUCE_ROOT/spruce/scripts/set_up_swap.sh || true
+    $SPRUCE_ROOT/spruce/scripts/enable_zram.sh || true
 ) &
 
 # Not awaited: the first menu frame does not need the watchdogs up.
@@ -155,4 +159,4 @@ fi
 
 # start main loop
 log_message "Starting main loop"
-/mnt/SDCARD/spruce/scripts/principal.sh ${boot_performance:+"$boot_performance"}
+$SPRUCE_ROOT/spruce/scripts/principal.sh ${boot_performance:+"$boot_performance"}

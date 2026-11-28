@@ -1,12 +1,14 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 
 log_message "Resetting RetroArch config for $PLATFORM to default."
 
-LIVE_RA_CFG="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
-BAK_RA_CFG="$(platform_path "/mnt/SDCARD/RetroArch/platform/retroarch-%s.cfg.bak")"
+LIVE_RA_CFG="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
+BAK_RA_CFG="$(platform_path "$SPRUCE_ROOT/RetroArch/platform/retroarch-%s.cfg.bak")"
 
 if [ -f "$LIVE_RA_CFG" ]; then
     if rm "$LIVE_RA_CFG" ; then

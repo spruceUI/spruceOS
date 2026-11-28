@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   EMU_DIR
 #   ROM_FILE
@@ -18,11 +20,11 @@ run_gametank_standalone() {
 		GTE_DIR="$EMU_DIR/gametank"
 	fi
 
-	SAVE_DIR="/mnt/SDCARD/Saves/gametank"
+	SAVE_DIR="$SPRUCE_ROOT/Saves/gametank"
 	mkdir -p "$SAVE_DIR"
 	export HOME="$SAVE_DIR"
 	export XDG_DATA_HOME="$SAVE_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 
 	ROM_NAME="$(basename "${ROM_FILE%.*}").gtr"
 	ROM_PATH="$SAVE_DIR/$ROM_NAME"

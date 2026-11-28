@@ -1,8 +1,10 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/firstbootLaneCommon.sh
-. /mnt/SDCARD/spruce/scripts/network/sshFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/firstbootLaneCommon.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sshFunctions.sh
 FIRSTBOOT_PACKAGE_PHASE_FLAG="firstboot_packages_extracting"
 
 start_pyui_message_writer
@@ -10,9 +12,9 @@ start_pyui_message_writer
 flag_remove "first_boot_$(get_firstboot_key)"
 log_message "Starting firstboot script on $PLATFORM"
 
-SPRUCE_LOGO="/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png"
-SPRUCE_VERSION="$(cat "/mnt/SDCARD/spruce/spruce")"
-SPLORE_CART="/mnt/SDCARD/Roms/PICO8/-=☆ Launch Splore ☆=-.splore"
+SPRUCE_LOGO="$SPRUCE_ROOT/spruce/imgs/tree_sm_close_crop.png"
+SPRUCE_VERSION="$(cat "$SPRUCE_ROOT/spruce/spruce")"
+SPLORE_CART="$SPRUCE_ROOT/Roms/PICO8/-=☆ Launch Splore ☆=-.splore"
 FIRSTBOOT_PRE_EXTRACT_SCREENS="$SPRUCE_LOGO|Installing spruce $SPRUCE_VERSION|5"
 FIRSTBOOT_ARCHIVE_TOTAL=0
 FIRSTBOOT_ARCHIVE_COMPLETED=0
@@ -71,8 +73,8 @@ show_firstboot_archive_progress() {
     firstboot_progress_show "$FIRSTBOOT_ARCHIVE_COMPLETED" "$FIRSTBOOT_ARCHIVE_TOTAL" "$SPRUCE_LOGO"
 }
 
-PORTMASTER_7Z="/mnt/SDCARD/App/PortMaster/portmaster.7z"
-PORTMASTER_ROOT="/mnt/SDCARD/Persistent/portmaster"
+PORTMASTER_7Z="$SPRUCE_ROOT/App/PortMaster/portmaster.7z"
+PORTMASTER_ROOT="$SPRUCE_ROOT/Persistent/portmaster"
 
 # True when the bundled PortMaster is newer than the one under Persistent/.
 # Versions are YYYY.MM.DD-HHMM, so plain sort order is version order. A missing
@@ -102,10 +104,10 @@ firstboot_portmaster_bundle_is_newer() {
 # self-update that never got its follow-up launch IS removed - it is older than
 # what was just written, and launch.sh would unpack it over the new tree.
 run_firstboot_portmaster_overlay() {
-    log_location="/mnt/SDCARD/Saves/spruce/portmaster_extract.log"
+    log_location="$SPRUCE_ROOT/Saves/spruce/portmaster_extract.log"
     log_firstboot_archive_status "ARCHIVE_BEGIN" "PortMaster" "start" "archive=portmaster.7z mode=overlay"
 
-    7zr x -y -scsUTF-8 -o"/mnt/SDCARD/Persistent/" "$PORTMASTER_7Z" \
+    7zr x -y -scsUTF-8 -o"$SPRUCE_ROOT/Persistent/" "$PORTMASTER_7Z" \
         portmaster/PortMaster -x'!portmaster/PortMaster/config' >>"$log_location" 2>&1
     rc=$?
     if [ "$rc" -eq 0 ]; then
@@ -147,9 +149,9 @@ plan_firstboot_archive_totals() {
         ADVMAME_ARCHIVE_COUNT=1
     fi
 
-    FIRSTBOOT_THEME_ARCHIVE_TOTAL="$(firstboot_progress_count_archives_matching "/mnt/SDCARD/Themes" '*.7z')"
-    FIRSTBOOT_PREMENU_ARCHIVE_TOTAL="$(firstboot_progress_count_archives_matching "/mnt/SDCARD/spruce/archives/preMenu" '*.7z')"
-    FIRSTBOOT_PRECMD_ARCHIVE_TOTAL="$(firstboot_progress_count_archives_matching "/mnt/SDCARD/spruce/archives/preCmd" '*.7z')"
+    FIRSTBOOT_THEME_ARCHIVE_TOTAL="$(firstboot_progress_count_archives_matching "$SPRUCE_ROOT/Themes" '*.7z')"
+    FIRSTBOOT_PREMENU_ARCHIVE_TOTAL="$(firstboot_progress_count_archives_matching "$SPRUCE_ROOT/spruce/archives/preMenu" '*.7z')"
+    FIRSTBOOT_PRECMD_ARCHIVE_TOTAL="$(firstboot_progress_count_archives_matching "$SPRUCE_ROOT/spruce/archives/preCmd" '*.7z')"
     FIRSTBOOT_ARCHIVE_TOTAL=$((PORTMASTER_ARCHIVE_COUNT + SCUMMVM_ARCHIVE_COUNT + ADVMAME_ARCHIVE_COUNT + FIRSTBOOT_THEME_ARCHIVE_TOTAL + FIRSTBOOT_PREMENU_ARCHIVE_TOTAL + FIRSTBOOT_PRECMD_ARCHIVE_TOTAL))
 }
 
@@ -179,14 +181,14 @@ run_firstboot_archive_extract() {
 
 run_firstboot_package_phase() {
     flag_add "$FIRSTBOOT_PACKAGE_PHASE_FLAG" --tmp
-    SCUMMVM_DIR="/mnt/SDCARD/Emu/SCUMMVM"
+    SCUMMVM_DIR="$SPRUCE_ROOT/Emu/SCUMMVM"
     case "$PLATFORM" in
         "A30")       SCUMMVM_7Z="$SCUMMVM_DIR/scummvm_a30.7z" ;;
         "MiyooMini") SCUMMVM_7Z="$SCUMMVM_DIR/scummvm_mini.7z" ;;
         *)           SCUMMVM_7Z="$SCUMMVM_DIR/scummvm_64.7z" ;;
     esac
 
-    ADVMAME_DIR="/mnt/SDCARD/Emu/ARCADE"
+    ADVMAME_DIR="$SPRUCE_ROOT/Emu/ARCADE"
     ADVMAME_7Z=""
     case "$PLATFORM" in
         # Anbernic* is the whole XX line - every Anbernic platform we build for is
@@ -203,9 +205,9 @@ run_firstboot_package_phase() {
     show_firstboot_archive_progress
 
     if [ "$DEVICE_SUPPORTS_PORTMASTER" = "true" ]; then
-        mkdir -p /mnt/SDCARD/Persistent/
+        mkdir -p $SPRUCE_ROOT/Persistent/
         if [ ! -d "$PORTMASTER_ROOT" ] ; then
-            run_firstboot_archive_extract "$PORTMASTER_7Z" /mnt/SDCARD/Persistent/ /mnt/SDCARD/Saves/spruce/portmaster_extract.log "PortMaster"
+            run_firstboot_archive_extract "$PORTMASTER_7Z" $SPRUCE_ROOT/Persistent/ $SPRUCE_ROOT/Saves/spruce/portmaster_extract.log "PortMaster"
         elif [ "$PORTMASTER_ARCHIVE_COUNT" -eq 1 ]; then
             log_message "Firstboot: PortMaster installed but older than the bundle, overlaying"
             run_firstboot_portmaster_overlay
@@ -217,14 +219,14 @@ run_firstboot_package_phase() {
     fi
 
     if [ -f "$SCUMMVM_7Z" ]; then
-        run_firstboot_archive_extract "$SCUMMVM_7Z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
+        run_firstboot_archive_extract "$SCUMMVM_7Z" "$SCUMMVM_DIR" $SPRUCE_ROOT/Saves/spruce/scummvm_extract.log "ScummVM"
     fi
 
-    run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_extra.7z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
-    run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_theme.7z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
+    run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_extra.7z" "$SCUMMVM_DIR" $SPRUCE_ROOT/Saves/spruce/scummvm_extract.log "ScummVM"
+    run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_theme.7z" "$SCUMMVM_DIR" $SPRUCE_ROOT/Saves/spruce/scummvm_extract.log "ScummVM"
 
     if [ "$PLATFORM" = "MiyooMini" ]; then
-        run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_mini_plugins.7z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
+        run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_mini_plugins.7z" "$SCUMMVM_DIR" $SPRUCE_ROOT/Saves/spruce/scummvm_extract.log "ScummVM"
     fi
 
     rm -f "$SCUMMVM_7Z"
@@ -240,7 +242,7 @@ run_firstboot_package_phase() {
     # device that does want it. The scummvm_mini_plugins pair above is the shape
     # to copy: extract and remove under the same condition.
     if [ -n "$ADVMAME_7Z" ] && [ -f "$ADVMAME_7Z" ]; then
-        if run_firstboot_archive_extract "$ADVMAME_7Z" "$ADVMAME_DIR" /mnt/SDCARD/Saves/spruce/advmame_extract.log "AdvanceMAME"; then
+        if run_firstboot_archive_extract "$ADVMAME_7Z" "$ADVMAME_DIR" $SPRUCE_ROOT/Saves/spruce/advmame_extract.log "AdvanceMAME"; then
             rm -f "$ADVMAME_7Z"
         else
             log_message "Firstboot: keeping $ADVMAME_7Z, extraction failed"
@@ -262,7 +264,7 @@ run_firstboot_theme_phase() {
     if SPRUCE_FIRSTBOOT_UI="${SPRUCE_FIRSTBOOT_UI:-0}" \
         SPRUCE_FIRSTBOOT_ARCHIVE_TOTAL="$FIRSTBOOT_ARCHIVE_TOTAL" \
         SPRUCE_FIRSTBOOT_ARCHIVE_COMPLETED="$FIRSTBOOT_ARCHIVE_COMPLETED" \
-        /mnt/SDCARD/spruce/scripts/archiveUnpacker.sh firstboot_theme_phase; then
+        $SPRUCE_ROOT/spruce/scripts/archiveUnpacker.sh firstboot_theme_phase; then
         return 0
     fi
 
@@ -285,7 +287,7 @@ run_firstboot_wrapup_splore_launcher() {
 }
 
 run_firstboot_wrapup_pyui_compile() {
-    "$(get_python_path)" -O -m compileall /mnt/SDCARD/App/PyUI/main-ui/
+    "$(get_python_path)" -O -m compileall $SPRUCE_ROOT/App/PyUI/main-ui/
 }
 
 run_firstboot_wrapup_phase() {

@@ -18,10 +18,11 @@ from utils.config_copier import ConfigCopier
 
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 class TrimUISmartProS(TrimUIDevice):
     TRIMUI_STOCK_CONFIG_LOCATION = "/mnt/UDISK/system.json"
-    SAVES_CONFIG_LOCATION = "/mnt/SDCARD/Saves/trim-ui-smart-pro-s-system.json"
+    SAVES_CONFIG_LOCATION = f"{SPRUCE_ROOT}/Saves/trim-ui-smart-pro-s-system.json"
     VOLUME_FILE = SAVES_CONFIG_LOCATION
     # Held by the boot-time panel modeset while it is DRM master.
     EARLY_MODESET_LOCK = "/tmp/early_panel_modeset.lock"

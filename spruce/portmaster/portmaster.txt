@@ -1,30 +1,32 @@
 #!/bin/bash
 # GUI launch hook: which SDL2 pysdl2 loads, and library paths, per device.
-command -v export_sdl_gamecontroller_map >/dev/null 2>&1 || . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+command -v export_sdl_gamecontroller_map >/dev/null 2>&1 || . $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # A board whose cfg names its own SDL2 set (DEVICE_PYSDL2_DLL_PATH; the MagicX boards: without
 # a path pysdl2 finds no SDL2 at all and the app dies on `import sdl2`, 2026-09-22).
 [ -n "$DEVICE_PYSDL2_DLL_PATH" ] && export PYSDL2_DLL_PATH="$DEVICE_PYSDL2_DLL_PATH"
 
 case "$PLATFORM" in
-    Flip|SmartProS)          export PYSDL2_DLL_PATH="/mnt/SDCARD/Persistent/portmaster/lib/" ;;
-    Brick|SmartPro|BrickPro) export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/brick/sdl2" ;;
-    Anbernic*)               export PYSDL2_DLL_PATH="/mnt/SDCARD/App/PyUI/dll-mali" ;;
+    Flip|SmartProS)          export PYSDL2_DLL_PATH="$SPRUCE_ROOT/Persistent/portmaster/lib/" ;;
+    Brick|SmartPro|BrickPro) export PYSDL2_DLL_PATH="$SPRUCE_ROOT/spruce/brick/sdl2" ;;
+    Anbernic*)               export PYSDL2_DLL_PATH="$SPRUCE_ROOT/App/PyUI/dll-mali" ;;
 esac
 
 # dArkMoss boards (every platform cfg under platform/darkmoss) use the base
 # image's system SDL2 and tools; everything else gets spruce's flip/bin.
 case "$PLATFORM_FAMILY" in
     darkmoss) export PYSDL2_DLL_PATH="/usr/lib/aarch64-linux-gnu" ;;
-    *)        export PATH="/mnt/SDCARD/spruce/flip/bin:$PATH" ;;
+    *)        export PATH="$SPRUCE_ROOT/spruce/flip/bin:$PATH" ;;
 esac
 
 case "$PLATFORM" in
     Flip|SmartProS|Brick|SmartPro|BrickPro)
-        export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/flip/lib:$LD_LIBRARY_PATH"
+        export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/flip/lib:$LD_LIBRARY_PATH"
         ;;
     Anbernic*)
-        export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:/mnt/SDCARD/spruce/h700/ports-lib64"
+        export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$SPRUCE_ROOT/spruce/h700/ports-lib64"
         ;;
 esac
 

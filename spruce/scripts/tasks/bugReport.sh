@@ -1,12 +1,14 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-output7z=/mnt/SDCARD/bug_report.7z
-code_file=/mnt/SDCARD/bug_report_code.txt
-device_state=/mnt/SDCARD/Saves/spruce/device_state.log
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+output7z=$SPRUCE_ROOT/bug_report.7z
+code_file=$SPRUCE_ROOT/bug_report_code.txt
+device_state=$SPRUCE_ROOT/Saves/spruce/device_state.log
 UPLOAD_URL="https://spruce-bug-reports.thespruceosteam.workers.dev/upload"
-SPRUCE_VERSION=$(cat /mnt/SDCARD/spruce/spruce 2>/dev/null)
+SPRUCE_VERSION=$(cat $SPRUCE_ROOT/spruce/spruce 2>/dev/null)
 
 if [ -f $output7z ] ; then
     rm $output7z
@@ -205,7 +207,7 @@ redact_ip6() {
     echo
     echo "==== config files the display settings write to ===="
     dump_node /appconfigs/system.json
-    dump_node /mnt/SDCARD/Saves/miyoo-mini-system.json
+    dump_node $SPRUCE_ROOT/Saves/miyoo-mini-system.json
 
     echo
     echo "==== processes that apply those settings ===="
@@ -274,7 +276,7 @@ redact_ip6() {
         # device family this check exists for. grep -a reads the string out of
         # the module image and needs nothing but the file.
         for k in /lib/modules/"$wifi_drv".ko /lib/modules/*/"$wifi_drv".ko \
-                 /mnt/SDCARD/spruce/h700/rg28xx/"$wifi_drv".ko; do
+                 $SPRUCE_ROOT/spruce/h700/rg28xx/"$wifi_drv".ko; do
             [ -f "$k" ] || continue
             echo "  module file : $k"
             _vm=$(grep -ao 'vermagic=[!-~ ]*' "$k" 2>/dev/null | head -1 | cut -d= -f2-)
@@ -532,21 +534,21 @@ SCANEOF
 
 # Nothing is packed from where it lives. The files are copied to a staging
 # folder, the copies are redacted, and only the copies go into the archive.
-stage=/mnt/SDCARD/.bug_report_staging
+stage=$SPRUCE_ROOT/.bug_report_staging
 secrets=/tmp/bug_report_secrets
 rules=/tmp/bug_report_rules.sed
 
 rm -rf "$stage"
-for f in /mnt/SDCARD/Saves/*.json \
-         /mnt/SDCARD/Saves/cache/*.json \
-         /mnt/SDCARD/Saves/spruce/*.log \
-         /mnt/SDCARD/Saves/spruce/*.json \
-         /mnt/SDCARD/RetroArch/.retroarch/logs/* \
-         /mnt/SDCARD/RetroArch/.retroarch/config/* \
-         /mnt/SDCARD/Saves/ra-configs/* \
-         /mnt/SDCARD/App/*/log.txt \
-         /mnt/SDCARD/App/*/*/log.txt \
-         /mnt/SDCARD/spruce/spruce; do
+for f in $SPRUCE_ROOT/Saves/*.json \
+         $SPRUCE_ROOT/Saves/cache/*.json \
+         $SPRUCE_ROOT/Saves/spruce/*.log \
+         $SPRUCE_ROOT/Saves/spruce/*.json \
+         $SPRUCE_ROOT/RetroArch/.retroarch/logs/* \
+         $SPRUCE_ROOT/RetroArch/.retroarch/config/* \
+         $SPRUCE_ROOT/Saves/ra-configs/* \
+         $SPRUCE_ROOT/App/*/log.txt \
+         $SPRUCE_ROOT/App/*/*/log.txt \
+         $SPRUCE_ROOT/spruce/spruce; do
     [ -e "$f" ] || continue
     mkdir -p "$stage${f%/*}"
     cp -r "$f" "$stage$f"
@@ -557,20 +559,20 @@ done
 # Anything under 4 characters would shred the logs and is left to the rules.
 {
     jq -r '.menuOptions[]?[]? | select(type == "object" and .type == "freeText") | .selected // empty' \
-        /mnt/SDCARD/Saves/spruce/spruce-config.json
-    jq -r '.username // empty, .password // empty' /mnt/SDCARD/Saves/spruce/screenscraper.json
+        $SPRUCE_ROOT/Saves/spruce/spruce-config.json
+    jq -r '.username // empty, .password // empty' $SPRUCE_ROOT/Saves/spruce/screenscraper.json
     sed -n -e 's/^[[:space:]]*ssid="\(.*\)"[[:space:]]*$/\1/p' \
            -e 's/^[[:space:]]*psk="\(.*\)"[[:space:]]*$/\1/p' \
            -e 's/^[[:space:]]*psk=\([0-9a-fA-F]*\)[[:space:]]*$/\1/p' \
         "$WPA_SUPPLICANT_FILE" $WPA_LEGACY_CONFS
     sed -n -e 's/^ssid=\(.*\)$/\1/p' -e 's/^psk=\(.*\)$/\1/p' \
         /etc/NetworkManager/system-connections/*
-    sed -n 's:.*<apikey>\(.*\)</apikey>.*:\1:p' /mnt/SDCARD/Saves/syncthing/config/config.xml
+    sed -n 's:.*<apikey>\(.*\)</apikey>.*:\1:p' $SPRUCE_ROOT/Saves/syncthing/config/config.xml
     sed -n -e 's/^cheevos_username = "\(.*\)"/\1/p' \
            -e 's/^cheevos_password = "\(.*\)"/\1/p' \
            -e 's/^cheevos_token = "\(.*\)"/\1/p' \
-        /mnt/SDCARD/Saves/ra-configs/*.cfg /mnt/SDCARD/RetroArch/platform/*.cfg* \
-        /mnt/SDCARD/RetroArch/*.cfg /mnt/SDCARD/Saves/spruce/cheevos.cfg
+        $SPRUCE_ROOT/Saves/ra-configs/*.cfg $SPRUCE_ROOT/RetroArch/platform/*.cfg* \
+        $SPRUCE_ROOT/RetroArch/*.cfg $SPRUCE_ROOT/Saves/spruce/cheevos.cfg
 } 2>/dev/null | tr -d '\r' | awk 'length($0) >= 4 { print length($0) "\t" $0 }' \
     | sort -rn | cut -f2- | uniq > "$secrets"
 
@@ -591,12 +593,12 @@ s/\([?&][upt]=\)[^& "']*/\1<redacted>/g
 EOF
 
 # A config that cannot be parsed cannot be redacted, so it does not ship.
-cfg="$stage/mnt/SDCARD/Saves/spruce/spruce-config.json"
+cfg="$stage$SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 if [ -f "$cfg" ]; then
     jq '(.menuOptions[]?[]? | select(type == "object" and .type == "freeText" and .selected != "") | .selected) = "<redacted>"' \
         "$cfg" > "$cfg.redacted" 2>/dev/null && mv "$cfg.redacted" "$cfg" || rm -f "$cfg" "$cfg.redacted"
 fi
-ss="$stage/mnt/SDCARD/Saves/spruce/screenscraper.json"
+ss="$stage$SPRUCE_ROOT/Saves/spruce/screenscraper.json"
 if [ -f "$ss" ]; then
     jq 'with_entries(if (.key == "username" or .key == "password") and .value != "" then .value = "<redacted>" else . end)' \
         "$ss" > "$ss.redacted" 2>/dev/null && mv "$ss.redacted" "$ss" || rm -f "$ss" "$ss.redacted"

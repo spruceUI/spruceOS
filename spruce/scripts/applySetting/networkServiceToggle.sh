@@ -11,15 +11,17 @@
 # CfwSystemConfig.set_menu_option) and appends that value as the last
 # argument, so $2 here is already current.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/sambaFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/sshFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/sftpgoFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/syncthingFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/darkhttpdFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/hostnameFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/mdnsFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sambaFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sshFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sftpgoFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/syncthingFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/darkhttpdFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/hostnameFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/mdnsFunctions.sh
 
 SERVICE="$1"
 ENABLED="$2"

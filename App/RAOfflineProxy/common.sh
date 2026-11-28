@@ -1,6 +1,8 @@
 #!/bin/sh
 
-APP_DIR=/mnt/SDCARD/App/RAOfflineProxy
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+APP_DIR=$SPRUCE_ROOT/App/RAOfflineProxy
 APP_VERSION=v2.3.0-alpha1
 APP_DATA_DIR="$APP_DIR/data"
 APP_PACKAGE_DIR="$APP_DIR/app"
@@ -10,14 +12,14 @@ case "$(uname -m)" in
 esac
 APP_RETROARCH_CFG=
 APP_SPRUCE_PLATFORM=
-APP_SPRUCE_ZONEINFO_DIR=/mnt/SDCARD/spruce/zoneinfo
+APP_SPRUCE_ZONEINFO_DIR=$SPRUCE_ROOT/spruce/zoneinfo
 # shared-system.json is card-global; the per-device glob is older.
-APP_SPRUCE_SYSTEM_JSON_GLOB='/mnt/SDCARD/Saves/spruce/shared-system.json /mnt/SDCARD/Saves/*-system.json'
+APP_SPRUCE_SYSTEM_JSON_GLOB="$SPRUCE_ROOT/Saves/spruce/shared-system.json $SPRUCE_ROOT/Saves/*-system.json"
 RESOLVED_PYTHON_BIN=
 RUNTIME_FAILURE_REASON=
 RUNTIME_DETECT_LOG="$APP_DATA_DIR/runtime-detect.log"
 
-SPRUCE_APP_ENV=/mnt/SDCARD/spruce/scripts/appEnv.sh
+SPRUCE_APP_ENV=$SPRUCE_ROOT/spruce/scripts/appEnv.sh
 
 # spruce publishes its device name, live RetroArch config and python path here.
 detect_spruce_platform() {
@@ -61,7 +63,7 @@ resolve_spruce_timezone() {
 }
 
 normalize_display_paths() {
-    sed 's#/mnt/SDCARD/#/#g'
+    sed "s#$SPRUCE_ROOT/#/#g"
 }
 
 prepare_env() {
@@ -85,8 +87,8 @@ prepare_env() {
     export LD_LIBRARY_PATH="$APP_LIB_DIR:/config/lib:/customer/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
     # spruce's python has no certificates of its own.
-    if [ -z "${SSL_CERT_FILE:-}" ] && [ -r /mnt/SDCARD/spruce/etc/ca-certificates.crt ]; then
-        export SSL_CERT_FILE=/mnt/SDCARD/spruce/etc/ca-certificates.crt
+    if [ -z "${SSL_CERT_FILE:-}" ] && [ -r $SPRUCE_ROOT/spruce/etc/ca-certificates.crt ]; then
+        export SSL_CERT_FILE=$SPRUCE_ROOT/spruce/etc/ca-certificates.crt
     fi
     [ -n "${SSL_CERT_FILE:-}" ] && export RAOFFLINEPROXY_CA_FILE="$SSL_CERT_FILE"
 

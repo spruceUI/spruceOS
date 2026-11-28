@@ -7,12 +7,14 @@
 # (bundled here as libGL.so.1 / libOpenGL.so) translates GL -> GLES. It is
 # LD_PRELOADed the same way dArkMoss's proven launcher does it.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 BIGPEMU_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROM="$1"
 
 # Keep config + saves on the card, not in a volatile HOME. BigPEmu reads its
 # userdata from $HOME/.bigpemu_userdata.
-export HOME="/mnt/SDCARD/Saves/spruce/bigpemu"
+export HOME="$SPRUCE_ROOT/Saves/spruce/bigpemu"
 USERDATA="$HOME/.bigpemu_userdata"
 mkdir -p "$USERDATA"
 [ -f "$USERDATA/BigPEmuConfig.bigpcfg" ] || \

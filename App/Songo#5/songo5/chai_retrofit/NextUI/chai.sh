@@ -5,6 +5,8 @@
 # (SDCARD_PATH, ROMS_PATH, USERDATA_PATH, PLATFORM, DEVICE...) from
 # MinUI.pak/launch.sh. Anything not overridden here uses the default profile.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 CHAI_PROFILE_SOURCED=1
 . "$(dirname "$0")/../default/chai.sh"
 
@@ -38,8 +40,8 @@ chai_get_battery_percent() {
 # NextUI has no screenshots or music folder
 chai_get_path() {
 	case "$1" in
-		userdata) echo "${USERDATA_PATH:-/mnt/SDCARD/.userdata/$PLATFORM}" ;;
-		roms) echo "${ROMS_PATH:-/mnt/SDCARD/Roms}" ;;
+		userdata) echo "${USERDATA_PATH:-$SPRUCE_ROOT/.userdata/$PLATFORM}" ;;
+		roms) echo "${ROMS_PATH:-$SPRUCE_ROOT/Roms}" ;;
 		*) chai_default_get_path "$@" ;;
 	esac
 }

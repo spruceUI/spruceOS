@@ -1,4 +1,6 @@
 #!/bin/bash
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 H700_BACKLIGHT_RAW_FLOOR=1
-. /mnt/SDCARD/spruce/scripts/platform/h700/AnbernicXXCommon.sh
+. $SPRUCE_ROOT/spruce/scripts/platform/h700/AnbernicXXCommon.sh

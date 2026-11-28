@@ -9,7 +9,9 @@
 # no session armed, or a core the shim does not drive, that binary is exec'd
 # with the arguments we were given, byte for byte.
 
-SDCARD_PATH=/mnt/SDCARD
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+SDCARD_PATH=$SPRUCE_ROOT
 . "$SDCARD_PATH/App/Netplay/launcher/firmware.sh"
 NP="$NETPLAY_PAK"
 

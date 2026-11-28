@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # -------------------- UPGRADE SCRIPT TEMPLATE --------------------
 # Instructions:
 # 1. Set the TARGET_VERSION to the version you're upgrading to.
@@ -10,10 +12,10 @@
 # Define the target version for this upgrade script
 TARGET_VERSION="X.Y.Z"  # Replace X.Y.Z with your target version number
 
-/mnt/SDCARD/spruce/scripts/helperFunctions.sh
+$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # Source the helper functions
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 if [ -f "$HELPER_FUNCTIONS" ]; then
     . "$HELPER_FUNCTIONS"
 else
@@ -51,17 +53,17 @@ log_message "Starting upgrade to version $TARGET_VERSION"
 #     "setting3 = \"value3\""
 
 # Update RetroArch main configuration
-update_file "/mnt/SDCARD/RetroArch/retroarch.cfg" \
+update_file "$SPRUCE_ROOT/RetroArch/retroarch.cfg" \
     "xmb_menu_color_theme = \"15\"" \
     "xmb_alpha_factor = \"100\"" \
     "savestate_thumbnail_enable = \"true\""
 
 # Update RetroArch no-hotkey profile configuration
-update_file "/mnt/SDCARD/RetroArch/nohotkeyprofile/retroarch.cfg" \
+update_file "$SPRUCE_ROOT/RetroArch/nohotkeyprofile/retroarch.cfg" \
     "savestate_thumbnail_enable = \"true\""
 
 # Update RetroArch hotkey profile configuration
-update_file "/mnt/SDCARD/RetroArch/hotkeyprofile/retroarch.cfg" \
+update_file "$SPRUCE_ROOT/RetroArch/hotkeyprofile/retroarch.cfg" \
     "savestate_thumbnail_enable = \"true\""
 
 # -------------------- ADDITIONAL UPGRADE STEPS --------------------

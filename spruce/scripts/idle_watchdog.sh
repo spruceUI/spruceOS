@@ -1,5 +1,7 @@
 #!/bin/sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 set_event_arg_for_idlemon
 
@@ -37,7 +39,7 @@ start_idlemon_poweroff() {
       pgrep -f 'idlemon.*MainUI.*poweroffAction.sh' | xargs -r kill -9
 
       # Start idlemon for in_menu with MainUI
-      idlemon -p "MainUI" -t "$idle_time" -c "$idle_count" -s "/mnt/SDCARD/spruce/scripts/idlemon_poweroffAction.sh" -i $EVENT_ARG > /dev/null &
+      idlemon -p "MainUI" -t "$idle_time" -c "$idle_count" -s "$SPRUCE_ROOT/spruce/scripts/idlemon_poweroffAction.sh" -i $EVENT_ARG > /dev/null &
       ;;
 
     in_game)
@@ -69,7 +71,7 @@ start_idlemon_poweroff() {
       # Kill existing in_game poweroff idlemon
 	    pgrep -f 'idlemon.*ra32.*poweroffAction.sh' | xargs -r kill -9
 	    # Start idlemon for in_game with multiple processes
-      idlemon -p "ra32,ra64,retroarch,drastic,PPSSPP" -t "$idle_time" -c "$idle_count" -s "/mnt/SDCARD/spruce/scripts/idlemon_poweroffAction.sh" -i $EVENT_ARG > /dev/null &
+      idlemon -p "ra32,ra64,retroarch,drastic,PPSSPP" -t "$idle_time" -c "$idle_count" -s "$SPRUCE_ROOT/spruce/scripts/idlemon_poweroffAction.sh" -i $EVENT_ARG > /dev/null &
       ;;
 
     *)
@@ -115,7 +117,7 @@ start_idlemon_charging() {
       pgrep -f 'idlemon.*MainUI.*chargingAction.sh' | xargs -r kill -9
 
       # Start idlemon for in_menu with MainUI
-      idlemon -p "MainUI" -t "$idle_time" -c "$idle_count" -s "/mnt/SDCARD/spruce/scripts/idlemon_chargingAction.sh" -i $EVENT_ARG > /dev/null &
+      idlemon -p "MainUI" -t "$idle_time" -c "$idle_count" -s "$SPRUCE_ROOT/spruce/scripts/idlemon_chargingAction.sh" -i $EVENT_ARG > /dev/null &
       ;;
 
     in_game)
@@ -148,7 +150,7 @@ start_idlemon_charging() {
       # Kill existing in_game charging idlemon
       pgrep -f 'idlemon.*ra32.*chargingAction.sh' | xargs -r kill -9
       # Start idlemon for in_game with multiple processes
-      idlemon -p "ra32,ra64,retroarch,drastic,PPSSPP" -t "$idle_time" -c "$idle_count" -s "/mnt/SDCARD/spruce/scripts/idlemon_chargingAction.sh" -i $EVENT_ARG > /dev/null &
+      idlemon -p "ra32,ra64,retroarch,drastic,PPSSPP" -t "$idle_time" -c "$idle_count" -s "$SPRUCE_ROOT/spruce/scripts/idlemon_chargingAction.sh" -i $EVENT_ARG > /dev/null &
       ;;
 
     *)

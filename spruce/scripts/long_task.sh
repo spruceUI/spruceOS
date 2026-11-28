@@ -12,7 +12,9 @@
 # flag every loop, so a job that crashes before "end" can't block shutdown.
 # CPU/performance mode is left to the caller.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 case "$1" in
     start)
@@ -22,7 +24,7 @@ case "$1" in
     end)
         flag_remove "long_task"
         log_message "long_task.sh: ended${2:+ ($2)}, idle timer restarted"
-        /mnt/SDCARD/spruce/scripts/idle_watchdog.sh > /dev/null 2>&1 &
+        $SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh > /dev/null 2>&1 &
         ;;
     *)
         echo "usage: long_task.sh start|end [name]" >&2

@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Two unrelated cleanups, both of things that will not correct themselves.
 #
 # Everything in here has to be safe to run more than once, because re-running is
@@ -50,7 +52,7 @@
 
 TARGET_VERSION="4.3.3"
 
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 if [ -f "$HELPER_FUNCTIONS" ]; then
     . "$HELPER_FUNCTIONS"
 else
@@ -60,7 +62,7 @@ fi
 
 log_message "Starting upgrade to version $TARGET_VERSION"
 
-ROM_LIST_CACHE="/mnt/SDCARD/Saves/cache"
+ROM_LIST_CACHE="$SPRUCE_ROOT/Saves/cache"
 
 if [ -d "$ROM_LIST_CACHE" ]; then
     cached_count=$(find "$ROM_LIST_CACHE" -maxdepth 1 -name '*.json' | wc -l)
@@ -71,8 +73,8 @@ else
 fi
 
 # The two cores GBA.sh applies its cfg to.
-GBA_CFG_FILES="/mnt/SDCARD/RetroArch/.retroarch/config/gpSP/GBA.cfg
-/mnt/SDCARD/RetroArch/.retroarch/config/mGBA/GBA.cfg"
+GBA_CFG_FILES="$SPRUCE_ROOT/RetroArch/.retroarch/config/gpSP/GBA.cfg
+$SPRUCE_ROOT/RetroArch/.retroarch/config/mGBA/GBA.cfg"
 
 # Matched literally, single spaces and all. Every upgrade script that has actually run on these devices sticks to
 # plain anchored text and none of them use character classes, so this stays on

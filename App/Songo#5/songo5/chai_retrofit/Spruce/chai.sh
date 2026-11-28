@@ -3,6 +3,8 @@
 #
 # Anything not overridden here uses the default profile.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 CHAI_PROFILE_SOURCED=1
 . "$(dirname "$0")/../default/chai.sh"
 
@@ -41,7 +43,7 @@ chai_get_brightness() {
 		esac
 	fi
 
-	. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+	. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 	# Spruce stores brightness as a 0-10 step
 	STEP=$(current_backlight)
@@ -65,8 +67,8 @@ chai_get_brightness() {
 # TODO: confirm screenshots and media locations on Spruce
 chai_get_path() {
 	case "$1" in
-		userdata) echo /mnt/SDCARD ;;
-		roms) echo /mnt/SDCARD/Roms ;;
+		userdata) echo $SPRUCE_ROOT ;;
+		roms) echo $SPRUCE_ROOT/Roms ;;
 		*) chai_default_get_path "$@" ;;
 	esac
 }

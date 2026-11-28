@@ -15,7 +15,7 @@ import sys
 import threading
 from pathlib import Path
 
-CARD = Path(os.environ.get("SDCARD_PATH", "/mnt/SDCARD"))
+CARD = Path(os.environ.get("SDCARD_PATH") or os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD"))
 PAK = Path(os.environ.get("NETPLAY_PAK", CARD / "App/Netplay"))
 PLATFORM = os.environ.get("PLATFORM", "")
 ENGINE = PAK / "bin" / PLATFORM / "netplay.elf"

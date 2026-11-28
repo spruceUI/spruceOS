@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # The blob needs mali_kbase, which FlipBase does not load when it runs Panfrost.
 if [ ! -e /dev/mali0 ]; then
 	echo "bind-new-libmali: no /dev/mali0, skipped"
@@ -17,9 +19,9 @@ bind_lib() {
 	fi
 }
 
-bind_lib /mnt/SDCARD/spruce/flip/libmali-bifrost-g52-g2p0-gbm.so /lib/libmali.so
-bind_lib /mnt/SDCARD/spruce/flip/libmali-bifrost-g52-g2p0-gbm.so /lib/libmali.so.1
-bind_lib /mnt/SDCARD/spruce/flip/libmali-bifrost-g52-g2p0-gbm.so /lib/libmali.so.1.9.0
+bind_lib $SPRUCE_ROOT/spruce/flip/libmali-bifrost-g52-g2p0-gbm.so /lib/libmali.so
+bind_lib $SPRUCE_ROOT/spruce/flip/libmali-bifrost-g52-g2p0-gbm.so /lib/libmali.so.1
+bind_lib $SPRUCE_ROOT/spruce/flip/libmali-bifrost-g52-g2p0-gbm.so /lib/libmali.so.1.9.0
 
 if [ -n "$SKIPPED" ]; then
 	echo "bind-new-libmali: not on this system, skipped:$SKIPPED"

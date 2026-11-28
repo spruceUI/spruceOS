@@ -7,10 +7,12 @@
 # the file afterwards. So all this does is work out which file this model needs,
 # fetch it from the BaseOS releases, check it, and offer a reboot.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/runtimeHelper.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SD_ROOT="/mnt/SDCARD"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/runtimeHelper.sh
+
+SD_ROOT="$SPRUCE_ROOT"
 
 bail() {
     log_and_display_message "$1"
@@ -55,7 +57,7 @@ if [ -n "$LOCAL" ]; then
     sync
     log_and_display_message "$DONE_MSG"
     sleep 8
-    /mnt/SDCARD/spruce/scripts/save_poweroff.sh --reboot
+    $SPRUCE_ROOT/spruce/scripts/save_poweroff.sh --reboot
     exit 0
 fi
 
@@ -141,4 +143,4 @@ sync
 
 log_and_display_message "$OS_NAME $LATEST is ready to install. $DONE_MSG"
 sleep 8
-/mnt/SDCARD/spruce/scripts/save_poweroff.sh --reboot
+$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh --reboot

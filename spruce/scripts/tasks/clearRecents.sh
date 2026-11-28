@@ -1,8 +1,10 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-rm -f /mnt/SDCARD/Saves/pyui-recents.json
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+rm -f $SPRUCE_ROOT/Saves/pyui-recents.json
 
 log_message "Recents: Cleared by request of user."
 

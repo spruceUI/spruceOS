@@ -1,11 +1,13 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SSH_DIR="/mnt/SDCARD/spruce/bin/SSH"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+SSH_DIR="$SPRUCE_ROOT/spruce/bin/SSH"
 # Host keys are device state, not part of the spruce install. Keeping them in
 # Saves prevents updates from changing the server fingerprint.
-SSH_KEYS="/mnt/SDCARD/Saves/ssh/keys"
+SSH_KEYS="$SPRUCE_ROOT/Saves/ssh/keys"
 SSH_SERVICE_NAME=$(get_ssh_service_name)
 
 dropbear_keygen() {

@@ -27,6 +27,7 @@ from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.spruce_root import SPRUCE_ROOT
 
 
 class DeviceCommon(AbstractDevice):
@@ -445,7 +446,7 @@ class DeviceCommon(AbstractDevice):
     #
     # Saves/spruce is untracked, so an update never extracts a default over it.
     # Hosts that manage WiFi another way override this and return None.
-    WPA_SUPPLICANT_CONF = "/mnt/SDCARD/Saves/spruce/wpa_supplicant.conf"
+    WPA_SUPPLICANT_CONF = f"{SPRUCE_ROOT}/Saves/spruce/wpa_supplicant.conf"
 
     def get_wpa_supplicant_conf_path(self):
         return PyUiConfig.get_wpa_supplicant_conf_file_location(
@@ -757,7 +758,7 @@ class DeviceCommon(AbstractDevice):
         return True
 
     def get_saves_dir(self):
-        return "/mnt/SDCARD/Saves/"
+        return f"{SPRUCE_ROOT}/Saves/"
 
     def keep_running_on_error(self):
         return True
@@ -983,7 +984,7 @@ class DeviceCommon(AbstractDevice):
             self.system_config = DeviceUserConfig(config_path)
 
 
-    def is_filesystem_read_only(self,path="/mnt/SDCARD"):
+    def is_filesystem_read_only(self,path=SPRUCE_ROOT):
         try:
             # Deferred: off the startup path.
             import tempfile
@@ -994,8 +995,8 @@ class DeviceCommon(AbstractDevice):
             return True
 
     def perform_sdcard_ro_check(self):
-        if self.is_filesystem_read_only("/mnt/SDCARD"):
-            Display.display_message(Language.label("sdcardReadOnlyWarning", "Warning: /mnt/SDCARD is read-only. Please check your SD card."), duration_ms=10000)
+        if self.is_filesystem_read_only(SPRUCE_ROOT):
+            Display.display_message(Language.label("sdcardReadOnlyWarning", f"Warning: {SPRUCE_ROOT} is read-only. Please check your SD card."), duration_ms=10000)
 
     def sync_hw_clock(self):
         #Is this different per device? Should be right for the tina linux handhelds at least

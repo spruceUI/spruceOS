@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   EMU_DIR
 #   ROM_FILE
@@ -12,7 +14,7 @@
 #   run_openbor
 #   move_screenshots_if_present
 
-SS_DIR="/mnt/SDCARD/Saves/screenshots/OpenBOR"
+SS_DIR="$SPRUCE_ROOT/Saves/screenshots/OpenBOR"
 
 move_screenshots_if_present() {
 	if [ -n "$(ls -A $HOME/ScreenShots/*.png 2>/dev/null)" ]; then
@@ -21,10 +23,10 @@ move_screenshots_if_present() {
 }
 
 run_openbor() {
-	export HOME=/mnt/SDCARD/Saves/saves/OPENBOR
+	export HOME=$SPRUCE_ROOT/Saves/saves/OPENBOR
 	mkdir -p $HOME
 	cd $HOME
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 
 	mkdir -p "$HOME/ScreenShots"
 	mkdir -p "$SS_DIR"
@@ -56,11 +58,11 @@ run_openbor() {
 	elif [ "$PLATFORM" = "Pixel2" ]; then
 
 		if [ "$GAME" = "Final Fight LNS.pak" ]; then
-			LNS_SAVE="/mnt/SDCARD/Saves/saves/OPENBOR/Saves/Final Fight LNS.cfg"
+			LNS_SAVE="$SPRUCE_ROOT/Saves/saves/OPENBOR/Saves/Final Fight LNS.cfg"
 
 			# Copy default save with controller mappings
 			if [ ! -f "$LNS_SAVE" ]; then
-				mkdir -p "/mnt/SDCARD/Saves/saves/OPENBOR/Saves/"
+				mkdir -p "$SPRUCE_ROOT/Saves/saves/OPENBOR/Saves/"
 				cp $EMU_DIR/default-fflns.cfg "$LNS_SAVE"
 			fi
 
@@ -74,7 +76,7 @@ run_openbor() {
 		if [ "$GAME" = "Final Fight LNS.pak" ]; then
 			if [ "$PLATFORM" = "SmartPro" ] || [ "$PLATFORM" = "Brick" ] || [ "$PLATFORM" = "BrickOakMOSS" ] || [ "$PLATFORM" = "BrickPro" ]; then
 				export SDL_VIDEODRIVER=mali
-				"/mnt/SDCARD/Emu/PSP/setalpha" 0
+				"$SPRUCE_ROOT/Emu/PSP/setalpha" 0
 				export LD_LIBRARY_PATH=$EMU_DIR/lib64mod:$LD_LIBRARY_PATH
 				$EMU_DIR/OpenBOR_64_mod "$ROM_FILE" > $(emu_log_file) 2>&1
 			else

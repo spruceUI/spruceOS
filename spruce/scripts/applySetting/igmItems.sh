@@ -4,10 +4,12 @@
 # on go in after the nearest entry that comes before them in the default order.
 # Resume is always first and Exit always last.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-ITEMS_FILE="${IGM_ITEMS_FILE:-/mnt/SDCARD/RetroArch/igm_items.json}"
-SPRUCE_CFG="${SPRUCE_CFG:-/mnt/SDCARD/Saves/spruce/spruce-config.json}"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+ITEMS_FILE="${IGM_ITEMS_FILE:-$SPRUCE_ROOT/RetroArch/igm_items.json}"
+SPRUCE_CFG="${SPRUCE_CFG:-$SPRUCE_ROOT/Saves/spruce/spruce-config.json}"
 
 igm_items_write() {
     _cur='null'

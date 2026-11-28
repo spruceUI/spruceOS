@@ -1,8 +1,10 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-rm -f /mnt/SDCARD/Saves/pyui-favorites.json
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+rm -f $SPRUCE_ROOT/Saves/pyui-favorites.json
 
 log_message "Favorites: Cleared by request of user."
 

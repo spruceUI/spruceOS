@@ -21,10 +21,11 @@ from utils.boxart import ss_regions
 from utils.boxart.box_art_scraper import BoxArtScraper
 from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 CHEATS_URL = "https://buildbot.libretro.com/assets/frontend/cheats.zip"
-CHEATS_DIR = "/mnt/SDCARD/RetroArch/.retroarch/cheats"
-ZIP_PATH = "/mnt/SDCARD/Saves/spruce/cheats.zip"
+CHEATS_DIR = f"{SPRUCE_ROOT}/RetroArch/.retroarch/cheats"
+ZIP_PATH = f"{SPRUCE_ROOT}/Saves/spruce/cheats.zip"
 TIMEOUT = 30
 
 # rumble patches, not cheats

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Shadow spruce's AArch64 DS executables without editing Emu/NDS.
-. /mnt/SDCARD/App/Netplay/launcher/firmware.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/App/Netplay/launcher/firmware.sh
 dir="$(cd -P "$SDCARD_PATH/Emu/NDS" 2>/dev/null && pwd)" || exit 1
 stash=/tmp/netplay/nds
 shadow=$NETPLAY_PAK/launcher/nds-shadow.sh

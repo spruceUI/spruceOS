@@ -2,7 +2,9 @@
 # A10 Mini device functions. Everything the base OS decides is in
 # dArkMossCommon.sh; this file holds what is particular to this unit.
 
-. "/mnt/SDCARD/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. "$SPRUCE_ROOT/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
 
 # The rk817 codec switches to the jack itself (codec-hp-det in the dts), and
 # there is no jack state for spruce to read, so the base's path is left alone.
@@ -30,7 +32,7 @@ device_get_charging_status() {
 
 # The common defaults with this pad's udev numbering: select 12, L3 14.
 set_default_ra_hotkeys() {
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

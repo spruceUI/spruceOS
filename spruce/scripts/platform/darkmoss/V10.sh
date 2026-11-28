@@ -2,7 +2,9 @@
 # Powkiddy V10 device functions. Everything the base OS decides is in
 # dArkMossCommon.sh; this file holds what is particular to this unit.
 
-. "/mnt/SDCARD/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. "$SPRUCE_ROOT/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
 
 # The rk817 codec switches to the jack itself on the OGA 1.1 kernel, and there
 # is no jack state file for spruce to read, so the base's path is left alone.
@@ -72,7 +74,7 @@ set_dram_governor() {
 # This pad's udev numbering (RetroArch autoconfig "GO-Advance Gamepad (rev 1.1)"):
 # select 12, R2 15. No stick clicks, so fast forward goes on R2.
 set_default_ra_hotkeys() {
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

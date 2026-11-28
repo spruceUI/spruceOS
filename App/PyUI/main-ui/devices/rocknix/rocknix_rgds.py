@@ -10,6 +10,7 @@ from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.rocknix.rocknix_device import RocknixDevice
 from utils import throttle
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 class RocknixRgds(RocknixDevice):
 
@@ -26,7 +27,7 @@ class RocknixRgds(RocknixDevice):
         self.script_dir = os.path.join(base_dir, "devices","rocknix")
         self.parent_dir = os.path.dirname(base_dir)
         source = os.path.join(self.script_dir,"rgds-system.json") 
-        system_json_path = "/mnt/SDCARD/App/PyUI/config/rgds-system.json"
+        system_json_path = f"{SPRUCE_ROOT}/App/PyUI/config/rgds-system.json"
         self._load_system_config(system_json_path, Path(source))
 
     

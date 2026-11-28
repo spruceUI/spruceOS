@@ -39,13 +39,15 @@
 # The writers drive only the built-in codec, so a USB card that audio is routed
 # to (asound-setup.sh) has no other owner: the level is applied to it here too.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 SET_VOLUME_DIR=/tmp/system
 SET_VOLUME_FILE=/tmp/system/set_volume
 SPEAKER_MUTE_FILE=/sys/class/speaker/mute
 MUTED_MARKER=/tmp/system/muted
-INOTIFYWAIT=/mnt/SDCARD/spruce/bin64/inotifywait
+INOTIFYWAIT=$SPRUCE_ROOT/spruce/bin64/inotifywait
 POLL_INTERVAL=0.15     # fallback polling cadence when inotifywait is unavailable
 
 mkdir -p "$SET_VOLUME_DIR" 2>/dev/null

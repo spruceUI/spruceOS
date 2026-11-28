@@ -2,7 +2,9 @@
 # GKD Pixel 2 on dArkMoss: what is particular to this unit (the rest is in
 # dArkMossCommon.sh). Pixel2.sh belongs to the Twig-Next base and is not used.
 
-. "/mnt/SDCARD/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. "$SPRUCE_ROOT/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
 
 # Playback path: dArkMossCommon's apply_playback_path, on the extcon jack state the cfg finds;
 # the base's pixel2-jack.sh does the same on every plug event.
@@ -15,7 +17,7 @@ set_event_arg_for_idlemon() {
 # udev numbering in key-code order: select 8, L2 6, R2 7, the driver's phantom THUMBR 10,
 # F1 15; fast forward on R2. Player 1 is bound in retroarch-Pixel2DarkMoss.cfg.
 set_default_ra_hotkeys() {
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

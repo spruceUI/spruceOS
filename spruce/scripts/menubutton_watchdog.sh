@@ -1,7 +1,9 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/button_actions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/button_actions.sh
 
 log_message "menubutton_watchdog.sh: Started up."
 select_held=false
@@ -48,7 +50,7 @@ menu_button_down () {
                 # "Emulator menu" just opens an in-game menu — the game is still running.
                 if [ "$HOLD_MENU" != "Emulator menu" ]; then
                     rm -f /tmp/cmd_to_run.sh
-                    rm -f /mnt/SDCARD/spruce/flags/lastgame.lock
+                    rm -f $SPRUCE_ROOT/spruce/flags/lastgame.lock
                 fi
 
             fi

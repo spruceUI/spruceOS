@@ -1,6 +1,8 @@
 #!/bin/sh
 # Entered in place of spruce's drastic, drastic64 or dsperate after stock setup.
-. /mnt/SDCARD/App/Netplay/launcher/firmware.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/App/Netplay/launcher/firmware.sh
 NP=$NETPLAY_PAK
 bin=$(basename "$0")
 real=/tmp/netplay/nds/$bin

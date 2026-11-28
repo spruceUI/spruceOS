@@ -16,7 +16,9 @@
 # Launched by launch_trimui_startup_watchdogs (pinned like the others); a
 # device without WIFI_USB_MODULES_DIR exits at once.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 [ -n "$WIFI_USB_MODULES_DIR" ] || exit 0
 command -v usb_wifi_dongle_present >/dev/null 2>&1 || exit 0

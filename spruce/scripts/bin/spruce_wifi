@@ -1,2 +1,4 @@
 #!/bin/sh
-exec sh /mnt/SDCARD/spruce/scripts/network/wifi.sh "$@"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+exec sh $SPRUCE_ROOT/spruce/scripts/network/wifi.sh "$@"

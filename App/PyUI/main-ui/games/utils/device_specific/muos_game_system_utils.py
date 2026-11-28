@@ -7,11 +7,12 @@ from games.utils.rom_utils import RomUtils
 from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from menus.games.muos_game_system_config import MuosGameSystemConfig
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 class MuosGameSystemUtils(GameSystemUtils):
     def __init__(self, muos_systems):
         self.roms_path = "/mnt/union/ROMS/"
-        self.emu_path = "/mnt/SDCARD/Emu/"
+        self.emu_path = f"{SPRUCE_ROOT}/Emu/"
 
         self.rom_utils = RomUtils(self.roms_path)
         self.muos_systems = muos_systems 

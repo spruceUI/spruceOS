@@ -1,12 +1,14 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # MagicX / XU RETRO XU20 V32. Everything lives in MagicXCommon.sh; this file only
 # names the device's own config. The Hynitron touch node is resolved at device_init.
 
-. "/mnt/SDCARD/spruce/scripts/platform/oakmoss/MagicXCommon.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/oakmoss/MagicXCommon.sh"
 
 get_config_path() {
-    echo "/mnt/SDCARD/Saves/magicx-xu20-system.json"
+    echo "$SPRUCE_ROOT/Saves/magicx-xu20-system.json"
 }
 
 # The XU20's extra face button, on images that give it KEY_HOMEPAGE (B_HOME in XU20.cfg):
@@ -17,7 +19,7 @@ device_home_button_pressed() {
     case "$action" in
         "Game Switcher"|"Exit game")
             rm -f /tmp/cmd_to_run.sh
-            rm -f /mnt/SDCARD/spruce/flags/lastgame.lock
+            rm -f $SPRUCE_ROOT/spruce/flags/lastgame.lock
             ;;
     esac
 }

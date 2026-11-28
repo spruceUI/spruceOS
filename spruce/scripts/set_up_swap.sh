@@ -1,8 +1,10 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SWAPFILE="/mnt/SDCARD/cachefile"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+SWAPFILE="$SPRUCE_ROOT/cachefile"
 
 swap_setting="$(get_config_value '.menuOptions."System Settings".swapfileSize.selected' "Off")"
 case "$swap_setting" in

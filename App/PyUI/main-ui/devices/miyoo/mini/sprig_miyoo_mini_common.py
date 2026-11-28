@@ -7,12 +7,13 @@ from devices.utils.file_watcher import FileWatcher
 from utils.logger import PyUiLogger
 from display.display import Display
 import subprocess
+from utils.spruce_root import SPRUCE_ROOT
 
 
 class SprigMiyooMiniCommon(MiyooMiniCommon):
     def __init__(self, device_name, main_ui_mode, miyoo_mini_specific_model_variables: MiyooMiniSpecificModelVariables):
         super().__init__(device_name, main_ui_mode, miyoo_mini_specific_model_variables)
-        self.sprig_config_path = "/mnt/SDCARD/Saves/miyoo-mini-system.json"
+        self.sprig_config_path = f"{SPRUCE_ROOT}/Saves/miyoo-mini-system.json"
         self.last_volume = None
         self.last_backlight = None
         if(main_ui_mode):
@@ -63,7 +64,7 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
                 # Fallback to shell script if hardware access fails
                 subprocess.run([
                     "/bin/sh", "-c",
-                    f". /mnt/SDCARD/sprig/helperFunctions.sh && set_backlight {backlight}"
+                    f". {SPRUCE_ROOT}/sprig/helperFunctions.sh && set_backlight {backlight}"
                 ], check=False)
             
             PyUiLogger.get_logger().info(f"Sprig backlight set to {backlight} (raw:{backlight_raw})")
@@ -112,7 +113,7 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
                 # Fallback if hw access fails
                 subprocess.run([
                     "/bin/sh", "-c",
-                    f". /mnt/SDCARD/sprig/helperFunctions.sh && set_volume {volume_hw}"
+                    f". {SPRUCE_ROOT}/sprig/helperFunctions.sh && set_volume {volume_hw}"
                 ], check=False)
             
             # Update system config
@@ -151,7 +152,7 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
         green = max(48,self.get_disp_green())
         blue = max(48,self.get_disp_blue())
         
-        ProcessRunner.run(["/mnt/SDCARD/sprig/scripts/display_control.sh", 
+        ProcessRunner.run([f"{SPRUCE_ROOT}/sprig/scripts/display_control.sh", 
                            str(brightness),str(saturation),str(contrast),str(hue),
                            str(red),str(green),str(blue)])
 

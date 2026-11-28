@@ -1,15 +1,17 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/emu/lib/general_functions.sh
-. /mnt/SDCARD/spruce/scripts/emu/lib/ppsspp_functions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-export HOME=/mnt/SDCARD/Saves
-export EMU_DIR=/mnt/SDCARD/Emu/PSP/
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/emu/lib/general_functions.sh
+. $SPRUCE_ROOT/spruce/scripts/emu/lib/ppsspp_functions.sh
+
+export HOME=$SPRUCE_ROOT/Saves
+export EMU_DIR=$SPRUCE_ROOT/Emu/PSP/
 export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$EMU_DIR"
 
 unset ROM_FILE
-LOG_DIR="/mnt/SDCARD/Saves/spruce"
+LOG_DIR="$SPRUCE_ROOT/Saves/spruce"
 CORE="PPSSPP-SA"
 
 cd $EMU_DIR

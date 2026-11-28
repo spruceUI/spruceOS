@@ -3,7 +3,9 @@
 # dArkMossCommon.sh; this file holds what is particular to this unit. Board,
 # codec and memory behave as on the V10 (V10.sh), the pad and the motor do not.
 
-. "/mnt/SDCARD/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. "$SPRUCE_ROOT/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
 
 # No onboard radio: Wi-Fi is a USB dongle that may or may not be plugged in.
 # A radio exists while a dongle's driver has registered a wireless interface.
@@ -336,9 +338,9 @@ RG351P_REARM_LOCK="/tmp/rg351p_rearm.lock"
 # that restarts it with the rule kept, and gives up after 5 quick failures in a
 # row; only that give-up removes the rule, so games never stay without a
 # joystick.
-RG351P_PADPROXY="/mnt/SDCARD/spruce/scripts/platform/darkmoss/rg351p_padproxy.py"
+RG351P_PADPROXY="$SPRUCE_ROOT/spruce/scripts/platform/darkmoss/rg351p_padproxy.py"
 RG351P_PADPROXY_PID="/tmp/rg351p_padproxy.pid"
-RG351P_PADPROXY_LOG="/mnt/SDCARD/Saves/spruce/rg351p-padproxy.log"
+RG351P_PADPROXY_LOG="$SPRUCE_ROOT/Saves/spruce/rg351p-padproxy.log"
 RG351P_PADPROXY_PHYS="rg351p-padproxy"
 RG351P_PADPROXY_RULE="/run/udev/rules.d/99-rg351p-padproxy.rules"
 
@@ -361,7 +363,7 @@ _rg351p_padproxy_follow() {
         _i=$((_i + 1))
     done
     _i=0
-    until pgrep -f /mnt/SDCARD/spruce/scripts/menubutton_watchdog.sh >/dev/null 2>&1; do
+    until pgrep -f $SPRUCE_ROOT/spruce/scripts/menubutton_watchdog.sh >/dev/null 2>&1; do
         [ "$_i" -ge 240 ] && return 0
         sleep 0.25
         _i=$((_i + 1))
@@ -679,7 +681,7 @@ device_exit_sleep() {
 # RetroArch's udev numbering of this pad (RG351P.cfg): Select 22, B 16, X 17,
 # Y 18, L1 19, R1 20, R2 26.
 set_default_ra_hotkeys() {
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 
@@ -706,7 +708,7 @@ set_default_ra_hotkeys() {
 # a "nul" here is no bind at all). Only written when they differ. The rest is
 # dArkMossCommon.sh's setup_for_retroarch; keep it in sync.
 setup_for_retroarch() {
-    _rg351p_racfg="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    _rg351p_racfg="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
     if [ "$B_MENU" = "1 313" ]; then
         _rg351p_l3='input_player1_l3_btn = "23"'
         _rg351p_r3='input_player1_r3_btn = "nul"'
@@ -756,9 +758,9 @@ setup_for_retroarch() {
 # - controls: a live copy that still puts PSP L/R on pad buttons 7/8
 #   (10-194/10-195, an older layout) has them on the wrong buttons; this pad's
 #   L1/R1 are 10-193/10-192. Reset to the default.
-RG351P_MIGRATE2_FLAG="/mnt/SDCARD/Saves/flags/.rg351p_migrate_v5"
+RG351P_MIGRATE2_FLAG="$SPRUCE_ROOT/Saves/flags/.rg351p_migrate_v5"
 _rg351p_migrate_v2() {
-    _m2dir="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SYSTEM"
+    _m2dir="$SPRUCE_ROOT/Saves/.config/ppsspp/PSP/SYSTEM"
     _m2live="$_m2dir/ppsspp-RG351P.ini"
     if [ -f "$_m2live" ] && grep -Eqx 'UIScaleFactor = -(1|4|6)' "$_m2live"; then
         sed -E 's/^UIScaleFactor = -(1|4|6)$/UIScaleFactor = -8/' "$_m2live" > "$_m2live.tmp" 2>/dev/null &&
@@ -767,7 +769,7 @@ _rg351p_migrate_v2() {
             { rm -f "$_m2live.tmp"; return 0; }
     fi
     _m2ctl="$_m2dir/controls-RG351P.ini"
-    _m2def="/mnt/SDCARD/Emu/PSP/default_configs/SYSTEM/controls-RG351P.ini"
+    _m2def="$SPRUCE_ROOT/Emu/PSP/default_configs/SYSTEM/controls-RG351P.ini"
     if [ -f "$_m2ctl" ] && [ -f "$_m2def" ] &&
         grep -Eq '^(L = .*10-194|R = .*10-195)([,:]|$)' "$_m2ctl"; then
         cp -f "$_m2def" "$_m2ctl" &&
@@ -777,7 +779,7 @@ _rg351p_migrate_v2() {
     mkdir -p "${RG351P_MIGRATE2_FLAG%/*}" && touch "$RG351P_MIGRATE2_FLAG"
 }
 
-RG351P_MIGRATE_FLAG="/mnt/SDCARD/Saves/flags/.rg351p_migrate_v1"
+RG351P_MIGRATE_FLAG="$SPRUCE_ROOT/Saves/flags/.rg351p_migrate_v1"
 RG351P_OLD_PPSSPP_L='L = 1-45,10-192,10-194'
 _rg351p_migrate_v1() {
     mkdir /tmp/rg351p_migrate.lock 2>/dev/null || return 0
@@ -788,7 +790,7 @@ _rg351p_migrate_v1() {
     # changed); and a config saved with SDL's 0-14 button numbering instead of
     # RetroArch's udev numbering (15-26, d-pad on hat 0) has every button and
     # hotkey dead.
-    _mcfg="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    _mcfg="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
     if [ -f "$_mcfg" ]; then
         if grep -q '^input_player1_l_x_plus_axis = "+0"$' "$_mcfg"; then
             update_ra_config_file_with_new_setting "$_mcfg" \
@@ -824,8 +826,8 @@ _rg351p_migrate_v1() {
     # PPSSPP: the live controls copy of the old layout (a copy of the V10's,
     # which does not fit this pad's positional SDL map) gets the new default.
     # Only once the default itself is the new one.
-    _mlive="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SYSTEM/controls-RG351P.ini"
-    _mdef="/mnt/SDCARD/Emu/PSP/default_configs/SYSTEM/controls-RG351P.ini"
+    _mlive="$SPRUCE_ROOT/Saves/.config/ppsspp/PSP/SYSTEM/controls-RG351P.ini"
+    _mdef="$SPRUCE_ROOT/Emu/PSP/default_configs/SYSTEM/controls-RG351P.ini"
     if [ -f "$_mlive" ] && grep -qxF "$RG351P_OLD_PPSSPP_L" "$_mlive"; then
         if [ -f "$_mdef" ] && ! grep -qxF "$RG351P_OLD_PPSSPP_L" "$_mdef"; then
             cp -f "$_mdef" "$_mlive" && log_message "$PLATFORM: PPSSPP controls reset to the new default (one-time fix)"
@@ -838,7 +840,7 @@ _rg351p_migrate_v1() {
     # spruce that predates the RG351P lacks it in the Menu button setting's
     # devices. Only an existing setting is touched, and through a temp file so
     # a failed write cannot truncate the settings store.
-    _msc="/mnt/SDCARD/Saves/spruce/spruce-config.json"
+    _msc="$SPRUCE_ROOT/Saves/spruce/spruce-config.json"
     if [ -f "$_msc" ]; then
         if jq -e '.menuOptions."Button Settings".menuButton | type == "object"' "$_msc" >/dev/null 2>&1 &&
             ! jq -e '.menuOptions."Button Settings".menuButton.devices | index("ANBERNIC_RG351P")' "$_msc" >/dev/null 2>&1; then

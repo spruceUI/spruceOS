@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 encoded_name="$1"
 theme_name=$(echo "$encoded_name" | sed 's/%20/ /g' | sed "s/%27/'/g")
@@ -9,8 +11,8 @@ theme_name=$(echo "$encoded_name" | sed 's/%20/ /g' | sed "s/%27/'/g")
 normalized_name=$(echo "$theme_name" | sed "s/ /_/g; s/'//g; s/!//g")
 
 THEME_BASE_URL="https://github.com/spruceUI/PyUI-Themes/releases/download/1"
-ARCHIVE_DIR=/mnt/SDCARD/spruce/archives
-TMP_DIR="/mnt/SDCARD/App/ThemeGarden/tmp"
+ARCHIVE_DIR=$SPRUCE_ROOT/spruce/archives
+TMP_DIR="$SPRUCE_ROOT/App/ThemeGarden/tmp"
 
 theme_url="${THEME_BASE_URL}/${normalized_name}.7z"
 temp_path="$TMP_DIR/${theme_name}.7z"
@@ -26,7 +28,7 @@ REQUIRED_SPACE=$((TARGET_SIZE_MEGA * 3))
 if [ "$REQUIRED_SPACE" -lt 3 ]; then
     REQUIRED_SPACE=3
 fi
-AVAILABLE_SPACE="$(df -m "/mnt/SDCARD" | awk 'NR==2{print $4}')"
+AVAILABLE_SPACE="$(df -m "$SPRUCE_ROOT" | awk 'NR==2{print $4}')"
 
 log_message "Theme Garden: $AVAILABLE_SPACE MiB available; $REQUIRED_SPACE MiB required to install $theme_name"
 if [ "$AVAILABLE_SPACE" -lt "$REQUIRED_SPACE" ]; then

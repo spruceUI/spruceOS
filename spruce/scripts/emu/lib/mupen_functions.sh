@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   EMU_DIR
 #   ROM_FILE
@@ -152,7 +154,7 @@ apply_xx_mupen_pad() {
 run_mupen_standalone() {
 
 	export HOME="$EMU_DIR/${MUPEN_DIR:-mupen64plus}"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 	export XDG_CONFIG_HOME="$HOME"
 	export XDG_DATA_HOME="$HOME"
 	export LD_LIBRARY_PATH="$HOME:$LD_LIBRARY_PATH"
@@ -180,7 +182,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 
 	export M64P_AUTOLOAD=1
 	export EMU_OVERLAY_ROMFILE="$ROM_FILE"
-	mkdir -p /mnt/SDCARD/Saves/screenshots/mupen64plus
+	mkdir -p $SPRUCE_ROOT/Saves/screenshots/mupen64plus
 
 	rm -f /tmp/mupen_restart
 	[ "$PLATFORM" = "Flip" ] && echo "-1" > /sys/class/miyooio_chr_dev/joy_type
@@ -279,16 +281,16 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 }
 
 run_mupen_pow2() {
-	export HOME="/mnt/SDCARD/Saves/spruce/mupen64plus-pow2"
+	export HOME="$SPRUCE_ROOT/Saves/spruce/mupen64plus-pow2"
 	export XDG_CONFIG_HOME="$HOME"
 	export XDG_DATA_HOME="$HOME"
 	export LD_LIBRARY_PATH="$EMU_DIR/pow2:$LD_LIBRARY_PATH"
 	MUPEN_CONFIG_DIR="$XDG_CONFIG_HOME"
 	MUPEN_DATA_DIR="$EMU_DIR/pow2/data"
-	MUPEN_SCREENSHOT_DIR="/mnt/SDCARD/Saves/screenshots/mupen64plus-pow2"
+	MUPEN_SCREENSHOT_DIR="$SPRUCE_ROOT/Saves/screenshots/mupen64plus-pow2"
 
 	mkdir -p "$MUPEN_CONFIG_DIR" "$XDG_DATA_HOME" "$MUPEN_SCREENSHOT_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 	cd "$EMU_DIR/pow2"
 
 	TEMP_ROM=""

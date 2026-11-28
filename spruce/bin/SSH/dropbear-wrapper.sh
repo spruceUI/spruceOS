@@ -1,15 +1,17 @@
 #!/bin/sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # Set the working directory to /mnt/SDCARD for all commands
-cd /mnt/SDCARD
+cd $SPRUCE_ROOT
 
 # TODO: this probably doesn't work outside the a30?
 if [ "$SSH_ORIGINAL_COMMAND" = "/usr/libexec/sftp-server" ]; then
     if [ "$PLATFORM_ARCHITECTURE" = "armhf" ]; then
-        GESFTPSERVER="/mnt/SDCARD/spruce/bin/gesftpserver"
+        GESFTPSERVER="$SPRUCE_ROOT/spruce/bin/gesftpserver"
     else
-        GESFTPSERVER="/mnt/SDCARD/spruce/bin64/gesftpserver"
+        GESFTPSERVER="$SPRUCE_ROOT/spruce/bin64/gesftpserver"
     fi
     if [ -x "$GESFTPSERVER" ]; then
         exec "$GESFTPSERVER"

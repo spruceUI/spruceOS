@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # The oakMOSS base, what every oakMOSS chip shares, under each brand's layer (MagicXCommon.sh, PowkiddyCommon.sh,
 # the Brick's in BrickOakMOSS.sh) and the boards. The board's cfg names its chip (PLATFORM_CHIP); that chip's
 # oakMOSS layer (oakmoss_a133p.sh) holds what depends on the chip and its base image, over the chip file shared
@@ -19,8 +21,8 @@ oakmoss_apply_volume() {
     log_message "Missing oakmoss_apply_volume function"
 }
 
-if [ -n "$PLATFORM_CHIP" ] && [ -f "/mnt/SDCARD/spruce/scripts/platform/oakmoss/oakmoss_$PLATFORM_CHIP.sh" ]; then
-    . "/mnt/SDCARD/spruce/scripts/platform/oakmoss/oakmoss_$PLATFORM_CHIP.sh"
+if [ -n "$PLATFORM_CHIP" ] && [ -f "$SPRUCE_ROOT/spruce/scripts/platform/oakmoss/oakmoss_$PLATFORM_CHIP.sh" ]; then
+    . "$SPRUCE_ROOT/spruce/scripts/platform/oakmoss/oakmoss_$PLATFORM_CHIP.sh"
 else
     echo "oakMOSS: $PLATFORM.cfg names no oakMOSS chip layer (PLATFORM_CHIP='$PLATFORM_CHIP')" >&2
 fi
@@ -60,7 +62,7 @@ oakmoss_version_older() {
 }
 
 local_fw_update_file() {
-    oakmoss_can_update && ls /mnt/SDCARD/oakmoss-"$(oakmoss_model)"-*.omupd 2>/dev/null | sort | tail -n 1
+    oakmoss_can_update && ls $SPRUCE_ROOT/oakmoss-"$(oakmoss_model)"-*.omupd 2>/dev/null | sort | tail -n 1
 }
 
 check_if_fw_needs_update() {
@@ -93,9 +95,9 @@ oakmoss_libs_swap() {
         _e=${_rest%%:*}
         _rest=${_rest#*:}
         case "$_e" in
-            /mnt/SDCARD/spruce/flip/lib | /mnt/SDCARD/spruce/flip/lib/ | \
-            /mnt/SDCARD/spruce/aarch64/*/flip/lib | /mnt/SDCARD/spruce/aarch64/*/flip/lib/) _e=$2 ;;
-            /mnt/SDCARD/spruce/flip/* | /mnt/SDCARD/spruce/*/flip/* | "") continue ;;
+            $SPRUCE_ROOT/spruce/flip/lib | $SPRUCE_ROOT/spruce/flip/lib/ | \
+            $SPRUCE_ROOT/spruce/aarch64/*/flip/lib | $SPRUCE_ROOT/spruce/aarch64/*/flip/lib/) _e=$2 ;;
+            $SPRUCE_ROOT/spruce/flip/* | $SPRUCE_ROOT/spruce/*/flip/* | "") continue ;;
         esac
         _out=${_out:+$_out:}$_e
     done
@@ -141,8 +143,8 @@ oakmoss_runtime_mounts() {
     mount -o bind "${SPRUCE_ETC_DIR}/group" /etc/group &
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
     wait
-    touch /mnt/SDCARD/spruce/flip/bin/MainUI
-    mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
+    touch $SPRUCE_ROOT/spruce/flip/bin/MainUI
+    mount --bind $SPRUCE_ROOT/spruce/flip/bin/python3.10 $SPRUCE_ROOT/spruce/flip/bin/MainUI
 }
 
 # Each brand's layer defines these three, which device_init below calls: the input nodes by its pad's
@@ -161,7 +163,7 @@ oakmoss_init_audio() {
 
 # The onboard radio differs per board and neither driver may autoload: Zero 28
 # 8189es, Zero 40 XR829. Each cfg names its module; kmsg is streamed to the card.
-OAKMOSS_RADIO_KMSG=/mnt/SDCARD/Saves/spruce/radio-kmsg.log
+OAKMOSS_RADIO_KMSG=$SPRUCE_ROOT/Saves/spruce/radio-kmsg.log
 
 oakmoss_load_onboard_radio() {
     [ -n "$WIFI_ONBOARD_MODULE" ] || return 0
@@ -209,7 +211,7 @@ oakmoss_load_onboard_radio() {
 # onboard radio it is loaded here, once the board has settled - in the background,
 # with a bounded wait for its input node, so a probe that hangs costs touch for this
 # session instead of the boot. The kernel log around the load goes to the card.
-OAKMOSS_TOUCH_KMSG=/mnt/SDCARD/Saves/spruce/touch-kmsg.log
+OAKMOSS_TOUCH_KMSG=$SPRUCE_ROOT/Saves/spruce/touch-kmsg.log
 
 oakmoss_load_touch() {
     [ -n "$OAKMOSS_TOUCH_MODULE" ] || return 0
@@ -248,7 +250,7 @@ oakmoss_device_init() {
     oakmoss_disown_base_supplicant
     oakmoss_seed_system_json
 
-    export LD_LIBRARY_PATH="/usr/magicx/lib:/usr/lib:/lib:/mnt/SDCARD/spruce/flip/lib"
+    export LD_LIBRARY_PATH="/usr/magicx/lib:/usr/lib:/lib:$SPRUCE_ROOT/spruce/flip/lib"
     oakmoss_libs_paths
     # Done before the frontend or a game resumed at boot starts (PyUI applies none of these).
     oakmoss_restore_display &
@@ -265,12 +267,12 @@ oakmoss_device_init() {
     ) &
     # Bluetooth to the saved setting; a board without a radio returns at once.
     # Double-forked: runtime.sh waits for device_init's children.
-    ( ( /mnt/SDCARD/spruce/scripts/bluetooth.sh boot ) & ) </dev/null >/dev/null 2>&1
+    ( ( $SPRUCE_ROOT/spruce/scripts/bluetooth.sh boot ) & ) </dev/null >/dev/null 2>&1
     oakmoss_init_audio
     stage_ra_autoconfig
 
     if [ ! -x /bin/bash ]; then
-        cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash 2>/dev/null
+        cp $SPRUCE_ROOT/spruce/smartpro/bin/bash /bin/bash 2>/dev/null
         chmod +x /bin/bash 2>/dev/null
     fi
 }
@@ -309,7 +311,7 @@ oakmoss_pyui_sdl_dir() {
             *) ln -s "$_lib" "$_dir/" ;;
         esac
     done
-    ln -s /mnt/SDCARD/App/PyUI/dll/libSDL2_image-2.0.so "$_dir/"
+    ln -s $SPRUCE_ROOT/App/PyUI/dll/libSDL2_image-2.0.so "$_dir/"
     echo "$_dir"
 }
 
@@ -369,7 +371,7 @@ set_backlight() {
 # the UI rotated, so the capture is un-rotated the way the XX line does it.
 take_screenshot() {
     screenshot_path="$1"
-    /mnt/SDCARD/spruce/bin64/fbscreenshot "$screenshot_path" -r "${DISPLAY_ROTATION:-0}"
+    $SPRUCE_ROOT/spruce/bin64/fbscreenshot "$screenshot_path" -r "${DISPLAY_ROTATION:-0}"
 }
 
 set_volume() {
@@ -400,6 +402,6 @@ rgb_led() {
 oakmoss_seed_system_json() {
     json="$(get_config_path 2>/dev/null)"
     [ -n "$json" ] && [ ! -f "$json" ] || return 0
-    cp /mnt/SDCARD/App/PyUI/main-ui/devices/oakmoss/oakmoss-system.json "$json" 2>/dev/null \
+    cp $SPRUCE_ROOT/App/PyUI/main-ui/devices/oakmoss/oakmoss-system.json "$json" 2>/dev/null \
         && log_message "oakMOSS: seeded $json from the bundled default"
 }

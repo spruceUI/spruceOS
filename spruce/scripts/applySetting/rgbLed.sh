@@ -2,7 +2,9 @@
 # changeCmd for LED settings: apply on change instead of waiting for the
 # next return to the menu. Backgrounded - PyUI runs changeCmd on the UI thread.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 (
     enable_or_disable_rgb

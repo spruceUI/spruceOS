@@ -1,6 +1,8 @@
 #!/bin/sh
 
-mkdir -p /mnt/SDCARD/spruce/flip/muOS
-mount -t squashfs /mnt/SDCARD/spruce/flip/muOS-pixie-reduced.sqsh /mnt/SDCARD/spruce/flip/muOS
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+mkdir -p $SPRUCE_ROOT/spruce/flip/muOS
+mount -t squashfs $SPRUCE_ROOT/spruce/flip/muOS-pixie-reduced.sqsh $SPRUCE_ROOT/spruce/flip/muOS
 
 

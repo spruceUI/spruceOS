@@ -1,8 +1,10 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 TARGET_VERSION="4.6.1"
 
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 if [ -f "$HELPER_FUNCTIONS" ]; then
     . "$HELPER_FUNCTIONS"
 else
@@ -21,7 +23,7 @@ fi
 # if a preset already uses "fast", replacing "lite" with "fast" again does nothing.
 
 update_shader_presets() {
-    _presets_dir="/mnt/SDCARD/Saves/retroarch"
+    _presets_dir="$SPRUCE_ROOT/Saves/retroarch"
     
     if [ ! -d "$_presets_dir" ]; then
         log_message "No user-saved retroarch presets found (directory does not exist)"
@@ -52,7 +54,7 @@ update_shader_presets() {
             
             # Check if any changes were actually made
             if ! diff -q "$_preset" "$_preset.bak" >/dev/null 2>&1; then
-                log_message "Updated shader preset: ${_preset#/mnt/SDCARD/}"
+                log_message "Updated shader preset: ${_preset#$SPRUCE_ROOT/}"
                 rm -f "$_preset.bak"
             else
                 # No changes made, remove backup
@@ -63,7 +65,7 @@ update_shader_presets() {
 }
 
 remove_replaced_lite_shaders() {
-    _shader_dir="/mnt/SDCARD/RetroArch/.retroarch/shaders/armgba"
+    _shader_dir="$SPRUCE_ROOT/RetroArch/.retroarch/shaders/armgba"
     for _relative in \
         shaders/armgba-lcd-fade-lite.glsl \
         shaders/armgba-lcd-lite.glsl \
@@ -88,7 +90,7 @@ remove_replaced_lite_shaders() {
 migrate_pokedaisy_selection() {
     _system="$1"
     _core="$2"
-    for _cfg in "/mnt/SDCARD/Saves/spruce/emu_backups/$_system.json" "/mnt/SDCARD/Emu/$_system/config.json"; do
+    for _cfg in "$SPRUCE_ROOT/Saves/spruce/emu_backups/$_system.json" "$SPRUCE_ROOT/Emu/$_system/config.json"; do
         [ -f "$_cfg" ] || continue
 
         jq -e '
@@ -132,8 +134,8 @@ migrate_pokedaisy_selection() {
 enable_spruce_context_buttons() {
     # Theme backups are copied over the installed configs after upgrades run.
     # Migrate both so restoring customizations keeps the new context buttons.
-    for _cfg in /mnt/SDCARD/Themes/SPRUCE/config*.json \
-        /mnt/SDCARD/Saves/spruce/theme_backups/SPRUCE/config*.json; do
+    for _cfg in $SPRUCE_ROOT/Themes/SPRUCE/config*.json \
+        $SPRUCE_ROOT/Saves/spruce/theme_backups/SPRUCE/config*.json; do
         [ -f "$_cfg" ] || continue
         jq -e '.hint.contextbuttons == true' "$_cfg" >/dev/null 2>&1 && continue
 
@@ -156,7 +158,7 @@ enable_spruce_context_buttons() {
 # key, so the old key in a backup would be dropped and the choice lost.
 rename_darkmoss_emulator_key() {
     _system="$1"
-    for _cfg in "/mnt/SDCARD/Saves/spruce/emu_backups/$_system.json" "/mnt/SDCARD/Emu/$_system/config.json"; do
+    for _cfg in "$SPRUCE_ROOT/Saves/spruce/emu_backups/$_system.json" "$SPRUCE_ROOT/Emu/$_system/config.json"; do
         [ -f "$_cfg" ] || continue
         jq -e '.menuOptions | has("Emulator_RGB30") and (has("Emulator_DARKMOSS") | not)' "$_cfg" >/dev/null || continue
 
@@ -181,8 +183,8 @@ rename_darkmoss_emulator_key() {
 # into Saves so updates preserve the device's SSH host fingerprint. Never
 # replace keys that were already generated in the new location.
 migrate_ssh_host_keys() {
-    _old_keys="/mnt/SDCARD/spruce/etc/ssh/keys"
-    _new_keys="/mnt/SDCARD/Saves/ssh/keys"
+    _old_keys="$SPRUCE_ROOT/spruce/etc/ssh/keys"
+    _new_keys="$SPRUCE_ROOT/Saves/ssh/keys"
 
     for _key_name in dropbear_rsa_host_key dropbear_ed25519_host_key; do
         [ -f "$_old_keys/$_key_name" ] || continue
@@ -209,8 +211,8 @@ migrate_ssh_host_keys() {
 # Custom N64 remaps used to overwrite their shipped seed. Carry the restored
 # user copy into Saves before future updates replace the seed.
 migrate_n64_custom_remap() {
-    _old_remap="/mnt/SDCARD/Emu/N64/remaps/Custom.rmp"
-    _new_remap="/mnt/SDCARD/Saves/n64/Custom.rmp"
+    _old_remap="$SPRUCE_ROOT/Emu/N64/remaps/Custom.rmp"
+    _new_remap="$SPRUCE_ROOT/Saves/n64/Custom.rmp"
 
     [ -f "$_new_remap" ] && return 0
     [ -f "$_old_remap" ] || return 0
@@ -224,8 +226,8 @@ migrate_n64_custom_remap() {
 # .lexaloffle. Keep that mutable directory in Saves; the Emu copy is now only
 # the seed for new installations.
 migrate_pico8_data() {
-    _old_data="/mnt/SDCARD/Emu/PICO8/.lexaloffle"
-    _new_data="/mnt/SDCARD/Saves/.lexaloffle"
+    _old_data="$SPRUCE_ROOT/Emu/PICO8/.lexaloffle"
+    _new_data="$SPRUCE_ROOT/Saves/.lexaloffle"
 
     [ -d "$_new_data" ] && return 0
     [ -d "$_old_data" ] || return 0
@@ -239,8 +241,8 @@ migrate_pico8_data() {
 # contains only defaults for new installations, so carry an existing live copy
 # into Saves before a later update replaces the old location.
 migrate_flycast_config() {
-    _old_config="/mnt/SDCARD/Emu/DC/config/flycast"
-    _new_config="/mnt/SDCARD/Saves/flycast"
+    _old_config="$SPRUCE_ROOT/Emu/DC/config/flycast"
+    _new_config="$SPRUCE_ROOT/Saves/flycast"
 
     [ -d "$_new_config" ] && return 0
     [ -d "$_old_config" ] || return 0
@@ -253,8 +255,8 @@ migrate_flycast_config() {
 # vtree's config is user state. Leave the copy in App/FileManagement as the
 # shipped seed and carry an existing edited copy into Saves.
 migrate_filemanager_config() {
-    _old_config="/mnt/SDCARD/App/FileManagement/config.ini"
-    _new_config="/mnt/SDCARD/Saves/filemanager/config.ini"
+    _old_config="$SPRUCE_ROOT/App/FileManagement/config.ini"
+    _new_config="$SPRUCE_ROOT/Saves/filemanager/config.ini"
 
     [ -f "$_new_config" ] && return 0
     [ -f "$_old_config" ] || return 0
@@ -267,8 +269,8 @@ migrate_filemanager_config() {
 # The upgrade version stamp is user state. Move the legacy copy out of the App
 # tree so future spruce updates cannot remove it.
 migrate_last_update() {
-    _old_stamp="/mnt/SDCARD/App/spruceRestore/.lastUpdate"
-    _new_stamp="/mnt/SDCARD/Saves/spruce/.lastUpdate"
+    _old_stamp="$SPRUCE_ROOT/App/spruceRestore/.lastUpdate"
+    _new_stamp="$SPRUCE_ROOT/Saves/spruce/.lastUpdate"
 
     [ -f "$_new_stamp" ] && return 0
     [ -f "$_old_stamp" ] || return 0
@@ -282,8 +284,8 @@ migrate_last_update() {
 # .yabasanshiro. Preserve an existing directory before future updates replace
 # the Emu copy with the seed.
 migrate_yabasanshiro_data() {
-    _old_data="/mnt/SDCARD/Emu/SATURN/.yabasanshiro"
-    _new_data="/mnt/SDCARD/Saves/.yabasanshiro"
+    _old_data="$SPRUCE_ROOT/Emu/SATURN/.yabasanshiro"
+    _new_data="$SPRUCE_ROOT/Saves/.yabasanshiro"
 
     [ -d "$_new_data" ] && return 0
     [ -d "$_old_data" ] || return 0

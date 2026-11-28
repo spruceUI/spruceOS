@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   EMU_DIR
 #   ROM_FILE
@@ -21,7 +23,7 @@
 #   load_pico8_control_profile
 
 seed_pico8_data() {
-    PICO8_HOME="/mnt/SDCARD/Saves"
+    PICO8_HOME="$SPRUCE_ROOT/Saves"
     PICO8_SEED="$EMU_DIR/.lexaloffle"
     PICO8_DATA="$PICO8_HOME/.lexaloffle"
 
@@ -37,7 +39,7 @@ run_pico8() {
 
 	seed_pico8_data
 	export HOME="$PICO8_HOME"
-	export PATH="$PATH:/mnt/SDCARD/BIOS"
+	export PATH="$PATH:$SPRUCE_ROOT/BIOS"
 
 	STRETCH="$(jq -r '.menuOptions.Stretch.selected' "$EMU_JSON_PATH")"
 	if [ "$STRETCH" = "True" ]; then
@@ -50,7 +52,7 @@ run_pico8() {
 	fi
 
 	cd "$EMU_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$EMU_DIR"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$EMU_DIR"
 
 	if [ "$PLATFORM" = "A30" ]; then
 		export SDL_VIDEODRIVER=mali
@@ -190,10 +192,10 @@ EOF
 		if [ "$(jq -r '.wifi // 0' "$SYSTEM_JSON")" -ne 0 ]; then
 			check_and_connect_wifi
 		fi
-		LD_PRELOAD="$PICO8_PRELOAD" $PICO8_BINARY -splore -width $DISPLAY_WIDTH -height $DISPLAY_HEIGHT -root_path "/mnt/SDCARD/Roms/PICO8/" $SCALING > $(emu_log_file) 2>&1
+		LD_PRELOAD="$PICO8_PRELOAD" $PICO8_BINARY -splore -width $DISPLAY_WIDTH -height $DISPLAY_HEIGHT -root_path "$SPRUCE_ROOT/Roms/PICO8/" $SCALING > $(emu_log_file) 2>&1
 	else
 		# A state only loads in the pico-8 build that saved it, so each build keeps its own
-		PICO_PAK_STATES_DIR="/mnt/SDCARD/Saves/states/PICO-8/$PICO8_BINARY" PICO8_IGM_CART="$ROM_FILE" \
+		PICO_PAK_STATES_DIR="$SPRUCE_ROOT/Saves/states/PICO-8/$PICO8_BINARY" PICO8_IGM_CART="$ROM_FILE" \
 			LD_PRELOAD="$PICO8_PRELOAD" $PICO8_BINARY -width $DISPLAY_WIDTH -height $DISPLAY_HEIGHT -scancodes -run "$ROM_FILE" $SCALING > $(emu_log_file) 2>&1
 	fi
 	rm -f /tmp/pico8_igm

@@ -1,8 +1,10 @@
 #! /bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-WWW_DIR=/mnt/SDCARD/spruce/www
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+WWW_DIR=$SPRUCE_ROOT/spruce/www
 
 # The landing page reads this to show only the services that are on.
 write_landing_page_services() {
@@ -49,7 +51,7 @@ start_darkhttpd_process() {
   fi
 
   log_message "darkhttpd: Starting Darkhttpd..."
-  darkhttpd $WWW_DIR >/mnt/SDCARD/Saves/spruce/serve.log 2>&1 &
+  darkhttpd $WWW_DIR >$SPRUCE_ROOT/Saves/spruce/serve.log 2>&1 &
   return 0
 }
 

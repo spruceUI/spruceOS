@@ -1,16 +1,18 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # TrimUI's A133P boards: Brick, Brick Pro and Smart Pro. The SoC-level functions
 # come from a133p.sh; this file adds what needs TrimUI's userland - the daemons
 # (trimui_inputd, trimui_scened, ...), the OSD, the RGB LEDs and the stock SDL2
 # bind. Sourced by Brick.sh, BrickPro.sh and SmartPro.sh.
 
-. "/mnt/SDCARD/spruce/scripts/platform/a133p.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/tina-stock/trimui_delegate.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/a133p.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/tina-stock/trimui_delegate.sh"
 
 # The stock BusyBox 1.27.2 has no timeout applet, so bounded bluetoothctl calls never
 # ran and audio never reached a headset; spruce's own BusyBox has one.
-BTCTL_TIMEOUT="/mnt/SDCARD/spruce/bin64/busybox timeout 2"
+BTCTL_TIMEOUT="$SPRUCE_ROOT/spruce/bin64/busybox timeout 2"
 
 
 ###############################################################################
@@ -111,17 +113,17 @@ check_if_fw_needs_update() {
 
 runtime_mounts_a133p() {
 
-    /mnt/SDCARD/spruce/brick/glibc/bind.sh >> /mnt/SDCARD/Saves/spruce/spruce.log 2>&1
+    $SPRUCE_ROOT/spruce/brick/glibc/bind.sh >> $SPRUCE_ROOT/Saves/spruce/spruce.log 2>&1
     mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
     mount -o bind "${SPRUCE_ETC_DIR}/group" /etc/group &
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
     # Bound from /tmp so the mount does not hold the card. See bluetooth-main.conf.
     { cp "${SPRUCE_ETC_DIR}/bluetooth-main.conf" /tmp/bluetooth-main.conf &&
         mount -o bind /tmp/bluetooth-main.conf /etc/bluetooth/main.conf; } &
-    /mnt/SDCARD/spruce/brick/sdl2/bind.sh &
+    $SPRUCE_ROOT/spruce/brick/sdl2/bind.sh &
     wait
-    touch /mnt/SDCARD/spruce/flip/bin/MainUI
-    mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
+    touch $SPRUCE_ROOT/spruce/flip/bin/MainUI
+    mount --bind $SPRUCE_ROOT/spruce/flip/bin/python3.10 $SPRUCE_ROOT/spruce/flip/bin/MainUI
 }
 
 # DHCP must not hold the WiFi lock while waiting for a lease.
@@ -197,11 +199,11 @@ device_wifi_forget_all() {
 # Pro runs. save_poweroff.sh still syncs and remounts read-only before power
 # off, and the kernel syncs before suspend. No-op when already async.
 remount_sd_async_a133p() {
-    _sd_opts=$(awk '$2 == "/mnt/SDCARD" { print $4; exit }' /proc/mounts)
+    _sd_opts=$(awk -v root="$SPRUCE_ROOT" '$2 == root { print $4; exit }' /proc/mounts)
     case ",$_sd_opts," in
         *,sync,*)
-            mount -o remount,async /mnt/SDCARD &&
-                log_message "Remounted /mnt/SDCARD async (stock mounts it sync)"
+            mount -o remount,async $SPRUCE_ROOT &&
+                log_message "Remounted $SPRUCE_ROOT async (stock mounts it sync)"
             ;;
     esac
 }
@@ -228,7 +230,7 @@ device_init_a133p() {
         # Restart, not start: the stock runtrimui.sh already started it with the
         # stock main.conf, before runtime_mounts_a133p bound ours over it.
         /etc/bluetooth/bluetoothd restart
-        /mnt/SDCARD/spruce/scripts/bluetooth.sh boot
+        $SPRUCE_ROOT/spruce/scripts/bluetooth.sh boot
     ) &
     amixer set 'Soft Volume Master' 255 # reset this to max so we're not double attenuating vol with two different mixer controls
     run_trimui_blobs "trimui_inputd trimui_scened trimui_btmanager hardwareservice"

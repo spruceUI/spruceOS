@@ -6,10 +6,12 @@
 # oakmoss-update.sh, which writes the other slot and boots it (oakMOSS docs/updates.md). So this
 # only fetches the file, checks it against the release's SHA256SUMS, puts it in place and reboots.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/runtimeHelper.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SD_ROOT="/mnt/SDCARD"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/runtimeHelper.sh
+
+SD_ROOT="$SPRUCE_ROOT"
 API="https://api.github.com/repos/spruceUI/oakMOSS/releases/latest"
 MANUAL_HELP="Please visit github.com/spruceUI/oakMOSS to download the image for your device and write it to the system card."
 BOARD="$(oakmoss_model)"
@@ -39,7 +41,7 @@ if [ -n "$LOCAL" ]; then
     sync
     log_and_display_message "Your device will now restart and install the update: do not power it off while it shows Updating."
     sleep 5
-    /mnt/SDCARD/spruce/scripts/save_poweroff.sh --reboot
+    $SPRUCE_ROOT/spruce/scripts/save_poweroff.sh --reboot
     exit 0
 fi
 
@@ -104,4 +106,4 @@ sync
 
 log_and_display_message "oakMOSS $LATEST is ready. Your device will now restart and install it: do not power it off while it shows Updating."
 sleep 5
-/mnt/SDCARD/spruce/scripts/save_poweroff.sh --reboot
+$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh --reboot

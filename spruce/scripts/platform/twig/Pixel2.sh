@@ -1,14 +1,16 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Intended to be sourced by helperFunctions.sh but NOT anywhere else
 # It relies on functions inside helperFunctions.sh to operate properly
 # (Not everything was cleanly broken apart since this is a refactor, in the future
 #  we can try to make the file import chain cleaner)
 
-. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/cpu_control_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/cpu_control_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/retroarch_utils.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/sleep_functions.sh"
 
 get_sftp_service_name() {
     echo "sftpgo"
@@ -20,7 +22,7 @@ get_ssh_service_name() {
 
 get_config_path() {
     # Return the full path
-    echo "/mnt/SDCARD/Saves/gkd-pixel2-system.json"
+    echo "$SPRUCE_ROOT/Saves/gkd-pixel2-system.json"
 }
 
 get_python_path() {
@@ -44,7 +46,7 @@ setup_for_retroarch(){
 }
 
 get_spruce_ra_cfg_location() {
-    echo "/mnt/SDCARD/Saves/ra-configs/retroarch-Pixel2.cfg"
+    echo "$SPRUCE_ROOT/Saves/ra-configs/retroarch-Pixel2.cfg"
 }
 
 set_loading_screen() {
@@ -55,21 +57,21 @@ set_loading_screen() {
         THEME_NAME="SPRUCE"
     fi
 
-    LOADING_IMG="/mnt/SDCARD/Themes/${THEME_NAME}/skin/app_loading_merged.png"
+    LOADING_IMG="$SPRUCE_ROOT/Themes/${THEME_NAME}/skin/app_loading_merged.png"
 
     if [ ! -f "$LOADING_IMG" ]; then
         # Get background and last loading images
-        BG_IMG="/mnt/SDCARD/Themes/${THEME_NAME}/skin/app_loading_bg.png"
-        LAST_IMG=$(find "/mnt/SDCARD/Themes/${THEME_NAME}/skin/" -maxdepth 1 -name 'app_loading_0*.png' -type f | tail -n 1)
+        BG_IMG="$SPRUCE_ROOT/Themes/${THEME_NAME}/skin/app_loading_bg.png"
+        LAST_IMG=$(find "$SPRUCE_ROOT/Themes/${THEME_NAME}/skin/" -maxdepth 1 -name 'app_loading_0*.png' -type f | tail -n 1)
 
         # If the background image doesn't exists use the default one
         if [ ! -f "$BG_IMG" ]; then
-            BG_IMG="/mnt/SDCARD/Themes/SPRUCE/skin/app_loading_bg.png"
+            BG_IMG="$SPRUCE_ROOT/Themes/SPRUCE/skin/app_loading_bg.png"
         fi
 
         # If there's no loading images use the default one
         if [ -z "$LAST_IMG" ]; then
-            LAST_IMG="/mnt/SDCARD/Themes/SPRUCE/skin/app_loading_05.png"
+            LAST_IMG="$SPRUCE_ROOT/Themes/SPRUCE/skin/app_loading_05.png"
         fi
 
         # Composite both images for the final loading image
@@ -122,7 +124,7 @@ install_usb_audio_rules() {
     cat > /run/udev/rules.d/90-spruce-usb-audio.rules <<EOF
 # A reader per USB input device that has keys and is not a gamepad, run by
 # systemd so udev does not kill it.
-ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BUS}=="usb", ENV{ID_INPUT_KEY}=="1", ENV{ID_INPUT_JOYSTICK}!="1", RUN+="$_run --unit=spruce-usb-remote-%k /bin/sh /mnt/SDCARD/spruce/scripts/usb_audio_remote.sh /dev/input/%k"
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BUS}=="usb", ENV{ID_INPUT_KEY}=="1", ENV{ID_INPUT_JOYSTICK}!="1", RUN+="$_run --unit=spruce-usb-remote-%k /bin/sh $SPRUCE_ROOT/spruce/scripts/usb_audio_remote.sh /dev/input/%k"
 # getevent spins rather than exits when its node is removed, and its unit would
 # hold the name the next device on this node needs.
 ACTION=="remove", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BUS}=="usb", ENV{ID_INPUT_JOYSTICK}!="1", RUN+="/usr/bin/systemctl stop --no-block spruce-usb-remote-%k.service"
@@ -152,7 +154,7 @@ check_if_fw_needs_update() {
 enable_or_disable_rgb() {
     killall -q cava 2>/dev/null
     killall -q leds_manager.sh 2>/dev/null
-    /mnt/SDCARD/spruce/scripts/platform/twig/leds_manager.sh &
+    $SPRUCE_ROOT/spruce/scripts/platform/twig/leds_manager.sh &
 }
 
 prepare_for_pyui_launch(){
@@ -169,10 +171,10 @@ launch_startup_watchdogs(){
     # Same per-start-of-frontend dedupe the common launcher applies to its own
     # watchdogs (utils/watchdog_launcher.sh): a restart without a reboot must
     # not stack a second theme_watchdog / leds_manager on the first.
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/platform/twig/theme_watchdog.sh
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/platform/twig/leds_manager.sh
-    /mnt/SDCARD/spruce/scripts/platform/twig/theme_watchdog.sh &
-    /mnt/SDCARD/spruce/scripts/platform/twig/leds_manager.sh &
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/platform/twig/theme_watchdog.sh
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/platform/twig/leds_manager.sh
+    $SPRUCE_ROOT/spruce/scripts/platform/twig/theme_watchdog.sh &
+    $SPRUCE_ROOT/spruce/scripts/platform/twig/leds_manager.sh &
 }
 
 # 'Discharging', 'Charging', or 'Full' are possible values. Mind the capitalization.
@@ -492,7 +494,7 @@ disable_dpad_mod() {
 }
 
 set_default_ra_hotkeys() {
-    RA_FILE="/mnt/SDCARD/Saves/ra-configs/retroarch-Pixel2.cfg"
+    RA_FILE="$SPRUCE_ROOT/Saves/ra-configs/retroarch-Pixel2.cfg"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

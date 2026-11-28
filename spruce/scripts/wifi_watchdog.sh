@@ -7,7 +7,9 @@
 # Started by launch_common_startup_watchdogs_v2 where device_wifi_watchdog_enabled
 # says so. Stands aside during sleep, in-game WiFi off, and any wifi.sh run.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 POLL_SECONDS=10
 DOWN_SECONDS=60

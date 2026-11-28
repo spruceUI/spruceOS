@@ -1,14 +1,16 @@
 #!/bin/sh
-. /mnt/SDCARD/spruce/scripts/applySetting/PerfectOverlays/configEditHelpers.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/applySetting/PerfectOverlays/configEditHelpers.sh
 
 # File paths
-GB_GAMBATTE_CFG_FILE=/mnt/SDCARD/RetroArch/.retroarch/config/Gambatte/GB.cfg
-GB_GAMBATTE_GLSLP_FILE=/mnt/SDCARD/RetroArch/.retroarch/config/Gambatte/GB.glslp
-GB_GAMBATTE_GB_FILE=/mnt/SDCARD/RetroArch/.retroarch/config/Gambatte/GB.opt
+GB_GAMBATTE_CFG_FILE=$SPRUCE_ROOT/RetroArch/.retroarch/config/Gambatte/GB.cfg
+GB_GAMBATTE_GLSLP_FILE=$SPRUCE_ROOT/RetroArch/.retroarch/config/Gambatte/GB.glslp
+GB_GAMBATTE_GB_FILE=$SPRUCE_ROOT/RetroArch/.retroarch/config/Gambatte/GB.opt
 
-GB_MGBA_CFG_FILE=/mnt/SDCARD/RetroArch/.retroarch/config/mGBA/GB.cfg
-GB_MGBA_GLSLP_FILE=/mnt/SDCARD/RetroArch/.retroarch/config/mGBA/GB.glslp
-GB_MGBA_GB_FILE=/mnt/SDCARD/RetroArch/.retroarch/config/mGBA/GB.opt
+GB_MGBA_CFG_FILE=$SPRUCE_ROOT/RetroArch/.retroarch/config/mGBA/GB.cfg
+GB_MGBA_GLSLP_FILE=$SPRUCE_ROOT/RetroArch/.retroarch/config/mGBA/GB.glslp
+GB_MGBA_GB_FILE=$SPRUCE_ROOT/RetroArch/.retroarch/config/mGBA/GB.opt
 
 
 apply_overlay() {

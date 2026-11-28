@@ -1,3 +1,5 @@
 #!/bin/bash
 # Port-shell hook. Nothing device-specific needed here yet.
-[ -n "$PLATFORM" ] || . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+[ -n "$PLATFORM" ] || . $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh

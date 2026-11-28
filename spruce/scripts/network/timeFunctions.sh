@@ -1,10 +1,12 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Clock and timezone sync, done by timesync.py once the network is up. Its log
 # lines come back as "LOG ..." or "VLOG ..." (verbose).
 
 run_timesync() {
-	"$(get_python_path)" /mnt/SDCARD/spruce/scripts/network/timesync.py "$@" 2>&1 |
+	"$(get_python_path)" $SPRUCE_ROOT/spruce/scripts/network/timesync.py "$@" 2>&1 |
 		while IFS= read -r _line; do
 			case "$_line" in
 			"VLOG "*) log_message "${_line#VLOG }" -v ;;

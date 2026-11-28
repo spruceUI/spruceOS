@@ -3,8 +3,10 @@
 # PyUI appends the new value as $1. Nothing is counted or sent until this
 # stores the agreement; turning it off also deletes what was counted so far.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 
 ra_proxy_is_installed || exit 0
 

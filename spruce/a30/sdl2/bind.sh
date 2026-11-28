@@ -1,5 +1,7 @@
 # Create destination directory structure
-mkdir -p /mnt/SDCARD/spruce/a30/sdl2/sdl2
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+mkdir -p $SPRUCE_ROOT/spruce/a30/sdl2/sdl2
 
 # Bind each library file
 for f in \
@@ -28,10 +30,10 @@ libunrar.so \
 libz.so.1
 do
     # Ensure destination file exists
-    touch /mnt/SDCARD/spruce/a30/sdl2/$f
+    touch $SPRUCE_ROOT/spruce/a30/sdl2/$f
     # Bind mount
-    mount --bind /usr/miyoo/lib/$f /mnt/SDCARD/spruce/a30/sdl2/$f
+    mount --bind /usr/miyoo/lib/$f $SPRUCE_ROOT/spruce/a30/sdl2/$f
 done
 
 # Bind the sdl2 subdirectory as well
-mount --bind /usr/miyoo/lib/sdl2 /mnt/SDCARD/spruce/a30/sdl2/sdl2
+mount --bind /usr/miyoo/lib/sdl2 $SPRUCE_ROOT/spruce/a30/sdl2/sdl2

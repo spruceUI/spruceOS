@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 log_message "power_button_watchdog.sh: Started up."
 
@@ -51,7 +53,7 @@ power_key_up () {
         fi
 
         if [ "$was_cancelled" = false ]; then
-            /mnt/SDCARD/spruce/scripts/sleep_helper.sh
+            $SPRUCE_ROOT/spruce/scripts/sleep_helper.sh
         fi
     else
         log_message "Power button released during cooldown at $(date +%s)"  

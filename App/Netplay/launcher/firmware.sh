@@ -8,7 +8,9 @@
 # are built per NextUI platform, and one of those covers each device spruce runs
 # on the same hardware. A device not listed here has no build.
 
-: "${SDCARD_PATH:=/mnt/SDCARD}"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+: "${SDCARD_PATH:=$SPRUCE_ROOT}"
 NETPLAY_FIRMWARE=spruce
 NETPLAY_PAK="$SDCARD_PATH/App/Netplay"
 NETPLAY_STATE="$SDCARD_PATH/Saves/netplay"

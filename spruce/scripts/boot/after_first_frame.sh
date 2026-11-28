@@ -6,11 +6,13 @@
 # runtime.sh runs it straight away on boots that don't show the menu first, and again
 # after a timeout in case PyUI never draws. Only the first call of a boot does anything.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # miyoo_mini_startup.sh waits for this directory before its own WiFi bring-up
 mkdir /tmp/spruce_boot_jobs_started 2>/dev/null || exit 0
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 
 log_message "Starting WiFi and RAOfflineProxy (${1:-first frame})"
 # The proxy goes first: on boots without the menu a game follows at once, and RetroArch
@@ -23,7 +25,7 @@ raproxy_apply &
 if [ "$PLATFORM_FAMILY" != "miyoomini" ]; then
     case "$(get_ui_language)" in
         "Chinese (S)"|"Chinese (T)"|Japanese|Korean)
-            font="$(jq -r '.fallbackFontPath // empty' /mnt/SDCARD/App/PyUI/py-ui-config.json 2>/dev/null)"
+            font="$(jq -r '.fallbackFontPath // empty' $SPRUCE_ROOT/App/PyUI/py-ui-config.json 2>/dev/null)"
             [ -f "$font" ] && cat "$font" >/dev/null 2>&1 &
             ;;
     esac

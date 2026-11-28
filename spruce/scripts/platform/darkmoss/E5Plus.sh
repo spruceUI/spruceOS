@@ -2,7 +2,9 @@
 # GameMT E5 Plus device functions. Everything the base OS decides is in
 # dArkMossCommon.sh; this file holds what is particular to this unit.
 
-. "/mnt/SDCARD/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. "$SPRUCE_ROOT/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
 
 # No device_bluetooth_supported override: device.sh's default (unsupported)
 # stands. The radio is an RTL8733BS; dArkMoss loads its Bluetooth firmware
@@ -70,7 +72,7 @@ take_screenshot() {
     screenshot_path="$1"
     [ -n "$screenshot_path" ] || return 1
     _ff=""
-    for _c in /mnt/SDCARD/spruce/bin/ffmpeg /usr/bin/ffmpeg; do
+    for _c in $SPRUCE_ROOT/spruce/bin/ffmpeg /usr/bin/ffmpeg; do
         [ -x "$_c" ] && { _ff="$_c"; break; }
     done
     [ -n "$_ff" ] || {

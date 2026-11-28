@@ -22,6 +22,7 @@ from views.view_type import ViewType
 
 
 from menus.language.language import Language
+from utils.spruce_root import SPRUCE_ROOT
 
 # Would like this to be generic in the future but this is so Miyoo specific right now 
 # Due to the oddities in how its handled
@@ -124,8 +125,8 @@ class GameConfigMenu:
             # NOTE: Switching to /mnt as it works on brick and flip despite
             # it not being 1:1 it should work out
             game_file_name = os.path.basename(self.game.rom_file_path)
-            miyoo_game_path = os.path.join("/mnt/SDCARD/Emu", self.game_system.folder_name, "../../Roms", self.game_system.folder_name, game_file_name)
-            folder = os.path.join("/mnt/SDCARD/Emu", self.game_system.folder_name)
+            miyoo_game_path = os.path.join(f"{SPRUCE_ROOT}/Emu", self.game_system.folder_name, "../../Roms", self.game_system.folder_name, game_file_name)
+            folder = os.path.join(f"{SPRUCE_ROOT}/Emu", self.game_system.folder_name)
             app_path = launch_option.get("launch")
             if(not os.path.isfile(app_path)):
                 app_path = os.path.join(folder, app_path)

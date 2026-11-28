@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires:
 #   EMU_JSON_PATH
 #   get_config_value
@@ -34,7 +36,7 @@ cache_cheevos_at_launch() {
 		SFC|SGB|SGFX|SUFAMI|SUPERVISION|THIRTYTWOX|VB|VECTREX|VIDEOPAC|WS|WSC) ;;
 		*) return 0 ;;
 	esac
-	. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+	. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 	raproxy_rom_is_cached "$ROM_FILE" && return 0
 
 	network_is_connected true || check_and_connect_wifi --cancellable
@@ -45,8 +47,8 @@ cache_cheevos_at_launch() {
 	esac
 
 	start_pyui_message_writer 1
-	display_image_and_text "/mnt/SDCARD/spruce/imgs/signal.png" 35 20 "Caching achievements..." 75
-	/mnt/SDCARD/spruce/scripts/raproxyCacheRom.sh "$ROM_FILE" >/dev/null
+	display_image_and_text "$SPRUCE_ROOT/spruce/imgs/signal.png" 35 20 "Caching achievements..." 75
+	$SPRUCE_ROOT/spruce/scripts/raproxyCacheRom.sh "$ROM_FILE" >/dev/null
 	rc=$?
 	stop_pyui_message_writer
 	[ "$rc" = "0" ] && log_message "Cached achievements for $GAME at launch"
@@ -74,7 +76,7 @@ handle_network_services() {
 		Disabled)          cheevos_wanted=false ;;
 		*)
 			cheevos_wanted=false
-			grep -q 'cheevos_enable = "true"' "$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")" 2>/dev/null && cheevos_wanted=true
+			grep -q 'cheevos_enable = "true"' "$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")" 2>/dev/null && cheevos_wanted=true
 			;;
 	esac
 	if [ "$disable_wifi_in_game" = "False" ] && [ "$cheevos_wanted" = true ]; then
@@ -101,7 +103,7 @@ handle_network_services() {
 	# Handle Syncthing sync if enabled
 	if [ "$syncthing_enabled" = "True" ] && $wifi_connected; then
 		start_syncthing_process
-		/mnt/SDCARD/spruce/scripts/network/syncthing_sync_check.sh --startup
+		$SPRUCE_ROOT/spruce/scripts/network/syncthing_sync_check.sh --startup
 		flag_add "syncthing_startup_synced" --tmp
 
 	fi
@@ -113,7 +115,7 @@ handle_network_services() {
 
 	# Handle network service disabling
 	if [ "$disable_wifi_in_game" = "True" ] || [ "$disable_net_serv_in_game" = "True" ]; then
-		/mnt/SDCARD/spruce/scripts/network/networkservices.sh off
+		$SPRUCE_ROOT/spruce/scripts/network/networkservices.sh off
 
 		if [ "$disable_wifi_in_game" = "True" ]; then
 			# Off without changing the setting; the apply at game exit brings it back

@@ -1,9 +1,11 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-ICON_PATH="/mnt/SDCARD/Themes/SPRUCE/icons/app/gamelist.png"
-ROMS_DIR="/mnt/SDCARD/Roms"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+ICON_PATH="$SPRUCE_ROOT/Themes/SPRUCE/icons/app/gamelist.png"
+ROMS_DIR="$SPRUCE_ROOT/Roms"
 SYSTEM="$(echo "$1" | cut -d'/' -f5)"
 
 case "$SYSTEM" in

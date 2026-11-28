@@ -3,10 +3,11 @@ import os
 
 from games.utils.game_entry import GameEntry
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 class MiyooGamesFileParser:
 
-    def __init__(self, default_dir = "/mnt/SDCARD/Roms/"):
+    def __init__(self, default_dir = f"{SPRUCE_ROOT}/Roms/"):
         self.dir = default_dir
 
     def parse_recents(self):

@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   EMU_DIR
 #   ROM_FILE
@@ -12,7 +14,7 @@
 #   run_yabasanshiro
 
 seed_yabasanshiro_data() {
-	YABA_HOME="/mnt/SDCARD/Saves"
+	YABA_HOME="$SPRUCE_ROOT/Saves"
 	YABA_SEED="$EMU_DIR/.yabasanshiro"
 	YABA_DATA="$YABA_HOME/.yabasanshiro"
 
@@ -26,8 +28,8 @@ run_yabasanshiro() {
 	seed_yabasanshiro_data
 	export HOME="$YABA_HOME"
 	cd "$EMU_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$EMU_DIR"
-	SATURN_BIOS="/mnt/SDCARD/BIOS/saturn_bios.bin"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$EMU_DIR"
+	SATURN_BIOS="$SPRUCE_ROOT/BIOS/saturn_bios.bin"
 	KEYMAP_FILE="$YABA_DATA/keymapv2.json"
 	YABASANSHIRO="./yabasanshiro"
 	case "$PLATFORM" in

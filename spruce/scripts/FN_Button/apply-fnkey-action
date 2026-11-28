@@ -21,10 +21,12 @@
 #
 # Usage: apply-fnkey-action <f1|f2> [--now | <action label>]
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 FNKEYS_DIR="/usr/trimui/fnkeys"
-SELF_DIR="/mnt/SDCARD/spruce/scripts/FN_Button"
+SELF_DIR="$SPRUCE_ROOT/spruce/scripts/FN_Button"
 
 KEY="$1"
 case "$KEY" in

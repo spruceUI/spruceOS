@@ -4,9 +4,11 @@
 # Usage: vol_listener <chai command>
 # Runs "<chai command> notify-volume VOLUME 100" after each volume change.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 CHAI="$1"
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # Spruce volume is a 0-20 step
 notify() {
@@ -21,7 +23,7 @@ notify() {
 # Watch that file, as spruce's volume_sync_watchdog.sh does.
 SET_VOLUME_DIR=/tmp/system
 SET_VOLUME_FILE="$SET_VOLUME_DIR/set_volume"
-INOTIFYWAIT=/mnt/SDCARD/spruce/bin64/inotifywait
+INOTIFYWAIT=$SPRUCE_ROOT/spruce/bin64/inotifywait
 
 if [ -z "$EVENT_PATH_VOLUME" ] && [ -d "$SET_VOLUME_DIR" ]; then
 	LAST="$(cat "$SET_VOLUME_FILE" 2>/dev/null)"

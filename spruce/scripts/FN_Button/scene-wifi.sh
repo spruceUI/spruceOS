@@ -12,7 +12,9 @@
 # switch has no popup, so the WiFi menu / top bar icon is the only feedback the
 # user gets that the switch did something.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 set_wifi_config_value() {
     tmp="$(mktemp)"

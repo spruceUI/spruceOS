@@ -1,10 +1,12 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 
 # --- Configuration ---
-PSP_DIR="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SYSTEM"
+PSP_DIR="$SPRUCE_ROOT/Saves/.config/ppsspp/PSP/SYSTEM"
 OUTPUT_FILE="$PSP_DIR/ppsspp_retroachievements.dat"
 USER_AGENT="PPSSPP"
 
