@@ -1,6 +1,8 @@
 #!/bin/sh
 # PAYLOAD_VERSION 20250518
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # becomes /usr/miyoo/bin/runmiyoo.sh on my355
 
 #wait for sdcard mounted
@@ -23,7 +25,7 @@ if [ -f "/media/sdcard1/.tmp_update/updater" ]; then
     mount "$DEV_SD_CARD_B" "$PATH_SD_CARD_A"
 fi
 
-UPDATER_PATH=/mnt/SDCARD/.tmp_update/updater
+UPDATER_PATH=$SPRUCE_ROOT/.tmp_update/updater
 if [ -f "$UPDATER_PATH" ]; then
 	"$UPDATER_PATH"
 else

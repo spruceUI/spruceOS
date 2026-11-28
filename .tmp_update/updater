@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # This entry point only needs to distinguish among MiyooMini, Flip, and devices that use runtime.sh.
 INFO=$(cat /proc/cpuinfo 2> /dev/null)
 case $INFO in
@@ -13,17 +15,17 @@ esac
 # with a crash-loop guard and a hand-off to the vendor UI. On the Flip it is
 # opt-in through a flag while it is being validated, so a card that has not
 # asked for it boots exactly as before.
-SESSION=/mnt/SDCARD/spruce/scripts/boot/session.sh
+SESSION=$SPRUCE_ROOT/spruce/scripts/boot/session.sh
 use_session=0
 case "$boot_route" in
-    Flip) [ -e /mnt/SDCARD/spruce/flags/boot_session_enabled ] && use_session=1 ;;
+    Flip) [ -e $SPRUCE_ROOT/spruce/flags/boot_session_enabled ] && use_session=1 ;;
 esac
 
 if [ "$boot_route" = "MiyooMini" ]; then
-    /mnt/SDCARD/spruce/scripts/platform/miyoomini/miyoo_mini_startup.sh
+    $SPRUCE_ROOT/spruce/scripts/platform/miyoomini/miyoo_mini_startup.sh
 elif [ "$use_session" = "1" ] && [ -f "$SESSION" ]; then
     SPRUCE_BOOT_PLATFORM="$boot_route" exec sh "$SESSION"
 else
-    cd /mnt/SDCARD/spruce/scripts
+    cd $SPRUCE_ROOT/spruce/scripts
     ./runtime.sh
 fi
