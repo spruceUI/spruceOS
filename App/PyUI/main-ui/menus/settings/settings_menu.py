@@ -117,8 +117,10 @@ class SettingsMenu(ABC):
 
     def replace_dynamic_text_in_description(self, description):
         if(description):
+            # The name comes from a command; only run it where the text shows it.
+            hostname = Device.get_device().get_hostname_text() if "{hostname}" in description else ""
             description = description.format(ip_addr=Device.get_device().get_ip_addr_text(),
-                                            hostname=Device.get_device().get_hostname_text())
+                                            hostname=hostname)
         return description
 
 

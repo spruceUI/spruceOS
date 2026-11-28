@@ -1,6 +1,7 @@
 
 
 import os
+import socket
 import subprocess
 import sys
 import threading
@@ -556,26 +557,17 @@ class DeviceCommon(AbstractDevice):
         return Language.label("wifiStatusConnecting", "Connecting")
 
     def get_hostname_text(self) -> str:
-        try:
-            with open("/tmp/spruce_hostname") as f:
-                name = f.read().strip()
-            if name:
-                return name
-        except Exception:
-            pass
-        cached = getattr(self, "_hostname_fallback", None)
-        if cached is None:
-            cached = "spruce"
+        cmd = PyUiConfig.get_hostname_cmd()
+        if cmd:
             try:
-                result = subprocess.run(
-                    ["sh", "-c", ". /mnt/SDCARD/spruce/scripts/helperFunctions.sh; "
-                     ". /mnt/SDCARD/spruce/scripts/network/hostnameFunctions.sh; get_spruce_hostname"],
-                    capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=5)
-                cached = result.stdout.strip() or "spruce"
-            except Exception:
-                pass
-            self._hostname_fallback = cached
-        return cached
+                result = subprocess.run([cmd], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                        stdin=subprocess.DEVNULL, text=True, timeout=5)
+                lines = result.stdout.splitlines()
+                if result.returncode == 0 and lines and lines[-1].strip():
+                    return lines[-1].strip()
+            except Exception as e:
+                PyUiLogger.get_logger().warning(f"Hostname check failed: {e}")
+        return socket.gethostname()
 
     def get_ip_addr_text(self):
         if not self.is_wifi_enabled():
