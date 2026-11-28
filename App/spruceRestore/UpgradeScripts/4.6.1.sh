@@ -177,8 +177,30 @@ rename_darkmoss_emulator_key() {
     done
 }
 
+# The A10 Mini, A10 Mini V4 and G350 shipped the RGB30's PSP controls, which on
+# their GO-Super pad put Cross on the right-hand button and swap L and R. Saves
+# keeps that copy across updates, so replace it while it still has the old
+# Cross and Circle binds; a remap the user made is left alone.
+replace_go_super_psp_controls() {
+    _live_dir="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SYSTEM"
+    _default_dir="/mnt/SDCARD/Emu/PSP/default_configs/SYSTEM"
+    for _unit in A10Mini A10MiniV4 G350; do
+        _live="$_live_dir/controls-$_unit.ini"
+        _default="$_default_dir/controls-$_unit.ini"
+        [ -f "$_live" ] && [ -f "$_default" ] || continue
+        grep -q '^Cross = 1-52,10-189' "$_live" && grep -q '^Circle = 1-54,10-188' "$_live" || continue
+        if cp -p "$_live" "$_live.bak" && cp -f "$_default" "$_live"; then
+            log_message "Replaced the old PSP controls for $_unit (old file: $_live.bak)"
+        else
+            log_message "Failed to replace the PSP controls for $_unit"
+            _upgrade_warnings=1
+        fi
+    done
+}
+
 _upgrade_warnings=0
 enable_spruce_context_buttons
+replace_go_super_psp_controls
 if ! update_shader_presets; then
     log_message "Failed to update shader presets"
     _upgrade_warnings=1
