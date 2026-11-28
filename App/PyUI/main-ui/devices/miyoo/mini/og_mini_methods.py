@@ -24,7 +24,7 @@ class OgMiniMethods():
             return ChargeStatus.DISCONNECTED
 
 
-    @throttle.limit_refresh(15)
+    @throttle.limit_refresh(15, background=True)
     @staticmethod
     def get_battery_percent():
         try:

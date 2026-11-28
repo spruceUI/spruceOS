@@ -847,7 +847,6 @@ class MiyooMiniCommon(MiyooDevice):
     def get_charge_status(self):
         return self.miyoo_mini_specific_model_variables.get_charge_status()
 
-    @throttle.limit_refresh(15)
     def get_battery_percent(self):
         return self.miyoo_mini_specific_model_variables.get_battery_percent()
     
