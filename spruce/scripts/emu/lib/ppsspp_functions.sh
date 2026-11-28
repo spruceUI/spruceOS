@@ -101,12 +101,14 @@ run_ppsspp() {
 		# as on the rest of the fleet, as for the Anbernic XX line above.
 		"RG351P")
 			export_sdl_gamecontroller_map positional
+			export PPSSPP_ROTATE=270
 			;;
-		# The V4's panel is upside down. The rotated SDL turns OpenGL output, but
-		# Vulkan bypasses it, so PPSSPP turns its own Vulkan output, menus included.
-		"A10MiniV4")
-			export PPSSPP_ROTATE=180
-			;;
+		# These panels are mounted sideways or upside down. The rotated SDL turns
+		# OpenGL output, but Vulkan bypasses it, so PPSSPP turns its own Vulkan
+		# output, menus included, by the angle the unit's SDL uses.
+		"A10MiniV4") export PPSSPP_ROTATE=180 ;;
+		"V10") export PPSSPP_ROTATE=270 ;;
+		"XUMiniM") export PPSSPP_ROTATE=90 ;;
 	esac
 
 	# accommodate both relative and absolute paths for PPSSPP bin location
