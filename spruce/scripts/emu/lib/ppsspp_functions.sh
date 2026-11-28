@@ -108,7 +108,12 @@ run_ppsspp() {
 		# output, menus included, by the angle the unit's SDL uses.
 		"A10MiniV4") export PPSSPP_ROTATE=180 ;;
 		"V10") export PPSSPP_ROTATE=270 ;;
-		"XUMiniM") export PPSSPP_ROTATE=90 ;;
+		# Its map must reach SDL: its ids are the GO-Super Gamepad's, so the
+		# GO-Super entry in PPSSPP's own gamecontrollerdb would win otherwise.
+		"XUMiniM")
+			export PPSSPP_ROTATE=90
+			export_sdl_gamecontroller_map
+			;;
 	esac
 
 	# accommodate both relative and absolute paths for PPSSPP bin location

@@ -177,14 +177,14 @@ rename_darkmoss_emulator_key() {
     done
 }
 
-# The A10 Mini, A10 Mini V4 and G350 shipped the RGB30's PSP controls, which on
-# their GO-Super pad put Cross on the right-hand button and swap L and R. Saves
+# The A10 Mini, A10 Mini V4, G350 and V10 shipped the RGB30's PSP controls, which
+# on their GO-Super pad put Cross on the right-hand button and swap L and R. Saves
 # keeps that copy across updates, so replace it while it still has the old
 # Cross and Circle binds; a remap the user made is left alone.
 replace_go_super_psp_controls() {
     _live_dir="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SYSTEM"
     _default_dir="/mnt/SDCARD/Emu/PSP/default_configs/SYSTEM"
-    for _unit in A10Mini A10MiniV4 G350; do
+    for _unit in A10Mini A10MiniV4 G350 V10; do
         _live="$_live_dir/controls-$_unit.ini"
         _default="$_default_dir/controls-$_unit.ini"
         [ -f "$_live" ] && [ -f "$_default" ] || continue

@@ -16,11 +16,11 @@ apply_playback_path() {
 # idlemon's default node is the power key here. The js node, because
 # emulators write rumble to the event node.
 set_event_arg_for_idlemon() {
-    EVENT_ARG="-e $(readlink -f /dev/input/by-path/platform-odroidgo2-joypad-joystick)"
+    EVENT_ARG="-e $(readlink -f /dev/input/by-path/platform-odroidgo3-joypad-joystick)"
 }
 
 # No sticks: dArkMoss's joypad driver can report the d-pad as the left stick.
-DPAD_ANALOG="/sys/devices/platform/odroidgo2-joypad/dpad_analog"
+DPAD_ANALOG="/sys/devices/platform/odroidgo3-joypad/dpad_analog"
 _v10_dpad_analog() {
     [ -w "$DPAD_ANALOG" ] || return 0
     printf '%s' "$1" > "$DPAD_ANALOG"
@@ -69,8 +69,8 @@ set_dram_governor() {
     echo "$_top" > "$DRAM_DEVFREQ_DIR/min_freq" 2>/dev/null
 }
 
-# This pad's udev numbering (RetroArch autoconfig "GO-Advance Gamepad (rev 1.1)"):
-# select 12, R2 15. No stick clicks, so fast forward goes on R2.
+# This pad's udev numbering (RetroArch autoconfig "GO-Super Gamepad"):
+# select 12, R2 7. No stick clicks, so fast forward goes on R2.
 set_default_ra_hotkeys() {
     RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
 
@@ -85,7 +85,7 @@ set_default_ra_hotkeys() {
         "input_menu_toggle = \"f1\"" \
         "input_menu_toggle_btn = \"3\"" \
         "input_quit_gamepad_combo = \"0\"" \
-        "input_toggle_fast_forward_btn = \"15\"" \
+        "input_toggle_fast_forward_btn = \"7\"" \
         "input_screenshot_btn = \"nul\"" \
         "input_shader_toggle_btn = \"nul\"" \
         "input_state_slot_decrease_btn = \"nul\"" \

@@ -20,9 +20,9 @@ class V10KeyMappingProvider(DarkmossKeyMappingProvider):
     """
 
     SELECT_KEY = 704
-    START_KEY = 709
-    L3_KEY = 705     # BTN_TRIGGER_HAPPY2
-    R3_KEY = 708     # BTN_TRIGGER_HAPPY5
+    START_KEY = 705
+    L3_KEY = 706     # BTN_TRIGGER_HAPPY3
+    R3_KEY = 707     # BTN_TRIGGER_HAPPY4
 
     THUMB_FALLBACK = {
         L3_KEY: ControllerInput.L3,
@@ -73,15 +73,15 @@ class V10KeyMappingProvider(DarkmossKeyMappingProvider):
 
 
 class V10(DarkmossDevice):
-    """Powkiddy V10 on dArkMoss: RK3326, 320x480 portrait panel, OGA 1.1 pad."""
+    """Powkiddy V10 on dArkMoss: RK3326, 320x480 portrait panel, GO-Super pad."""
 
-    JOYPAD_NODE = "/dev/input/by-path/platform-odroidgo2-joypad-event-joystick"
+    JOYPAD_NODE = "/dev/input/by-path/platform-odroidgo3-joypad-event-joystick"
     SYSTEM_JSON_NAME = "v10-system.json"
     PANEL_CALIBRATION = RK3326_PANEL_CALIBRATION
     SELECT_KEY = 704  # BTN_TRIGGER_HAPPY1, the "-" button
-    START_KEY = 709   # BTN_TRIGGER_HAPPY6, the "+" button
-    L2_KEY = 706
-    R2_KEY = 707
+    START_KEY = 705   # BTN_TRIGGER_HAPPY2, the "+" button
+    L2_KEY = 312
+    R2_KEY = 313
     # The rk3326 base has no softvol Master and a 0-255 backlight: use the py-ui-config scripts.
     VOLUME_BACKLIGHT_CMDS = True
 
