@@ -16,10 +16,13 @@
 # without it systemctl ignores every command there. Nothing outside /run changes, and none of it survives boot.
 #
 # If the card is not usable, or spruce exits, Weston is restarted and this hands it the stock frontend for the
-# rest of the boot (FALLBACK_FLAG lives in /run, so the next boot tries spruce again).
+# rest of the boot (FALLBACK_FLAG lives in /run, so the next boot tries spruce again). Spruce exiting to power off
+# or reboot (POWEROFF_FLAG) is not that: the session is left to systemd.
 
 LOG=/storage/spruce-handoff.log
 FALLBACK_FLAG=/run/spruce-handoff-fallback
+# PocketAIS.sh's device_prepare_for_poweroff: spruce is powering off or rebooting.
+POWEROFF_FLAG=/run/spruce-powering-off
 STOCK_FRONTEND=/usr/bin/start_rgbox.sh
 # Where the selector mounts the card read-only to find this script.
 SELECTOR_MOUNT=/storage/.spruce-card
@@ -184,5 +187,16 @@ else
 fi
 rc=$?
 
-# A poweroff or reboot from spruce goes through systemd and never gets here.
+# save_poweroff.sh ends the runtime and then powers off from its stage 2, a process of this unit: falling back
+# here would end the unit and stage 2 with it. Wait for systemd to take the session down instead.
+if [ -e "$POWEROFF_FLAG" ]; then
+    log "spruce is powering off (updater status $rc): waiting for it"
+    _n=0
+    while [ "$_n" -lt 120 ]; do
+        sleep 1
+        _n=$((_n + 1))
+    done
+    rm -f "$POWEROFF_FLAG"
+    fall_back "spruce began a poweroff 120 s ago and it has not happened"
+fi
 fall_back "spruce exited (status $rc)"

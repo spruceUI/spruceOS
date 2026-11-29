@@ -102,6 +102,15 @@ device_low_battery_shutdown_ok() {
     done
 }
 
+# save_poweroff.sh closes spruce's runtime before its stage 2 powers off, and aisos_handoff.sh sees the runtime
+# end. This marker (in /run: shared with the chroot, gone next boot) tells it to wait for the poweroff instead of
+# bringing back the stock frontend, which also ended the session and killed stage 2 with it.
+device_prepare_for_poweroff() {
+    touch /run/spruce-powering-off
+    darkmoss_prepare_for_poweroff
+    darkmoss_shutdown_logo "$1"
+}
+
   ####################
 #####   FIRMWARE   #####
   ####################
