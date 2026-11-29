@@ -141,12 +141,18 @@ toggle_led() {
     fi
 }
 
-# The rail drops across suspend, so the MCU loses its mode: re-init and re-apply after the base's resume.
+# AisOS's own resume hook re-inits the rings in stock's mode (mcu_led_ctrl.sh init), whatever spruce's
+# setting says, and the MCU forgot spruce's mode with the rail down. So after the base's resume: the saved
+# colour and effect again, or the rings off.
 device_exit_sleep() {
     aislpc_exit_sleep
-    rm -f "$MCU_LED_INIT_FLAG"
+    rm -f "$MCU_LED_INIT_FLAG" "$MCU_LED_STATE"
     has_rgb_leds || return 0
     if rgb_leds_enabled && ! flag_check "leds_forced_off"; then
         set_rgb_in_menu
+    else
+        echo "off" > "$MCU_LED_STATE"
+        "$(mcu_led_bin)" "$MCU_LED_DEV" chgmode 9 6 >/dev/null 2>&1
+        mcu_led_power_off
     fi
 }
