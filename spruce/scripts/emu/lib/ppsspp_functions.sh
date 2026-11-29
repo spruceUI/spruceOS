@@ -102,6 +102,10 @@ run_ppsspp() {
 		"RG351P")
 			export_sdl_gamecontroller_map positional
 			;;
+		# play_joystick is in no SDL controller db; the positional map for the same reasons.
+		"PocketAIS")
+			export_sdl_gamecontroller_map positional
+			;;
 	esac
 
 	# accommodate both relative and absolute paths for PPSSPP bin location
