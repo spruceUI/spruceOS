@@ -5,6 +5,7 @@
 #
 #   - writes the backed-up stock DDR init back (aisos_ddr_upgrade.sh --restore), from the eMMC's backup or, when
 #     that is gone, the card's;
+#   - puts the stock boot logo back, when the Boot Logo app changed it;
 #   - removes the boot selector and the launcher it copies beside it;
 #   - puts weston.ini back as it was before setup (or removes it, when stock had none);
 #   - puts system.automount back to what it was;
@@ -65,6 +66,18 @@ else
     log "no loader backup on the eMMC or the card: the DDR init was never upgraded, or stays as it is"
 fi
 
+if [ -f "$BACKUP_DIR/logo.bmp" ]; then
+    [ -n "$R" ] || mount -o remount,rw /flash
+    if cp "$BACKUP_DIR/logo.bmp" "$R/flash/logo.bmp" && cp "$BACKUP_DIR/logo.bmp" "$R/flash/logo_kernel.bmp"; then
+        log "stock boot logo restored"
+    else
+        loader_ok=0
+        log "FAILED restoring the boot logo: its backup stays where it is"
+    fi
+    sync
+    [ -n "$R" ] || mount -o remount,ro /flash
+fi
+
 rm -f "$SELECTOR" "$LAUNCHER"
 log "removed the boot selector"
 
@@ -88,7 +101,7 @@ sync
 if [ "$loader_ok" = 1 ]; then
     log "done: rebooting into stock"
 else
-    log "done, except the DDR init: rebooting into stock"
+    log "done, with the failures above: rebooting into stock"
 fi
 [ -n "$R" ] && exit 0
 sleep 1
