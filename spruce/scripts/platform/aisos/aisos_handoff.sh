@@ -6,8 +6,8 @@
 #
 #   no argument  Start the session as its own systemd unit (outside Weston's cgroup, so stopping Weston does
 #                not take it down) and idle until Weston goes.
-#   --session    Check the card, stop Weston and PipeWire (spruce draws through KMSDRM and opens ALSA itself,
-#                as on dArkMoss), remount the card read-write at /mnt/SDCARD, run spruce's updater.
+#   --session    Check the card, stop Weston and PipeWire (spruce draws through KMSDRM and opens ALSA itself),
+#                remount the card read-write at /mnt/SDCARD, run spruce's updater.
 #
 # /mnt/SDCARD is hardcoded across spruce, so that is where the card goes and nowhere else. AisOS's root is a
 # read-only squashfs with no /mnt at all, so spruce runs in a chroot: an overlay of the real root (its writes

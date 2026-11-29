@@ -56,7 +56,8 @@
         "TRIMUI_SMART_PRO_S",
         "ANBERNIC_RGXX",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "options": [
         "Flycast-libretro",

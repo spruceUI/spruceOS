@@ -22,6 +22,14 @@ A board on a new chip adds `oakmoss_<chip>.sh` and, where no other base has one 
 boards report `OAKMOSS_<CHIP>` (`OAKMOSS_A133P`) after their own name in `device_names`, for the Emu and App
 config lists, since builds differ by chip.
 
+## AISLPC on AisOS
+
+AISLPC's handhelds keep their stock AisOS, and spruce runs off the card on top of it. The folder is the base OS,
+`aisos/`: the boot hook Spruce Setup installs on the eMMC looks for `aisos/aisos_handoff.sh` on the card, so the
+folder name is fixed. `AISLPCCommon.{cfg,sh}` hold what every AisOS board shares and source nothing from another
+family; the board's files (`PocketAIS.{cfg,sh}`) add its panel, pad, chip and LEDs. Boards report `AISLPC` after
+their own name in `device_names`, for the Emu and App config lists.
+
 ## Variants
 
 A variant is a platform that is another one with a few differences: the same board on a different base, say.

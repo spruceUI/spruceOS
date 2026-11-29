@@ -179,8 +179,7 @@ device_names() {
         V10)              echo "POWKIDDY_V10"; echo "DARKMOSS" ;;
         RG351P)           echo "ANBERNIC_RG351P"; echo "DARKMOSS" ;;
         Pixel2DarkMoss)   echo "GKD_PIXEL2_DARKMOSS"; echo "DARKMOSS" ;;
-        # Not dArkMoss, but the same aarch64 Mali-G52 KMSDRM userland as far as the emulator and app lists go.
-        PocketAIS)        echo "AISLPC_POCKET_AIS"; echo "DARKMOSS" ;;
+        PocketAIS)        echo "AISLPC_POCKET_AIS"; echo "AISLPC" ;;
         Zero28)           echo "MAGICX_ZERO28"; echo "OAKMOSS_A133P" ;;
         Zero40)           echo "MAGICX_ZERO40"; echo "OAKMOSS_A133P" ;;
         XU20)             echo "MAGICX_XU20";   echo "OAKMOSS_A133P" ;;

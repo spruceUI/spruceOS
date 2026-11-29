@@ -132,17 +132,17 @@
     "VOL_UP": {
       "code": "1 115",
       "source": "vol",
-      "from": "cfg (dArkMossCommon.cfg default); not pressed out yet"
+      "from": "cfg (AISLPCCommon.cfg default); not pressed out yet"
     },
     "VOL_DOWN": {
       "code": "1 114",
       "source": "vol",
-      "from": "cfg (dArkMossCommon.cfg default); not pressed out yet"
+      "from": "cfg (AISLPCCommon.cfg default); not pressed out yet"
     },
     "POWER": {
       "code": "1 116",
       "source": "power",
-      "from": "cfg (dArkMossCommon.cfg B_POWER); rk805 pwrkey"
+      "from": "cfg (AISLPCCommon.cfg B_POWER); rk805 pwrkey"
     },
     "LEFT_STICK": {
       "x": "3 0",

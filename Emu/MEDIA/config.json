@@ -17,7 +17,8 @@
         "ANBERNIC_RGXX",
         "MIYOO_MINI_FAMILY",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     }
   ],
@@ -44,6 +45,7 @@
         "TRIMUI_SMART_PRO_S",
         "ANBERNIC_RGXX",
         "DARKMOSS",
+        "AISLPC",
         "OAKMOSS_A133P"
       ],
       "options": [

@@ -35,6 +35,18 @@
       "selected": "Flycast-standalone",
       "overrides": {}
     },
+    "Emulator_AISLPC": {
+      "display": "Emulator",
+      "devices": [
+        "AISLPC"
+      ],
+      "options": [
+        "Flycast-standalone",
+        "Flycast-libretro"
+      ],
+      "selected": "Flycast-standalone",
+      "overrides": {}
+    },
     "Emulator_A30": {
       "display": "Retroarch Core",
       "devices": [
@@ -107,6 +119,7 @@
     "GKD_PIXEL2",
     "ANBERNIC_RGXX",
     "DARKMOSS",
+    "AISLPC",
     "OAKMOSS_A133P"
   ],
   "alternativeFolderNames": [

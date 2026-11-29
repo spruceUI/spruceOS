@@ -35,6 +35,21 @@
         "raBuild": "64-bit"
       }
     },
+    "Emulator_AISLPC": {
+      "display": "Emulator",
+      "devices": [
+        "AISLPC"
+      ],
+      "options": [
+        "mupen64plus-standalone",
+        "mupen64plus-pow2",
+        "km_ludicrousn64_2k22_xtreme_amped",
+        "mupen64plus_next",
+        "armn64"
+      ],
+      "selected": "mupen64plus-standalone",
+      "overrides": {}
+    },
     "Emulator_A30": {
       "display": "Emulator",
       "devices": [
@@ -131,6 +146,7 @@
     "GKD_PIXEL2",
     "ANBERNIC_RGXX",
     "DARKMOSS",
+    "AISLPC",
     "OAKMOSS_A133P"
   ],
   "alternativeFolderNames": [

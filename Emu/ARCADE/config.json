@@ -29,7 +29,8 @@
       "devices": [
         "MIYOO_A30",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     },
     "raBuild": {

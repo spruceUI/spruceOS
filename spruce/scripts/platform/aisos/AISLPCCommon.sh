@@ -1,0 +1,709 @@
+#!/bin/sh
+# Shared device functions for AISLPC handhelds on their stock AisOS (a ROCKNIX fork: systemd, connman, a
+# read-only squashfs root). The platform file sources this and adds only what its hardware needs.
+#
+#   - aisos_handoff.sh has stopped Weston and PipeWire and mounted the card at /mnt/SDCARD before spruce
+#     starts, and spruce runs in its chroot: the panel (KMSDRM) and ALSA are spruce's.
+#   - connman owns Wi-Fi association and DHCP, and stock keeps the networks joined from its own menu.
+#     Joining a new network from spruce is not wired up yet.
+#   - SSH is spruce's own dropbear, so sessions land in the chroot.
+#   - Battery, backlight and input nodes are found at run time (AISLPCCommon.cfg), not named.
+
+. "/mnt/SDCARD/spruce/scripts/platform/common64bit.sh"
+. "/mnt/SDCARD/spruce/scripts/platform/utils/cpu_control_functions.sh"
+. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
+. "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
+
+AISLPC_DEBUG_LOG="/mnt/SDCARD/Saves/spruce/aislpc_debug.log"
+
+device_init() {
+    resolve_pad_node
+    log_message "$PLATFORM: card is ${SD_DEV:-<unresolved>} at $SD_MOUNTPOINT"
+    resolve_key_event_node
+    setup_mainui_alias
+    # Seed a fresh card's system json first, so the boot backlight is the level PyUI and the hotkeys then read.
+    if [ ! -f "$SYSTEM_JSON" ] && [ -f "$SYSTEM_JSON_DEFAULT" ]; then
+        cp "$SYSTEM_JSON_DEFAULT" "$SYSTEM_JSON"
+    fi
+    set_backlight "$(get_backlight_level)"
+    /mnt/SDCARD/spruce/scripts/bluetooth.sh boot &
+    aislpc_debug_dump &
+}
+
+new_execution_loop() {
+    log_message "new_execution_loop unneeded on this device" -v
+}
+
+# Spruce's own dropbear, as on the rest of the fleet: the spruce/happygaming login (aisos_handoff.sh adds the
+# account to the chroot). Turning SSH on stops stock's sshd first (stop_foreign_ssh); turning it off stops both.
+get_ssh_service_name() {
+    echo "dropbearmulti"
+}
+
+  #################
+#####   INPUT   #####
+  #################
+
+# Does event node $1 declare key code $2?
+aislpc_node_has_key() {
+    _caps="/sys/class/input/$1/device/capabilities/key"
+    [ -r "$_caps" ] || return 1
+    awk -v k="$2" '{
+        s=""
+        for (i=1; i<=NF; i++) { w=$i; if (i>1) { while (length(w)<16) w="0" w } s=s w }
+        nib=int(k/4); bit=k%4; pos=length(s)-nib
+        if (pos < 1) exit 1
+        v=index("0123456789abcdef",tolower(substr(s,pos,1)))-1
+        div=1; for (j=0; j<bit; j++) div*=2   # no ^: busybox awk may lack it
+        exit (v >= 0 && int(v/div)%2 == 1) ? 0 : 1
+    }' "$_caps"
+}
+
+# Both KEY_VOLUMEDOWN (114) and KEY_VOLUMEUP (115): some adc-keys nodes declare a phantom single one.
+node_reports_volume_keys() {
+    aislpc_node_has_key "$1" 114 && aislpc_node_has_key "$1" 115
+}
+
+# The pad by evdev name (PAD_NAME_CANDIDATES, from the platform cfg), then the first node that reports
+# BTN_SOUTH and has axes.
+resolve_pad_node() {
+    _pad=""
+    _old_ifs="$IFS"; IFS='|'
+    for _name in $PAD_NAME_CANDIDATES; do
+        for _dir in /sys/class/input/event*; do
+            if [ "$(cat "$_dir/device/name" 2>/dev/null)" = "$_name" ]; then
+                _pad="/dev/input/$(basename "$_dir")"
+                break 2
+            fi
+        done
+    done
+    IFS="$_old_ifs"
+    if [ -z "$_pad" ]; then
+        for _dir in /sys/class/input/event*; do
+            _ev="$(basename "$_dir")"
+            [ "$(cat "$_dir/device/capabilities/abs" 2>/dev/null)" != "0" ] || continue
+            aislpc_node_has_key "$_ev" 304 && { _pad="/dev/input/$_ev"; break; }
+        done
+    fi
+    if [ -n "$_pad" ]; then
+        export EVENT_PATH_READ_INPUTS_SPRUCE="$_pad"
+        export EVENT_PATH_SEND_TO_RA_AND_PPSSPP="$_pad"
+        export EVENT_PATH_SEND_TO_DRASTIC="$_pad"
+        log_message "$PLATFORM: joypad at $_pad ($(cat "/sys/class/input/${_pad##*/}/device/name" 2>/dev/null))"
+    else
+        log_message "$PLATFORM: no joypad node found - controls will be dead"
+    fi
+}
+
+# Find the power and volume nodes by asking the kernel, and persist them to SPRUCE_INPUT_NODES_FILE: the
+# button watchdogs are separate processes that re-source the platform cfg, which reads that file back.
+#
+# When the volume keys sit on the pad itself, every pad watcher already sees them; EVENT_PATH_VOLUME is parked
+# on the power node so nothing reads the pad twice, and VOLUME_KEYS_ON_PAD tells buttons_watchdog to leave
+# volume to the menu while one is up.
+resolve_key_event_node() {
+    _power=""
+    _volume=""
+    _seen=""
+
+    for _dir in /sys/class/input/event*; do
+        [ -e "$_dir" ] || continue
+        _ev=$(basename "$_dir")
+        _name=$(cat "$_dir/device/name" 2>/dev/null)
+        _seen="$_seen ${_ev}:${_name}"
+
+        if node_reports_volume_keys "$_ev" && [ -z "$_volume" ]; then
+            _volume="/dev/input/$_ev"
+        fi
+        case "$_name" in
+            *pwrkey*|*Power*|*power*) [ -z "$_power" ] && _power="/dev/input/$_ev" ;;
+        esac
+    done
+
+    log_message "$PLATFORM: input nodes:$_seen"
+
+    if [ -n "$_power" ] && [ -c "$_power" ]; then
+        export EVENT_PATH_POWER="$_power"
+        log_message "$PLATFORM: power key on $_power"
+    fi
+
+    VOLUME_KEYS_ON_PAD=0
+    if [ -n "$_volume" ] && [ -c "$_volume" ]; then
+        if [ "$_volume" = "$EVENT_PATH_READ_INPUTS_SPRUCE" ]; then
+            VOLUME_KEYS_ON_PAD=1
+            export EVENT_PATH_VOLUME="$EVENT_PATH_POWER"
+            log_message "$PLATFORM: volume keys are on the joypad node"
+        else
+            export EVENT_PATH_VOLUME="$_volume"
+            log_message "$PLATFORM: volume keys on $_volume"
+        fi
+    else
+        log_message "$PLATFORM: no node reports the volume keys - leaving $EVENT_PATH_VOLUME"
+    fi
+    export VOLUME_KEYS_ON_PAD
+
+    {
+        echo "EVENT_PATH_READ_INPUTS_SPRUCE='${EVENT_PATH_READ_INPUTS_SPRUCE}'"
+        echo "EVENT_PATH_SEND_TO_RA_AND_PPSSPP='${EVENT_PATH_READ_INPUTS_SPRUCE}'"
+        echo "EVENT_PATH_SEND_TO_DRASTIC='${EVENT_PATH_READ_INPUTS_SPRUCE}'"
+        echo "EVENT_PATH_VOLUME='${EVENT_PATH_VOLUME}'"
+        echo "EVENT_PATH_POWER='${EVENT_PATH_POWER}'"
+        echo "VOLUME_KEYS_ON_PAD='${VOLUME_KEYS_ON_PAD}'"
+    } > "$SPRUCE_INPUT_NODES_FILE" 2>/dev/null
+}
+
+setup_mainui_alias() {
+    MAINUI="/mnt/SDCARD/spruce/flip/bin/MainUI"
+    PY="/mnt/SDCARD/spruce/flip/bin/python3.10"
+
+    if [ ! -f "$PY" ]; then
+        log_message "$PLATFORM: $PY missing - PyUI cannot start"
+        return 1
+    fi
+
+    if [ -s "$MAINUI" ] && [ "$(stat -c%s "$MAINUI" 2>/dev/null)" = "$(stat -c%s "$PY" 2>/dev/null)" ]; then
+        return 0
+    fi
+
+    touch "$MAINUI" 2>/dev/null
+    mount -o bind "$PY" "$MAINUI" 2>/dev/null
+
+    if [ ! -s "$MAINUI" ]; then
+        log_message "$PLATFORM: MainUI bind mount failed, copying interpreter instead"
+        umount "$MAINUI" 2>/dev/null
+        cp "$PY" "$MAINUI" || { log_message "$PLATFORM: could not create MainUI"; return 1; }
+        chmod +x "$MAINUI" 2>/dev/null
+    fi
+    log_message "$PLATFORM: MainUI alias ready ($(stat -c%s "$MAINUI" 2>/dev/null) bytes)"
+}
+
+  ###################
+#####   POWER   #####
+  ###################
+
+device_get_battery_percent() {
+    cat "$BATTERY/capacity" 2>/dev/null || echo 0
+}
+
+device_get_charging_status() {
+    cat "$BATTERY/status" 2>/dev/null || echo "Discharging"
+}
+
+# A flat battery on the charger would otherwise boot, shut down and repeat. Any online supply that is not the
+# battery is a charger.
+device_low_battery_shutdown_ok() {
+    for _p in /sys/class/power_supply/*; do
+        [ "$_p" = "$BATTERY" ] && continue
+        if [ "$(cat "$_p/online" 2>/dev/null)" = "1" ]; then
+            log_message "$PLATFORM battery: charger online, not forcing a shutdown"
+            return 1
+        fi
+    done
+}
+
+device_headphones_connected() {
+    are_headphones_plugged_in
+}
+
+  ####################
+#####   FIRMWARE   #####
+  ####################
+
+# AisOS is the vendor's; spruce offers no update for it.
+check_if_fw_needs_update() {
+    echo "false"
+}
+
+  ###################
+#####   SLEEP   #####
+  ###################
+
+WAKE_ALARM_PATH="/sys/class/rtc/rtc0/wakealarm"
+
+device_get_hw_epoch() {
+    cat /sys/class/rtc/rtc0/since_epoch 2>/dev/null
+}
+
+# Through systemd, so the base's sleep hooks run. The call returns before the suspend, so wait for the sleep
+# unit to finish: systemd-suspend.service is oneshot and stays "activating" for the whole suspend, and until
+# it finishes logind refuses any new power action. Capped at 30 s so a stuck hook cannot hang the wake.
+trigger_device_sleep() {
+    systemctl suspend >/dev/null 2>&1 || return 1
+    sleep 2
+    _n=0
+    while [ "$_n" -lt 60 ]; do
+        case "$(systemctl show -p ActiveState --value systemd-suspend.service 2>/dev/null)" in
+            activating|active|deactivating) sleep 0.5; _n=$((_n + 1)) ;;
+            *) break ;;
+        esac
+    done
+}
+
+# The game is stopped and the panel dark across the suspend: a timed wake would otherwise light the panel and
+# run the game until save_poweroff closes it. Only a manual wake restores both.
+device_enter_sleep() {
+    IDLE_TIMEOUT="$1"
+    log_message "Entering sleep w/ IDLE_TIMEOUT of $IDLE_TIMEOUT"
+    save_sleep_info "$IDLE_TIMEOUT" || return 1
+    set_wake_alarm "$IDLE_TIMEOUT" "$WAKE_ALARM_PATH" || return 1
+    signal_emulators STOP
+    echo 0 > "$DEVICE_BACKLIGHT_PATH"
+    trigger_device_sleep
+}
+
+aislpc_exit_sleep() {
+    set_volume "$(get_volume_level)" false
+    echo 0 >"$WAKE_ALARM_PATH" 2>/dev/null
+    apply_backlight "$(get_backlight_level)"
+    signal_emulators CONT
+}
+
+signal_emulators() {
+    for process in $EMU_PROCESSES; do
+        killall -q -"$1" "$process" 2>/dev/null
+    done
+}
+
+device_exit_sleep() {
+    aislpc_exit_sleep
+}
+
+device_hdmi_connected() {
+    [ -n "$HDMI_STATE_PATH" ] || return 1
+    case "$(cat "$HDMI_STATE_PATH" 2>/dev/null)" in
+        1|connected) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+  ###################
+#####   NETWORK   #####
+  ###################
+
+device_manages_own_wifi() {
+    return 0
+}
+
+device_wifi_power_on() {
+    connmanctl enable wifi >/dev/null 2>&1
+}
+
+device_wifi_power_off() {
+    connmanctl disable wifi >/dev/null 2>&1
+}
+
+device_start_dhcp_client() {
+    return 0
+}
+
+device_stop_dhcp_client() {
+    return 0
+}
+
+device_set_hostname() {
+    hostname "$1" 2>/dev/null
+}
+
+# TODO: join through connman (it needs an agent for the passphrase, or a provisioning file in
+# /storage/.cache/connman). Until then the networks stock already knows are the ones there are.
+device_wifi_connect() {
+    log_message "$PLATFORM: joining a network from spruce is not supported yet; join it from the stock OS"
+    return 1
+}
+
+  #################
+#####   AUDIO   #####
+  #################
+
+are_headphones_plugged_in() {
+    [ -n "$HEADPHONE_STATE_PATH" ] && [ "$(cat "$HEADPHONE_STATE_PATH" 2>/dev/null)" = "1" ]
+}
+
+apply_playback_path() {
+    if are_headphones_plugged_in; then
+        amixer -q cset name="$AUDIO_PATH_CONTROL" "$AUDIO_PATH_HP" 2>/dev/null
+    else
+        amixer -q cset name="$AUDIO_PATH_CONTROL" "$AUDIO_PATH_SPK" 2>/dev/null
+    fi
+}
+
+get_volume_level() {
+    jq -r '.vol' "$SYSTEM_JSON" 2>/dev/null || echo 0
+}
+
+volume_up() {
+    VOLUME_LV=$(get_volume_level)
+    if [ "$VOLUME_LV" -lt 20 ]; then
+        set_volume "$(( VOLUME_LV + 1 ))"
+    fi
+}
+
+volume_down() {
+    VOLUME_LV=$(get_volume_level)
+    if [ "$VOLUME_LV" -gt 0 ]; then
+        set_volume "$(( VOLUME_LV - 1 ))"
+    fi
+}
+
+get_current_volume() {
+    amixer get "${VOLUME_CONTROL:-Master}" 2>/dev/null | sed -n 's/.*\[\([0-9]\+\)%\].*/\1/p' | head -1
+}
+
+# Level before path: switching output with the old level applied makes a burst.
+set_volume() {
+    VOLUME_LV="$1"
+    SAVE_TO_CONFIG="${2:-true}"
+
+    VOLUME_PCT=$(( VOLUME_LV * 5 ))
+    [ "$VOLUME_PCT" -gt 100 ] && VOLUME_PCT=100
+    [ "$VOLUME_PCT" -lt 0 ] && VOLUME_PCT=0
+
+    amixer -q sset -M "${VOLUME_CONTROL:-Master}" "${VOLUME_PCT}%" 2>/dev/null
+    apply_playback_path
+    log_message "$PLATFORM: volume ${VOLUME_LV}/20 (${VOLUME_PCT}%)"
+
+    if [ "$SAVE_TO_CONFIG" = true ]; then
+        save_volume_to_config_file "$VOLUME_LV" 2>/dev/null
+    fi
+}
+
+# PyUI's volumeCmd: the 0-20 level PyUI has already saved.
+apply_volume() {
+    set_volume "$1" false
+}
+
+# AisOS ships BlueZ (disabled) and no bluealsa: the controller comes up, audio over it has no route yet.
+device_bluetooth_up() {
+    systemctl start bluetooth
+}
+
+device_bluetooth_down() {
+    systemctl stop bluetooth
+}
+
+get_backlight_level() {
+    jq -r '.backlight // 5' "$SYSTEM_JSON" 2>/dev/null || echo 5
+}
+
+# Panel only, for PyUI's backlightCmd: PyUI saves the level itself, and its screensaver dim must not be saved.
+apply_backlight() {
+    level="$1"
+    [ "$level" -lt 0 ] && level=0
+    [ "$level" -gt 10 ] && level=10
+    eval "raw=\$SYSTEM_BACKLIGHT_LEVEL_$level"
+    echo "$raw" > "$DEVICE_BACKLIGHT_PATH"
+    echo 0 > "${DEVICE_BACKLIGHT_PATH%/brightness}/bl_power" 2>/dev/null
+}
+
+set_backlight() {
+    apply_backlight "$1"
+    log_message "$PLATFORM: backlight ${level}/10 (raw $raw)"
+    tmp="$SYSTEM_JSON.tmp.$$"
+    jq ".backlight = $level" "$SYSTEM_JSON" > "$tmp" && mv "$tmp" "$SYSTEM_JSON" || rm -f "$tmp"
+}
+
+device_backlight_down() {
+    set_backlight $(( $(get_backlight_level) - 1 ))
+}
+
+device_backlight_up() {
+    set_backlight $(( $(get_backlight_level) + 1 ))
+}
+
+# spruce's ALSA config: a softvol "Master" over dmix on the codec, named spruce_speaker; asound-setup.sh adds
+# spruce_bt and the default.
+ASOUND_SPRUCE_PCMS=1
+device_write_default_asound_rc() {
+    cat > "$ASOUND_CONF" <<ASOUND
+pcm.spruce_speaker {
+    type        plug
+    slave.pcm   "softvol"
+}
+
+ctl.!default {
+    type        hw
+    card        0
+}
+
+pcm.ddmix {
+    ipc_key     1024
+    type        dmix
+    slave {
+        pcm         "hw:0,0"
+        period_time 0
+        period_size 1024
+        buffer_size 4096
+        rate        44100
+    }
+}
+
+pcm.softvol {
+    type        softvol
+    slave {
+        pcm     "ddmix"
+    }
+    control {
+        name    "Master"
+        card    0
+    }
+}
+ASOUND
+}
+
+  #############################
+#####   MENU LOOP HOOKS   #####
+  #############################
+
+post_pyui_exit() {
+    log_message "post_pyui_exit not needed on this device" -v
+}
+
+# No LEDs unless the platform file defines them.
+enable_or_disable_rgb() {
+    log_message "No controllable RGB LED on this device" -v
+}
+
+rgb_led() {
+    return 0
+}
+
+  ###############################
+#####   EMULATION AND PORTS   #####
+  ###############################
+
+# 64-bit only: AisOS has no 32-bit userland.
+setup_for_retroarch() {
+    case "$CORE" in
+        uae4arm)      export LD_LIBRARY_PATH="$EMU_DIR:$LD_LIBRARY_PATH" ;;
+        easyrpg)      export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$EMU_DIR/lib-Flip" ;;
+        yabasanshiro) export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$EMU_DIR/lib64" ;;
+    esac
+
+    export CORE_DIR="$RA_DIR/.retroarch/cores64"
+
+    if [ -f "$EMU_DIR/${CORE}_libretro.so" ]; then
+        export CORE_PATH="$EMU_DIR/${CORE}_libretro.so"
+    else
+        export CORE_PATH="$CORE_DIR/${CORE}_libretro.so"
+    fi
+
+    echo "$RA_BIN"
+}
+
+device_prepare_for_ports_run() {
+    :
+}
+
+device_cleanup_after_ports_run() {
+    log_message "device_cleanup_after_ports_run unneeded on this device" -v
+}
+
+# Force-feedback rumble through the pad's evdev node. On a unit without a motor the kernel accepts the effect
+# and nothing happens.
+vibrate() {
+    duration=""
+    intensity="$(get_config_value '.menuOptions."System Settings".rumbleIntensity.selected' "Medium")"
+
+    while [ $# -gt 0 ]; do
+        case "$1" in
+        --intensity)
+            shift
+            intensity="$1"
+            ;;
+        [0-9]*)
+            duration="$1"
+            ;;
+        esac
+        shift
+    done
+
+    case "$intensity" in
+        "Off")    return 0 ;;
+        "Weak")   intensity=0xC000; tier_duration=200 ;;
+        "Medium") intensity=0xFFFF; tier_duration=300 ;;
+        "Strong") intensity=0xFFFF; tier_duration=450 ;;
+        *)        intensity=0xFFFF; tier_duration=300 ;;
+    esac
+    [ -n "$duration" ] || duration="$tier_duration"
+
+    [ -x /mnt/SDCARD/spruce/bin64/rumble ] || return 0
+    /mnt/SDCARD/spruce/bin64/rumble "$EVENT_PATH_READ_INPUTS_SPRUCE" "$intensity" "$duration"
+}
+
+# There is no usable fb0 under DRM, so grab the KMS plane. spruce/bin/ffmpeg is the static build with the
+# kmsgrab demuxer (bin64/ffmpeg has none).
+take_screenshot() {
+    screenshot_path="$1"
+    [ -n "$screenshot_path" ] || return 1
+    _ff=""
+    for _c in /mnt/SDCARD/spruce/bin/ffmpeg /usr/bin/ffmpeg; do
+        [ -x "$_c" ] && { _ff="$_c"; break; }
+    done
+    [ -n "$_ff" ] || {
+        log_message "take_screenshot: no ffmpeg with kmsgrab available"
+        return 1
+    }
+    mkdir -p "$(dirname "$screenshot_path")" 2>/dev/null
+
+    if timeout 15 "$_ff" -hide_banner -loglevel error \
+        -f kmsgrab -i - \
+        -vf "hwdownload,format=bgr0,format=rgba${SCREENSHOT_FILTER:+,$SCREENSHOT_FILTER}" \
+        -frames:v 1 -update 1 -y "$screenshot_path" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    rm -f "$screenshot_path" 2>/dev/null
+    log_message "take_screenshot: kmsgrab capture failed"
+    return 1
+}
+
+get_config_path() {
+    echo "$SYSTEM_JSON"
+}
+
+# RetroArch's udev button indices; hotkey is SELECT (8). The entries shipped as "nul" are reset to "nul" too.
+set_default_ra_hotkeys() {
+    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+
+    log_message "Resetting RetroArch hotkeys to Spruce defaults."
+
+    update_ra_config_file_with_new_setting "$RA_FILE" \
+        "input_enable_hotkey_btn = \"8\"" \
+        "input_exit_emulator_btn = \"0\"" \
+        "input_fps_toggle_btn = \"2\"" \
+        "input_load_state_btn = \"4\"" \
+        "input_save_state_btn = \"5\"" \
+        "input_menu_toggle = \"f1\"" \
+        "input_menu_toggle_btn = \"3\"" \
+        "input_quit_gamepad_combo = \"0\"" \
+        "input_toggle_fast_forward_btn = \"10\"" \
+        "input_screenshot_btn = \"nul\"" \
+        "input_shader_toggle_btn = \"nul\"" \
+        "input_state_slot_decrease_btn = \"nul\"" \
+        "input_state_slot_increase_btn = \"nul\"" \
+        "input_toggle_slowmotion_btn = \"nul\""
+}
+
+# spruce's bundled netcat needs an ELF loader path this base lacks; AisOS's busybox nc does the job.
+send_menu_button_to_retroarch() {
+    if pgrep -f "ra64.universal|retroarch" >/dev/null; then
+        echo "MENU_TOGGLE" | /usr/bin/nc -u -w1 127.0.0.1 55355
+    fi
+}
+
+  ####################
+#####   SHUTDOWN   #####
+  ####################
+
+device_system_handles_sdcard_unmount() {
+    return 0
+}
+
+device_needs_strict_unmount() {
+    return 1
+}
+
+# Through systemd, so the card is unmounted cleanly. By the time these run, save_poweroff has stopped the
+# frontend, so a refused request leaves a black screen with the backlight on. logind refuses one while another
+# power action is still finishing, so retry for a while, then start the target directly.
+aislpc_power_action() {
+    _n=0
+    while :; do
+        _out="$(systemctl "$1" 2>&1)" && return 0
+        _n=$((_n + 1))
+        log_message "$PLATFORM: systemctl $1 refused (try $_n): $_out"
+        [ "$_n" -ge 10 ] && break
+        sleep 1
+    done
+    log_message "$PLATFORM: starting $1.target directly"
+    systemctl start "$1.target" --job-mode=replace-irreversibly --no-block
+}
+
+device_run_reboot_cmd() {
+    aislpc_power_action reboot
+}
+
+run_poweroff_cmd() {
+    aislpc_power_action poweroff
+}
+
+# save_poweroff.sh closes spruce's runtime before its stage 2 powers off, and aisos_handoff.sh sees the runtime
+# end. The marker (in /run: shared with the chroot, gone next boot) tells it to wait for the poweroff instead of
+# bringing back the stock frontend, which also ended the session and killed stage 2 with it. HUP is ignored
+# because stopping the session hangs up everything still on its terminal; SIG_IGN survives exec, so that covers
+# stage 2 too.
+device_prepare_for_poweroff() {
+    touch /run/spruce-powering-off
+    trap "" HUP
+    sync
+}
+
+  #####################
+#####   BRING-UP   #####
+  #####################
+
+aislpc_drm_holders() {
+    find /proc/[0-9]*/fd -lname '/dev/dri/*' 2>/dev/null | while read -r _fd; do
+        _tgt="$(readlink "$_fd" 2>/dev/null)" || continue
+        _pid="${_fd#/proc/}"
+        _pid="${_pid%%/*}"
+        _cmd="$(tr '\0' ' ' < "/proc/$_pid/cmdline" 2>/dev/null)"
+        [ -z "$_cmd" ] && _cmd="[$(cat "/proc/$_pid/comm" 2>/dev/null)]"
+        echo "  pid $_pid ($_cmd) -> $_tgt"
+    done
+}
+
+# A snapshot of the machine on every boot, for reading off the card.
+aislpc_debug_dump() {
+    {
+        echo "================ $(date 2>/dev/null) ================"
+        echo "--- platform $PLATFORM"
+        echo "--- kernel cmdline"
+        cat /proc/cmdline 2>&1
+        echo "--- device tree model"
+        tr -d '\0' < /sys/firmware/devicetree/base/model 2>&1; echo
+        echo "--- os-release"
+        grep -E "^(OS_NAME|OS_VERSION|HW_DEVICE|PRETTY_NAME)=" /etc/os-release 2>&1
+        echo "--- block devices"
+        cat /proc/partitions 2>&1
+        echo "--- /dev/dri"
+        ls -l /dev/dri/ 2>&1
+        echo "--- drm connectors"
+        for _s in /sys/class/drm/*/status; do
+            [ -r "$_s" ] && echo "  $_s = $(cat "$_s" 2>/dev/null)"
+        done
+        echo "--- who holds /dev/dri"
+        _h="$(aislpc_drm_holders)"
+        [ -n "$_h" ] && echo "$_h" || echo "  (nobody)"
+        echo "--- input devices"
+        for _dir in /sys/class/input/event*; do
+            echo "  $(basename "$_dir"): $(cat "$_dir/device/name" 2>/dev/null) key=$(cat "$_dir/device/capabilities/key" 2>/dev/null) abs=$(cat "$_dir/device/capabilities/abs" 2>/dev/null) ff=$(cat "$_dir/device/capabilities/ff" 2>/dev/null) sw=$(cat "$_dir/device/capabilities/sw" 2>/dev/null)"
+        done
+        echo "--- resolved: pad=$EVENT_PATH_READ_INPUTS_SPRUCE power=$EVENT_PATH_POWER volume=$EVENT_PATH_VOLUME on_pad=$VOLUME_KEYS_ON_PAD"
+        echo "--- sound cards and controls"
+        cat /proc/asound/cards 2>&1
+        amixer controls 2>&1 | head -40
+        echo "--- backlight"
+        for _b in /sys/class/backlight/*; do
+            echo "  $_b max=$(cat "$_b/max_brightness" 2>/dev/null) now=$(cat "$_b/brightness" 2>/dev/null)"
+        done
+        echo "--- power supplies"
+        for _p in /sys/class/power_supply/*; do
+            echo "  $_p type=$(cat "$_p/type" 2>/dev/null) online=$(cat "$_p/online" 2>/dev/null) status=$(cat "$_p/status" 2>/dev/null) capacity=$(cat "$_p/capacity" 2>/dev/null)"
+        done
+        echo "--- pwm / leds"
+        ls /sys/class/pwm/ /sys/class/leds/ 2>&1
+        echo "--- gpu devfreq steps"
+        cat "$GPU_GOVENOR_DIR/available_frequencies" 2>&1
+        echo "--- wifi / bt modules"
+        lsmod 2>/dev/null | grep -iE "aic|rtl|rtw|bcm|wlan|btusb|hci" || echo "  no wifi/bt module loaded"
+        echo "--- failed units"
+        systemctl list-units --failed --no-pager --no-legend 2>&1 | head -20
+        echo "--- mounts"
+        mount 2>&1 | grep -E "SDCARD|mmcblk"
+        echo "--- network (connman)"
+        ip -4 -o addr show 2>&1 | grep -v " lo " || echo "  no IPv4 address"
+        echo "  connman state: $(connmanctl state 2>&1 | tr '\n' ' ')"
+    } >> "$AISLPC_DEBUG_LOG" 2>&1
+}

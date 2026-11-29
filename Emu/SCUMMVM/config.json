@@ -18,7 +18,8 @@
         "ANBERNIC_RGXX",
         "MIYOO_MINI_FAMILY",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     },
     {
@@ -33,7 +34,8 @@
         "ANBERNIC_RGXX",
         "MIYOO_MINI_FAMILY",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     }
   ],
@@ -82,7 +84,8 @@
         "GKD_PIXEL2",
         "ANBERNIC_RGXX",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "selected": "scummvm-standalone",
       "overrides": {}
@@ -97,6 +100,7 @@
     "ANBERNIC_RGXX",
     "MIYOO_MINI_FAMILY",
     "DARKMOSS",
+    "AISLPC",
     "OAKMOSS_A133P"
   ],
   "sortOrder": 5600,

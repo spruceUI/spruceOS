@@ -1,142 +1,152 @@
 #!/bin/sh
-# AISLPC Pocket AIS device functions, on stock AisOS (a ROCKNIX fork). The userland is close enough to dArkMoss's
-# that its functions are the base; this file replaces what AisOS does differently:
-#
-#   - connman owns Wi-Fi association and DHCP (not NetworkManager), and stock keeps the networks joined from
-#     its own menu. Spruce leaves it in charge; joining a new network from Spruce is not wired up yet.
-#   - sshd.service is the SSH unit, and the user's root key lives in /storage/.ssh.
-#   - No dArkMoss release to update to.
-#   - The battery and backlight nodes are found at source time (PocketAIS.cfg), not named.
-#
-# aisos_handoff.sh has already stopped Weston and PipeWire before spruce starts, so the panel and ALSA are ours
-# exactly as on dArkMoss.
+# AISLPC Pocket AIS device functions: what AISLPCCommon.sh shares, plus this model's stick-ring LEDs.
 
-. "/mnt/SDCARD/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
+. "/mnt/SDCARD/spruce/scripts/platform/aisos/AISLPCCommon.sh"
 
-# Spruce's own dropbear, as on the rest of the fleet: the spruce/happygaming login (aisos_handoff.sh adds the
-# account to the chroot), and since spruce starts it, sessions land in the chroot, card at /mnt/SDCARD. Turning SSH
-# on stops stock's sshd first (stop_foreign_ssh); turning it off stops both.
-get_ssh_service_name() {
-    echo "dropbearmulti"
+  ###################
+#####   RGB LED   #####
+  ###################
+
+# The two stick rings are an RGB MCU on /dev/ttyS1, driven by stock's mcu_led binary (on the host rootfs, so
+# reachable from the chroot). vcc-led is the rings' power rail, gated through the regulator's debugfs enable.
+# The MCU takes fixed effects by number, not a colour per LED, so the RGB LED Settings colour+effect map to the
+# nearest: a solid or breathing primary/secondary, or the MCU's own scrolling rainbow. Protocol from stock's
+# mcu_led_ctrl.sh.
+MCU_LED_DEV="/dev/ttyS1"
+MCU_LED_POWER="/sys/kernel/debug/regulator/vcc-led/enable"
+MCU_LED_STATE="/tmp/pocketais_led_state"
+MCU_LED_INIT_FLAG="/tmp/pocketais_led_init"
+
+mcu_led_bin() {
+    command -v mcu_led 2>/dev/null || { [ -x /usr/bin/mcu_led ] && echo /usr/bin/mcu_led; }
 }
 
-# dArkMossCommon's device_init clears two RK817 registers by raw I2C (bus 0, 0x20). Which PMIC sits where on
-# this board is not confirmed, so nothing writes to it blind. The mainline-leftover problem it fixes may
-# apply here too (the unit has run a ROCKNIX mainline build): check 0x99/0xa4 by hand before enabling it.
-clear_stale_pmic_power_en() {
-    :
+has_rgb_leds() {
+    [ -c "$MCU_LED_DEV" ] && [ -n "$(mcu_led_bin)" ]
 }
 
-  #################
-#####   INPUT   #####
-  #################
-
-# Does event node $1 declare key code $2?
-aisos_node_has_key() {
-    _caps="/sys/class/input/$1/device/capabilities/key"
-    [ -r "$_caps" ] || return 1
-    awk -v k="$2" '{
-        s=""
-        for (i=1; i<=NF; i++) { w=$i; if (i>1) { while (length(w)<16) w="0" w } s=s w }
-        nib=int(k/4); bit=k%4; pos=length(s)-nib
-        if (pos < 1) exit 1
-        v=index("0123456789abcdef",tolower(substr(s,pos,1)))-1
-        div=1; for (j=0; j<bit; j++) div*=2   # no ^: busybox awk may lack it
-        exit (v >= 0 && int(v/div)%2 == 1) ? 0 : 1
-    }' "$_caps"
+# Power the ring rail. Cutting it drops the MCU's state, so a power-off also forces the next init.
+mcu_led_power_on() {
+    [ -w "$MCU_LED_POWER" ] && [ "$(cat "$MCU_LED_POWER" 2>/dev/null)" != "1" ] && echo 1 > "$MCU_LED_POWER"
+    return 0
 }
 
-# dArkMossCommon's version uses awk's ^, which a busybox awk may not have.
-node_reports_volume_keys() {
-    aisos_node_has_key "$1" 114 && aisos_node_has_key "$1" 115
+mcu_led_power_off() {
+    rm -f "$MCU_LED_INIT_FLAG"
+    [ -w "$MCU_LED_POWER" ] && echo 0 > "$MCU_LED_POWER" 2>/dev/null
+    return 0
 }
 
-# The candidates first (dArkMossCommon's lookup), then the first node that reports BTN_SOUTH and has axes:
-# the pad, whatever this BSP calls it.
-resolve_pad_node() {
-    _pad=""
-    _old_ifs="$IFS"; IFS='|'
-    for _name in $PAD_NAME_CANDIDATES; do
-        for _dir in /sys/class/input/event*; do
-            if [ "$(cat "$_dir/device/name" 2>/dev/null)" = "$_name" ]; then
-                _pad="/dev/input/$(basename "$_dir")"
-                break 2
-            fi
-        done
-    done
-    IFS="$_old_ifs"
-    if [ -z "$_pad" ]; then
-        for _dir in /sys/class/input/event*; do
-            _ev="$(basename "$_dir")"
-            [ "$(cat "$_dir/device/capabilities/abs" 2>/dev/null)" != "0" ] || continue
-            aisos_node_has_key "$_ev" 304 && { _pad="/dev/input/$_ev"; break; }
-        done
+# Stock opens the MCU with "init 12 6" (12 LEDs, 6 per ring) before any mode change; once per power-up is enough.
+mcu_led_init() {
+    [ -f "$MCU_LED_INIT_FLAG" ] && return 0
+    "$(mcu_led_bin)" "$MCU_LED_DEV" init 12 6 >/dev/null 2>&1
+    touch "$MCU_LED_INIT_FLAG"
+}
+
+# RGB LED Settings LEDmaxScale (5-80) to the MCU's brightness. The MCU's range is not documented; stock ships
+# bri 2, so the 5-80 scale is spread over 1-6 and clamped. TODO: confirm the real maximum on the unit.
+mcu_led_brightness() {
+    _scale="$(get_config_value '.menuOptions."RGB LED Settings".LEDmaxScale.selected' "15")"
+    case "$_scale" in ''|*[!0-9]*) _scale=15 ;; esac
+    _b=$(( _scale * 6 / 80 ))
+    [ "$_b" -lt 1 ] && _b=1
+    [ "$_b" -gt 6 ] && _b=6
+    echo "$_b"
+}
+
+# A hex colour to a bucket naming which of R/G/B are lit (>=0x80): r g b rg gb br, or w for white/none.
+mcu_led_colour_bucket() {
+    _hex="$1"
+    case "$_hex" in
+        [0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]) : ;;
+        *) _hex="FFFFFF" ;;
+    esac
+    _r=$((0x${_hex%????})); _rest="${_hex#??}"; _g=$((0x${_rest%??})); _b=$((0x${_rest#??}))
+    _on=""
+    [ "$_r" -ge 128 ] && _on="${_on}r"
+    [ "$_g" -ge 128 ] && _on="${_on}g"
+    [ "$_b" -ge 128 ] && _on="${_on}b"
+    case "$_on" in ""|rgb) echo w ;; *) echo "$_on" ;; esac
+}
+
+# (effect, colour bucket) to an mcu_led chgmode number:
+#   solid:  G1 B2 R3 G+B4 R+G5 B+R6 R+B+G7   scrolling 8   off 9
+#   breath: G17 B18 R19 G+B20 R+G21 B+R22 R+B+G23
+mcu_led_mode() {
+    _eff="$1"; _bucket="$2"
+    case "$_eff" in
+        off) echo 9; return ;;
+        rainbow|*multi*|scroll*) echo 8; return ;;
+    esac
+    case "$_eff" in
+        breath*)
+            case "$_bucket" in
+                g) echo 17 ;; b) echo 18 ;; r) echo 19 ;;
+                gb) echo 20 ;; rg) echo 21 ;; br) echo 22 ;; *) echo 23 ;;
+            esac ;;
+        *)
+            case "$_bucket" in
+                g) echo 1 ;; b) echo 2 ;; r) echo 3 ;;
+                gb) echo 4 ;; rg) echo 5 ;; br) echo 6 ;; *) echo 7 ;;
+            esac ;;
+    esac
+}
+
+# Zones are ignored: one MCU drives both rings together. Args mirror the shared helper: $2 effect, $3 hex.
+rgb_led() {
+    has_rgb_leds || return 0
+    rgb_leds_enabled || return 0
+    flag_check "leds_forced_off" && return 0
+
+    _bin="$(mcu_led_bin)"
+    _effect="${2:-static}"
+    _hex="${3:-FFFFFF}"
+
+    case "$_effect" in
+        0|off|disable)
+            echo "off" > "$MCU_LED_STATE"
+            "$_bin" "$MCU_LED_DEV" chgmode 9 6 >/dev/null 2>&1
+            mcu_led_power_off
+            return 0 ;;
+    esac
+
+    _mode="$(mcu_led_mode "$_effect" "$(mcu_led_colour_bucket "$_hex")")"
+    echo "$_effect $_hex" > "$MCU_LED_STATE"
+    mcu_led_power_on
+    mcu_led_init
+    "$_bin" "$MCU_LED_DEV" bri "$(mcu_led_brightness)" 6 >/dev/null 2>&1
+    "$_bin" "$MCU_LED_DEV" chgmode "$_mode" 6 >/dev/null 2>&1
+}
+
+enable_or_disable_rgb() {
+    has_rgb_leds || return 0
+    if ! rgb_leds_enabled; then
+        [ "$(cat "$MCU_LED_STATE" 2>/dev/null)" = "off" ] && return 0
+        echo "off" > "$MCU_LED_STATE"
+        "$(mcu_led_bin)" "$MCU_LED_DEV" chgmode 9 6 >/dev/null 2>&1
+        mcu_led_power_off
     fi
-    if [ -n "$_pad" ]; then
-        export EVENT_PATH_READ_INPUTS_SPRUCE="$_pad"
-        export EVENT_PATH_SEND_TO_RA_AND_PPSSPP="$_pad"
-        export EVENT_PATH_SEND_TO_DRASTIC="$_pad"
-        log_message "$PLATFORM: joypad at $_pad ($(cat "/sys/class/input/${_pad##*/}/device/name" 2>/dev/null))"
+}
+
+# The Fn LED toggle: force the rings off until toggled back, independent of the setting.
+toggle_led() {
+    has_rgb_leds || return 0
+    if flag_check "leds_forced_off"; then
+        flag_remove "leds_forced_off"
+        set_rgb_in_menu
     else
-        log_message "$PLATFORM: no joypad node found - controls will be dead"
+        rgb_led lr off
+        flag_add "leds_forced_off" --tmp
     fi
 }
 
-  ###################
-#####   POWER   #####
-  ###################
-
-device_get_battery_percent() {
-    cat "$BATTERY/capacity" 2>/dev/null || echo 0
-}
-
-device_get_charging_status() {
-    cat "$BATTERY/status" 2>/dev/null || echo "Discharging"
-}
-
-# Any online supply that is not the battery is a charger.
-device_low_battery_shutdown_ok() {
-    for _p in /sys/class/power_supply/*; do
-        [ "$_p" = "$BATTERY" ] && continue
-        if [ "$(cat "$_p/online" 2>/dev/null)" = "1" ]; then
-            log_message "$PLATFORM battery: charger online, not forcing a shutdown"
-            return 1
-        fi
-    done
-}
-
-# save_poweroff.sh closes spruce's runtime before its stage 2 powers off, and aisos_handoff.sh sees the runtime
-# end. This marker (in /run: shared with the chroot, gone next boot) tells it to wait for the poweroff instead of
-# bringing back the stock frontend, which also ended the session and killed stage 2 with it.
-device_prepare_for_poweroff() {
-    touch /run/spruce-powering-off
-    darkmoss_prepare_for_poweroff
-    darkmoss_shutdown_logo "$1"
-}
-
-  ####################
-#####   FIRMWARE   #####
-  ####################
-
-check_if_fw_needs_update() {
-    echo "false"
-}
-
-  ###################
-#####   NETWORK   #####
-  ###################
-
-device_wifi_power_on() {
-    connmanctl enable wifi >/dev/null 2>&1
-}
-
-device_wifi_power_off() {
-    connmanctl disable wifi >/dev/null 2>&1
-}
-
-# TODO: join through connman (it needs an agent for the passphrase, or a provisioning file in
-# /storage/.cache/connman). Until then the networks stock already knows are the ones there are.
-device_wifi_connect() {
-    log_message "$PLATFORM: joining a network from spruce is not supported yet; join it from the stock OS"
-    return 1
+# The rail drops across suspend, so the MCU loses its mode: re-init and re-apply after the base's resume.
+device_exit_sleep() {
+    aislpc_exit_sleep
+    rm -f "$MCU_LED_INIT_FLAG"
+    has_rgb_leds || return 0
+    if rgb_leds_enabled && ! flag_check "leds_forced_off"; then
+        set_rgb_in_menu
+    fi
 }

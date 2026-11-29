@@ -79,6 +79,20 @@
       "selected": "DSperate",
       "overrides": {}
     },
+    "Emulator_AISLPC": {
+      "display": "Emulator",
+      "devices": [
+        "AISLPC"
+      ],
+      "options": [
+        "DSperate",
+        "DSperate-Tate",
+        "DraStic-original",
+        "pokedaisy_ds"
+      ],
+      "selected": "DSperate",
+      "overrides": {}
+    },
     "dsperateVideoEffect": {
       "display": "DSperate: Video Effect",
       "devices": [
@@ -88,6 +102,7 @@
         "ANBERNIC_RGXX",
         "GKD_PIXEL2",
         "DARKMOSS",
+        "AISLPC",
         "MIYOO_A30",
         "OAKMOSS_A133P"
       ],

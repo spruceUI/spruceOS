@@ -225,7 +225,7 @@ case "$PLATFORM" in
 # AISLPC Pocket AIS (Rockchip RK3562, under its stock AisOS)
 ############################################################
     "PocketAIS" )
-        # The dArkMoss block below, on a ROCKNIX userland (libraries in /usr/lib). aisos_handoff.sh stopped Weston
+        # KMSDRM on a ROCKNIX userland (libraries in /usr/lib). aisos_handoff.sh stopped Weston
         # before spruce started, so KMSDRM has the panel.
         export PYSDL2_DLL_PATH=/mnt/SDCARD/App/PyUI/dll
         export LD_LIBRARY_PATH="/mnt/SDCARD/App/PyUI/dll:/mnt/SDCARD/spruce/flip/lib:/usr/lib"

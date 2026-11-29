@@ -52,7 +52,8 @@
       "TRIMUI_SMART_PRO_S",
       "ANBERNIC_RGXX",
       "OAKMOSS_A133P",
-      "DARKMOSS"
+      "DARKMOSS",
+      "AISLPC"
     ],
     "Emulator Reset Tasks/Reset DSperate config": [
       "TRIMUI_A133P",
@@ -62,7 +63,8 @@
       "GKD_PIXEL2",
       "ANBERNIC_RGXX",
       "OAKMOSS_A133P",
-      "DARKMOSS"
+      "DARKMOSS",
+      "AISLPC"
     ],
     "Emulator Reset Tasks/Reset PPSSPP config": [
       "TRIMUI_A133P",
@@ -72,7 +74,8 @@
       "GKD_PIXEL2",
       "ANBERNIC_RGXX",
       "OAKMOSS_A133P",
-      "DARKMOSS"
+      "DARKMOSS",
+      "AISLPC"
     ],
     "Emulator Reset Tasks/Reset Flycast config": [
       "TRIMUI_A133P",
@@ -82,7 +85,8 @@
       "GKD_PIXEL2",
       "ANBERNIC_RGXX",
       "OAKMOSS_A133P",
-      "DARKMOSS"
+      "DARKMOSS",
+      "AISLPC"
     ],
     "Emulator Reset Tasks/Reset Mupen64plus config": [
       "TRIMUI_A133P",
@@ -92,7 +96,8 @@
       "GKD_PIXEL2",
       "ANBERNIC_RGXX",
       "OAKMOSS_A133P",
-      "DARKMOSS"
+      "DARKMOSS",
+      "AISLPC"
     ],
     "Emulator Reset Tasks/Reset YabaSanshiro config": [
       "TRIMUI_A133P",
@@ -102,7 +107,8 @@
       "GKD_PIXEL2",
       "ANBERNIC_RGXX",
       "OAKMOSS_A133P",
-      "DARKMOSS"
+      "DARKMOSS",
+      "AISLPC"
     ],
     "Emulator Reset Tasks/Reset AdvanceMAME config": [
       "TRIMUI_A133P",
@@ -112,7 +118,8 @@
       "GKD_PIXEL2",
       "ANBERNIC_RGXX",
       "OAKMOSS_A133P",
-      "DARKMOSS"
+      "DARKMOSS",
+      "AISLPC"
     ],
     "Emulator Reset Tasks/Reset BigPEmu config": [
       "TRIMUI_A133P",
@@ -122,7 +129,8 @@
       "GKD_PIXEL2",
       "ANBERNIC_RGXX",
       "OAKMOSS_A133P",
-      "DARKMOSS"
+      "DARKMOSS",
+      "AISLPC"
     ]
   }
 }

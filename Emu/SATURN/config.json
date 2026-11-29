@@ -53,6 +53,19 @@
         "raBuild": "64-bit"
       }
     },
+    "Emulator_AISLPC": {
+      "display": "Emulator",
+      "devices": [
+        "AISLPC"
+      ],
+      "options": [
+        "yabasanshiro_generic_libretro",
+        "yabasanshiro-standalone-bios",
+        "yabasanshiro-standalone-hle"
+      ],
+      "selected": "yabasanshiro_generic_libretro",
+      "overrides": {}
+    },
     "Emulator_Flip": {
       "display": "Emulator",
       "options": [

@@ -33,7 +33,8 @@
         "GKD_PIXEL2",
         "ANBERNIC_RGXX",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     },
     "Emulator_MiyooMini": {
