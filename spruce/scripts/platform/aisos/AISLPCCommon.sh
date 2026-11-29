@@ -4,8 +4,8 @@
 #
 #   - aisos_handoff.sh has stopped Weston and PipeWire and mounted the card at /mnt/SDCARD before spruce
 #     starts, and spruce runs in its chroot: the panel (KMSDRM) and ALSA are spruce's.
-#   - connman owns Wi-Fi association and DHCP, and stock keeps the networks joined from its own menu.
-#     Joining a new network from spruce is not wired up yet.
+#   - connman owns Wi-Fi association and DHCP. Spruce's networks (the card's wpa_supplicant.conf, as on the
+#     rest of the fleet) reach it as a provisioning file of their own beside stock's wifi.config.
 #   - SSH is stock's sshd, run inside the chroot (aisos_handoff.sh), so sessions land there.
 #   - Battery, backlight and input nodes are found at run time (AISLPCCommon.cfg), not named.
 
@@ -405,6 +405,7 @@ device_manages_own_wifi() {
 }
 
 device_wifi_power_on() {
+    aislpc_sync_connman_networks
     connmanctl enable wifi >/dev/null 2>&1
 }
 
@@ -469,11 +470,121 @@ device_extra_wifi_setup() {
     ) </dev/null >/dev/null 2>&1 &
 }
 
-# TODO: join through connman (it needs an agent for the passphrase, or a provisioning file in
-# /storage/.cache/connman). Until then the networks stock already knows are the ones there are.
+# connman reads every *.config in its storage directory as provisioning, and picks up changes to them as they
+# happen. Stock keeps its one network in wifi.config (wifictl rewrites it, and deletes connman's saved services,
+# each time a network is joined from stock's menu); spruce keeps its own file beside it and never touches
+# stock's. So a network joined in either OS is known to connman in both.
+AISLPC_CONNMAN_DIR=/storage/.cache/connman
+AISLPC_CONNMAN_CONFIG="$AISLPC_CONNMAN_DIR/spruce.config"
+AISLPC_STOCK_WIFI_CONFIG="$AISLPC_CONNMAN_DIR/wifi.config"
+
+# $1 as lowercase hex, which is how connman names a service (wifi_<mac>_<hex ssid>_<mode>_<security>) and how
+# a provisioning file can name a network with no escaping at all.
+aislpc_hex() {
+    printf '%s' "$1" | od -An -v -tx1 | tr -d ' \n'
+}
+
+# A value as GLib's key files read it back: backslash and whitespace escaped (leading and trailing whitespace
+# would otherwise be dropped).
+aislpc_keyfile_escape() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/ /\\s/g; s/\t/\\t/g'
+}
+
+# Write spruce.config from the card's networks. Rewritten only when it changes: connman reprovisions on every
+# write, which can drop the link it is on. A network stock's wifi.config already provisions is left to it, so
+# connman never has two provisions for one network.
+aislpc_sync_connman_networks() {
+    _tmp="$AISLPC_CONNMAN_CONFIG.tmp"
+    _n=0
+    mkdir -p "$AISLPC_CONNMAN_DIR" || return 1
+    _stock_ssid="$(sed -n 's/^[[:space:]]*Name[[:space:]]*=[[:space:]]*//p' "$AISLPC_STOCK_WIFI_CONFIG" 2>/dev/null | head -n 1)"
+    # umask before the file is opened: it holds passwords.
+    (
+        umask 077
+        {
+            echo "# Written by spruce (AISLPCCommon.sh) from /mnt/SDCARD/Saves/spruce/wpa_supplicant.conf."
+            wpa_conf_list_networks | while IFS="$(printf '\t')" read -r _ssid _psk; do
+                [ -n "$_ssid" ] || continue
+                [ "$_ssid" = "$_stock_ssid" ] && continue
+                _n=$((_n + 1))
+                printf '\n[service_spruce_%s]\nType = wifi\nSSID = %s\n' "$_n" "$(aislpc_hex "$_ssid")"
+                if [ -n "$_psk" ]; then
+                    printf 'Passphrase = %s\n' "$(aislpc_keyfile_escape "$_psk")"
+                fi
+            done
+        } > "$_tmp"
+    ) || { rm -f "$_tmp"; return 1; }
+    if ! grep -q '^\[service_' "$_tmp"; then
+        rm -f "$_tmp"
+        [ -e "$AISLPC_CONNMAN_CONFIG" ] || return 0
+        rm -f "$AISLPC_CONNMAN_CONFIG"
+        log_message "$PLATFORM: no saved networks; removed $AISLPC_CONNMAN_CONFIG"
+        return 0
+    fi
+    if [ -f "$AISLPC_CONNMAN_CONFIG" ] && [ "$(cat "$_tmp")" = "$(cat "$AISLPC_CONNMAN_CONFIG")" ]; then
+        rm -f "$_tmp"
+        chmod 600 "$AISLPC_CONNMAN_CONFIG"
+        return 0
+    fi
+    mv -f "$_tmp" "$AISLPC_CONNMAN_CONFIG" || { rm -f "$_tmp"; return 1; }
+    log_message "$PLATFORM: gave connman $(grep -c '^\[service_' "$AISLPC_CONNMAN_CONFIG") network(s) from the card"
+}
+
+# connman's service for the SSID $1 among the networks it can see, or empty.
+aislpc_connman_service() {
+    connmanctl services 2>/dev/null | awk -v h="_$(aislpc_hex "$1")_managed_" '
+        { for (i = 1; i <= NF; i++) if (substr($i, 1, 5) == "wifi_" && index($i, h)) { print $i; exit } }'
+}
+
+# Save a network ($1 SSID, $2 password, empty for an open one) on the card, provision it, and join it now if
+# it is in range (otherwise connman joins it when it is). Never log the password.
 device_wifi_connect() {
-    log_message "$PLATFORM: joining a network from spruce is not supported yet; join it from the stock OS"
+    wpa_conf_save_network "$1" "$2" || return 1
+    aislpc_sync_connman_networks || return 1
+    connmanctl enable wifi >/dev/null 2>&1
+    connmanctl scan wifi >/dev/null 2>&1
+    _svc="$(aislpc_connman_service "$1")"
+    if [ -z "$_svc" ]; then
+        log_message "$PLATFORM: $1 is saved but not in range; connman will join it when it is"
+        return 0
+    fi
+    # connman tries a provisioned network as soon as it sees it; asking again while it does fails "In progress".
+    _out="$(timeout 30 connmanctl connect "$_svc" 2>&1)"
+    case "$_out" in
+        *Connected*|*"In progress"*|*"Already connected"*) return 0 ;;
+    esac
+    aislpc_wait_connman 10 && return 0
+    log_message "$PLATFORM: connman could not join $1: $_out"
     return 1
+}
+
+# Forget spruce's networks: the card's file and spruce.config, from which connman drops them. Not stock's
+# network (wifi.config): stock's menu owns that. Not wpa_forget_all_networks either: with no NetworkManager it
+# kills wpa_supplicant, which here is connman's.
+device_wifi_forget_all() {
+    [ -n "$WPA_SUPPLICANT_FILE" ] && printf '%s\n' "ctrl_interface=DIR=/var/run/wpa_supplicant" "update_config=1" \
+        > "$WPA_SUPPLICANT_FILE"
+    aislpc_sync_connman_networks
+}
+
+# For wifi.sh scan: connman's sweep, read back from the kernel's scan results, which carry the BSSID, channel
+# and dBm that connmanctl does not print. One line per network: ssid, dBm, MHz, secured, bssid; iw escapes the
+# SSID as \xHH, which PyUI decodes. Hidden networks are left out.
+device_wifi_scan_networks() {
+    connmanctl scan wifi >/dev/null 2>&1
+    iw dev "${WIFI_IFACE:-wlan0}" scan dump 2>/dev/null | awk '
+        function flush() {
+            if (bssid != "" && ssid != "") printf "%s\t%d\t%d\t%d\t%s\n", ssid, sig, freq, sec, bssid
+            bssid = ""; ssid = ""; sig = -100; freq = 0; sec = 0
+        }
+        /^BSS / { flush(); bssid = $2; sub(/\(.*/, "", bssid); next }
+        /^[ \t]+freq:/ { freq = int($2) }
+        /^[ \t]+signal:/ { sig = int($2) }
+        /^[ \t]+SSID: / { ssid = $0; sub(/^[ \t]+SSID: /, "", ssid) }
+        /^[ \t]+capability:/ && / Privacy/ { sec = 1 }
+        /^[ \t]+(RSN|WPA):/ { sec = 1 }
+        END { flush() }
+    '
 }
 
   #################

@@ -301,6 +301,16 @@ wifi_link_info() {
                 _freq="$(printf '%s\n' "$_st" | sed -n 's/^freq=//p' | head -n 1)"
                 ;;
         esac
+    elif command -v iw >/dev/null 2>&1; then
+        # No supplicant of ours to ask (connman on AisOS): the kernel knows the
+        # link. iw escapes the SSID as \xHH too.
+        _lnk="$(iw dev "$WIFI_IFACE" link 2>/dev/null)"
+        case "$_lnk" in
+            Connected*)
+                _ssid="$(printf '%s\n' "$_lnk" | sed -n 's/^[[:space:]]*SSID: //p' | head -n 1)"
+                _freq="$(printf '%s\n' "$_lnk" | sed -n 's/^[[:space:]]*freq: \([0-9]*\).*/\1/p' | head -n 1)"
+                ;;
+        esac
     fi
 }
 
@@ -330,6 +340,12 @@ wifi_signal_dbm() {
 # One line per network: ssid, signal dBm, MHz, secured, bssid. Hidden networks
 # are dropped: there is nothing to show and nothing to join by name.
 wifi_scan_networks() {
+    # A host daemon that is neither NetworkManager nor a supplicant of ours
+    # (connman on AisOS) scans its own way; same output format.
+    if command -v device_wifi_scan_networks >/dev/null 2>&1; then
+        device_wifi_scan_networks
+        return 0
+    fi
     if wifi_uses_nm; then
         # --rescan auto lets NetworkManager decide whether its cache is stale;
         # forcing a sweep every call stalls an association in progress.
