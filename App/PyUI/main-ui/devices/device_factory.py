@@ -98,6 +98,9 @@ def initialize_device(device, main_ui_mode):
     elif "ANBERNIC_RG351P" == device:
         from devices.darkmoss.rg351p import RG351P
         Device.init(RG351P(device))
+    elif "AISLPC_POCKET_AIS" == device:
+        from devices.aisos.pocket_ais import PocketAIS
+        Device.init(PocketAIS(device))
     elif "GKD_PIXEL2_DARKMOSS" == device:
         from devices.darkmoss.pixel2 import Pixel2DarkMoss
         Device.init(Pixel2DarkMoss(device))
