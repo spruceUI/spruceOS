@@ -349,17 +349,12 @@ def select_progress_style(reading: ProgressReading) -> str:
 def _percent_color(value):
     """Resolve a config color; the default follows ordinary on-screen text.
 
-    ``LIST`` selected color (used by the legacy bar) can be black on a dark
-    theme, so the percent prefers ``MESSAGE`` / normal text color instead.
-    Any failure falls back to the legacy bar fill, then white.
+    The default is the ordinary on-screen text colour, the same source as
+    the bar fill; any failure falls back to white. An explicit config colour
+    still wins.
     """
     if value is None:
-        try:
-            from themes.theme import Theme
-
-            return _normalize_color(Theme.text_color(FontPurpose.MESSAGE))
-        except Exception:
-            return bar_colors()[0]
+        return screen_text_color() or _PROGRESS_BAR_FILL_FALLBACK
     try:
         if isinstance(value, str):
             from themes.theme import Theme
@@ -523,22 +518,30 @@ def _normalize_color(value):
     return color
 
 
-def bar_colors():
-    """Return (fill, track) colors for the segmented progress bar.
+def screen_text_color():
+    """The colour of ordinary on-screen text (the "Now downloading" line).
 
-    Fill comes from the theme's LIST selected color; track is the fill
-    dimmed to 35% so the two states stay distinguishable. ANY failure
-    (Theme unavailable / uninitialized, unparsable value) falls back to
-    the white/grey defaults. Theme is imported lazily so this module still
-    imports without a display/theme initialized.
+    One source for the label, the bar fill and the percent. Returns ``None``
+    on ANY failure (Theme unavailable / unparsable value).
     """
     try:
         from themes.theme import Theme
 
-        fill = _normalize_color(Theme.text_color_selected(FontPurpose.LIST))
-        return (fill, _dim_track(fill))
+        return _normalize_color(Theme.text_color(FontPurpose.MESSAGE))
     except Exception:
+        return None
+
+
+def bar_colors():
+    """Return (fill, track) for the box row: screen text colour + dimmed track.
+
+    Track is the fill dimmed to 35% so lit/unlit cells stay distinguishable.
+    With no usable theme colour, keep the original white/grey fallback pair.
+    """
+    fill = screen_text_color()
+    if fill is None:
         return (_PROGRESS_BAR_FILL_FALLBACK, _PROGRESS_BAR_TRACK_FALLBACK)
+    return (fill, _dim_track(fill))
 
 
 def render_percentage_bar(percentage):
