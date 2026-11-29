@@ -476,7 +476,8 @@ device_wifi_power_off() {
     log_message "Missing device_wifi_power_off function"
 }
 
-# device_has_wifi_radio and device_usb_wifi_onboard_release/restore must stay
+# device_has_wifi_radio, device_usb_wifi_onboard_release/restore and
+# device_wifi_scan_networks (wifi.sh scan, for a host daemon of its own) must stay
 # undefined here: callers use command -v to choose their default behaviour.
 
 device_wifi_is_available() {
