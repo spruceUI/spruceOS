@@ -588,8 +588,10 @@ np_rtl8188_cycle() {  # np_rtl8188_cycle on|off
 		while [ ! -d "$NP_SYS_NET/$NP_WIFI_IF" ] && [ "$_w" -lt 40 ]; do sleep 0.25; _w=$((_w + 1)); done
 		np_wifi_init start
 	fi
+	# spruce's DHCP after the rail comes back took over 30 s on the Mini Flip
+	# (2026-11-18): the cycle worked but reported "no address yet".
 	_w=0
-	while ! np_has_ip && [ "$_w" -lt 30 ]; do sleep 1; _w=$((_w + 1)); done
+	while ! np_has_ip && [ "$_w" -lt 60 ]; do sleep 1; _w=$((_w + 1)); done
 	if [ "$1" = off ]; then
 		_h=$(np_wifips_helper) && "$_h" "$NP_WIFI_IF" off >/dev/null 2>&1
 	fi
@@ -610,7 +612,10 @@ np_rtw_load() {  # np_rtw_load <rtw_power_mgnt> <quarter-seconds to wait>
 			while [ -d "$_card" ] && [ "$_w" -lt 20 ]; do sleep 0.05; _w=$((_w + 1)); done
 		done
 	fi
-	insmod "$NP_RTW_KO" "rtw_power_mgnt=$1" 2>/dev/null
+	# Inactive power save (IPS, "Card Disable") with it: off when LPS is off,
+	# as the Mini Flip's 8188fu cycle does, so both radios are set alike.
+	_ips=1; [ "$1" = 0 ] && _ips=0
+	insmod "$NP_RTW_KO" "rtw_ips_mode=$_ips" "rtw_power_mgnt=$1" 2>/dev/null
 	_w=0
 	while [ ! -d "$NP_SYS_NET/$NP_WIFI_IF" ] && [ "$_w" -lt "$2" ]; do
 		sleep 0.25; _w=$((_w + 1))

@@ -71,6 +71,10 @@
       "present": "This FDS.pak uses a core Netplay does not drive.",
       "absent": "Not installed. Add it from NextUI's extras."
     },
+    "GGLINK": {
+      "link": "Gear-to-Gear: both Game Gears on each device, linked.",
+      "absent": "Netplay's Game Gear link core is missing from this install."
+    },
     "GG": {
       "available": "Netplay plays Game Gear with the checked core.",
       "ready": "Shared screen. Gear-to-Gear is not emulated.",
@@ -179,6 +183,10 @@
     "adhoc_switch": {
       "on": "Disconnects from connected Wi-Fi to create Ad Hoc Network on quieter channel.",
       "off": "Disconnects from connected Wi-Fi to create Ad Hoc Network on quieter channel."
+    },
+    "rollback": {
+      "on": "Experimental: less input lag in shared-screen games when you host.",
+      "off": "Both devices wait for each other's input. Joiners follow the host."
     },
     "host_protocol": {
       "linkplay": "Host for Netplay devices. Joiners pick the protocol up.",
