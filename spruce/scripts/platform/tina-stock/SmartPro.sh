@@ -52,7 +52,7 @@ device_init() {
 }
 
 send_menu_button_to_retroarch() {
-    if pgrep "ra64.universal" >/dev/null; then
+    if pgrep "$RA_BIN_64" >/dev/null; then
         send_virtual_key_L3R3
     fi
 }

@@ -17,7 +17,7 @@ NP="$NETPLAY_PAK"
 RA_DIR="$(cd -P "$SDCARD_PATH/RetroArch" 2>/dev/null && pwd)" || RA_DIR="$SDCARD_PATH/RetroArch"
 STASH=/tmp/netplay/ra
 SHADOW="$NP/launcher/retroarch.sh"
-BINS="ra64.universal ra64.h700 ra32.universal ra32.h700 ra32.a30 ra32.mini"
+BINS="ra64.universal ra64.h700 ra64.a133p ra32.universal ra32.h700 ra32.a30 ra32.mini"
 
 log() { echo "[netplay-ra] $*"; }
 
