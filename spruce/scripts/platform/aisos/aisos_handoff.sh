@@ -64,8 +64,35 @@ sshd_back_to_stock() {
     log "sshd handed back to stock"
 }
 
+# While spruce runs, the power and volume keys are spruce's, and stock has two listeners that act on them too.
+# logind (HandlePowerKey=suspend) suspends on the key's release: a hold to power off showed spruce's shutdown
+# message, slept, and only powered off after the next wake. input_sense (input.service) suspends on a short
+# press, opens stock's power menu on a long one, and steps stock's volume. logind is held off by an inhibitor
+# that lasts as long as this session; input.service is stopped and masked for this boot (in /run), because
+# stock's resume hook starts it again after every sleep.
+KEY_INHIBIT_PID=""
+keys_to_spruce() {
+    systemd-inhibit --what=handle-power-key:handle-suspend-key:handle-lid-switch --mode=block \
+        --who=spruce --why="spruce handles the power key" tail -f /dev/null >/dev/null 2>&1 &
+    KEY_INHIBIT_PID=$!
+    systemctl mask --runtime --now input.service >/dev/null 2>&1
+    log "the power and volume keys are spruce's (inhibitor $KEY_INHIBIT_PID, input.service masked)"
+}
+
+keys_back_to_stock() {
+    if [ -n "$KEY_INHIBIT_PID" ]; then
+        for _p in $(pgrep -P "$KEY_INHIBIT_PID" 2>/dev/null) "$KEY_INHIBIT_PID"; do
+            kill "$_p" 2>/dev/null
+        done
+        KEY_INHIBIT_PID=""
+    fi
+    systemctl unmask --runtime input.service >/dev/null 2>&1
+    systemctl start input.service >/dev/null 2>&1
+}
+
 fall_back() {
     log "FALLBACK: $*"
+    keys_back_to_stock
     sshd_back_to_stock
     touch "$FALLBACK_FLAG"
     sync
@@ -231,6 +258,8 @@ pidof weston >/dev/null 2>&1 && fall_back "Weston did not stop"
 log "stopping PipeWire"
 systemctl stop pipewire-pulse.socket pipewire-pulse.service pipewire.socket pipewire.service \
     wireplumber.service >/dev/null 2>&1
+
+keys_to_spruce
 
 # The selector's read-only mount goes (vfat will not take the same card ro and rw at once); a card already
 # read-write where spruce wants it is kept.
