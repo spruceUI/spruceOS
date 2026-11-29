@@ -347,11 +347,20 @@ def select_progress_style(reading: ProgressReading) -> str:
 
 
 def _percent_color(value):
-    """Resolve a config color; bad/absent falls back to the legacy bar fill."""
-    try:
-        if value is None:
-            # Default percent color follows the theme, like the legacy bar.
+    """Resolve a config color; the default follows ordinary on-screen text.
+
+    ``LIST`` selected color (used by the legacy bar) can be black on a dark
+    theme, so the percent prefers ``MESSAGE`` / normal text color instead.
+    Any failure falls back to the legacy bar fill, then white.
+    """
+    if value is None:
+        try:
+            from themes.theme import Theme
+
+            return _normalize_color(Theme.text_color(FontPurpose.MESSAGE))
+        except Exception:
             return bar_colors()[0]
+    try:
         if isinstance(value, str):
             from themes.theme import Theme
 
