@@ -27,8 +27,23 @@ device_init() {
         cp "$SYSTEM_JSON_DEFAULT" "$SYSTEM_JSON"
     fi
     set_backlight "$(get_backlight_level)"
+    aislpc_create_volume_control
     /mnt/SDCARD/spruce/scripts/bluetooth.sh boot &
     aislpc_debug_dump &
+}
+
+# The softvol "Master" does not survive a reboot, and this kernel locks a user control to the process that
+# creates it: left to PyUI's first sound, every amixer write is refused until PyUI restarts, and the control
+# sits at full. Create it here from a process that exits (a moment of silence), then set the saved level.
+aislpc_create_volume_control() {
+    amixer cget name="$VOLUME_CONTROL" >/dev/null 2>&1 && return 0
+    grep -qs "^pcm.softvol" "$HOME/.asoundrc" || /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" >/dev/null 2>&1
+    head -c 17640 /dev/zero | aplay -q -D spruce_speaker -t raw -f S16_LE -c 2 -r 44100 >/dev/null 2>&1
+    if amixer cget name="$VOLUME_CONTROL" >/dev/null 2>&1; then
+        set_volume "$(get_volume_level)" false
+    else
+        log_message "$PLATFORM: could not create the $VOLUME_CONTROL volume control"
+    fi
 }
 
 new_execution_loop() {
