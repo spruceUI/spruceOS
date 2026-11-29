@@ -79,7 +79,7 @@ class TasksMenu(settings_menu.SettingsMenu):
                 value_text=None,
                 image_path=None,
                 image_path_selected=None,
-                description=Language.label("lockedDownModesDesc", "Simpler modes for new users or kids"),
+                description=None,
                 icon=None,
                 value=self.launch_modes_menu
                 )
