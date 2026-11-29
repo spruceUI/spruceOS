@@ -6,7 +6,7 @@
 #     starts, and spruce runs in its chroot: the panel (KMSDRM) and ALSA are spruce's.
 #   - connman owns Wi-Fi association and DHCP, and stock keeps the networks joined from its own menu.
 #     Joining a new network from spruce is not wired up yet.
-#   - SSH is spruce's own dropbear, so sessions land in the chroot.
+#   - SSH is stock's sshd, run inside the chroot (aisos_handoff.sh), so sessions land there.
 #   - Battery, backlight and input nodes are found at run time (AISLPCCommon.cfg), not named.
 
 . "/mnt/SDCARD/spruce/scripts/platform/common64bit.sh"
@@ -51,10 +51,11 @@ new_execution_loop() {
     log_message "new_execution_loop unneeded on this device" -v
 }
 
-# Spruce's own dropbear, as on the rest of the fleet: the spruce/happygaming login (aisos_handoff.sh adds the
-# account to the chroot). Turning SSH on stops stock's sshd first (stop_foreign_ssh); turning it off stops both.
+# Stock's OpenSSH unit, which aisos_handoff.sh runs inside spruce's chroot, so the spruce/happygaming login works
+# and sessions see /mnt/SDCARD. Not spruce's dropbear: that 32-bit build cannot get a pty on this kernel, and every
+# interactive login closed at once.
 get_ssh_service_name() {
-    echo "dropbearmulti"
+    echo "sshd"
 }
 
   #################

@@ -51,8 +51,22 @@ if [ "$1" != "--session" ]; then
     while :; do sleep 3600; done
 fi
 
+# Stock's OpenSSH runs inside the chroot while spruce does (see sshd_into_chroot): a runtime drop-in on
+# sshd.service, in /run so a stock boot never sees it.
+SSHD_DROPIN=/run/systemd/system/sshd.service.d/spruce.conf
+
+# Give sshd back to stock as it was: without the drop-in, and restarted only if it was running.
+sshd_back_to_stock() {
+    [ -e "$SSHD_DROPIN" ] || return 0
+    rm -f "$SSHD_DROPIN"
+    systemctl daemon-reload
+    systemctl try-restart sshd.service
+    log "sshd handed back to stock"
+}
+
 fall_back() {
     log "FALLBACK: $*"
+    sshd_back_to_stock
     touch "$FALLBACK_FLAG"
     sync
     systemctl restart weston.service
@@ -104,11 +118,11 @@ make_spruce_root() {
     add_spruce_account
 }
 
-# The fleet's root-equivalent "spruce" account (spruce/happygaming), which dropbear logs in and Samba attaches its
+# The fleet's root-equivalent "spruce" account (spruce/happygaming), which SSH logs in and Samba attaches its
 # password to; stock AisOS has only root. Written into the chroot's /etc only. Each file is made a plain copy in
 # the RAM layer first: on a LibreELEC-style image /etc/shadow can be a link into /storage, and appending through
 # it would write the account into stock's own file on the eMMC.
-# Home on the card, where the SSH wrapper starts sessions anyway: a home inside the overlay (/root) leaves bash lost
+# Home on the card, where the fleet's SSH sessions start: a home inside the overlay (/root) leaves bash lost
 # (see the /mnt tmpfs above).
 SPRUCE_PASSWD_LINE='spruce:x:0:0:spruce:/mnt/SDCARD:/bin/sh'
 SPRUCE_SHADOW_LINE='spruce:$6$spruceos00$.nwqRlVkLe.wmkXcEHXcu127ZFxpFQ.8JDbdh4CRd.FbF5biVcIl9qeE9T6QNAbbJaFKp3MLUwlaPUN0alXcl.:19000:0:99999:7:::'
@@ -123,8 +137,8 @@ add_spruce_account() {
     echo "$SPRUCE_SHADOW_LINE" >> "$SPRUCE_ROOT/etc/shadow"
     chmod 644 "$SPRUCE_ROOT/etc/passwd"
     chmod 600 "$SPRUCE_ROOT/etc/shadow"
-    # dropbear refuses a user whose shell /etc/shells does not list (OpenSSH, stock's sshd, does not check), and
-    # root's and spruce's shell is /bin/sh.
+    # dropbear refuses a user whose shell /etc/shells does not list (OpenSSH does not check), and root's and
+    # spruce's shell is /bin/sh: kept for a dropbear started by hand.
     _sh="$SPRUCE_ROOT/etc/shells"
     if [ -e "$_sh" ] && ! grep -qx '/bin/sh' "$_sh"; then
         _body="$(cat "$_sh")"
@@ -133,6 +147,33 @@ add_spruce_account() {
         chmod 644 "$_sh"
     fi
     log "added the spruce account to the chroot"
+}
+
+# Spruce's SSH here is stock's own sshd.service (AISLPCCommon.sh's get_ssh_service_name), run inside the chroot:
+# sessions see /mnt/SDCARD, and the chroot's passwd holds the spruce account. Spruce's dropbear is not used: it
+# is a 32-bit build, and on this kernel it cannot give a session its pty ("ioctl(TIOCSCTTY): I/O error"), so
+# every interactive login closed at once. The drop-in clears the unit's conditions, which only start it when
+# stock's own SSH setting is on, since spruce's setting decides now; everything else (host keys in
+# /storage/.cache/ssh, so stock and spruce answer with one fingerprint, root's key in /storage/.ssh, password
+# logins) is stock's. A running sshd is restarted into the chroot; one that is not stays off until spruce
+# starts it.
+sshd_into_chroot() {
+    mkdir -p "${SSHD_DROPIN%/*}" || return 1
+    cat > "$SSHD_DROPIN" <<DROPIN
+# Written by aisos_handoff.sh for this boot: sshd runs in spruce's chroot.
+[Unit]
+ConditionKernelCommandLine=
+ConditionPathExists=
+
+[Service]
+RootDirectory=$SPRUCE_ROOT
+Environment=SYSTEMD_IGNORE_CHROOT=1
+ExecStart=
+ExecStart=/usr/sbin/sshd -D -o SetEnv=SYSTEMD_IGNORE_CHROOT=1 \$SSH_ARGS
+DROPIN
+    systemctl daemon-reload
+    systemctl try-restart sshd.service
+    log "sshd runs in the chroot from now on"
 }
 
 # The bundled python3.10's RPATH ($ORIGIN/../lib, flip/lib) outranks LD_LIBRARY_PATH, so its Debian libraries
@@ -211,6 +252,7 @@ if [ -n "$root" ]; then
     [ -e "$card_mount/.asoundrc" ] || : > "$card_mount/.asoundrc"
     printf '%s\n' "# Written by aisos_handoff.sh: spruce's ALSA config, which this alsa.conf would not read." \
         "<$SPRUCE_MOUNT/.asoundrc>" > "$root/etc/asound.conf"
+    sshd_into_chroot || log "could not move sshd into the chroot"
 fi
 
 # Leave nothing of Weston's session behind for SDL to find.
