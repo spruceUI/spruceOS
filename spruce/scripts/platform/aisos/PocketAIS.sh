@@ -13,8 +13,11 @@
 
 . "/mnt/SDCARD/spruce/scripts/platform/darkmoss/dArkMossCommon.sh"
 
+# Spruce's own dropbear, as on the rest of the fleet: the spruce/happygaming login (aisos_handoff.sh adds the
+# account to the chroot), and since spruce starts it, sessions land in the chroot, card at /mnt/SDCARD. Turning SSH
+# on stops stock's sshd first (stop_foreign_ssh); turning it off stops both.
 get_ssh_service_name() {
-    echo "sshd"
+    echo "dropbearmulti"
 }
 
 # dArkMossCommon's device_init clears two RK817 registers by raw I2C (bus 0, 0x20). Which PMIC sits where on

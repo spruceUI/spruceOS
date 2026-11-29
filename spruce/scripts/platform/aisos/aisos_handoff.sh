@@ -95,7 +95,44 @@ make_spruce_root() {
     awk '$2 ~ "^/usr/" { print $2 }' /proc/mounts | while read -r _m; do
         mount --bind "$_m" "$SPRUCE_ROOT$_m" || log "could not mirror the $_m bind"
     done
+    # /mnt is a tmpfs of its own, not a directory in the overlay. AisOS's bash works out its directory by walking
+    # ".." and matching directory entries by inode, which overlayfs does not keep consistent: a bash with no PWD
+    # (an SSH login, say) anywhere inside the overlay cannot tell where it is. Across a mount it compares by stat
+    # instead, so with /mnt a mount, /mnt/SDCARD resolves. (The kernel's getcwd is fine; this bash avoids it.)
+    mkdir -p "$SPRUCE_ROOT/mnt" && mount -t tmpfs -o mode=0755 tmpfs "$SPRUCE_ROOT/mnt" || return 1
     mkdir -p "$SPRUCE_ROOT$SPRUCE_MOUNT"
+    add_spruce_account
+}
+
+# The fleet's root-equivalent "spruce" account (spruce/happygaming), which dropbear logs in and Samba attaches its
+# password to; stock AisOS has only root. Written into the chroot's /etc only. Each file is made a plain copy in
+# the RAM layer first: on a LibreELEC-style image /etc/shadow can be a link into /storage, and appending through
+# it would write the account into stock's own file on the eMMC.
+# Home on the card, where the SSH wrapper starts sessions anyway: a home inside the overlay (/root) leaves bash lost
+# (see the /mnt tmpfs above).
+SPRUCE_PASSWD_LINE='spruce:x:0:0:spruce:/mnt/SDCARD:/bin/sh'
+SPRUCE_SHADOW_LINE='spruce:$6$spruceos00$.nwqRlVkLe.wmkXcEHXcu127ZFxpFQ.8JDbdh4CRd.FbF5biVcIl9qeE9T6QNAbbJaFKp3MLUwlaPUN0alXcl.:19000:0:99999:7:::'
+add_spruce_account() {
+    for _f in passwd shadow; do
+        _p="$SPRUCE_ROOT/etc/$_f"
+        _body="$(cat "$_p" 2>/dev/null)"
+        rm -f "$_p"
+        printf '%s\n' "$_body" | grep -v '^spruce:' > "$_p"
+    done
+    echo "$SPRUCE_PASSWD_LINE" >> "$SPRUCE_ROOT/etc/passwd"
+    echo "$SPRUCE_SHADOW_LINE" >> "$SPRUCE_ROOT/etc/shadow"
+    chmod 644 "$SPRUCE_ROOT/etc/passwd"
+    chmod 600 "$SPRUCE_ROOT/etc/shadow"
+    # dropbear refuses a user whose shell /etc/shells does not list (OpenSSH, stock's sshd, does not check), and
+    # root's and spruce's shell is /bin/sh.
+    _sh="$SPRUCE_ROOT/etc/shells"
+    if [ -e "$_sh" ] && ! grep -qx '/bin/sh' "$_sh"; then
+        _body="$(cat "$_sh")"
+        rm -f "$_sh"
+        printf '%s\n/bin/sh\n' "$_body" > "$_sh"
+        chmod 644 "$_sh"
+    fi
+    log "added the spruce account to the chroot"
 }
 
 # The bundled python3.10's RPATH ($ORIGIN/../lib, flip/lib) outranks LD_LIBRARY_PATH, so its Debian libraries
