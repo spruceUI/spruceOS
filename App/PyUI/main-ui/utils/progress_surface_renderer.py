@@ -11,6 +11,8 @@ theme config problem means "use legacy"; display helpers are imported through
 the same stubbable names the listener uses.
 """
 
+import bisect
+import math
 import os
 import re
 from dataclasses import dataclass
@@ -196,11 +198,48 @@ def art_is_usable(art):
     return bool(art.get("merged") or art.get("bg") or art.get("frames"))
 
 
+_FIVE_FRAME_THRESHOLDS = (0, 25, 50, 75, 90)
+
+
+def frame_thresholds(count):
+    """The agreed increasing percent thresholds for ``count`` sorted frames.
+
+    Five or more frames use ``(0, 25, 50, 75, 90)``; one to four use the first
+    N of those same thresholds. Fewer than two cannot show progress.
+    """
+    try:
+        count = int(count)
+    except (TypeError, ValueError):
+        return ()
+    if count < 2:
+        return ()
+    return _FIVE_FRAME_THRESHOLDS[:min(count, len(_FIVE_FRAME_THRESHOLDS))]
+
+
 def choose_frame(art, percent=None):
-    """Static frame for ticket 02: the last sorted frame. Ticket 05 maps all
-    frames by progress; keep this as the single place that changes."""
-    frames = (art or {}).get("frames") or []
-    return frames[-1] if frames else None
+    """Pick the sorted frame whose threshold is the last one at/below percent.
+
+    Deterministic and monotonic. ``None`` means no usable selection, so the
+    caller falls back to merged art (then background/legacy) instead of a
+    blank screen.
+    """
+    if percent is None:
+        return None
+    frames = art.get("frames") if isinstance(art, dict) else None
+    if not isinstance(frames, (list, tuple)):
+        return None
+    frames = sorted(frames, key=str)
+    thresholds = frame_thresholds(len(frames))
+    if not thresholds:
+        return None
+    try:
+        value = float(percent)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(value):
+        return None
+    value = max(0.0, min(100.0, value))
+    return frames[bisect.bisect_right(thresholds, value) - 1]
 
 
 @dataclass(frozen=True)
@@ -353,11 +392,11 @@ def _custom_percent_font(pixel_size):
 def render_themed_progress(reading: ProgressReading, art=None, options=None) -> None:
     """Full-screen loading art plus the percent text at config pixel coords.
 
-    Merged art is preferred. Otherwise the bg is drawn full-screen and the
-    frame at its NATIVE size, centred (a 100x480 indicator stretched to the
-    screen by ZOOM would be cropped to a sliver). The percent is centred at
-    the configured/default fraction, coloured from the theme, and the aux
-    line sits below it. Owns its clear/present; no legacy box row.
+    A known percent selects one of the sorted frames at (0, 25, 50, 75, 90):
+    the bg is drawn full-screen and the frame at its NATIVE size, centred (a
+    100x480 indicator stretched by ZOOM would be cropped to a sliver). Without
+    a usable frame, fall back to the merged composite, then the background,
+    then the legacy box row. Percent/aux placement follows the agreed defaults.
     """
     if art is None or options is None:
         resolved = _resolve_themed_draw(reading)
@@ -374,19 +413,21 @@ def render_themed_progress(reading: ProgressReading, art=None, options=None) -> 
     zoom = _zoom_resize_type()
 
     art = art if isinstance(art, dict) else {}
-    merged = art.get("merged")
-    if merged:
-        Display.render_image(merged, 0, 0, RenderMode.TOP_LEFT_ALIGNED,
-                             screen_w, screen_h, zoom)
-    else:
+    frame = choose_frame(art, reading.percent)
+    if frame:
         bg = art.get("bg")
         if bg:
             Display.render_image(bg, 0, 0, RenderMode.TOP_LEFT_ALIGNED,
                                  screen_w, screen_h, zoom)
-        frame = choose_frame(art, reading.percent)
-        if frame:
-            Display.render_image(frame, screen_w // 2, screen_h // 2,
-                                 RenderMode.MIDDLE_CENTER_ALIGNED)
+        Display.render_image(frame, screen_w // 2, screen_h // 2,
+                             RenderMode.MIDDLE_CENTER_ALIGNED)
+    else:
+        still = art.get("merged") or art.get("bg")
+        if not still:
+            render_legacy_progress(reading)
+            return
+        Display.render_image(still, 0, 0, RenderMode.TOP_LEFT_ALIGNED,
+                             screen_w, screen_h, zoom)
 
     # The primary line stays where the legacy text was; the aux line moves
     # below the percent so the two never collide.
