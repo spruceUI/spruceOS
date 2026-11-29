@@ -189,7 +189,8 @@ class PyUiMessenger:
         self,
         text,
         percent,
-        bottom=""
+        bottom="",
+        surface=None
     ):
         args = [
             text,
@@ -198,6 +199,9 @@ class PyUiMessenger:
 
         if bottom:
             args.append(bottom)
+
+        if surface:
+            args.append(surface)
 
         self.send(
             json.dumps({
