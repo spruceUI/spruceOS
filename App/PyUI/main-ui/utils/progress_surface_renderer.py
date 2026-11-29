@@ -42,7 +42,7 @@ SURFACE_UPDATER_EXTRACTION = "updaterExtraction"
 # from the theme's LIST selected color (white only as a fallback).
 DEFAULT_LOADING_PREFIX = "app_loading"
 _DEFAULT_PERCENT = {"x": 0.5, "y": 0.6}
-_DEFAULT_PRIMARY_Y = 0.35
+_DEFAULT_PRIMARY_Y = 0.25
 _DEFAULT_AUX_Y = 0.8
 
 
