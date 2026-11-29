@@ -4,9 +4,12 @@
 #
 #   invite.sh send ROM CORE                  the RetroArch hook, as a game starts:
 #                                            offer it to the other device
-#   invite.sh receive SYSTEM ROM CORE NICK   the broker or guest agent, when the
+#   invite.sh receive SYSTEM ROM CORE NICK [NONCE]
+#                                            the broker or guest agent, when the
 #                                            other device offers one (ROM is the
-#                                            path under Roms/, SYSTEM its folder)
+#                                            path under Roms/, SYSTEM its folder;
+#                                            NONCE when it came over the session
+#                                            link, which takes the answer back)
 #
 # An invitation is asked over spruce's game menu, and only there: one that
 # arrives during a game, or over an app's own PyUI list, is dropped. The menu
@@ -74,14 +77,22 @@ point_menu_at() {
 		"$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
 }
 
+# The answer to an invitation that came over the session link (nonce set):
+# accepted, declined, missing (not on this device) or busy.
+answer_back() {
+	[ -n "$nonce" ] || return 0
+	plat=$(netplay_platform) || return 0
+	"$NETPLAY_PAK/bin/$plat/netplay-broker.elf" --invite-result "$nonce" "$1" >> "$LOG" 2>&1
+}
+
 receive() {
-	system=$1 rel=$2 core=$3 nick=$4
+	system=$1 rel=$2 core=$3 nick=$4 nonce=${5:-}
 	menu=$(pidof MainUI | awk '{print $1}')
-	if [ -z "$menu" ]; then log "dropped $rel from $nick: not in spruce's menu"; return 0; fi
+	if [ -z "$menu" ]; then log "dropped $rel from $nick: not in spruce's menu"; answer_back busy; return 0; fi
 	case "$(tr '\0' ' ' < "/proc/$menu/cmdline")" in
-		*-optionListFile*|*-msgDisplay*) log "dropped $rel from $nick: an app's menu is up"; return 0 ;;
+		*-optionListFile*|*-msgDisplay*) log "dropped $rel from $nick: an app's menu is up"; answer_back busy; return 0 ;;
 	esac
-	mkdir /tmp/netplay-invite.lock 2>/dev/null || { log "dropped $rel from $nick: already asking"; return 0; }
+	mkdir /tmp/netplay-invite.lock 2>/dev/null || { log "dropped $rel from $nick: already asking"; answer_back busy; return 0; }
 	trap 'rmdir /tmp/netplay-invite.lock 2>/dev/null' EXIT
 
 	file=$(basename "$rel")
@@ -115,6 +126,7 @@ receive() {
 	case $answer in
 	0)
 		log "accepted $rel from $nick"
+		answer_back accepted
 		point_menu_at "$label" "$rom"
 		launcher=$SDCARD_PATH/Emu/$system/$("$JQ" -r '.launch' "$SDCARD_PATH/Emu/$system/config.json")
 		escaped=$(printf '%s' "$rom" | sed 's/\([$`"\\]\)/\\\1/g')
@@ -124,11 +136,13 @@ receive() {
 	3)
 		near=$(nearest_rom "$system" "$file")
 		log "browsing $label at ${near:-the start} for $rel from $nick"
+		if [ -f "$rom" ]; then answer_back accepted; else answer_back missing; fi
 		point_menu_at "$label" "${near:-$rom}"
 		kill -9 "$menu"
 		;;
 	*)
 		log "declined $rel from $nick ($answer)"
+		if [ -f "$rom" ]; then answer_back declined; else answer_back missing; fi
 		# No nudge: the restored screen is the repaint, and a press could move
 		# the selection (the first one only wakes spruce's screensaver, which
 		# the paused time may have brought on).
@@ -140,6 +154,6 @@ receive() {
 
 case "$1" in
 	send)    send "$2" "$3" ;;
-	receive) receive "$2" "$3" "$4" "$5" ;;
-	*) echo "usage: invite.sh send ROM CORE | receive SYSTEM ROM CORE NICK" >&2; exit 2 ;;
+	receive) receive "$2" "$3" "$4" "$5" "${6:-}" ;;
+	*) echo "usage: invite.sh send ROM CORE | receive SYSTEM ROM CORE NICK [NONCE]" >&2; exit 2 ;;
 esac

@@ -290,3 +290,71 @@ def compose(label: str, style: Style, text: Lettering) -> tuple[int, bytes]:
                 out[offset + channel] = round(mixed)
             out[offset + 3] = round(255 * hits / _SAMPLES**2)
     return width, bytes(out)
+
+
+_code_cache: dict[tuple[str, int], Path | None] = {}
+
+
+def code_symbol(symbol: str, height: int) -> Path | None:
+    """A passkey symbol as a round badge in the theme's badge colours, ``height`` px tall.
+
+    ``A``, ``B``, ``X`` and ``Y`` are lettered like the hint glyphs; ``U``, ``D``, ``L`` and
+    ``R`` are the D-pad: a cross on the badge with the pressed arm in the ink colour, as
+    NextUI's Netplay draws them.
+
+    Args:
+        symbol: One of ``UDLRABXY``.
+        height: Badge size in pixels.
+
+    Returns:
+        The PNG, or ``None`` if it could not be made.
+    """
+    key = (symbol, height)
+    if key not in _code_cache:
+        try:
+            _code_cache[key] = _code_symbol(symbol, height)
+        except Exception:  # a missing glyph must never break a screen
+            logger.exception("Could not make a passkey glyph for %s", symbol)
+            _code_cache[key] = None
+    return _code_cache[key]
+
+
+def _code_symbol(symbol: str, height: int) -> Path | None:
+    base = _style()
+    style = Style(height, base.fill, base.ink)
+    fill, ink = "{:02x}{:02x}{:02x}".format(*style.fill), "{:02x}{:02x}{:02x}".format(*style.ink)
+    name = f"code-{symbol}-{height}-{fill}-{ink}.png"
+    if symbol in "ABXY":
+        text = _render_label(symbol, style)
+        if text is None:
+            return None
+        width, pixels = compose(symbol, style, text)
+        return generated.write(name, width, height, pixels)
+    if symbol not in "UDLR":
+        return None
+    # The blank badge, then the cross: dim arms, the pressed one in ink.
+    blank = Lettering(0, 0, b"", 0, 0)
+    width, pixels = compose("o", style, blank)
+    out = bytearray(pixels)
+    cross = height * 3 // 4
+    third = cross // 3
+    x0 = y0 = (height - cross) // 2
+    dim = tuple(round(f * 0.45 + i * 0.55) for f, i in zip(style.fill, style.ink))
+    half = third + third // 2
+    arm = {
+        "U": (x0 + third, y0, third, half),
+        "D": (x0 + third, y0 + cross - half, third, half),
+        "L": (x0, y0 + third, half, third),
+        "R": (x0 + cross - half, y0 + third, half, third),
+    }[symbol]
+
+    def paint(rx: int, ry: int, rw: int, rh: int, color: RGB) -> None:
+        for y in range(ry, ry + rh):
+            for x in range(rx, rx + rw):
+                offset = (y * width + x) * 4
+                out[offset:offset + 3] = bytes(color)
+
+    paint(x0, y0 + third, cross, third, dim)
+    paint(x0 + third, y0, third, cross, dim)
+    paint(*arm, style.ink)
+    return generated.write(name, width, height, bytes(out))

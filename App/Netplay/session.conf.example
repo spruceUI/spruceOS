@@ -37,6 +37,18 @@ verbose_logs=0      # retain one full diagnostic log per game process
 input_delay=3
 input_delay_auto=1
 
+# --- rollback (experimental) -------------------------------------------------
+# Shared-screen play runs each frame on a guess of the other player's input
+# and replays when the guess was wrong, at rollback_delay frames of lag
+# instead of input_delay. The app writes rollback= after the core exchange:
+# the host's setting, and only when the guest's build knows the agreement.
+# Used only when both sessions say so and the core can afford a save every
+# frame; otherwise, and after a second desync, the session is lockstep at
+# input_delay. docs/analysis/rollback.md.
+#rollback=1
+#rollback_delay=2    # 1 ad hoc, 2 through an access point
+#rollback_window=6   # most frames to run ahead; each device also sizes its own
+
 # --- mode ------------------------------------------------------------------
 # Normally omitted. One armed session covers every system, so the shim decides
 # per launch from the core it wraps: gambatte and gpSP emulate a real cable and
