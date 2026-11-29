@@ -253,6 +253,15 @@ if [ -n "$root" ]; then
     printf '%s\n' "# Written by aisos_handoff.sh: spruce's ALSA config, which this alsa.conf would not read." \
         "<$SPRUCE_MOUNT/.asoundrc>" > "$root/etc/asound.conf"
     sshd_into_chroot || log "could not move sshd into the chroot"
+    # PortMaster names the firmware from /etc/os-release and takes AisOS's two ROCKNIX mentions (its git
+    # organisation and home URL) for ROCKNIX before it looks for spruce. In the chroot the file goes without
+    # them; what spruce reads from it (OS_NAME, OS_VERSION, HW_DEVICE) stays.
+    if grep -vi rocknix /etc/os-release > "$root/etc/os-release.spruce" 2>/dev/null &&
+        [ -s "$root/etc/os-release.spruce" ]; then
+        mv "$root/etc/os-release.spruce" "$root/etc/os-release"
+    else
+        rm -f "$root/etc/os-release.spruce"
+    fi
 fi
 
 # Leave nothing of Weston's session behind for SDL to find.
