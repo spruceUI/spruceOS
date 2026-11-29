@@ -46,7 +46,7 @@ else
 			# .gptk on the wrong physical key.
 			export_sdl_gamecontroller_map positional
 			;;
-        "darkmoss"|"oakmoss")
+        "darkmoss"|"oakmoss"|"aisos")
 			export LD_LIBRARY_PATH=/mnt/SDCARD/spruce/h700/lib64:$LD_LIBRARY_PATH
 			# The RG351P has no guide button, gptokeyb's default hotkey; use
 			# L3 so hotkey+Start still kills reader.
