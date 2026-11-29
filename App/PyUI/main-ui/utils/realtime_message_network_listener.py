@@ -232,6 +232,7 @@ class RealtimeMessageNetworkListener:
                         text=text,
                         percent=percentage,
                         bottom_text=bottom_text,
+                        surface=args[3] if len(args) > 3 else None,
                     )
                     render_progress(reading)
                 else:

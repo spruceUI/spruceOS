@@ -2,15 +2,17 @@
 
 A :class:`ProgressReading` is the neutral description of a progress update;
 :func:`render_progress` is the ONE decision point that picks a style and draws
-it.  Ticket 01 only wires up the legacy segmented box row, moved here verbatim
-from ``realtime_message_network_listener`` so emitters no longer draw it
-themselves.  Later tickets add themed styles without touching those emitters.
+it.  Ticket 01 moved the legacy segmented box row here verbatim from
+``realtime_message_network_listener``; ticket 02 added the opt-in themed
+full-screen art style.  Emitters never draw art themselves.
 
 This module is SDL-free at import time: the theme is imported lazily and any
 theme config problem means "use legacy"; display helpers are imported through
 the same stubbable names the listener uses.
 """
 
+import os
+import re
 from dataclasses import dataclass
 
 from devices.device import Device
@@ -20,8 +22,177 @@ from display.render_mode import RenderMode
 from utils.progress_bar_geometry import progress_bar_geometry
 
 
-# Style identifiers. Themed styles are registered by later tickets.
+# Style identifiers.
 LEGACY_STYLE = "legacy"
+THEMED_STYLE = "themed"
+
+# Stable surface ids used by emitters for per-surface config overrides.
+SURFACE_OTA_DOWNLOAD = "otaDownload"
+SURFACE_OPTIMIZE_ART = "optimizeArt"
+SURFACE_BOXART_SCRAPE = "boxartScrape"
+SURFACE_RAPROXY_CACHE = "raproxyCache"
+SURFACE_CHEATS_DOWNLOAD = "cheatsDownload"
+SURFACE_UPDATER_EXTRACTION = "updaterExtraction"
+
+# Built-in percent placement, overridden by loadingScreens.percent and then by
+# loadingScreens.surfaces[<id>].percent. x/y (and an explicitly configured
+# fontSize) are fractions of the screen width/height.
+_DEFAULT_PERCENT = {"x": 0.5, "y": 0.7, "color": "#ffffff"}
+
+
+def read_loading_config(data=None):
+    """Return the active theme's ``loadingScreens`` group, or ``{}``.
+
+    The theme is imported lazily so this module still imports without SDL,
+    and ANY failure means "no config" (legacy). ``data`` may be injected for
+    pure tests; otherwise ``Theme._data`` is read.
+    """
+    try:
+        if data is None:
+            from themes.theme import Theme
+
+            data = getattr(Theme, "_data", None) or {}
+        loading = (data or {}).get("loadingScreens")
+        if not isinstance(loading, dict) or not loading:
+            return {}
+        return loading
+    except Exception:
+        return {}
+
+
+def resolve_loading_options(loading, surface=None):
+    """Resolve effective options for one surface.
+
+    Order: built-in default -> top-level ``loadingScreens`` field -> the
+    per-surface override in ``surfaces[<surface>]``. The nested ``percent``
+    dict is merged field-by-field, so an override of just ``y`` keeps the
+    top-level ``x``/``fontSize``/``color``.
+    """
+    loading = loading if isinstance(loading, dict) else {}
+    surfaces = loading.get("surfaces")
+    override = None
+    if surface is not None and isinstance(surfaces, dict):
+        candidate = surfaces.get(surface)
+        if isinstance(candidate, dict):
+            override = candidate
+
+    def field(key, default=None):
+        if override is not None and key in override and override[key] is not None:
+            return override[key]
+        if key in loading and loading[key] is not None:
+            return loading[key]
+        return default
+
+    percent = dict(_DEFAULT_PERCENT)
+    for source in (loading.get("percent"), override.get("percent") if override else None):
+        if isinstance(source, dict):
+            percent.update({k: v for k, v in source.items() if v is not None})
+
+    return {
+        "loadingPrefix": field("loadingPrefix"),
+        "useThemedArt": bool(field("useThemedArt", False)),
+        "percent": percent,
+    }
+
+
+def _lazy_theme(theme_obj=None):
+    if theme_obj is not None:
+        return theme_obj
+    try:
+        from themes.theme import Theme
+
+        return Theme
+    except Exception:
+        return None
+
+
+def _skin_folder(theme_path, width, height, theme_obj=None):
+    """Resolve the skin folder the same way ``Theme`` does, plus the legacy
+    ``skin_<w>_<h>`` spelling used by 640x480 builds."""
+    candidates = [f"skin_{width}x{height}", f"skin_{width}_{height}"]
+    if theme_obj is not None and hasattr(theme_obj, "_get_asset_folder"):
+        try:
+            resolved = theme_obj._get_asset_folder(theme_path, "skin", width, height)
+            if resolved and resolved != "skin":
+                candidates.insert(0, resolved)
+        except Exception:
+            pass
+    candidates.append("skin")
+    for name in dict.fromkeys(candidates):
+        folder = os.path.join(theme_path, name)
+        if os.path.isdir(folder):
+            return folder
+    return None
+
+
+def _readable_file(path):
+    """A role is only usable if it is a regular, readable file."""
+    try:
+        return os.path.isfile(path) and os.access(path, os.R_OK)
+    except Exception:
+        return False
+
+
+def scan_loading_art(prefix, theme_obj=None, theme_path=None, width=None, height=None):
+    """Scan the active theme's skin folder for ``<prefix>`` art.
+
+    Roles come from the suffix: ``_merged`` (precomposite), ``_bg``
+    (background) and ``_NN`` frames sorted by filename. The first usable
+    skin folder wins, resolution-specific before plain ``skin``. Any problem
+    yields an empty result; never raises.
+    """
+    empty = {"folder": None, "merged": None, "bg": None, "frames": []}
+    if not prefix or not isinstance(prefix, str):
+        return empty
+    try:
+        theme = _lazy_theme(theme_obj)
+        if theme_path is None and theme is not None:
+            theme_path = theme.get_theme_path()
+        if not theme_path or not os.path.isdir(theme_path):
+            return empty
+        if width is None or height is None:
+            device = Device.get_device()
+            if width is None:
+                width = device.screen_width()
+            if height is None:
+                height = device.screen_height()
+        folder = _skin_folder(theme_path, width, height, theme)
+        if not folder:
+            return empty
+
+        merged = os.path.join(folder, f"{prefix}_merged.png")
+        bg = os.path.join(folder, f"{prefix}_bg.png")
+        frame_re = re.compile(rf"^{re.escape(prefix)}_(\d+)\.png$")
+        frames = []
+        for name in os.listdir(folder):
+            match = frame_re.match(name)
+            if match:
+                path = os.path.join(folder, name)
+                if _readable_file(path):
+                    frames.append((name, path))
+        frames.sort(key=lambda item: item[0])
+
+        return {
+            "folder": folder,
+            "merged": merged if _readable_file(merged) else None,
+            "bg": bg if _readable_file(bg) else None,
+            "frames": [path for _, path in frames],
+        }
+    except Exception:
+        return empty
+
+
+def art_is_usable(art):
+    """True when at least one image role can actually be drawn."""
+    art = art if isinstance(art, dict) else {}
+    return bool(art.get("merged") or art.get("bg") or art.get("frames"))
+
+
+def choose_frame(art, percent=None):
+    """Static frame for ticket 02: the last sorted frame. Ticket 05 maps all
+    frames by progress; keep this as the single place that changes."""
+    frames = (art or {}).get("frames") or []
+    return frames[-1] if frames else None
 
 
 @dataclass(frozen=True)
@@ -38,30 +209,167 @@ class ProgressReading:
     surface: str | None = None
 
 
+def _resolve_themed_draw(reading):
+    """Return ``(art, options)`` when a themed surface is available, else None.
+
+    Opt-in, resolvable art and every read are checked here so a theme that
+    has not declared the config keeps the legacy box row untouched.
+    """
+    theme = _lazy_theme()
+    if theme is None:
+        return None
+    try:
+        loading = read_loading_config(getattr(theme, "_data", None) or {})
+        if not loading:
+            return None
+        options = resolve_loading_options(loading, reading.surface)
+        prefix = options.get("loadingPrefix")
+        if not prefix or not options.get("useThemedArt"):
+            return None
+        art = scan_loading_art(prefix, theme_obj=theme)
+        if not art_is_usable(art):
+            return None
+        return art, options
+    except Exception:
+        return None
+
+
 def select_progress_style(reading: ProgressReading) -> str:
     """Pick the style used to draw ``reading``.
 
     A theme that declares no loading config (or no prefix, or opts out, or
-    raises while its config is read) always selects the legacy box row: no
-    new behaviour leaks to themes that have not opted in.  The theme is
-    imported lazily and every failure is swallowed, mirroring ``_bar_colors``.
+    has no resolvable art, or raises while its config is read) always selects
+    the legacy box row: no new behaviour leaks to themes that have not opted
+    in. The theme is imported lazily and every failure is swallowed.
+    """
+    return THEMED_STYLE if _resolve_themed_draw(reading) else LEGACY_STYLE
+
+
+def _percent_color(value):
+    """Resolve a config color; bad/absent falls back to the legacy bar fill."""
+    try:
+        if value is None:
+            return _PROGRESS_BAR_FILL_FALLBACK
+        if isinstance(value, str):
+            from themes.theme import Theme
+
+            return _normalize_color(Theme.hex_to_color(value))
+        return _normalize_color(value)
+    except Exception:
+        return _PROGRESS_BAR_FILL_FALLBACK
+
+
+def _zoom_resize_type():
+    """Lazy ResizeType.ZOOM; None when display modules are not available."""
+    try:
+        from display.resize_type import ResizeType
+
+        return ResizeType.ZOOM
+    except Exception:
+        return None
+
+
+# Progress ticks arrive every ~0.1s; cache custom fonts by (path, size) so a
+# long download does not open a new SDL font on every frame.
+_CUSTOM_FONT_CACHE = {}
+
+
+def _custom_percent_font(pixel_size):
+    """Open a LIST-font at an explicit pixel size for a config ``fontSize``.
+
+    Returns ``None`` (→ plain ``render_text``) on any failure; SDL is only
+    touched inside this helper so importing the seam stays SDL-free.
     """
     try:
+        from display.loaded_font import LoadedFont
         from themes.theme import Theme
+        import sdl2.sdlttf as ttf
 
-        data = getattr(Theme, "_data", None) or {}
-        loading = data.get("loadingScreens") or {}
-        if not loading:
-            return LEGACY_STYLE
-        prefix = loading.get("loadingPrefix") or data.get("loadingPrefix")
-        if not prefix:
-            return LEGACY_STYLE
-        if not loading.get("useThemedArt", data.get("useThemedArt", False)):
-            return LEGACY_STYLE
-        # No themed drawer is registered yet (tickets 02-05); stay legacy.
-        return LEGACY_STYLE
+        font_path = Theme.get_font(FontPurpose.LIST)
+        pixel_size = int(pixel_size)
+        key = (str(font_path), pixel_size)
+        if key in _CUSTOM_FONT_CACHE:
+            return _CUSTOM_FONT_CACHE[key]
+        font = ttf.TTF_OpenFont(str(font_path).encode("utf-8"), pixel_size)
+        if not font:
+            return None
+        loaded = LoadedFont(font, ttf.TTF_FontHeight(font), font_path)
+        _CUSTOM_FONT_CACHE[key] = loaded
+        return loaded
     except Exception:
-        return LEGACY_STYLE
+        return None
+
+
+def render_themed_progress(reading: ProgressReading, art=None, options=None) -> None:
+    """Full-screen loading art plus the percent text at config pixel coords.
+
+    Merged art is preferred; otherwise bg then the static frame are drawn as
+    two plain full-screen images (no ImageMagick). The themed path owns its
+    own clear/present and keeps bottom/aux text without the legacy box row.
+    """
+    if art is None or options is None:
+        resolved = _resolve_themed_draw(reading)
+        if resolved is None:
+            render_legacy_progress(reading)
+            return
+        art, options = resolved
+
+    device = Device.get_device()
+    screen_w = device.screen_width()
+    screen_h = device.screen_height()
+    Display.clear("", render_bottom_bar_icons_and_images=False)
+
+    zoom = _zoom_resize_type()
+
+    art = art if isinstance(art, dict) else {}
+    merged = art.get("merged")
+    if merged:
+        Display.render_image(merged, 0, 0, RenderMode.TOP_LEFT_ALIGNED,
+                             screen_w, screen_h, zoom)
+    else:
+        bg = art.get("bg")
+        if bg:
+            Display.render_image(bg, 0, 0, RenderMode.TOP_LEFT_ALIGNED,
+                                 screen_w, screen_h, zoom)
+        frame = choose_frame(art, reading.percent)
+        if frame:
+            Display.render_image(frame, 0, 0, RenderMode.TOP_LEFT_ALIGNED,
+                                 screen_w, screen_h, zoom)
+
+    if reading.percent is not None:
+        pct = (options or {}).get("percent") or {}
+        try:
+            x = int(float(pct.get("x", 0.5)) * screen_w)
+            y = int(float(pct.get("y", 0.7)) * screen_h)
+        except (TypeError, ValueError):
+            x, y = int(0.5 * screen_w), int(0.7 * screen_h)
+        color = _percent_color(pct.get("color"))
+        text = f"{reading.percent}%"
+        font_size = pct.get("fontSize")
+        loaded = None
+        if font_size:
+            try:
+                loaded = _custom_percent_font(int(float(font_size) * screen_h))
+            except Exception:
+                loaded = None
+        if loaded is not None:
+            # alpha=255 bypasses the text texture cache (its key omits the
+            # font size), so a default-size texture cannot leak in here.
+            Display.render_text_using_font(loaded, text, x, y, color,
+                                           FontPurpose.LIST,
+                                           RenderMode.TOP_LEFT_ALIGNED,
+                                           alpha=255)
+        else:
+            Display.render_text(text, x, y, color, FontPurpose.LIST,
+                                RenderMode.TOP_LEFT_ALIGNED)
+
+    if reading.bottom_text is not None:
+        Display.write_message_multiline(
+            Display.split_message(reading.bottom_text, FontPurpose.LIST,
+                                  clip_to_device_width=True),
+            screen_h * 0.7,
+        )
+    Display.present()
 
 
 # Segmented progress-bar fallback colors (white fill / grey track).
@@ -173,8 +481,11 @@ def render_legacy_progress(reading: ProgressReading) -> None:
     Display.present()
 
 
-# Registered style drawers. Later tickets add themed styles here.
-_STYLE_DRAWERS = {LEGACY_STYLE: render_legacy_progress}
+# Registered style drawers.
+_STYLE_DRAWERS = {
+    LEGACY_STYLE: render_legacy_progress,
+    THEMED_STYLE: render_themed_progress,
+}
 
 
 def render_progress(reading: ProgressReading) -> None:
