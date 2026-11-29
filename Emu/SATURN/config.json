@@ -28,7 +28,8 @@
       "devices": [
         "MIYOO_FLIP",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "options": [
         "64-bit",
@@ -64,7 +65,10 @@
         "yabasanshiro-standalone-hle"
       ],
       "selected": "yabasanshiro_generic_libretro",
-      "overrides": {}
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "64-bit"
+      }
     },
     "Emulator_Flip": {
       "display": "Emulator",
@@ -145,7 +149,8 @@
         "MIYOO_A30",
         "MIYOO_FLIP",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "selected": "yabadabadoo",
       "overrides": {},
