@@ -1364,6 +1364,20 @@
                 ],
                 "changeCmd":"/mnt/SDCARD/spruce/smartpros/bin/update-thermal-watchdog-to-setting",
                 "selected": "Adaptive"
+            },
+            "fanSpeed": {
+                "devices": ["AISLPC_POCKET_AIS"],
+                "display": "Fan Speed",
+                "description": "cooling fan profiles",
+                "options": [
+                    "Off",
+                    "Adaptive",
+                    "Low",
+                    "Medium",
+                    "High"
+                ],
+                "changeCmd":"/mnt/SDCARD/spruce/scripts/applySetting/fanSpeed.sh",
+                "selected": "Adaptive"
             }
         }
     }

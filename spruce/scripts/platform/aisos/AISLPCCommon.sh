@@ -28,6 +28,7 @@ device_init() {
     fi
     set_backlight "$(get_backlight_level)"
     aislpc_create_volume_control
+    device_run_thermal_process
     /mnt/SDCARD/spruce/scripts/bluetooth.sh boot &
     aislpc_debug_dump &
 }
@@ -221,6 +222,55 @@ device_headphones_connected() {
     are_headphones_plugged_in
 }
 
+  #################
+#####   FAN   #####
+  #################
+
+# The BSP's pwm-fan driver runs the fan itself from the SoC temperature (the board's rockchip,temp-trips:
+# a step every 5 C from 50 to 70 C) and puts back any speed written while it does. pwm1_enable chooses:
+# 1 the driver's own curve, 0 the speed in pwm1 (0-255). System Settings > Fan Speed picks between them.
+# The factory test expects about 7000 rpm at 128 and 11000 at 255.
+AISLPC_FAN_LOW=100
+AISLPC_FAN_MEDIUM=160
+AISLPC_FAN_HIGH=255
+
+aislpc_fan_dir() {
+    for _h in /sys/class/hwmon/hwmon*; do
+        [ "$(cat "$_h/name" 2>/dev/null)" = "pwmfan" ] && { echo "$_h"; return 0; }
+    done
+    return 1
+}
+
+has_fan() {
+    aislpc_fan_dir >/dev/null
+}
+
+# A fixed speed, the driver's curve off.
+aislpc_fan_pwm() {
+    _fan="$(aislpc_fan_dir)" || return 1
+    echo 0 > "$_fan/pwm1_enable" 2>/dev/null
+    echo "$1" > "$_fan/pwm1" 2>/dev/null
+}
+
+# Apply $1, or the Fan Speed setting without one.
+device_run_thermal_process() {
+    has_fan || return 0
+    _mode="${1:-$(get_config_value '.menuOptions."System Settings".fanSpeed.selected' "Adaptive")}"
+    case "$_mode" in
+        Off)    aislpc_fan_pwm 0 ;;
+        Low)    aislpc_fan_pwm "$AISLPC_FAN_LOW" ;;
+        Medium) aislpc_fan_pwm "$AISLPC_FAN_MEDIUM" ;;
+        High)   aislpc_fan_pwm "$AISLPC_FAN_HIGH" ;;
+        *)      echo 1 > "$(aislpc_fan_dir)/pwm1_enable" 2>/dev/null ;;
+    esac
+    log_message "$PLATFORM: fan $_mode"
+}
+
+device_stop_thermal_process() {
+    has_fan || return 0
+    aislpc_fan_pwm 0
+}
+
   ####################
 #####   FIRMWARE   #####
   ####################
@@ -264,6 +314,7 @@ device_enter_sleep() {
     set_wake_alarm "$IDLE_TIMEOUT" "$WAKE_ALARM_PATH" || return 1
     signal_emulators STOP
     echo 0 > "$DEVICE_BACKLIGHT_PATH"
+    device_stop_thermal_process
     trigger_device_sleep
 }
 
@@ -271,6 +322,7 @@ aislpc_exit_sleep() {
     set_volume "$(get_volume_level)" false
     echo 0 >"$WAKE_ALARM_PATH" 2>/dev/null
     apply_backlight "$(get_backlight_level)"
+    device_run_thermal_process
     signal_emulators CONT
 }
 
@@ -694,6 +746,7 @@ run_poweroff_cmd() {
 # because stopping the session hangs up everything still on its terminal; SIG_IGN survives exec, so that covers
 # stage 2 too.
 device_prepare_for_poweroff() {
+    device_stop_thermal_process
     touch /run/spruce-powering-off
     trap "" HUP
     sync
