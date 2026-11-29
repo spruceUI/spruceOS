@@ -316,6 +316,9 @@ jobs:
               commits_nightly.txt)
                 return 0
                 ;;
+              tools|tools/*)
+                return 0
+                ;;
 
             esac
 
@@ -558,6 +561,7 @@ jobs:
           7z a -t7z -m0=lzma2:d=16m -mx=7 -ms=off -mf- "spruceV${{ steps.get_version.outputs.version }}.7z" * .tmp_update \
             -xr!.git \
             -xr!.github \
+            -x!tools \
             -xr!.gitkeep \
             -x!.gitignore \
             -x!.gitattributes \
