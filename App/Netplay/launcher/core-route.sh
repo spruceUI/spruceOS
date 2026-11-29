@@ -28,6 +28,18 @@ np_engine_core() {
 	case "$_sys" in
 		SMS) _sys=MS ;; THIRTYTWOX) _sys=32X ;; SUPA) _sys=SFC ;; MGBA) _sys=GBA ;;
 	esac
+	# A NextUI tag that names a pak rather than a system (armGBA.pak plays
+	# GB, GBC and GBA from "Game Boy (armGBA)" and so on) agrees nothing on
+	# its own: the system is the folder's name in front of the tag. Without
+	# this the device keeps the pak's core while the peer runs the engine
+	# agreed for that system, and the shim refuses the mismatched pair.
+	if ! grep -q "^engine_core\.$_sys=" "$NETPLAY_SESSION" 2>/dev/null; then
+		case "${_folder% (*}" in
+			"Game Boy Advance") _sys=GBA ;;
+			"Game Boy Color") _sys=GBC ;;
+			"Game Boy") _sys=GB ;;
+		esac
+	fi
 	_core=$(sed -n "s/^engine_core\.$_sys=//p" "$NETPLAY_SESSION" 2>/dev/null | head -n 1)
 	[ -n "$_core" ] && [ -f "$_core" ] && echo "$_core"
 	return 0

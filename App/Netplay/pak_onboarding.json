@@ -10,24 +10,62 @@
     },
     {
       "title": "WiFi Power Saving",
-      "description": "You can also choose to disable WiFi power saving, which may improve performance. On some devices this requires a driver reboot of several seconds. Turns off on reboot. Not tested on all devices."
+      "description": "You can also choose to disable WiFi power saving, which should improve performance. On some devices this requires a driver reboot of several seconds. Turns off on reboot. Not tested on all devices."
     },
     {
       "title": "Two is better than one.",
-      "description": "Gambatte, mGBA and armGBA all support dual instances: emulating both devices on each device helps performance. Enabled if your device supports it."
+      "description": "Gambatte, Gearsystem, mGBA and armGBA all support dual instances: emulating both devices on each device helps performance. Enabled if your device supports it."
     },
     {
       "title": "Compatibility cores",
       "description": "Use Netplay's matched cores when the installed cores differ between devices?",
       "setting": "compatibility_cores",
       "options": [
-        { "label": "Yes", "value": 1 },
-        { "label": "No", "value": 0 }
+        {
+          "label": "Yes",
+          "value": 1
+        },
+        {
+          "label": "No",
+          "value": 0
+        }
       ]
     },
     {
       "title": "Automatic save backups",
-      "description": "In case of any problems, the last three sessions' game saves are backed up for you in the Netplay app folder."
+      "description": "In case of any problems, the last three sessions' game saves are backed up for you in the Netplay saves folder."
+    },
+    {
+      "title": "What's new in v1.2.0",
+      "since": "v1.2.0",
+      "upgrade": true,
+      "description": "Internet play (beta), rollback for less input lag, and smoother Wi-Fi play."
+    },
+    {
+      "title": "Internet play (beta)",
+      "since": "v1.2.0",
+      "description": "Host over Internet gives you a room number and a passkey of button presses. Note: performance may be affected by real-world physics. For best results enable rollback."
+    },
+    {
+      "title": "Rollback (experimental)",
+      "since": "v1.2.0",
+      "description": "Less input lag in shared-screen games when you host. Experimental: it falls back on its own if a game or link can't keep up. Turn it on?",
+      "setting": "rollback",
+      "options": [
+        {
+          "label": "Yes",
+          "value": 1
+        },
+        {
+          "label": "No",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "title": "Playing with older versions",
+      "since": "v1.2.0",
+      "description": "You can still play with friends on v1.1.0. New features turn on only when both devices have them."
     },
     {
       "title": "Ready to play!",
