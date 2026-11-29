@@ -21,6 +21,7 @@ from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
 import re
 from typing import Optional
+from utils.spruce_root import SPRUCE_ROOT
 
 class BoxArtScraper:
     """
@@ -92,7 +93,7 @@ class BoxArtScraper:
     """
 
     def __init__(self):
-        self.base_dir = "/mnt/SDCARD"
+        self.base_dir = SPRUCE_ROOT
         self.roms_dir = Device.get_device().get_roms_dir()
         script_dir = Path(__file__).resolve().parent.parent.parent.parent
         self.db_dir = os.path.join(script_dir,"boxartdb")

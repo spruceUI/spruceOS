@@ -1,11 +1,13 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 export HOME="$(dirname "$0")"
 cd "$HOME"
 
-LOG_PATH="/mnt/SDCARD/Saves/spruce/gallery-${PLATFORM}.log"
+LOG_PATH="$SPRUCE_ROOT/Saves/spruce/gallery-${PLATFORM}.log"
 
 
 # Miyoo Mini is not enabled for this app in the config.json; should it be?
@@ -30,7 +32,7 @@ else
     # firmware libraries on Brick, Flip or SmartPro.
     case "$PLATFORM_FAMILY" in
         "h700")
-            export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/h700/lib64:$LD_LIBRARY_PATH"
+            export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/h700/lib64:$LD_LIBRARY_PATH"
             # gptokeyb needs a GameController mapping to translate pad input.
             # Use positional mapping: gallery.gptk uses SDL names ("a" = South),
             # matching the stock mappings on other devices; label-named mapping
@@ -38,17 +40,17 @@ else
             export_sdl_gamecontroller_map positional
             ;;
         "darkmoss"|"oakmoss")
-            export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/h700/lib64:$LD_LIBRARY_PATH"
+            export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/h700/lib64:$LD_LIBRARY_PATH"
             ;;
     esac
 
     if [ "$PLATFORM" = "Pixel2" ]; then
-        /mnt/SDCARD/spruce/bin64/gptokeyb -c "./galleryPixel2.gptk" &
+        $SPRUCE_ROOT/spruce/bin64/gptokeyb -c "./galleryPixel2.gptk" &
     elif [ "$PLATFORM" = "RG351P" ]; then
         # No guide button: this map puts the ESC exit on the stick clicks.
-        /mnt/SDCARD/spruce/bin64/gptokeyb -c "./galleryRG351P.gptk" &
+        $SPRUCE_ROOT/spruce/bin64/gptokeyb -c "./galleryRG351P.gptk" &
     else
-        /mnt/SDCARD/spruce/bin64/gptokeyb -c "./gallery.gptk" &
+        $SPRUCE_ROOT/spruce/bin64/gptokeyb -c "./gallery.gptk" &
     fi
 
     sleep 0.3
@@ -77,7 +79,7 @@ else
                 sleep 0.1
             done
 
-            LD_LIBRARY_PATH=/mnt/SDCARD/spruce/h700/lib64/sdl2:$LD_LIBRARY_PATH ./gallery64 > "$LOG_PATH" 2>&1
+            LD_LIBRARY_PATH=$SPRUCE_ROOT/spruce/h700/lib64/sdl2:$LD_LIBRARY_PATH ./gallery64 > "$LOG_PATH" 2>&1
             ;;
         *)
             ./gallery64 > "$LOG_PATH" 2>&1

@@ -1,20 +1,22 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-LOG_PATH="/mnt/SDCARD/Saves/spruce/PixelReader-${PLATFORM}.log"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+LOG_PATH="$SPRUCE_ROOT/Saves/spruce/PixelReader-${PLATFORM}.log"
 
 
 if [ "$PLATFORM" = "A30" ]; then
-	export LD_LIBRARY_PATH="$(dirname "$0")/libs32:/mnt/SDCARD/spruce/bin:$LD_LIBRARY_PATH"
+	export LD_LIBRARY_PATH="$(dirname "$0")/libs32:$SPRUCE_ROOT/spruce/bin:$LD_LIBRARY_PATH"
 	export SDL_VIDEODRIVER=dummy
 
 elif [ "$PLATFORM" = "Pixel2" ]; then
-	export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/bin64:$LD_LIBRARY_PATH"
-	/mnt/SDCARD/spruce/bin64/gptokeyb -k "reader" -c "./readerPixel2.gptk" &
+	export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/bin64:$LD_LIBRARY_PATH"
+	$SPRUCE_ROOT/spruce/bin64/gptokeyb -k "reader" -c "./readerPixel2.gptk" &
 
 else
-	export LD_LIBRARY_PATH=$(dirname "$0")/libs:/mnt/SDCARD/spruce/bin64:$LD_LIBRARY_PATH
+	export LD_LIBRARY_PATH=$(dirname "$0")/libs:$SPRUCE_ROOT/spruce/bin64:$LD_LIBRARY_PATH
 	# reader links libSDL_ttf-2.0 and libSDL_image-1.2 - SDL 1.2 era - but libs/
 	# only carries libSDL-1.2 itself. The other aarch64 devices get those two
 	# from their firmware; BaseOS has neither, and nor does the stock Anbernic
@@ -33,7 +35,7 @@ else
 	# harvest, libpng16/libjpeg/libtiff from spruce/flip/lib.
     case "$PLATFORM_FAMILY" in
         "h700")
-			export LD_LIBRARY_PATH=/mnt/SDCARD/spruce/h700/lib64:$LD_LIBRARY_PATH
+			export LD_LIBRARY_PATH=$SPRUCE_ROOT/spruce/h700/lib64:$LD_LIBRARY_PATH
 
 			# gptokeyb reads the pad through SDL_GameController, and without a
 			# mapping it sees a plain joystick and translates nothing - reader
@@ -47,7 +49,7 @@ else
 			export_sdl_gamecontroller_map positional
 			;;
         "darkmoss"|"oakmoss")
-			export LD_LIBRARY_PATH=/mnt/SDCARD/spruce/h700/lib64:$LD_LIBRARY_PATH
+			export LD_LIBRARY_PATH=$SPRUCE_ROOT/spruce/h700/lib64:$LD_LIBRARY_PATH
 			# The RG351P has no guide button, gptokeyb's default hotkey; use
 			# L3 so hotkey+Start still kills reader.
 			[ "$PLATFORM" = "RG351P" ] && export HOTKEY=l3
@@ -55,9 +57,9 @@ else
 	esac
 	if [ "$PLATFORM" = "RG351P" ]; then
 		# No guide button: this map puts ESC on the stick clicks.
-		/mnt/SDCARD/spruce/bin64/gptokeyb -k "reader" -c "./readerRG351P.gptk" &
+		$SPRUCE_ROOT/spruce/bin64/gptokeyb -k "reader" -c "./readerRG351P.gptk" &
 	else
-		/mnt/SDCARD/spruce/bin64/gptokeyb -k "reader" -c "./reader.gptk" &
+		$SPRUCE_ROOT/spruce/bin64/gptokeyb -k "reader" -c "./reader.gptk" &
 	fi
 fi
 
@@ -120,7 +122,7 @@ else
 	# command rather than exported.
 	case "$PLATFORM" in
 		"Anbernic"*)
-			LD_LIBRARY_PATH=/mnt/SDCARD/spruce/h700/lib64/sdl2:$LD_LIBRARY_PATH ./reader 2>"$LOG_PATH"
+			LD_LIBRARY_PATH=$SPRUCE_ROOT/spruce/h700/lib64/sdl2:$LD_LIBRARY_PATH ./reader 2>"$LOG_PATH"
 			;;
 		*)
 			./reader 2>"$LOG_PATH"

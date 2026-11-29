@@ -1,4 +1,6 @@
 #!/bin/sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 set -eu
 
 script_dir="$(CDPATH="" cd -- "$(dirname "$0")/.." && pwd)"
@@ -37,7 +39,7 @@ if [ "\$1" = -k ]; then rm -f "$test_dir/avahi_up"; else : >"$test_dir/avahi_up"
 EOF2
 chmod +x "$test_dir/avahi-daemon"
 cp "$script_dir/../network/hostnameFunctions.sh" "$sdcard/spruce/scripts/network/"
-sed "s@/mnt/SDCARD@$sdcard@g" "$script_dir/hostname.sh" >"$test_dir/hostname.sh"
+sed "s@$SPRUCE_ROOT@$sdcard@g" "$script_dir/hostname.sh" >"$test_dir/hostname.sh"
 
 export HOSTNAME_STATE_FILE="$test_dir/state"
 export FIRMWARE_HOSTNAME_FILE="$test_dir/firmware_name"
@@ -94,9 +96,9 @@ check "unchanged: config untouched" "$before" "$(ls -l "$cfg")"
 check "unchanged: selected" "my-brick" "$(selected)"
 
 # Shipped changeCmds: the source passes its value alone, the custom name passes "name" first.
-check "source changeCmd" "/mnt/SDCARD/spruce/scripts/applySetting/hostname.sh" \
+check "source changeCmd" '$SPRUCE_ROOT/spruce/scripts/applySetting/hostname.sh' \
     "$(jq -r '.menuOptions."Network Settings".hostnameSource.changeCmd' "$repo/Saves/spruce/spruce-config.json")"
-check "name changeCmd" "/mnt/SDCARD/spruce/scripts/applySetting/hostname.sh name" \
+check "name changeCmd" '$SPRUCE_ROOT/spruce/scripts/applySetting/hostname.sh name' \
     "$(jq -r '.menuOptions."Network Settings".hostname.changeCmd' "$repo/Saves/spruce/spruce-config.json")"
 
 # Changing the source leaves the typed name alone, even one that normalisation would change.

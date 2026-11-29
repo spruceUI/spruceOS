@@ -1,4 +1,6 @@
 #!/bin/bash
 
-. /mnt/SDCARD/spruce/scripts/platform/h700/AnbernicXXCommon.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/platform/h700/AnbernicXXCommon.sh
 

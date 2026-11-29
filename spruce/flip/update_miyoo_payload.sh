@@ -1,11 +1,13 @@
 #!/bin/sh
 # will be copied to /miyoo355/app/355/ during build
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 set -x
 
 # get path of script
-if [ -d /mnt/SDCARD/miyoo355/app/my355 ]; then
-	DIR="/mnt/SDCARD/miyoo355/app/my355"
+if [ -d $SPRUCE_ROOT/miyoo355/app/my355 ]; then
+	DIR="$SPRUCE_ROOT/miyoo355/app/my355"
 else
 	echo "Unknown environiment"
 	exit 0

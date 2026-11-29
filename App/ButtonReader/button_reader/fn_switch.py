@@ -3,8 +3,11 @@ so each device's own file names the pin. A read is a short sh run that the loop 
 """
 import subprocess
 import time
+import os
 
-HELPERS = "/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
+HELPERS = f"{SPRUCE_ROOT}/spruce/scripts/helperFunctions.sh"
 
 
 class FnSwitch:

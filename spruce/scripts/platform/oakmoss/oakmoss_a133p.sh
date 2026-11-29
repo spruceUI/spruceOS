@@ -1,15 +1,17 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # oakMOSS on the A133P: what depends on the chip and the base image built for it (our Tina on SD1), over the
 # chip file the stock TrimUI A133P boards share (platform/a133p.sh). oakMOSSCommon.sh sources this first, for
 # the boards whose cfg sets PLATFORM_CHIP="a133p"; the TrimUI userland is not on this base.
 
-. "/mnt/SDCARD/spruce/scripts/platform/a133p.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/a133p.sh"
 
 # The base's /usr/bin/timeout is BusyBox 1.27's, which wants -t SECS and fails on
 # the "timeout SECS PROG" form spruce's scripts use (bluetooth.sh, asound-setup.sh).
 timeout() {
-    /mnt/SDCARD/spruce/bin64/busybox timeout "$@"
+    $SPRUCE_ROOT/spruce/bin64/busybox timeout "$@"
 }
 
 # The rumble motor, the only pin spruce drives on these boards: RUMBLE_GPIO from the cfg.

@@ -1,15 +1,17 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 ##### IMPORTS AND CONSTANTS ###################
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/syncthingFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/syncthingFunctions.sh
 
-FLAGS_DIR="/mnt/SDCARD/spruce/flags"
-BG_TREE="/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png"
-SAVE_IMG="/mnt/SDCARD/spruce/imgs/save.png"
+FLAGS_DIR="$SPRUCE_ROOT/spruce/flags"
+BG_TREE="$SPRUCE_ROOT/spruce/imgs/tree_sm_close_crop.png"
+SAVE_IMG="$SPRUCE_ROOT/spruce/imgs/save.png"
 
-STAGE_2_SD_PATH=/mnt/SDCARD/spruce/scripts/save_poweroff_stage2.sh
+STAGE_2_SD_PATH=$SPRUCE_ROOT/spruce/scripts/save_poweroff_stage2.sh
 STAGE_2_TMP_PATH=/tmp/save_poweroff_stage2.sh
 PYUI_FAREWELL=0 # 1 once the PyUI menu was asked for its farewell frame
 
@@ -111,8 +113,8 @@ sd_related_mounts() {
             if (device == "'"$SD_DEV"'" ||
                 target ~ "^'"$SD_MOUNTPOINT"'(/|$)" ||
                 device ~ "^'"$SD_MOUNTPOINT"'/" ||
-                device ~ "^/mnt/SDCARD/" ||
-                ($0 ~ "/mnt/SDCARD" && device == "overlay")) {
+                device ~ "^'"$SPRUCE_ROOT"'/" ||
+                ($0 ~ "'"$SPRUCE_ROOT"'" && device == "overlay")) {
                 print (what == "ids" ? $1 : target)
             }
         }
@@ -216,12 +218,12 @@ close_forcefully_all_emus() {
 # Is the thing we are shutting down out of a game, rather than an app? Both run from cmd_to_run.sh.
 current_cmd_is_game() {
     [ -f /tmp/cmd_to_run.sh ] || return 1
-    grep -q -e '/mnt/SDCARD/Emu' -e '/media/sdcard0/Emu' -e '/mnt/SDCARD/Emus' /tmp/cmd_to_run.sh
+    grep -q -e "$SPRUCE_ROOT/Emu" -e '/media/sdcard0/Emu' -e "$SPRUCE_ROOT/Emus" /tmp/cmd_to_run.sh
 }
 
 close_non_emu_cmd_to_run() {
     [ -f /tmp/cmd_to_run.sh ] || return 1
-    if cat /tmp/cmd_to_run.sh | grep -q -v -e '/mnt/SDCARD/Emu' -e '/media/sdcard0/Emu' -e '/mnt/SDCARD/Emus'; then
+    if cat /tmp/cmd_to_run.sh | grep -q -v -e "$SPRUCE_ROOT/Emu" -e '/media/sdcard0/Emu' -e "$SPRUCE_ROOT/Emus"; then
         kill_current_process
         # remove lastgame flag to prevent loading any App after next boot
         rm -f -- "${FLAGS_DIR}/lastgame.lock"
@@ -291,7 +293,7 @@ dim_screen_and_do_syncthing_check() {
             # Dimming screen before syncthing sync check
             dim_screen &
             DIM_SCREEN_PID=$!
-            /mnt/SDCARD/spruce/scripts/network/syncthing_sync_check.sh --shutdown
+            $SPRUCE_ROOT/spruce/scripts/network/syncthing_sync_check.sh --shutdown
         fi
 
         flag_remove "syncthing_startup_synced"
@@ -370,7 +372,7 @@ usb_storage_exit() {
 # mount point, making its files inaccessible. Release it only after staging
 # stage 2 and finishing card-dependent helpers; later shutdown steps use /tmp.
 usb_storage_release_gadget() {
-    hook=/mnt/SDCARD/App/USBStorageMode/usb_gadget.sh
+    hook=$SPRUCE_ROOT/App/USBStorageMode/usb_gadget.sh
     if [ ! -f "$hook" ]; then
         log_message "save_poweroff.sh: WARNING usb gadget hook missing at $hook"
         return 1
@@ -477,7 +479,7 @@ battery_snapshot poweroff
 stage_shutdown_stage_2
 
 [ "$USB_STORAGE_EXPORT" = 1 ] || blink_led_if_applicable
-/mnt/SDCARD/spruce/scripts/bluetooth.sh suspend
+$SPRUCE_ROOT/spruce/scripts/bluetooth.sh suspend
 device_prepare_for_poweroff "$s2_arg"   # "--reboot" when this ends in a reboot
 log_message "save_poweroff.sh: device prepared, closing apps"
 log_activity_event "$(get_current_app)" "STOP"

@@ -1,11 +1,13 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # PICO-8 rewrites config.txt itself on exit and spruce swaps one of the shipped
 # sdl_controllers.* presets over sdl_controllers.txt from its menu option.
-P8_DIR="/mnt/SDCARD/Saves/.lexaloffle/pico-8"
-SEED_DIR="/mnt/SDCARD/Emu/PICO8/.lexaloffle/pico-8"
+P8_DIR="$SPRUCE_ROOT/Saves/.lexaloffle/pico-8"
+SEED_DIR="$SPRUCE_ROOT/Emu/PICO8/.lexaloffle/pico-8"
 
 LIVE_CFG="$P8_DIR/config.txt"
 BACKUP_CFG="$SEED_DIR/config.txt"

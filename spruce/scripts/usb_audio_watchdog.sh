@@ -19,14 +19,16 @@
 # It also runs usb_audio_remote.sh on the routed card's own remote, keyed on the
 # route as well as the nodes: a replug can bring the same node numbers back.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # shellcheck disable=SC2154 # usb_card and usb_routed are set by usb_audio_helpers.sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 device_usb_audio_supported || exit 0
 
 POLL_INTERVAL="${USB_AUDIO_POLL_INTERVAL:-2}"
-REMOTE_READER=/mnt/SDCARD/spruce/scripts/usb_audio_remote.sh
-INOTIFYWAIT=/mnt/SDCARD/spruce/bin64/inotifywait
+REMOTE_READER=$SPRUCE_ROOT/spruce/scripts/usb_audio_remote.sh
+INOTIFYWAIT=$SPRUCE_ROOT/spruce/bin64/inotifywait
 WATCHED="/dev/snd /dev/input /tmp"
 EVENTS="/tmp/usb_audio_watchdog.$$"
 watcher=""
@@ -52,7 +54,7 @@ check() {
     if [ "$cur" != "$routed" ] && [ "$cur|$routed" != "$tried" ]; then
         log_message "usb_audio_watchdog.sh: USB audio ${cur:-removed}, rerouting"
         # Not the event FIFO as its stdin: a command reading it would eat events.
-        /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" </dev/null >/dev/null 2>&1
+        $SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME" </dev/null >/dev/null 2>&1
         # What the run left, not what it started from: a run that routed the
         # card leaves no mismatch, so one that reappears later is acted on.
         usb_audio_read_route

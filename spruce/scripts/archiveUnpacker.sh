@@ -1,13 +1,15 @@
 #!/bin/sh
 
-THEME_DIR="/mnt/SDCARD/Themes"
-ARCHIVE_DIR="/mnt/SDCARD/spruce/archives"
-ICON="/mnt/SDCARD/spruce/imgs/iconfresh.png"
-STATE_FILE="/mnt/SDCARD/Saves/spruce/unpacker_state"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+THEME_DIR="$SPRUCE_ROOT/Themes"
+ARCHIVE_DIR="$SPRUCE_ROOT/spruce/archives"
+ICON="$SPRUCE_ROOT/spruce/imgs/iconfresh.png"
+STATE_FILE="$SPRUCE_ROOT/Saves/spruce/unpacker_state"
 FIRSTBOOT_PACKAGE_PHASE_FLAG="firstboot_packages_extracting"
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/firstbootLaneCommon.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/firstbootLaneCommon.sh
 # This is a service to unpack archives that are preformatted to land in the right place.
 # Themes and preMenu have to be unpacked before the menu is displayed; preCmd holds
 # what games need before cmd_to_run. Every lane unpacks in the foreground.

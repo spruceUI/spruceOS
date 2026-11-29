@@ -12,6 +12,7 @@ from menus.games.utils.rom_info import RomInfo
 from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.spruce_root import SPRUCE_ROOT
 
 class MiyooTrimGameSystemUtils(GameSystemUtils):
     CORE_TO_FOLDER_LOOKUP = {
@@ -129,11 +130,11 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "yabasanshiro": ["YabaSanshiro"]
     }
 
-    def __init__(self, roms_path = "/mnt/SDCARD/Roms/", emu_path="/mnt/SDCARD/Emu/"):
+    def __init__(self, roms_path = f"{SPRUCE_ROOT}/Roms/", emu_path=f"{SPRUCE_ROOT}/Emu/"):
         self.roms_paths = [roms_path]
         self.emu_path = emu_path
         if(not os.path.exists(self.emu_path)):
-            self.emu_path =  "/mnt/SDCARD/Emus/"
+            self.emu_path =  f"{SPRUCE_ROOT}/Emus/"
             
         if(os.path.exists("/media/sdcard1/Roms/")):
             self.roms_paths.append("/media/sdcard1/Roms/")

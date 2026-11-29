@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # mupen64plus standalone. Its main config (video plugin, input mode, the
 # overlay menu's settings) is mupen64plus.cfg under the emulator dir the
@@ -8,7 +10,7 @@
 # .bak. InputAutoCfg.ini is mupen's pad table: a board that ships its own under
 # pad/ gets that one back (the launcher copies it into place anyway), any other
 # restores the shipped .bak.
-MUPEN_HOME="/mnt/SDCARD/Emu/N64/${MUPEN_DIR:-mupen64plus}"
+MUPEN_HOME="$SPRUCE_ROOT/Emu/N64/${MUPEN_DIR:-mupen64plus}"
 LIVE_CFG="$MUPEN_HOME/.config/mupen64plus/mupen64plus.cfg"
 BACKUP_CFG="$MUPEN_HOME/.config/mupen64plus/mupen64plus.cfg.bak"
 LIVE_AC="$MUPEN_HOME/InputAutoCfg.ini"

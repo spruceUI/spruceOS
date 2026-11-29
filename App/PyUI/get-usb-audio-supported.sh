@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Support cannot change within a boot, and /tmp clears at boot, so the answer is
 # kept there: later menu starts skip loading the helpers.
 CACHE=/tmp/usb_audio_supported
@@ -8,7 +10,7 @@ if [ -f "$CACHE" ]; then
     exit "${supported:-1}"
 fi
 
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 
 if [ ! -f "$HELPER_FUNCTIONS" ]; then
     echo "Error: helperFunctions.sh not found: $HELPER_FUNCTIONS" >&2

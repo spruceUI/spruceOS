@@ -1,12 +1,14 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # MagicX Mini Zero 28. Everything lives in MagicXCommon.sh; this file only
 # names the device's own config.
 
-. "/mnt/SDCARD/spruce/scripts/platform/oakmoss/MagicXCommon.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/oakmoss/MagicXCommon.sh"
 
 get_config_path() {
-    echo "/mnt/SDCARD/Saves/magicx-zero28-system.json"
+    echo "$SPRUCE_ROOT/Saves/magicx-zero28-system.json"
 }
 
 
@@ -15,9 +17,9 @@ get_config_path() {
 vibrate() {
     
     for _i in 0 1 2 ; do
-        /mnt/SDCARD/spruce/scripts/platform/utils/magicx/led.sh on
+        $SPRUCE_ROOT/spruce/scripts/platform/utils/magicx/led.sh on
         sleep 0.08
-        /mnt/SDCARD/spruce/scripts/platform/utils/magicx/led.sh off
+        $SPRUCE_ROOT/spruce/scripts/platform/utils/magicx/led.sh off
         sleep 0.08
     done
 }

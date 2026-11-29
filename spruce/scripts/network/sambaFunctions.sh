@@ -1,11 +1,13 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 if [ "$PLATFORM_ARCHITECTURE" = "armhf" ]; then
-	SMB_DIR=/mnt/SDCARD/spruce/bin/Samba
+	SMB_DIR=$SPRUCE_ROOT/spruce/bin/Samba
 else # aarch64
-	SMB_DIR=/mnt/SDCARD/spruce/bin64/Samba
+	SMB_DIR=$SPRUCE_ROOT/spruce/bin64/Samba
 fi
 
 start_samba_process(){

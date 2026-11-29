@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Shutdown-time UI that works with the card gone (SPR-MED-198).
 #
 # Sourced twice: from the card by the USB Storage Mode app to STAGE it into
@@ -21,7 +23,7 @@ shutdown_ui_rootfs_ld_path() {
     _out=""
     _old_ifs="$IFS"; IFS=:
     for _d in $LD_LIBRARY_PATH; do
-        case "$_d" in ""|/mnt/SDCARD*|/mnt/sdcard*) continue ;; esac
+        case "$_d" in ""|$SPRUCE_ROOT*|/mnt/sdcard*) continue ;; esac
         _out="${_out:+$_out:}$_d"
     done
     IFS="$_old_ifs"
@@ -31,14 +33,14 @@ shutdown_ui_rootfs_ld_path() {
 # Card side. Copy what the UI needs into SHUTDOWN_UI_DIR and record the
 # platform facts. Returns 1 if anything required is missing.
 shutdown_ui_stage() {
-    _bin=/mnt/SDCARD/spruce/bin64
-    [ "$PLATFORM_ARCHITECTURE" = "armhf" ] && _bin=/mnt/SDCARD/spruce/bin
-    _font=/mnt/SDCARD/Themes/SPRUCE/nunwen.ttf
-    _bg=/mnt/SDCARD/spruce/imgs/bg_tree.png
-    [ "${DISPLAY_WIDTH:-0}" -ge 1280 ] && _bg=/mnt/SDCARD/spruce/imgs/bg_tree_wide.png
+    _bin=$SPRUCE_ROOT/spruce/bin64
+    [ "$PLATFORM_ARCHITECTURE" = "armhf" ] && _bin=$SPRUCE_ROOT/spruce/bin
+    _font=$SPRUCE_ROOT/Themes/SPRUCE/nunwen.ttf
+    _bg=$SPRUCE_ROOT/spruce/imgs/bg_tree.png
+    [ "${DISPLAY_WIDTH:-0}" -ge 1280 ] && _bg=$SPRUCE_ROOT/spruce/imgs/bg_tree_wide.png
     rm -rf "$SHUTDOWN_UI_DIR"
     mkdir -p "$SHUTDOWN_UI_DIR" || return 1
-    for _f in "$_bin/display_text.elf" "$_bin/getevent" "$_font" "$_bg" /mnt/SDCARD/spruce/scripts/shutdown_ui.sh; do
+    for _f in "$_bin/display_text.elf" "$_bin/getevent" "$_font" "$_bg" $SPRUCE_ROOT/spruce/scripts/shutdown_ui.sh; do
         if [ ! -f "$_f" ]; then
             log_message "shutdown ui: cannot stage, missing $_f"
             return 1
@@ -48,7 +50,7 @@ shutdown_ui_stage() {
     cp "$_bin/getevent" "$SHUTDOWN_UI_DIR/getevent" &&
     cp "$_font" "$SHUTDOWN_UI_DIR/font.ttf" &&
     cp "$_bg" "$SHUTDOWN_UI_DIR/bg.png" &&
-    cp /mnt/SDCARD/spruce/scripts/shutdown_ui.sh "$SHUTDOWN_UI_DIR/shutdown_ui.sh" || return 1
+    cp $SPRUCE_ROOT/spruce/scripts/shutdown_ui.sh "$SHUTDOWN_UI_DIR/shutdown_ui.sh" || return 1
     chmod +x "$SHUTDOWN_UI_DIR/display_text.elf" "$SHUTDOWN_UI_DIR/getevent"
     # The TrimUI pad is a virtual node made by trimui_inputd. Where spruce runs a
     # patched copy from the card, the strict unmount kills it and the node goes

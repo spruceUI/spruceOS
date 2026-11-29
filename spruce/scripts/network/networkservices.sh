@@ -1,14 +1,16 @@
 #!/bin/sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/sshFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/sambaFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/sftpgoFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/syncthingFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/darkhttpdFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/timeFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/hostnameFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/mdnsFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sshFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sambaFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/sftpgoFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/syncthingFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/darkhttpdFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/timeFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/hostnameFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/mdnsFunctions.sh
 
 SFTP_SERVICE_NAME=$(get_sftp_service_name)
 SSH_SERVICE_NAME=$(get_ssh_service_name)

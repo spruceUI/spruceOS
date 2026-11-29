@@ -1,14 +1,16 @@
 #!/bin/sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 export PATH=/tmp/bin:$PATH
 export LD_LIBRARY_PATH=/tmp/lib:$LD_LIBRARY_PATH
 
-IMAGE_PATH="/mnt/SDCARD/spruce/imgs/image.png"
-ERROR_IMAGE_PATH="/mnt/SDCARD/spruce/imgs/notfound.png"
+IMAGE_PATH="$SPRUCE_ROOT/spruce/imgs/image.png"
+ERROR_IMAGE_PATH="$SPRUCE_ROOT/spruce/imgs/notfound.png"
 LOGO_NAME="bootlogo"
 PROCESSED_NAME="bootlogo_processed.bmp"
-TEMP_BMP="/mnt/SDCARD/App/BootLogo/temp_logo.bmp"
+TEMP_BMP="$SPRUCE_ROOT/App/BootLogo/temp_logo.bmp"
 MAX_SIZE=62234
 DIR="$(dirname "$0")"
 cd "$DIR" || exit 1
@@ -69,7 +71,7 @@ log_message "--Debug-- DISPLAY_HEIGHT = $DISPLAY_HEIGHT"
 log_message "--Debug-- LOGO_NAME = $LOGO_NAME"
 
 # Check for input image in BMP or PNG format
-LOGO_PATH="/mnt/SDCARD/App/BootLogo/$LOGO_NAME"
+LOGO_PATH="$SPRUCE_ROOT/App/BootLogo/$LOGO_NAME"
 if [ -f "${LOGO_PATH}.bmp" ]; then
     LOGO_PATH="${LOGO_PATH}.bmp"
 elif [ -f "${LOGO_PATH}.png" ]; then
@@ -99,7 +101,7 @@ esac
 
 if [ "$SKIP_GENERIC_CONVERT" = "0" ]; then
     EXTENSION="${LOGO_PATH##*.}"
-    BOOTLOGO_IMAGE_INFO="$(/mnt/SDCARD/spruce/bin/ffprobe -v error -select_streams v:0 -show_entries stream=width,height,pix_fmt -of compact=p=0:nk=1 -i "$LOGO_PATH")"
+    BOOTLOGO_IMAGE_INFO="$($SPRUCE_ROOT/spruce/bin/ffprobe -v error -select_streams v:0 -show_entries stream=width,height,pix_fmt -of compact=p=0:nk=1 -i "$LOGO_PATH")"
     if [ "$EXTENSION" != "bmp" ] || [ "$BOOTLOGO_IMAGE_INFO" != "$DISPLAY_WIDTH|$DISPLAY_HEIGHT|bgr24" ]; then
         log_message "Converting image to BMP format with resolution ${DISPLAY_WIDTH}x${DISPLAY_HEIGHT}..."
         ffmpeg -y -i "$LOGO_PATH" -vf "scale='if(gt(iw/ih,$DISPLAY_WIDTH/$DISPLAY_HEIGHT),$DISPLAY_WIDTH,-1)':'if(gt(iw/ih,$DISPLAY_WIDTH/$DISPLAY_HEIGHT),-1,$DISPLAY_HEIGHT)',pad=$DISPLAY_WIDTH:$DISPLAY_HEIGHT:($DISPLAY_WIDTH-iw)/2:($DISPLAY_HEIGHT-ih)/2:black" -pix_fmt bgr24 "$TEMP_BMP" > /dev/null 2>&1
@@ -320,7 +322,7 @@ case "$PLATFORM" in
         # writes 720x720 on the same hardware. Reading the file is right on both.
         BOOT_DEV="/dev/mmcblk0p2"
         BOOT_PATH="/tmp/bootres"
-        BACKUP="/mnt/SDCARD/App/BootLogo/bootlogo-backup.bmp"
+        BACKUP="$SPRUCE_ROOT/App/BootLogo/bootlogo-backup.bmp"
 
         if [ ! -b "$BOOT_DEV" ]; then
             log_message "Error: $BOOT_DEV not present."
@@ -427,7 +429,7 @@ case "$PLATFORM" in
         RES_DEV="/dev/disk/by-partlabel/resource"
         [ -b "$RES_DEV" ] || RES_DEV="$(findmnt -no SOURCE / 2>/dev/null | sed 's/p[0-9]*$/p2/')"
         WORK="/tmp/bootres"
-        BACKUP="/mnt/SDCARD/App/BootLogo/resource-backup.img"
+        BACKUP="$SPRUCE_ROOT/App/BootLogo/resource-backup.img"
         if [ ! -b "$RES_DEV" ]; then
             log_message "Error: resource partition not found."
             show_bootlogo_error "Boot partition not found. Cancelling boot logo swap."

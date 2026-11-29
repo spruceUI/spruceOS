@@ -1,8 +1,10 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 TARGET_VERSION="4.4.2"
 
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 if [ -f "$HELPER_FUNCTIONS" ]; then
     . "$HELPER_FUNCTIONS"
 else
@@ -17,8 +19,8 @@ fi
 # when onboarding new devices. This update script is intended to handle the transition
 # between these locations for existing spruce users.
 
-OLD_CFG_DIR=/mnt/SDCARD/RetroArch/platform
-NEW_CFG_DIR=/mnt/SDCARD/Saves/ra-configs
+OLD_CFG_DIR=$SPRUCE_ROOT/RetroArch/platform
+NEW_CFG_DIR=$SPRUCE_ROOT/Saves/ra-configs
 
 mkdir -p "$NEW_CFG_DIR"
 

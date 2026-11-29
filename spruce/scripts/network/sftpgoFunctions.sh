@@ -1,10 +1,12 @@
 #!/bin/sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 if [ "$PLATFORM_ARCHITECTURE" = "armhf" ]; then
-	SFTPGO_DIR="/mnt/SDCARD/spruce/bin/SFTPGo"
+	SFTPGO_DIR="$SPRUCE_ROOT/spruce/bin/SFTPGo"
 else # aarch64
-	SFTPGO_DIR="/mnt/SDCARD/spruce/bin64/SFTPGo"
+	SFTPGO_DIR="$SPRUCE_ROOT/spruce/bin64/SFTPGo"
 fi
 
 start_sftpgo_process() {

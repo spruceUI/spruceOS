@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Stop BaseOS's respawned session from re-mounting the card during shutdown.
 #
 # BaseOS's /etc/inittab respawns its session script (/sbin/frontend-session; the
@@ -34,7 +36,7 @@ shield_baseos_session() {
     # Run the shim from /tmp: one started from /usr pins it, and on the BaseOS Flip /usr
     # is an overlay on a card loop (the likely card holder in stage 2's retries, 2026-10-17).
     _bb=/tmp/spruce-shield/busybox _shell=/bin/sh _sleep=sleep
-    if [ -x "$_bb" ] || { mkdir -p "${_bb%/*}" && cp /mnt/SDCARD/spruce/bin64/busybox "$_bb" 2>/dev/null &&
+    if [ -x "$_bb" ] || { mkdir -p "${_bb%/*}" && cp $SPRUCE_ROOT/spruce/bin64/busybox "$_bb" 2>/dev/null &&
         chmod +x "$_bb"; }; then
         "$_bb" true 2>/dev/null && _shell="$_bb sh" _sleep="exec $_bb sleep"
     fi

@@ -19,7 +19,9 @@
 #                     one this device has, and end the menu: spruce reopens it
 #                     there (several seconds: PyUI's own start-up)
 
-. /mnt/SDCARD/App/Netplay/launcher/firmware.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/App/Netplay/launcher/firmware.sh
 
 ROMS=$SDCARD_PATH/Roms
 JQ=$SDCARD_PATH/spruce/bin64/jq

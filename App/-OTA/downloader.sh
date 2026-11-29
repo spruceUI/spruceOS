@@ -1,18 +1,20 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-IMAGE_PATH="/mnt/SDCARD/spruce/imgs/update.png"
-BAD_IMG="/mnt/SDCARD/spruce/imgs/notfound.png"
-CONFIG_FILE="/mnt/SDCARD/App/-OTA/config.json"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+IMAGE_PATH="$SPRUCE_ROOT/spruce/imgs/update.png"
+BAD_IMG="$SPRUCE_ROOT/spruce/imgs/notfound.png"
+CONFIG_FILE="$SPRUCE_ROOT/App/-OTA/config.json"
 
 OTA_URL="https://spruceui.github.io/OTA/spruce"
 OTA_URL_BACKUP="https://raw.githubusercontent.com/spruceUI/spruceui.github.io/refs/heads/main/OTA/spruce"
 OTA_URL_BACKUP_BACKUP="https://raw.githubusercontent.com/spruceUI/spruceSource/refs/heads/main/OTA/spruce"
-TMP_DIR="/mnt/SDCARD/App/-OTA/tmp"
+TMP_DIR="$SPRUCE_ROOT/App/-OTA/tmp"
 # Written by updater.py after a nightly install: the stable release that
 # nightly was generated from. Absent on stable installs.
-NIGHTLY_BASE_FILE="/mnt/SDCARD/Saves/spruce/ota_nightly_base"
+NIGHTLY_BASE_FILE="$SPRUCE_ROOT/Saves/spruce/ota_nightly_base"
 
 ##### FUNCTIONS #####
 
@@ -137,7 +139,7 @@ version_num() {
 # Keep every identity reader in this function so that swap is a one-place
 # change (the boot-time checker in runtimeHelper.sh mirrors it).
 installed_nightly_build() {
-    sed -n 's/^Last commit: *//p' /mnt/SDCARD/commits_nightly.txt 2>/dev/null | head -n 1 | tr -d '[:space:]' | tr 'A-F' 'a-f'
+    sed -n 's/^Last commit: *//p' $SPRUCE_ROOT/commits_nightly.txt 2>/dev/null | head -n 1 | tr -d '[:space:]' | tr 'A-F' 'a-f'
 }
 
 # Short form of a build identity for messages.
@@ -230,7 +232,7 @@ rgb_led lrm12b blink2 0000FF 1500 "-1" mmc0
 if [ "$PLATFORM" = "A30" ]; then
     VERSION="$(cat /usr/miyoo/version)"
     if [ "$VERSION" -lt 20240713100458 ]; then
-        jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "/mnt/SDCARD/App/-FirmwareUpdate-/config.json" > "/mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp" && mv "/mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp" "/mnt/SDCARD/App/-FirmwareUpdate-/config.json"
+        jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "$SPRUCE_ROOT/App/-FirmwareUpdate-/config.json" > "$SPRUCE_ROOT/App/-FirmwareUpdate-/config.json.tmp" && mv "$SPRUCE_ROOT/App/-FirmwareUpdate-/config.json.tmp" "$SPRUCE_ROOT/App/-FirmwareUpdate-/config.json"
         display_image_and_text "$IMAGE_PATH" 35 25 "Firmware version is too old. Please update your firmware using the Firmware Updater app, then try again." 75
         sleep 5
         exit 1
@@ -637,7 +639,7 @@ while IFS='|' read -r QUEUE_VERSION QUEUE_CHECKSUM QUEUE_LINK QUEUE_SIZE QUEUE_I
     QUEUE_NUMBER=$((QUEUE_NUMBER + 1))
 
     FILENAME=$(echo "$QUEUE_LINK" | sed 's/.*\///')
-    OUTPUT_FILE="/mnt/SDCARD/$FILENAME"
+    OUTPUT_FILE="$SPRUCE_ROOT/$FILENAME"
 
     log_message "OTA: Processing archive $QUEUE_NUMBER/$QUEUE_COUNT: $QUEUE_FROM -> $QUEUE_VERSION ($QUEUE_TYPE)"
 
@@ -707,7 +709,7 @@ done < "$TMP_DIR/ota_queue"
 sync
 
 # Show updater app
-jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "/mnt/SDCARD/App/-Updater/config.json" > "/mnt/SDCARD/App/-Updater/config.json.tmp" && mv "/mnt/SDCARD/App/-Updater/config.json.tmp" "/mnt/SDCARD/App/-Updater/config.json"
+jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "$SPRUCE_ROOT/App/-Updater/config.json" > "$SPRUCE_ROOT/App/-Updater/config.json.tmp" && mv "$SPRUCE_ROOT/App/-Updater/config.json.tmp" "$SPRUCE_ROOT/App/-Updater/config.json"
 
 # Check battery level before asking to update
 BATTERY_CAPACITY="$(device_get_battery_percent)"
@@ -728,7 +730,7 @@ if confirm 30 0; then
     # Reset label on OTA app so it doesn't appear there's immediately an update after updating
     reset_update_label
 
-    "$(get_python_path)" /mnt/SDCARD/App/-Updater/updater.py
+    "$(get_python_path)" $SPRUCE_ROOT/App/-Updater/updater.py
 
 else
     log_message "OTA: Update declined"

@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 FIRSTBOOT_PROGRESS_STATE_FILE="${FIRSTBOOT_PROGRESS_STATE_FILE:-/tmp/firstboot_extract_progress_state}"
 
 format_firstboot_extract_progress_text() {
@@ -12,7 +14,7 @@ format_firstboot_extract_progress_text() {
 display_firstboot_extract_progress() {
     completed="${1:-0}"
     total="${2:-0}"
-    icon="${3:-/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png}"
+    icon="${3:-$SPRUCE_ROOT/spruce/imgs/tree_sm_close_crop.png}"
 
     start_pyui_message_writer
     display_image_and_text "$icon" 35 25 "$(format_firstboot_extract_progress_text "$completed" "$total")" 75

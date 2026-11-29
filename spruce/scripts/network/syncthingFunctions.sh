@@ -1,17 +1,19 @@
 #! /bin/sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 export STGUIADDRESS="http://0.0.0.0:8384"
 export STNOUPGRADE="true"
 
-export ST_DIR=/mnt/SDCARD/Saves/syncthing
+export ST_DIR=$SPRUCE_ROOT/Saves/syncthing
 ST_USER=spruce
 ST_PASS=happygaming
 
 if [ "$PLATFORM_ARCHITECTURE" = "armhf" ]; then
-    ST_BIN=/mnt/SDCARD/spruce/bin/Syncthing/bin/syncthing
+    ST_BIN=$SPRUCE_ROOT/spruce/bin/Syncthing/bin/syncthing
 else # aarch64
-    ST_BIN=/mnt/SDCARD/spruce/bin64/Syncthing/bin/syncthing
+    ST_BIN=$SPRUCE_ROOT/spruce/bin64/Syncthing/bin/syncthing
 fi
 
 generate_config() {

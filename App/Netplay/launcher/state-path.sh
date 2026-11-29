@@ -2,7 +2,9 @@
 # Shared by launcher helpers. Persistent and recovery state belongs outside the
 # replaceable pak directory so an update cannot erase preferences or strand a
 # device mid-session.
-: "${SDCARD_PATH:=/mnt/SDCARD}"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+: "${SDCARD_PATH:=$SPRUCE_ROOT}"
 : "${PLATFORM:=tg5040}"
 : "${NETPLAY_PAK:=${NP:-$SDCARD_PATH/Tools/$PLATFORM/Netplay.pak}}"
 : "${NETPLAY_STATE:=$SDCARD_PATH/.userdata/shared/Netplay}"
@@ -33,7 +35,7 @@ export NETPLAY_STATE
 netplay_end_session() {
 	rm -f "$1" "$NETPLAY_STATE/broker.pid" "$NETPLAY_STATE/broker.status"
 	if [ -x "$NETPLAY_PAK/launcher/gameswitcher.sh" ]; then
-		SDCARD_PATH="${SDCARD_PATH:-/mnt/SDCARD}" PLATFORM="${PLATFORM:-tg5040}" \
+		SDCARD_PATH="${SDCARD_PATH:-$SPRUCE_ROOT}" PLATFORM="${PLATFORM:-tg5040}" \
 			NETPLAY_PAK="$NETPLAY_PAK" \
 			sh "$NETPLAY_PAK/launcher/gameswitcher.sh" idle >/dev/null 2>&1
 	fi

@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
     # read joystick raw data from serial input and apply calibration,
     # then send analog input to /dev/input/event4 when in ANALOG_MODE (this is default)
     # and send keyboard input to /dev/input/event3 when in KEYBOARD_MODE.
@@ -8,7 +10,7 @@
 
 WATCHED_FILE="/config/joypad.config"
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 sleep 0.3 ### wait long enough to create the virtual joypad
 touch "$WATCHED_FILE"
@@ -23,7 +25,7 @@ while true; do
         # start new joystickinput process with new calibration values
         disable_joystick="$(get_config_value '.menuOptions."System Settings".disableJoystick.selected' "False")"
         if [ "$disable_joystick" = "False" ]; then
-            /mnt/SDCARD/spruce/bin/joystickinput /dev/ttyS2 /config/joypad.config -axis $EVENT_PATH_JOYPAD -key $EVENT_PATH_KEYBOARD &
+            $SPRUCE_ROOT/spruce/bin/joystickinput /dev/ttyS2 /config/joypad.config -axis $EVENT_PATH_JOYPAD -key $EVENT_PATH_KEYBOARD &
         fi
 
         if pgrep MainUI >/dev/null; then

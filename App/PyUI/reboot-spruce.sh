@@ -1,4 +1,6 @@
 #!/bin/sh
 
-chmod +x /mnt/SDCARD/spruce/scripts/save_poweroff.sh
-/mnt/SDCARD/spruce/scripts/save_poweroff.sh --reboot
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+chmod +x $SPRUCE_ROOT/spruce/scripts/save_poweroff.sh
+$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh --reboot

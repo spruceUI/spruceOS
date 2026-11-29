@@ -3,12 +3,14 @@
 # B_VOLUP/B_VOLDOWN; buttons_watchdog.sh sources the .cfg once at startup, so
 # restart it. Backgrounded and detached for the same reasons as menuButton.sh.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 log_message "volumeButtons.sh: volume buttons are now ${1:-unset}, restarting buttons_watchdog.sh"
 
 (
-    WATCHDOG="/mnt/SDCARD/spruce/scripts/buttons_watchdog.sh"
+    WATCHDOG="$SPRUCE_ROOT/spruce/scripts/buttons_watchdog.sh"
     stop_running_watchdog "$WATCHDOG"
     sleep 1
     "$WATCHDOG" &

@@ -2,8 +2,10 @@
 # changeCmd of Settings > RetroAchievements Settings > Web API Key. Cheevos reads the key
 # from KEY_FILE.
 
-KEY_FILE=/mnt/SDCARD/Saves/cheevos/apikey.txt
-SPRUCE_CFG=/mnt/SDCARD/Saves/spruce/spruce-config.json
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+KEY_FILE=$SPRUCE_ROOT/Saves/cheevos/apikey.txt
+SPRUCE_CFG=$SPRUCE_ROOT/Saves/spruce/spruce-config.json
 KEY_PATH='.menuOptions."RetroAchievements Settings".webApiKey.selected'
 key="$(printf '%s' "$1" | tr -d ' \t\r\n')"
 

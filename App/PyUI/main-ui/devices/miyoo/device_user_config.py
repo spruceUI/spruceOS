@@ -6,6 +6,7 @@ from controller.controller_inputs import ControllerInput
 from utils.consts import GAME_SWITCHER, RECENTS
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.spruce_root import SPRUCE_ROOT
 
 class DeviceUserConfig:
     TOUCH_LONG_PRESS_SECONDS_DEFAULT = 0.5
@@ -329,7 +330,7 @@ class DeviceUserConfig:
     # time. Hence a sibling of the per-device files rather than a shared key in
     # an existing config.
     TIMEZONE_KEY = "timezone"
-    SHARED_CONFIG_PATH = "/mnt/SDCARD/Saves/spruce/shared-system.json"
+    SHARED_CONFIG_PATH = f"{SPRUCE_ROOT}/Saves/spruce/shared-system.json"
 
     @classmethod
     def _read_shared(cls):

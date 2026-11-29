@@ -21,6 +21,7 @@ from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.spruce_root import SPRUCE_ROOT
 
 class MiyooA30(MiyooDevice):
     OUTPUT_MIXER = 2
@@ -34,7 +35,7 @@ class MiyooA30(MiyooDevice):
         self.audio_player = AudioPlayerDelegateSdl2()
         script_dir = Path(__file__).resolve().parent
         source = script_dir / 'a30-system.json'
-        self._load_system_config("/mnt/SDCARD/Saves/a30-system.json", source)
+        self._load_system_config(f"{SPRUCE_ROOT}/Saves/a30-system.json", source)
 
         if(main_ui_mode):
             self.miyoo_games_file_parser = MiyooGamesFileParser()        
@@ -65,7 +66,7 @@ class MiyooA30(MiyooDevice):
             }
             # Done to try to account for external systems editting the config file
             self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
-                "/mnt/SDCARD/Saves/a30-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
+                f"{SPRUCE_ROOT}/Saves/a30-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
         super().__init__()
 
 

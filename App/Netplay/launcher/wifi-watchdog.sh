@@ -22,13 +22,15 @@
 # A reboot does not need covering: the temporary supplicant config lives in
 # /tmp, so the platform's own init brings WiFi back normally on the next boot.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Pak path as $1 when the caller knows it (the launch stub derives it from the
 # session file); otherwise fall back to the environment. Relying on inherited
 # SDCARD_PATH/PLATFORM alone was fragile - the stub does not export them.
 if [ -n "$1" ] && [ -d "$1" ]; then
 	NP="$1"
 else
-	: "${SDCARD_PATH:=/mnt/SDCARD}"
+	: "${SDCARD_PATH:=$SPRUCE_ROOT}"
 	: "${PLATFORM:=tg5040}"
 	NP="$SDCARD_PATH/Tools/$PLATFORM/Netplay.pak"
 fi

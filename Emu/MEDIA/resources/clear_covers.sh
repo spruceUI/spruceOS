@@ -5,6 +5,8 @@
 # Clears: /mnt/SDCARD/Roms/MEDIA/  (fully)
 #         /mnt/SDCARD/Media/        (skips Media/Music/ and its subdirs)
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 count=0
 tmplist="/tmp/gvu_clear_$$.txt"
 
@@ -28,7 +30,7 @@ clear_dir() {
     rm -f "$tmplist"
 }
 
-clear_dir "/mnt/SDCARD/Roms/MEDIA" ""
-clear_dir "/mnt/SDCARD/Media"      "/mnt/SDCARD/Media/Music"
+clear_dir "$SPRUCE_ROOT/Roms/MEDIA" ""
+clear_dir "$SPRUCE_ROOT/Media"      "$SPRUCE_ROOT/Media/Music"
 
 echo "Done. Removed $count cover file(s)."

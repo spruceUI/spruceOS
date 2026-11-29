@@ -1,4 +1,6 @@
 #!/bin/sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 set -eu
 
 test_dir="$(mktemp -d /tmp/spruce-m3u.XXXXXX)"
@@ -15,7 +17,7 @@ auto_regen_tmp_update() { :; }
 sync() { :; }
 sleep() { :; }
 EOF
-sed "s@/mnt/SDCARD@$sdcard@g" "$script_dir/m3u_generator.sh" > "$test_dir/generator.sh"
+sed "s@$SPRUCE_ROOT@$sdcard@g" "$script_dir/m3u_generator.sh" > "$test_dir/generator.sh"
 
 run_case() {
     system="$1"
@@ -29,7 +31,7 @@ run_case() {
     : > "$roms/Unrelated ($disc 1).bad"
     : > "$roms/Cartridge.bin"
 
-    sh "$test_dir/generator.sh" "/mnt/SDCARD/Emu/$system/../../Roms/$system/game"
+    sh "$test_dir/generator.sh" "$SPRUCE_ROOT/Emu/$system/../../Roms/$system/game"
 
     printf '.Test Game/Test Game (%s 1).%s\n.Test Game/Test Game (%s 2).%s\n' \
         "$disc" "$extension" "$disc" "$extension" | diff -u - "$roms/Test Game.m3u"
@@ -62,7 +64,7 @@ for number in 1 2; do
     : > "$roms/CD Game (Disc $number).cue"
     : > "$roms/CD Game (Disc $number).bin"
 done
-sh "$test_dir/generator.sh" "/mnt/SDCARD/Emu/SEGACD/../../Roms/SEGACD/game"
+sh "$test_dir/generator.sh" "$SPRUCE_ROOT/Emu/SEGACD/../../Roms/SEGACD/game"
 printf '.CD Game/CD Game (Disc 1).cue\n.CD Game/CD Game (Disc 2).cue\n' |
     diff -u - "$roms/CD Game.m3u"
 test -f "$roms/.CD Game/CD Game (Disc 1).bin"
@@ -74,7 +76,7 @@ for number in 1 2; do
     : > "$roms/Revision (Disk $number) (Rev 1).dsk"
     : > "$roms/TOSEC (Disk $number of 2).dsk"
 done
-sh "$test_dir/generator.sh" "/mnt/SDCARD/Emu/MSX/../../Roms/MSX/game"
+sh "$test_dir/generator.sh" "$SPRUCE_ROOT/Emu/MSX/../../Roms/MSX/game"
 printf '.Revision (Rev 1)/Revision (Disk 1) (Rev 1).dsk\n.Revision (Rev 1)/Revision (Disk 2) (Rev 1).dsk\n' |
     diff -u - "$roms/Revision (Rev 1).m3u"
 printf '.TOSEC/TOSEC (Disk 1 of 2).dsk\n.TOSEC/TOSEC (Disk 2 of 2).dsk\n' |

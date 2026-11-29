@@ -17,6 +17,7 @@ from utils.logger import PyUiLogger
 from devices.device_common import DeviceCommon
 from utils.py_ui_config import PyUiConfig
 from menus.language.language import Language
+from utils.spruce_root import SPRUCE_ROOT
 
 
 class RocknixDevice(DeviceCommon):
@@ -74,19 +75,19 @@ class RocknixDevice(DeviceCommon):
             Display.display_message(Language.label("noCoreFound", "No core found"), 2_000)
             return
 
-        selected_core = "/mnt/SDCARD/RetroArch/.retroarch/cores64/" + selected_core + "_libretro.so"
+        selected_core = f"{SPRUCE_ROOT}/RetroArch/.retroarch/cores64/" + selected_core + "_libretro.so"
 
         #shutil.copyfile("/mnt/SDCARD/RetroArch/platform/retroarch-AnbernicRG_XX-universal.cfg", "/mnt/SDCARD/RetroArch/retroarch.cfg")
         cmds = [
                 #"/usr/bin/retroarch",
-                "/mnt/SDCARD/RetroArch/ra64.rgds",
+                f"{SPRUCE_ROOT}/RetroArch/ra64.rgds",
                 "-v",
-                "--config", "/mnt/SDCARD/RetroArch/platform/retroarch-RGDS.cfg",
-                "--log-file","/mnt/SDCARD/Saves/spruce/retroarch.log",
+                "--config", f"{SPRUCE_ROOT}/RetroArch/platform/retroarch-RGDS.cfg",
+                "--log-file",f"{SPRUCE_ROOT}/Saves/spruce/retroarch.log",
                 "-L",selected_core,
                 rom_info.rom_file_path]
 
-        directory = "/mnt/SDCARD/RetroArch/"
+        directory = f"{SPRUCE_ROOT}/RetroArch/"
         PyUiLogger.get_logger().debug(f"About to launch {cmds} from dir {directory}")
         Display.deinit_display()
         subprocess.run(cmds, cwd = directory)
@@ -189,22 +190,22 @@ class RocknixDevice(DeviceCommon):
         return None
 
     def get_favorites_path(self):
-        return "/mnt/SDCARD/Saves/pyui-favorites.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-favorites.json"
     
     def get_recents_path(self):
-        return "/mnt/SDCARD/Saves/pyui-recents.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-recents.json"
             
     def get_apps_config_path(self):
-        return "/mnt/SDCARD/Saves/pyui-apps.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-apps.json"
 
     def get_collections_path(self):
-        return "/mnt/SDCARD/Collections/"
+        return f"{SPRUCE_ROOT}/Collections/"
 
     def launch_stock_os_menu(self):
         os._exit(0)
 
     def get_state_path(self):
-        return "/mnt/SDCARD/pyui/config/pyui-state.json"
+        return f"{SPRUCE_ROOT}/pyui/config/pyui-state.json"
 
     def calibrate_sticks(self):
         pass

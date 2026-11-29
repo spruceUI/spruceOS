@@ -1,10 +1,12 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/emu/lib/scummvm_functions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-EMU_DIR="/mnt/SDCARD/Emu/SCUMMVM"
-LOG_DIR="/mnt/SDCARD/Saves/spruce"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/emu/lib/scummvm_functions.sh
+
+EMU_DIR="$SPRUCE_ROOT/Emu/SCUMMVM"
+LOG_DIR="$SPRUCE_ROOT/Saves/spruce"
 
 log_message "Scanning for ScummVM games..."
 run_scummvm_scan

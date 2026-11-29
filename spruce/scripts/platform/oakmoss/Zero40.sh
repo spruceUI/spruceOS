@@ -1,12 +1,14 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # MagicX Zero 40. Everything lives in MagicXCommon.sh; this file only names the
 # device's own config. The touchscreen node is resolved at device_init.
 
-. "/mnt/SDCARD/spruce/scripts/platform/oakmoss/MagicXCommon.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/oakmoss/MagicXCommon.sh"
 
 get_config_path() {
-    echo "/mnt/SDCARD/Saves/magicx-zero40-system.json"
+    echo "$SPRUCE_ROOT/Saves/magicx-zero40-system.json"
 }
 
 # XR829 on ttyS1 (the Zero 28 and XU20 have no Bluetooth): the base's

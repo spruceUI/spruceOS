@@ -28,7 +28,9 @@ import zipfile
 import tempfile
 import shutil
 
-CURL         = "/mnt/SDCARD/spruce/bin/curl"
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
+CURL         = f"{SPRUCE_ROOT}/spruce/bin/curl"
 RESULTS_FILE = "/tmp/gvu_sub_results.txt"
 DONE_FILE    = "/tmp/gvu_sub_done"
 SUBDL_DL_BASE = "https://dl.subdl.com"

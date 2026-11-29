@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Polls for the pad node before the button watchdogs start: at most TICKS polls, TICK_S apart.
 PAD_NODE_WAIT_TICKS=40
 PAD_NODE_WAIT_TICK_S=0.05
@@ -68,14 +70,14 @@ stop_running_watchdog() {
 
 # For when a pad daemon restart recreated the input node: getevent and idlemon stay on the dead fd.
 restart_pad_readers() {
-    for _wd in /mnt/SDCARD/spruce/scripts/menubutton_watchdog.sh /mnt/SDCARD/spruce/scripts/buttons_watchdog.sh; do
+    for _wd in $SPRUCE_ROOT/spruce/scripts/menubutton_watchdog.sh $SPRUCE_ROOT/spruce/scripts/buttons_watchdog.sh; do
         stop_running_watchdog "$_wd"
     done
     unset _wd
     sleep 1
-    /mnt/SDCARD/spruce/scripts/menubutton_watchdog.sh </dev/null >/dev/null 2>&1 &
-    /mnt/SDCARD/spruce/scripts/buttons_watchdog.sh </dev/null >/dev/null 2>&1 &
-    /mnt/SDCARD/spruce/scripts/idle_watchdog.sh </dev/null >/dev/null 2>&1 &
+    $SPRUCE_ROOT/spruce/scripts/menubutton_watchdog.sh </dev/null >/dev/null 2>&1 &
+    $SPRUCE_ROOT/spruce/scripts/buttons_watchdog.sh </dev/null >/dev/null 2>&1 &
+    $SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh </dev/null >/dev/null 2>&1 &
 
     SYSTEM_CPU=${DEVICE_MAX_CORES_ONLINE%"${DEVICE_MAX_CORES_ONLINE#?}"}
     pin_cpu "$SYSTEM_CPU" -n menubutton_watchdog.sh &
@@ -90,13 +92,13 @@ launch_common_startup_watchdogs_v2() {
     # is in the list unconditionally: if the last run started it and this one has
     # no lid, it still has to go.
     for _wd in \
-        /mnt/SDCARD/spruce/scripts/menubutton_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/idle_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/battery_level_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/power_button_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/buttons_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/lid_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/wifi_watchdog.sh
+        $SPRUCE_ROOT/spruce/scripts/menubutton_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/battery_level_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/power_button_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/buttons_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/lid_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/wifi_watchdog.sh
     do
         stop_running_watchdog "$_wd"
     done
@@ -113,11 +115,11 @@ launch_common_startup_watchdogs_v2() {
         && log_message "watchdogs: $EVENT_PATH_READ_INPUTS_SPRUCE still missing, starting the button watchdogs anyway"
     unset _pad_ticks
 
-    /mnt/SDCARD/spruce/scripts/menubutton_watchdog.sh &
-    /mnt/SDCARD/spruce/scripts/idle_watchdog.sh &
-    /mnt/SDCARD/spruce/scripts/battery_level_watchdog.sh &
-    /mnt/SDCARD/spruce/scripts/power_button_watchdog.sh &
-    /mnt/SDCARD/spruce/scripts/buttons_watchdog.sh &
+    $SPRUCE_ROOT/spruce/scripts/menubutton_watchdog.sh &
+    $SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh &
+    $SPRUCE_ROOT/spruce/scripts/battery_level_watchdog.sh &
+    $SPRUCE_ROOT/spruce/scripts/power_button_watchdog.sh &
+    $SPRUCE_ROOT/spruce/scripts/buttons_watchdog.sh &
 
     SYSTEM_CPU=${DEVICE_MAX_CORES_ONLINE%"${DEVICE_MAX_CORES_ONLINE#?}"}
     pin_cpu "$SYSTEM_CPU" -n menubutton_watchdog.sh &
@@ -127,12 +129,12 @@ launch_common_startup_watchdogs_v2() {
     pin_cpu "$SYSTEM_CPU" -n buttons_watchdog.sh &
 
     if [ "$HAS_LID" = "true" ]; then
-        /mnt/SDCARD/spruce/scripts/lid_watchdog.sh &
+        $SPRUCE_ROOT/spruce/scripts/lid_watchdog.sh &
         pin_cpu "$SYSTEM_CPU" -n lid_watchdog.sh &
     fi
 
     if device_wifi_watchdog_enabled; then
-        /mnt/SDCARD/spruce/scripts/wifi_watchdog.sh &
+        $SPRUCE_ROOT/spruce/scripts/wifi_watchdog.sh &
         pin_cpu "$SYSTEM_CPU" -n wifi_watchdog.sh &
     fi
 

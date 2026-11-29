@@ -1,17 +1,19 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 export EVENT_PATH_JOYPAD="/dev/input/event4"
 export EVENT_PATH_KEYBOARD="/dev/input/event3"
 
-. "/mnt/SDCARD/spruce/scripts/platform/common32bit.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/cpu_control_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
-. "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/common32bit.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/cpu_control_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "$SPRUCE_ROOT/spruce/scripts/retroarch_utils.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/sleep_functions.sh"
 
 get_config_path() {
     # Return the full path
-    echo "/mnt/SDCARD/Saves/a30-system.json"
+    echo "$SPRUCE_ROOT/Saves/a30-system.json"
 }
 
 set_overclock() {
@@ -21,7 +23,7 @@ set_overclock() {
         flag_add "setting_cpu" --tmp
         cores_online "$DEVICE_MAX_CORES_ONLINE"
         unlock_governor 2>/dev/null
-        /mnt/SDCARD/spruce/a30/setcpu/utils "performance" 4 $oc_freq 384 1080 1
+        $SPRUCE_ROOT/spruce/a30/setcpu/utils "performance" 4 $oc_freq 384 1080 1
         lock_governor 2>/dev/null
         log_message "CPU Mode now locked to OVERCLOCK" -v
         flag_remove "setting_cpu"
@@ -164,7 +166,7 @@ post_pyui_exit(){
 }
 
 A30_notify_about_FW_update_if_needed(){
-    FW_ICON="/mnt/SDCARD/Themes/SPRUCE/icons/app/firmwareupdate.png"
+    FW_ICON="$SPRUCE_ROOT/Themes/SPRUCE/icons/app/firmwareupdate.png"
 
     # A30's firmware check
     VERSION=$(cat /usr/miyoo/version)
@@ -185,7 +187,7 @@ check_if_fw_needs_update() {
 
 take_screenshot() {
     screenshot_path="$1"
-    /mnt/SDCARD/spruce/a30/screenshot.sh "$screenshot_path"
+    $SPRUCE_ROOT/spruce/a30/screenshot.sh "$screenshot_path"
 }
 
 WAKE_ALARM_PATH="/sys/class/rtc/rtc0/wakealarm"
@@ -262,15 +264,15 @@ device_specific_wake_from_sleep() {
 
 runtime_mounts_A30() {
     mkdir -p /var/lib/alsa
-    mount -o bind "/mnt/SDCARD/miyoo/var/lib" /var/lib &
-    mount -o bind /mnt/SDCARD/miyoo/lib /usr/miyoo/lib &
+    mount -o bind "$SPRUCE_ROOT/miyoo/var/lib" /var/lib &
+    mount -o bind $SPRUCE_ROOT/miyoo/lib /usr/miyoo/lib &
     mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
     mount -o bind "${SPRUCE_ETC_DIR}/group" /etc/group &
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
-    /mnt/SDCARD/spruce/a30/sdl2/bind.sh &
+    $SPRUCE_ROOT/spruce/a30/sdl2/bind.sh &
     wait
-    touch /mnt/SDCARD/spruce/bin/python/bin/MainUI
-    mount --bind /mnt/SDCARD/spruce/bin/python/bin/python3.10 /mnt/SDCARD/spruce/bin/python/bin/MainUI
+    touch $SPRUCE_ROOT/spruce/bin/python/bin/MainUI
+    mount --bind $SPRUCE_ROOT/spruce/bin/python/bin/python3.10 $SPRUCE_ROOT/spruce/bin/python/bin/MainUI
 }
 
 device_init() {
@@ -290,9 +292,9 @@ device_init() {
     mv /dev/ttyS0 /dev/ttyS2
 
     # create virtual joypad from keyboard input, it should create /dev/input/event4 system file
-    cd "/mnt/SDCARD/spruce/bin"
+    cd "$SPRUCE_ROOT/spruce/bin"
     ./joypad $EVENT_PATH_KEYBOARD &
-    /mnt/SDCARD/spruce/scripts/platform/utils/a30/autoReloadCalibration.sh &
+    $SPRUCE_ROOT/spruce/scripts/platform/utils/a30/autoReloadCalibration.sh &
 }
 
 launch_startup_watchdogs(){
@@ -305,7 +307,7 @@ set_event_arg_for_idlemon() {
 
 set_default_ra_hotkeys() {
         
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

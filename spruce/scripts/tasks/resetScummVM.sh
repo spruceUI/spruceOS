@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # ScummVM keeps a per-platform-family scummvm.ini under Saves/.config, seeded
 # once from Emu/SCUMMVM/.config by scummvm_functions.sh; this puts the shipped
@@ -19,8 +21,8 @@ case "$PLATFORM" in
     "MiyooMini")  SCUMMVM_TARGET="mini" ;;
     *)            SCUMMVM_TARGET="flip" ;;
 esac
-LIVE_INI="/mnt/SDCARD/Saves/.config/scummvm-$SCUMMVM_TARGET/scummvm.ini"
-SHIPPED_INI="/mnt/SDCARD/Emu/SCUMMVM/.config/scummvm-$SCUMMVM_TARGET.ini"
+LIVE_INI="$SPRUCE_ROOT/Saves/.config/scummvm-$SCUMMVM_TARGET/scummvm.ini"
+SHIPPED_INI="$SPRUCE_ROOT/Emu/SCUMMVM/.config/scummvm-$SCUMMVM_TARGET.ini"
 
 log_message "Resetting ScummVM config to default ($SCUMMVM_TARGET)."
 mkdir -p "${LIVE_INI%/*}"

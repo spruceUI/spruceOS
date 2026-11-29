@@ -1,13 +1,15 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals: EMU_DIR, ROM_FILE, PLATFORM, CORE, LOG_DIR
 # Provides: run_advmame
 
 run_advmame() {
-	COMMON_DIR="/mnt/SDCARD/Saves/saves/advmame"
-	export HOME="$(platform_path "/mnt/SDCARD/Saves/saves/advmame/%s")"
+	COMMON_DIR="$SPRUCE_ROOT/Saves/saves/advmame"
+	export HOME="$(platform_path "$SPRUCE_ROOT/Saves/saves/advmame/%s")"
 	mkdir -p "$HOME/.advance"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 	
 	for file in cheat.dat event.dat hiscore.dat history.dat; do
 		if [ -f "$EMU_DIR/$file" ]; then
@@ -34,27 +36,27 @@ run_advmame() {
 	case "$PLATFORM" in
 		"SmartPro"|"Brick"|"BrickOakMOSS"|"BrickPro")
 			[ -f "$EMU_DIR/advmame.log" ] && rm "$EMU_DIR/advmame.log"
-			export LD_LIBRARY_PATH="/mnt/SDCARD/Persistent/portmaster/PortMaster:$LD_LIBRARY_PATH"
+			export LD_LIBRARY_PATH="$SPRUCE_ROOT/Persistent/portmaster/PortMaster:$LD_LIBRARY_PATH"
 			export SDL_GAMECONTROLLERCONFIG="/Persistent/portmaster/PortMaster/gamecontrollerdb.txt"
 			export SDL_VIDEODRIVER=mali
 			"$EMU_DIR/setalpha" 0
-			/mnt/SDCARD/Persistent/portmaster/PortMaster/gptokeyb2 $EMU_DIR/advmame -c "$EMU_DIR/advmame.ini" &
+			$SPRUCE_ROOT/Persistent/portmaster/PortMaster/gptokeyb2 $EMU_DIR/advmame -c "$EMU_DIR/advmame.ini" &
 			$EMU_DIR/advmame -dir_rom "$ROM_DIR" "${GAME%.*}" -log
 			[ -f "$EMU_DIR/advmame.log" ] && cp "$EMU_DIR/advmame.log" "$ADVMAME_LOG"
 			kill -9 $(pidof gptokeyb2) 2>/dev/null
 			;;
 		"SmartProS"|"Flip")
 			[ -f "$EMU_DIR/advmame.log" ] && rm "$EMU_DIR/advmame.log"
-			export LD_LIBRARY_PATH="/mnt/SDCARD/Persistent/portmaster/PortMaster:$LD_LIBRARY_PATH"
+			export LD_LIBRARY_PATH="$SPRUCE_ROOT/Persistent/portmaster/PortMaster:$LD_LIBRARY_PATH"
 			export SDL_GAMECONTROLLERCONFIG="/Persistent/portmaster/PortMaster/gamecontrollerdb.txt"
-			/mnt/SDCARD/Persistent/portmaster/PortMaster/gptokeyb2 $EMU_DIR/advmame -c "$EMU_DIR/advmame.ini" &
+			$SPRUCE_ROOT/Persistent/portmaster/PortMaster/gptokeyb2 $EMU_DIR/advmame -c "$EMU_DIR/advmame.ini" &
 			$EMU_DIR/advmame -dir_rom "$ROM_DIR" "${GAME%.*}" -log
 			[ -f "$EMU_DIR/advmame.log" ] && cp "$EMU_DIR/advmame.log" "$ADVMAME_LOG"
 			kill -9 $(pidof gptokeyb2) 2>/dev/null
 			;;
 		"Pixel2")
 			[ -f "$EMU_DIR/advmame.log" ] && rm "$EMU_DIR/advmame.log"
-			export SDL_GAMECONTROLLERCONFIG="/mnt/SDCARD/Emu/PORTS/gamecontrollerdb_nintendo.txt"
+			export SDL_GAMECONTROLLERCONFIG="$SPRUCE_ROOT/Emu/PORTS/gamecontrollerdb_nintendo.txt"
 			gptokeyb2 $EMU_DIR/advmame -c "$EMU_DIR/advmame.ini" &
 			$EMU_DIR/advmame -dir_rom "$ROM_DIR" "${GAME%.*}" -log
 			[ -f "$EMU_DIR/advmame.log" ] && cp "$EMU_DIR/advmame.log" "$ADVMAME_LOG"

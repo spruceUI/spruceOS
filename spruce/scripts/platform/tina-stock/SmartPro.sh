@@ -1,15 +1,17 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Intended to be sourced by helperFunctions.sh but NOT anywhere else
 # It relies on functions inside helperFunctions.sh to operate properly
 # (Not everything was cleanly broken apart since this is a refactor, in the future
 #  we can try to make the file import chain cleaner)
 
-. "/mnt/SDCARD/spruce/scripts/platform/tina-stock/trimui_a133p.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/tina-stock/trimui_a133p.sh"
 
 get_config_path() {
     # Return the full path
-    echo "/mnt/SDCARD/Saves/trim-ui-smart-pro-system.json"
+    echo "$SPRUCE_ROOT/Saves/trim-ui-smart-pro-system.json"
 }
 
 init_gpio_a133p() {
@@ -41,14 +43,14 @@ device_init() {
     device_init_a133p
 
     if [ ! -x /bin/bash ]; then
-        cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash
+        cp $SPRUCE_ROOT/spruce/smartpro/bin/bash /bin/bash
         chmod +x /bin/bash
     fi
     # Install the configured switch action into /usr/trimui/scene so the physical
     # switch follows Settings -> Button Settings -> Switch action. --now also
     # adopts, once, whatever action was already installed - on the Brick line that
     # is whatever the old fn_editor app last wrote, and it outlives the SD card.
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now
+    $SPRUCE_ROOT/spruce/scripts/FN_Button/apply-switch-action --now
 }
 
 send_menu_button_to_retroarch() {

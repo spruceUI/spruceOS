@@ -18,7 +18,9 @@
 # Save FILES (.srm) and VMU data are a different format, load fine in both
 # cores, and are deliberately left alone.
 #
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 #
 # Carry the screenshot shortcut across its move between settings categories.
@@ -40,7 +42,7 @@
 # layout. That matters because .lastUpdate is wiped by every in-device update,
 # so upgrade scripts re-run every time.
 #
-CONFIG_BACKUP="/mnt/SDCARD/Saves/spruce/backups/spruce-config.json"
+CONFIG_BACKUP="$SPRUCE_ROOT/Saves/spruce/backups/spruce-config.json"
 SS_OLD_PATH='.menuOptions."System Settings".globalScreenshotShortcut'
 SS_NEW_PATH='.menuOptions."Button Settings".globalScreenshotShortcut'
 
@@ -67,7 +69,7 @@ fi
 # which launch.sh restages. Upstream's splash/error ini and do_init live in
 # the same resources/ dir and stay. Idempotent.
 #
-PM_ROOT="/mnt/SDCARD/Persistent/portmaster/PortMaster"
+PM_ROOT="$SPRUCE_ROOT/Persistent/portmaster/PortMaster"
 if [ -d "$PM_ROOT" ]; then
     removed=0
     for f in "$PM_ROOT"/resources/*.ttf "$PM_ROOT/PortMaster.txt"; do
@@ -77,8 +79,8 @@ if [ -d "$PM_ROOT" ]; then
     [ "$removed" -gt 0 ] && log_message "4.3.6: removed $removed dead PortMaster file(s)"
 fi
 
-STATE_DIR="/mnt/SDCARD/Saves/states/Flycast"
-BACKUP_DIR="/mnt/SDCARD/Saves/states/Flycast.pre-4.3.6"
+STATE_DIR="$SPRUCE_ROOT/Saves/states/Flycast"
+BACKUP_DIR="$SPRUCE_ROOT/Saves/states/Flycast.pre-4.3.6"
 
 if [ ! -d "$STATE_DIR" ]; then
     log_message "4.3.6: no Flycast state directory, nothing to do"

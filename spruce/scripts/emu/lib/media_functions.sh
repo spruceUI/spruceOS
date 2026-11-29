@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   EMU_DIR
 #   ROM_FILE
@@ -18,7 +20,7 @@
 run_gvu() {
 	export HOME="$EMU_DIR"
 	cd "$EMU_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 
 	# GVU uses its own isolated lib dirs to avoid conflicts with ffplay
 	if [ "$PLATFORM" = "A30" ]; then
@@ -62,7 +64,7 @@ run_gvu() {
 		export GVU_DISPLAY_ROTATION=180
 		# GVU_DISPLAY_W/H above: the model overlay sets the V4 and Mini Flip panel
 		pidof audioserver >/dev/null || { LD_PRELOAD= audioserver >/dev/null 2>&1 & sleep 0.5; }
-		export LD_PRELOAD="/mnt/SDCARD/miyoo/lib/libpadsp.so"
+		export LD_PRELOAD="$SPRUCE_ROOT/miyoo/lib/libpadsp.so"
 		export SDL_AUDIODRIVER=dsp
 	fi
 
@@ -76,7 +78,7 @@ run_gvu() {
 run_ffplay() {
 	export HOME=$EMU_DIR
 	cd $EMU_DIR
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 	if [ "$PLATFORM" = "A30" ]; then
 		export PATH="$EMU_DIR"/bin32:"$PATH"
 		export LD_LIBRARY_PATH="$EMU_DIR"/lib32:/usr/miyoo/lib:/usr/lib:"$LD_LIBRARY_PATH"
@@ -89,7 +91,7 @@ run_ffplay() {
 		case "$PLATFORM" in
 			"Anbernic"*) export_sdl_gamecontroller_map positional ;;
 		esac
-		/mnt/SDCARD/spruce/bin64/gptokeyb -k "ffplay" -c "./bin64/ffplay.gptk" &
+		$SPRUCE_ROOT/spruce/bin64/gptokeyb -k "ffplay" -c "./bin64/ffplay.gptk" &
 		sleep 1
 		ffplay -x $DISPLAY_WIDTH -y $DISPLAY_HEIGHT -fs -loglevel 24 -i "$ROM_FILE" > $(emu_log_file) 2>&1
 	fi
@@ -130,7 +132,7 @@ run_mpv() {
 	# pixel 2 only
 	export HOME=$EMU_DIR
 	cd $EMU_DIR
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 
 	VO=$(set_hw_vo "$ROM_FILE")
 	log_message "run_mpv: Using $VO"

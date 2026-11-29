@@ -1,11 +1,13 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # The TrimUI Brick's own functions, over a vendor layer the board file sources first: Brick.sh (TrimUI's
 # firmware, trimui_a133p.sh) and its variant BrickOakMOSS.sh (oakMOSS, oakMOSSCommon.sh).
 
 get_config_path() {
     # Return the full path
-    echo "/mnt/SDCARD/Saves/trim-ui-brick-system.json"
+    echo "$SPRUCE_ROOT/Saves/trim-ui-brick-system.json"
 }
 
 led_zone_settings() {
@@ -52,21 +54,21 @@ device_init() {
     device_init_a133p
 
     if [ ! -x /bin/bash ]; then
-        cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash
+        cp $SPRUCE_ROOT/spruce/smartpro/bin/bash /bin/bash
         chmod +x /bin/bash
     fi
     # Install the configured switch action into /usr/trimui/scene so the physical
     # switch follows Settings -> Button Settings -> Switch action. --now also
     # adopts, once, whatever action was already installed - on the Brick line that
     # is whatever the old fn_editor app last wrote, and it outlives the SD card.
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now
+    $SPRUCE_ROOT/spruce/scripts/FN_Button/apply-switch-action --now
 
     # Same for the two Fn keys. fnkey_watchdog.sh runs whatever absolute path it
     # finds in /usr/trimui/fnkeys/f{1,2}key_launch, and until now nothing wrote
     # those files at all - the retired fn_editor wrote a JSON format the watchdog
     # never read, so the Fn keys silently did nothing.
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-fnkey-action f1 --now
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-fnkey-action f2 --now
+    $SPRUCE_ROOT/spruce/scripts/FN_Button/apply-fnkey-action f1 --now
+    $SPRUCE_ROOT/spruce/scripts/FN_Button/apply-fnkey-action f2 --now
 }
 
 launch_startup_watchdogs() {
@@ -78,7 +80,7 @@ launch_startup_watchdogs() {
     # durable watchdogs and survives the early-boot churn; pinned like them.
     # The watchdog takes its key codes from FN_KEY_LEFT / FN_KEY_RIGHT in the
     # platform config, because the Brick and the Brick Pro do not agree on them.
-    stop_running_watchdog /mnt/SDCARD/spruce/brick/fnkey_watchdog.sh
-    /mnt/SDCARD/spruce/brick/fnkey_watchdog.sh &
+    stop_running_watchdog $SPRUCE_ROOT/spruce/brick/fnkey_watchdog.sh
+    $SPRUCE_ROOT/spruce/brick/fnkey_watchdog.sh &
     pin_cpu "$SYSTEM_CPU" -n fnkey_watchdog.sh &
 }

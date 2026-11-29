@@ -1,16 +1,18 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-APP_DIR=/mnt/SDCARD/App/BootLogo
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+APP_DIR=$SPRUCE_ROOT/App/BootLogo
 IMG_DIR="$APP_DIR/Imgs"
-INSTALL="/mnt/SDCARD/App/BootLogo/install_logo.sh"
+INSTALL="$SPRUCE_ROOT/App/BootLogo/install_logo.sh"
 
 construct_config() {
     cd "$IMG_DIR" || return 1
     echo "{" > "$APP_DIR/bootlogo.json"
 
-    for logo in /mnt/SDCARD/App/BootLogo/Imgs/* ; do
+    for logo in $SPRUCE_ROOT/App/BootLogo/Imgs/* ; do
         file_ext=""
         case "$logo" in
             *"Yes, flash"*) continue ;; # ignore confirmation images
@@ -30,7 +32,7 @@ construct_config() {
 
 ##### MAIN EXECUTION #####
 
-mv -f /mnt/SDCARD/App/BootLogo/bootlogo.png /mnt/SDCARD/App/BootLogo/bootlogo.png.bak 2>/dev/null
+mv -f $SPRUCE_ROOT/App/BootLogo/bootlogo.png $SPRUCE_ROOT/App/BootLogo/bootlogo.png.bak 2>/dev/null
 
 start_pyui_message_writer
 log_and_display_message "Preparing boot logo selection menu. Please wait.........."
@@ -42,7 +44,7 @@ if ! construct_config; then
     exit 1
 fi
 
-RESULT_FILE="/mnt/SDCARD/App/PyUI/selection.txt"
+RESULT_FILE="$SPRUCE_ROOT/App/PyUI/selection.txt"
 rm -f "$RESULT_FILE"
 
 display_option_list "$APP_DIR/bootlogo.json"
@@ -65,4 +67,4 @@ while true; do
     fi
 done
 
-mv -f /mnt/SDCARD/App/BootLogo/bootlogo.png.bak /mnt/SDCARD/App/BootLogo/bootlogo.png 2>/dev/null
+mv -f $SPRUCE_ROOT/App/BootLogo/bootlogo.png.bak $SPRUCE_ROOT/App/BootLogo/bootlogo.png 2>/dev/null

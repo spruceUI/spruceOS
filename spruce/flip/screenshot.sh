@@ -1,12 +1,14 @@
 #!/bin/bash
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Check if the argument was passed
 if [ -z "$1" ]; then
   echo "Usage: $0 <screenshot_location>"
   exit 1
 fi
 
-export LD_LIBRARY_PATH=/mnt/SDCARD/spruce/flip/lib:/usr/lib:/lib/:/mnt/SDCARD/spruce/flip/arm64-ffmpeg/bin
+export LD_LIBRARY_PATH=$SPRUCE_ROOT/spruce/flip/lib:/usr/lib:/lib/:$SPRUCE_ROOT/spruce/flip/arm64-ffmpeg/bin
 
 screenshot_location="$1"
 
@@ -17,7 +19,7 @@ screenshot_location="$1"
 # the shortcut rumbled and produced no file. Checked on hardware: of bgra, rgba,
 # argb, abgr, rgb0 and 0rgb, bgra is the only one hwdownload accepts here.
 
-/mnt/SDCARD/spruce/flip/arm64-ffmpeg/bin/ffmpeg \
+$SPRUCE_ROOT/spruce/flip/arm64-ffmpeg/bin/ffmpeg \
   -f kmsgrab \
   -device /dev/dri/card0 \
   -i - \

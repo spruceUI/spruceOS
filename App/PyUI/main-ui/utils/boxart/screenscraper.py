@@ -23,6 +23,7 @@ from urllib.request import urlopen
 
 from utils.boxart import ss_regions
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 API = "https://api.screenscraper.fr/api2/"
 SOFTNAME = "spruceOS"
@@ -30,7 +31,7 @@ DEV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ss.bin")
 # Not protection (the key ships beside it): only keeps the developer login out of plain-text
 # searches of release archives. The workflows encode it the same way.
 DEV_KEY = b"spruceOS box art"
-USER_FILE = "/mnt/SDCARD/Saves/spruce/screenscraper.json"
+USER_FILE = f"{SPRUCE_ROOT}/Saves/spruce/screenscraper.json"
 HASH_LIMIT = 64 * 1024 * 1024
 TIMEOUT = 20
 BUSY_RETRIES = 5

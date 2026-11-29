@@ -1,5 +1,7 @@
 #!/bin/bash
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Sourced by Songo5.sh (needs CFW_NAME from PortMaster), exports SONGO_CFW_NAME:
 # the strategy folder name the controls runtime scripts use. Brightness,
 # battery, volume and idle suppression go through chai_retrofit instead.
@@ -25,9 +27,9 @@ elif [[ "$CFW_NAME" = "muOS" ]]; then
 	fi
 elif [[ "$CFW_NAME" = "ROCKNIX" ]]; then
 	SONGO_CFW_NAME="${CFW_NAME}"
-elif [ -f /mnt/SDCARD/.system/version.txt ] && grep -q "NextUI" /mnt/SDCARD/.system/version.txt; then
+elif [ -f $SPRUCE_ROOT/.system/version.txt ] && grep -q "NextUI" $SPRUCE_ROOT/.system/version.txt; then
 	SONGO_CFW_NAME="NextUI"
-elif [ -f /mnt/SDCARD/spruce/spruce ]; then
+elif [ -f $SPRUCE_ROOT/spruce/spruce ]; then
 	SONGO_CFW_NAME="Spruce"
 fi
 export SONGO_CFW_NAME

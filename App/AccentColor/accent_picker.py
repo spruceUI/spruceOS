@@ -18,8 +18,10 @@ import shutil
 import sys
 import time
 
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-MAIN_UI_DIR = os.environ.get("PYUI_MAIN_UI_DIR", "/mnt/SDCARD/App/PyUI/main-ui")
+MAIN_UI_DIR = os.environ.get("PYUI_MAIN_UI_DIR", f"{SPRUCE_ROOT}/App/PyUI/main-ui")
 if MAIN_UI_DIR in sys.path:
     sys.path.remove(MAIN_UI_DIR)
 sys.path.insert(0, MAIN_UI_DIR)
@@ -72,10 +74,10 @@ def parse_args():
     p = argparse.ArgumentParser(prog="accent_picker.py")
     p.add_argument("-device", default=os.environ.get("ACCENT_PYUI_DEVICE"),
                    help="PyUI device name (launch.sh sets ACCENT_PYUI_DEVICE)")
-    p.add_argument("-pyUiConfig", default="/mnt/SDCARD/App/PyUI/py-ui-config.json")
-    p.add_argument("-cfwConfig", default="/mnt/SDCARD/Saves/spruce/spruce-config.json")
-    p.add_argument("-logDir", default="/mnt/SDCARD/Saves/spruce")
-    p.add_argument("-stateFile", default="/mnt/SDCARD/Saves/accentcolor/pyui-state.json")
+    p.add_argument("-pyUiConfig", default=f"{SPRUCE_ROOT}/App/PyUI/py-ui-config.json")
+    p.add_argument("-cfwConfig", default=f"{SPRUCE_ROOT}/Saves/spruce/spruce-config.json")
+    p.add_argument("-logDir", default=f"{SPRUCE_ROOT}/Saves/spruce")
+    p.add_argument("-stateFile", default=f"{SPRUCE_ROOT}/Saves/accentcolor/pyui-state.json")
     args, _ = p.parse_known_args()
     return args
 

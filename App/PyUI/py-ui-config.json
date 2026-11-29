@@ -1,73 +1,73 @@
 {
     "theme": "SPRUCE",
-    "themeDir": "/mnt/SDCARD/Themes/",
+    "themeDir": "$SPRUCE_ROOT/Themes/",
     "enableButtonWatchers": false,
     "mainMenuTitle": "spruceOS",
     "includeStockOsLaunchOption": false,
     "allowPyUiGameSwitcher": true,
     "mimicMiyooMainUiMode": true,
     "ignoreMenuCombinationPresses": true,
-    "gameSwitcherPath": "/mnt/SDCARD/Saves/gameswitcher.json",
-    "cfwTasks": "/mnt/SDCARD/App/PyUI/spruce-tasks.json",
+    "gameSwitcherPath": "$SPRUCE_ROOT/Saves/gameswitcher.json",
+    "cfwTasks": "$SPRUCE_ROOT/App/PyUI/spruce-tasks.json",
     "verboseLoggingSetting": ["System Settings", "verbosePyuiLogging"],
-    "cheevosRemoveCmd":"/mnt/SDCARD/spruce/scripts/raproxyRemoveCached.sh",
-    "raproxyCliCmd":"/mnt/SDCARD/spruce/scripts/raproxyCli.sh",
-    "activityLogPath":"/mnt/SDCARD/Saves/spruce/activity.jsonl",
-    "sharedSystemConfig":"/mnt/SDCARD/Saves/spruce/shared-system.json",
+    "cheevosRemoveCmd":"$SPRUCE_ROOT/spruce/scripts/raproxyRemoveCached.sh",
+    "raproxyCliCmd":"$SPRUCE_ROOT/spruce/scripts/raproxyCli.sh",
+    "activityLogPath":"$SPRUCE_ROOT/Saves/spruce/activity.jsonl",
+    "sharedSystemConfig":"$SPRUCE_ROOT/Saves/spruce/shared-system.json",
     "screensaverTimeoutSec": 120,
-    "poweroffCmd":"/mnt/SDCARD/spruce/scripts/save_poweroff.sh",
-    "shutdownImage":"/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png",
-    "longTaskCmd":"/mnt/SDCARD/spruce/scripts/long_task.sh",
-    "launchInPyUiCmd":"/mnt/SDCARD/spruce/scripts/run_app_in_pyui.sh",
+    "poweroffCmd":"$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh",
+    "shutdownImage":"$SPRUCE_ROOT/spruce/imgs/tree_sm_close_crop.png",
+    "longTaskCmd":"$SPRUCE_ROOT/spruce/scripts/long_task.sh",
+    "launchInPyUiCmd":"$SPRUCE_ROOT/spruce/scripts/run_app_in_pyui.sh",
     "realtimeMessagePort": 50980,
-    "rebootCmd":"/mnt/SDCARD/App/PyUI/reboot-spruce.sh",
-    "cpuModeCmd":"/mnt/SDCARD/App/PyUI/set-cpu-mode.sh",
-    "firstFrameCmd":"/mnt/SDCARD/spruce/scripts/boot/after_first_frame.sh",
-    "backlightCmd":"/mnt/SDCARD/App/PyUI/set-backlight.sh",
-    "padRestartedCmd":"/mnt/SDCARD/App/PyUI/restart-pad-readers.sh",
-    "inputDaemonRestartCmd":"/mnt/SDCARD/App/PyUI/restart-input-daemon.sh",
-    "volumeCmd":"/mnt/SDCARD/App/PyUI/set-volume.sh",
-    "btAudioDeviceCmd":"/mnt/SDCARD/App/PyUI/get-bt-audio-device.sh",
-    "usbAudioSupportedCmd":"/mnt/SDCARD/App/PyUI/get-usb-audio-supported.sh",
-    "audioOptionCmd":"/mnt/SDCARD/App/PyUI/get-audio-option.sh",
-    "hostnameCmd":"/mnt/SDCARD/App/PyUI/get-hostname.sh",
+    "rebootCmd":"$SPRUCE_ROOT/App/PyUI/reboot-spruce.sh",
+    "cpuModeCmd":"$SPRUCE_ROOT/App/PyUI/set-cpu-mode.sh",
+    "firstFrameCmd":"$SPRUCE_ROOT/spruce/scripts/boot/after_first_frame.sh",
+    "backlightCmd":"$SPRUCE_ROOT/App/PyUI/set-backlight.sh",
+    "padRestartedCmd":"$SPRUCE_ROOT/App/PyUI/restart-pad-readers.sh",
+    "inputDaemonRestartCmd":"$SPRUCE_ROOT/App/PyUI/restart-input-daemon.sh",
+    "volumeCmd":"$SPRUCE_ROOT/App/PyUI/set-volume.sh",
+    "btAudioDeviceCmd":"$SPRUCE_ROOT/App/PyUI/get-bt-audio-device.sh",
+    "usbAudioSupportedCmd":"$SPRUCE_ROOT/App/PyUI/get-usb-audio-supported.sh",
+    "audioOptionCmd":"$SPRUCE_ROOT/App/PyUI/get-audio-option.sh",
+    "hostnameCmd":"$SPRUCE_ROOT/App/PyUI/get-hostname.sh",
     "usbAudioRoutePath":"/tmp/usb_audio_route",
-    "wifiCmd":"/mnt/SDCARD/spruce/scripts/bin/spruce_wifi",
-    "bluetoothCmd":"/mnt/SDCARD/spruce/scripts/bin/spruce_bluetooth",
-    "cacheCheevosCmd":"/mnt/SDCARD/spruce/scripts/raproxyCacheRom.sh",
-    "timezoneDir":"/mnt/SDCARD/spruce/zoneinfo",
-    "cfwVersionFile": "/mnt/SDCARD/spruce/spruce",
-    "fallbackFontPath": "/mnt/SDCARD/Themes/SPRUCE/nunwen.ttf",
+    "wifiCmd":"$SPRUCE_ROOT/spruce/scripts/bin/spruce_wifi",
+    "bluetoothCmd":"$SPRUCE_ROOT/spruce/scripts/bin/spruce_bluetooth",
+    "cacheCheevosCmd":"$SPRUCE_ROOT/spruce/scripts/raproxyCacheRom.sh",
+    "timezoneDir":"$SPRUCE_ROOT/spruce/zoneinfo",
+    "cfwVersionFile": "$SPRUCE_ROOT/spruce/spruce",
+    "fallbackFontPath": "$SPRUCE_ROOT/Themes/SPRUCE/nunwen.ttf",
     "aboutEntries" : [
         {
            "display":"Spruce version",
            "displayKey":"aboutSpruceVersion",
-           "cmd":"cat /mnt/SDCARD/spruce/spruce"
+           "cmd":"cat $SPRUCE_ROOT/spruce/spruce"
         },
         {
             "display":"RetroArch version",
             "displayKey":"aboutRetroArchVersion",
-            "cmd":"/mnt/SDCARD/App/PyUI/about-entries/get-ra-version.sh"
+            "cmd":"$SPRUCE_ROOT/App/PyUI/about-entries/get-ra-version.sh"
         },
         {
             "display":"PPSSPP version",
-            "cmd":"/mnt/SDCARD/App/PyUI/about-entries/get-psp-version.sh",
+            "cmd":"$SPRUCE_ROOT/App/PyUI/about-entries/get-psp-version.sh",
             "devices": ["TRIMUI_A133P", "TRIMUI_SMART_PRO_S", "MIYOO_A30", "MIYOO_FLIP", "GKD_PIXEL2", "ANBERNIC_RGXX", "DARKMOSS", "OAKMOSS_A133P"]
         },
         {
             "display":"DSperate version",
             "displayKey":"aboutDsperateVersion",
-            "cmd":"/mnt/SDCARD/App/PyUI/about-entries/get-dsperate-version.sh",
+            "cmd":"$SPRUCE_ROOT/App/PyUI/about-entries/get-dsperate-version.sh",
             "devices": ["MIYOO_A30", "MIYOO_FLIP", "TRIMUI_A133P", "TRIMUI_SMART_PRO_S", "DARKMOSS", "ANBERNIC_RGXX", "OAKMOSS_A133P", "GKD_PIXEL2"]
         },
         {
             "display": "Cheevos version",
-            "cmd": "sed -n 's/^__version__ = \"\\([^\"]*\\)\"$/\\1/p' /mnt/SDCARD/App/Cheevos/cheevos/__init__.py"
+            "cmd": "sed -n 's/^__version__ = \"\\([^\"]*\\)\"$/\\1/p' $SPRUCE_ROOT/App/Cheevos/cheevos/__init__.py"
         },
         {
             "display":"SD Card usage",
             "displayKey":"aboutSdCardUsage",
-            "cmd":"/mnt/SDCARD/App/PyUI/about-entries/get-sdcard-usage.sh"
+            "cmd":"$SPRUCE_ROOT/App/PyUI/about-entries/get-sdcard-usage.sh"
         }
     ]
 }

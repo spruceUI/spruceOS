@@ -1,9 +1,11 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # A platform cfg with PYUI_ENV_DEVICE=true runs PyUI as the env-driven ENV_VAR device.
-[ "$PYUI_ENV_DEVICE" = "true" ] && . /mnt/SDCARD/App/PyUI/spruce-device-env.sh
+[ "$PYUI_ENV_DEVICE" = "true" ] && . $SPRUCE_ROOT/App/PyUI/spruce-device-env.sh
 
 # The device scripts choose whether PyUI's file watchers wait on inotify (device.sh).
 if device_pyui_file_events; then export FILE_WATCH_EVENT_TYPE=INOTIFY; else export FILE_WATCH_EVENT_TYPE=POLLING; fi
@@ -35,14 +37,14 @@ case "$PLATFORM" in
     "A30" )
         ln -s /dev/ttyS2 /dev/ttyS0
 
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/a30/sdl2"
+        export PYSDL2_DLL_PATH="$SPRUCE_ROOT/spruce/a30/sdl2"
 
-        cmd="/mnt/SDCARD/spruce/bin/python/bin/MainUI \
-            /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+        cmd="$SPRUCE_ROOT/spruce/bin/python/bin/MainUI \
+            $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
             -device MIYOO_A30 \
-            -logDir /mnt/SDCARD/Saves/spruce \
-            -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-            -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
+            -logDir $SPRUCE_ROOT/Saves/spruce \
+            -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+            -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 
         # Convert command to positional args
         set -- $cmd "$@"
@@ -51,7 +53,7 @@ case "$PLATFORM" in
         if [ $button_listener_mode -eq 1 ]; then
             "$@"
         elif [ "$redirect_output" -eq 1 ]; then
-            "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1
+            "$@" >> $SPRUCE_ROOT/App/PyUI/run.txt 2>&1
         else
             "$@" >/dev/null 2>&1
         fi
@@ -71,7 +73,7 @@ case "$PLATFORM" in
 
         cd /usr/trimui/bin
 
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/brick/sdl2"
+        export PYSDL2_DLL_PATH="$SPRUCE_ROOT/spruce/brick/sdl2"
 
         if [ "$PLATFORM" = "Brick" ]; then
             DEVICE="TRIMUI_BRICK"
@@ -84,12 +86,12 @@ case "$PLATFORM" in
         fi
         [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
 
-        cmd="/mnt/SDCARD/spruce/flip/bin/MainUI \
-            /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+        cmd="$SPRUCE_ROOT/spruce/flip/bin/MainUI \
+            $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
             -device $DEVICE \
-            -logDir /mnt/SDCARD/Saves/spruce \
-            -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-            -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
+            -logDir $SPRUCE_ROOT/Saves/spruce \
+            -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+            -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 
         # Convert to positional args
         set -- $cmd "$@"
@@ -98,7 +100,7 @@ case "$PLATFORM" in
         if [ $button_listener_mode -eq 1 ]; then
             "$@"
         elif [ "$redirect_output" -eq 1 ]; then
-            "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1
+            "$@" >> $SPRUCE_ROOT/App/PyUI/run.txt 2>&1
         else
             "$@" >/dev/null 2>&1
         fi
@@ -116,14 +118,14 @@ case "$PLATFORM" in
 ############################################################
     "Flip" )
         cd /usr/miyoo/bin/
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/App/PyUI/dll"
+        export PYSDL2_DLL_PATH="$SPRUCE_ROOT/App/PyUI/dll"
 
-        cmd="/mnt/SDCARD/spruce/flip/bin/MainUI \
-            /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+        cmd="$SPRUCE_ROOT/spruce/flip/bin/MainUI \
+            $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
             -device MIYOO_FLIP \
-            -logDir /mnt/SDCARD/Saves/spruce \
-            -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-            -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
+            -logDir $SPRUCE_ROOT/Saves/spruce \
+            -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+            -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 
         set -- $cmd "$@"
 
@@ -131,7 +133,7 @@ case "$PLATFORM" in
         if [ $button_listener_mode -eq 1 ]; then
             "$@"
         elif [ "$redirect_output" -eq 1 ]; then
-            "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1
+            "$@" >> $SPRUCE_ROOT/App/PyUI/run.txt 2>&1
         else
             "$@" >/dev/null 2>&1
         fi
@@ -149,12 +151,12 @@ case "$PLATFORM" in
         # libdrm/libgbm nor wayland - its mali blob is the fbdev winsys build -
         # so that SDL2 falls back to the dummy driver and renders nowhere.
         # Prefer a mali-fbdev SDL2 when one is staged alongside.
-        PYUI_DLL=/mnt/SDCARD/App/PyUI/dll
-        [ -f /mnt/SDCARD/App/PyUI/dll-mali/libSDL2-2.0.so.0 ] && PYUI_DLL=/mnt/SDCARD/App/PyUI/dll-mali
+        PYUI_DLL=$SPRUCE_ROOT/App/PyUI/dll
+        [ -f $SPRUCE_ROOT/App/PyUI/dll-mali/libSDL2-2.0.so.0 ] && PYUI_DLL=$SPRUCE_ROOT/App/PyUI/dll-mali
 
         export PYSDL2_DLL_PATH="$PYUI_DLL"
-        export LD_LIBRARY_PATH="$PYUI_DLL:/mnt/SDCARD/spruce/flip/lib:/usr/lib"
-        PYUI_BIN=/mnt/SDCARD/spruce/flip/bin/MainUI
+        export LD_LIBRARY_PATH="$PYUI_DLL:$SPRUCE_ROOT/spruce/flip/lib:/usr/lib"
+        PYUI_BIN=$SPRUCE_ROOT/spruce/flip/bin/MainUI
 
         # BaseOS runs no udev and no mdev - devtmpfs creates the nodes and
         # nothing else is listening. SDL's joystick layer goes looking for
@@ -194,11 +196,11 @@ case "$PLATFORM" in
         [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
 
         "$PYUI_BIN" \
-            /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+            $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
             -device "$DEVICE" \
-            -logDir /mnt/SDCARD/Saves/spruce \
-            -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-            -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json  "$@"
+            -logDir $SPRUCE_ROOT/Saves/spruce \
+            -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+            -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json  "$@"
 
     ;;
 
@@ -207,18 +209,18 @@ case "$PLATFORM" in
 ############################################################
     "Miniloong" )
         # Same base and payload as the RGB30 below; see that block.
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/App/PyUI/dll"
-        export LD_LIBRARY_PATH="/mnt/SDCARD/App/PyUI/dll:/mnt/SDCARD/spruce/flip/lib:/usr/lib/aarch64-linux-gnu"
+        export PYSDL2_DLL_PATH="$SPRUCE_ROOT/App/PyUI/dll"
+        export LD_LIBRARY_PATH="$SPRUCE_ROOT/App/PyUI/dll:$SPRUCE_ROOT/spruce/flip/lib:/usr/lib/aarch64-linux-gnu"
         export SDL_VIDEODRIVER=kmsdrm
         export SDL_AUDIODRIVER=alsa
 
         log_message "Starting PyUI on $PLATFORM"
-        /mnt/SDCARD/spruce/flip/bin/MainUI \
-            /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+        $SPRUCE_ROOT/spruce/flip/bin/MainUI \
+            $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
             -device MINILOONG_POCKET1 \
-            -logDir /mnt/SDCARD/Saves/spruce \
-            -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-            -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json  "$@"
+            -logDir $SPRUCE_ROOT/Saves/spruce \
+            -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+            -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json  "$@"
     ;;
 
 ############################################################
@@ -236,7 +238,7 @@ case "$PLATFORM" in
         # display.py asks SDL for an ES profile before the window is made. There
         # is no environment variable for SDL's gl_config.profile_mask, so it has
         # to be code.
-        export PYSDL2_DLL_PATH=/mnt/SDCARD/App/PyUI/dll
+        export PYSDL2_DLL_PATH=$SPRUCE_ROOT/App/PyUI/dll
         # /usr/lib/aarch64-linux-gnu, not /usr/lib: on Debian aarch64 that is
         # where libEGL, libgbm and libMali actually live.
         #
@@ -250,7 +252,7 @@ case "$PLATFORM" in
         # is actually broken by it today, which is why this is a note and not a
         # change: this exact ordering is the one PyUI is known to boot with, and
         # swapping it is a deliberate test, not a tidy-up.
-        export LD_LIBRARY_PATH="/mnt/SDCARD/App/PyUI/dll:/mnt/SDCARD/spruce/flip/lib:/usr/lib/aarch64-linux-gnu"
+        export LD_LIBRARY_PATH="$SPRUCE_ROOT/App/PyUI/dll:$SPRUCE_ROOT/spruce/flip/lib:/usr/lib/aarch64-linux-gnu"
 
         # MinUI's own launcher sets these on this hardware, which is the best
         # evidence available that they are the working combination.
@@ -258,12 +260,12 @@ case "$PLATFORM" in
         export SDL_AUDIODRIVER=alsa
 
         log_message "Starting PyUI on $PLATFORM"
-        /mnt/SDCARD/spruce/flip/bin/MainUI \
-            /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+        $SPRUCE_ROOT/spruce/flip/bin/MainUI \
+            $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
             -device "$(device_names | head -n 1)" \
-            -logDir /mnt/SDCARD/Saves/spruce \
-            -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-            -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json  "$@"
+            -logDir $SPRUCE_ROOT/Saves/spruce \
+            -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+            -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json  "$@"
 
     ;;
 
@@ -283,9 +285,9 @@ case "$PLATFORM" in
             fi
         done
 
-        export PATH="/mnt/SDCARD/spruce/miyoomini/bin:$PATH"
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/miyoomini/lib"
-        export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/bin/python/lib:$LD_LIBRARY_PATH"
+        export PATH="$SPRUCE_ROOT/spruce/miyoomini/bin:$PATH"
+        export PYSDL2_DLL_PATH="$SPRUCE_ROOT/spruce/miyoomini/lib"
+        export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/bin/python/lib:$LD_LIBRARY_PATH"
 
         export SDL_VIDEODRIVER=mmiyoo
         export SDL_AUDIODRIVER=mmiyoo
@@ -305,16 +307,16 @@ case "$PLATFORM" in
             PYUI_MMA_CLEANUP_PID="$(freemma >/dev/null 2>&1 & echo $!)"
             export PYUI_MMA_CLEANUP_PID
         fi
-        export LD_PRELOAD="/mnt/SDCARD/miyoo/lib/libpadsp.so"
+        export LD_PRELOAD="$SPRUCE_ROOT/miyoo/lib/libpadsp.so"
 
         miyoo_device=$(get_miyoo_mini_variant)
 
-        cmd="/mnt/SDCARD/spruce/bin/python/bin/MainUI \
-                /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+        cmd="$SPRUCE_ROOT/spruce/bin/python/bin/MainUI \
+                $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
                 -device $miyoo_device \
-                -logDir /mnt/SDCARD/Saves/spruce \
-                -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-                -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
+                -logDir $SPRUCE_ROOT/Saves/spruce \
+                -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+                -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 
         set -- $cmd "$@"
 
@@ -323,7 +325,7 @@ case "$PLATFORM" in
         if [ $button_listener_mode -eq 1 ]; then
             "$@"
         elif [ "$redirect_output" -eq 1 ]; then
-            "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1
+            "$@" >> $SPRUCE_ROOT/App/PyUI/run.txt 2>&1
         else
             "$@" >/dev/null 2>&1
         fi
@@ -338,11 +340,11 @@ case "$PLATFORM" in
         export PYSDL2_DLL_PATH="/usr/lib"
 
         cmd="/usr/bin/MainUI \
-            /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+            $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
             -device GKD_PIXEL2 \
-            -logDir /mnt/SDCARD/Saves/spruce \
-            -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-            -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
+            -logDir $SPRUCE_ROOT/Saves/spruce \
+            -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+            -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 
         set -- $cmd "$@"
 
@@ -350,7 +352,7 @@ case "$PLATFORM" in
         if [ $button_listener_mode -eq 1 ]; then
             "$@"
         elif [ "$redirect_output" -eq 1 ]; then
-            "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1
+            "$@" >> $SPRUCE_ROOT/App/PyUI/run.txt 2>&1
         else
             "$@" >/dev/null 2>&1
         fi
@@ -367,12 +369,12 @@ case "$PLATFORM" in
         # Every oakMOSS cfg sets PYUI_ENV_DEVICE=true: PyUI has no other device class for these boards.
         [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
 
-        cmd="/mnt/SDCARD/spruce/flip/bin/MainUI \
-            /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+        cmd="$SPRUCE_ROOT/spruce/flip/bin/MainUI \
+            $SPRUCE_ROOT/App/PyUI/main-ui/mainui.py \
             -device $DEVICE \
-            -logDir /mnt/SDCARD/Saves/spruce \
-            -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
-            -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
+            -logDir $SPRUCE_ROOT/Saves/spruce \
+            -pyUiConfig $SPRUCE_ROOT/App/PyUI/py-ui-config.json \
+            -cfwConfig $SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 
         # Convert to positional args
         set -- $cmd "$@"
@@ -383,7 +385,7 @@ case "$PLATFORM" in
         else
             # Bring-up platform: keep PyUI's stdout/stderr and record how it ended.
             # A crash in the SDL2 blob or the GPU stack prints nothing to pyui.log.
-            "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1
+            "$@" >> $SPRUCE_ROOT/App/PyUI/run.txt 2>&1
             log_message "PyUI on $PLATFORM exited with status $?"
         fi
     ;;

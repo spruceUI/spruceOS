@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 
 ####################################################
 ## Note: This startup is different from the rest
@@ -10,24 +12,24 @@
 ## sequence
 ####################################################
 
-export PATH="/mnt/SDCARD/spruce/miyoomini/bin:/mnt/SDCARD/spruce/bin:$PATH"
-export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/miyoomini/lib/:/config/lib/:/customer/lib:/mnt/SDCARD/miyoo/lib"
+export PATH="$SPRUCE_ROOT/spruce/miyoomini/bin:$SPRUCE_ROOT/spruce/bin:$PATH"
+export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/miyoomini/lib/:/config/lib/:/customer/lib:$SPRUCE_ROOT/miyoo/lib"
 
 # A boot that the charger started shows a charge screen here and powers off, or returns to continue the boot.
 # Before keymon, which would act on the POWER presses the charge screen reads.
-sh /mnt/SDCARD/spruce/scripts/platform/miyoomini/charge_gate.sh
+sh $SPRUCE_ROOT/spruce/scripts/platform/miyoomini/charge_gate.sh
 
 # audioserver starts in device_init, once the stock startup sound has let go of the audio device.
 /customer/app/keymon &
 
-touch /mnt/SDCARD/spruce/bin/python/bin/MainUI
-mount -o bind /mnt/SDCARD/spruce/bin/python/bin/python3.10 /mnt/SDCARD/spruce/bin/python/bin/MainUI
-mount -o bind /mnt/SDCARD/spruce/miyoomini/etc/profile /etc/profile
-mount -o bind /mnt/SDCARD/spruce/miyoomini/etc/passwd /etc/passwd
-mount -o bind /mnt/SDCARD/spruce/miyoomini/etc/group /etc/group
+touch $SPRUCE_ROOT/spruce/bin/python/bin/MainUI
+mount -o bind $SPRUCE_ROOT/spruce/bin/python/bin/python3.10 $SPRUCE_ROOT/spruce/bin/python/bin/MainUI
+mount -o bind $SPRUCE_ROOT/spruce/miyoomini/etc/profile /etc/profile
+mount -o bind $SPRUCE_ROOT/spruce/miyoomini/etc/passwd /etc/passwd
+mount -o bind $SPRUCE_ROOT/spruce/miyoomini/etc/group /etc/group
 
 
-mount -o bind /mnt/SDCARD/RetroArch/ra32.mini /mnt/SDCARD/RetroArch/retroarch
+mount -o bind $SPRUCE_ROOT/RetroArch/ra32.mini $SPRUCE_ROOT/RetroArch/retroarch
 
 (
     # Not beside PyUI's start: wait until boot/after_first_frame.sh runs (the menu's first
@@ -41,8 +43,8 @@ mount -o bind /mnt/SDCARD/RetroArch/ra32.mini /mnt/SDCARD/RetroArch/retroarch
     # On a first boot PyUI has not copied its template to Saves/ yet; read the
     # template it will copy instead of skipping the whole
     # bring-up and leaving wlan0 to PyUI minutes later, after firstboot.
-    system_json="/mnt/SDCARD/Saves/miyoo-mini-system.json"
-    [ -f "$system_json" ] || system_json="/mnt/SDCARD/App/PyUI/main-ui/devices/miyoo/mini/miyoo-mini-system.json"
+    system_json="$SPRUCE_ROOT/Saves/miyoo-mini-system.json"
+    [ -f "$system_json" ] || system_json="$SPRUCE_ROOT/App/PyUI/main-ui/devices/miyoo/mini/miyoo-mini-system.json"
     wifi_enabled="$(jq -r '.wifi // 0' "$system_json" 2>/dev/null)"
     # Only the Mini Plus and Mini Flip have the RTL8188FU radio; the OG Mini and
     # V4 do not, and the template's wifi=1 would otherwise send them through
@@ -50,14 +52,14 @@ mount -o bind /mnt/SDCARD/RetroArch/ra32.mini /mnt/SDCARD/RetroArch/retroarch
     # is_mini_og in platform/MiyooMini.sh: axp_test ships only with the
     # AXP223 (WiFi) models.
     if [ -e /customer/app/axp_test ] && [ "${wifi_enabled:-0}" = "1" ]; then
-        sh /mnt/SDCARD/spruce/scripts/network/wifi.sh apply --wait
-        if [ "$(jq -r '.menuOptions."Network Settings".enableNetworkADB.selected // "False"' /mnt/SDCARD/Saves/spruce/spruce-config.json 2>/dev/null)" = "True" ]; then
+        sh $SPRUCE_ROOT/spruce/scripts/network/wifi.sh apply --wait
+        if [ "$(jq -r '.menuOptions."Network Settings".enableNetworkADB.selected // "False"' $SPRUCE_ROOT/Saves/spruce/spruce-config.json 2>/dev/null)" = "True" ]; then
             adbd &
         fi
     fi
 ) &
 
-cd /mnt/SDCARD/spruce/scripts
+cd $SPRUCE_ROOT/spruce/scripts
 
 (
     sleep 5

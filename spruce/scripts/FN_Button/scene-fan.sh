@@ -2,9 +2,11 @@
 # Switch action: fan one profile above Fan Speed while on (1), back to it when
 # off (0). The setting itself is never changed.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-THERMAL_CMD="/mnt/SDCARD/spruce/smartpros/bin/update-thermal-watchdog-to-setting"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+THERMAL_CMD="$SPRUCE_ROOT/spruce/smartpros/bin/update-thermal-watchdog-to-setting"
 
 # Adaptive has no fixed level to step from.
 boosted_profile() {

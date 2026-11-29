@@ -17,6 +17,7 @@ from utils.logger import PyUiLogger
 from devices.device_common import DeviceCommon
 from utils.py_ui_config import PyUiConfig
 from menus.language.language import Language
+from utils.spruce_root import SPRUCE_ROOT
 
 
 class MiyooDevice(DeviceCommon):
@@ -162,22 +163,22 @@ class MiyooDevice(DeviceCommon):
         pass
 
     def get_favorites_path(self):
-        return "/mnt/SDCARD/Saves/pyui-favorites.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-favorites.json"
     
     def get_recents_path(self):
-        return "/mnt/SDCARD/Saves/pyui-recents.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-recents.json"
         
     def get_apps_config_path(self):
-        return "/mnt/SDCARD/Saves/pyui-apps.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-apps.json"
 
     def get_collections_path(self):
-        return "/mnt/SDCARD/Collections/"
+        return f"{SPRUCE_ROOT}/Collections/"
     
     def launch_stock_os_menu(self):
         self.run_cmd("/usr/miyoo/bin/runmiyoo-original.sh")
 
     def get_state_path(self):
-        return "/mnt/SDCARD/Saves/pyui-state.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-state.json"
 
     def calibrate_sticks(self):
         from controller.controller import Controller
@@ -208,7 +209,7 @@ class MiyooDevice(DeviceCommon):
         return self.game_utils
     
     def get_roms_dir(self):
-        return "/mnt/SDCARD/Roms/"
+        return f"{SPRUCE_ROOT}/Roms/"
     
     def get_save_state_image(self, rom_info: RomInfo):
         return self.get_game_system_utils().get_save_state_image(rom_info)

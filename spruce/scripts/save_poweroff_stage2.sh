@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Runs from /tmp to unmount the SD card and finish shutdown.
 # Use system binaries only; the card will be unmounted.
 export PATH=/usr/bin:/usr/sbin:/bin:/sbin
@@ -57,7 +59,7 @@ resolve_sd_mountpoint() {
     case $INFO in
         *"TG5050"*)	 echo "/mnt/sdcard/mmcblk1p1" ;;
         *"0xd05"*)   echo "/mnt/sdcard" ;;
-        *)           echo "/mnt/SDCARD" ;;
+        *)           echo "$SPRUCE_ROOT" ;;
     esac
 }
 
@@ -167,14 +169,14 @@ stage2_card_maps_re() {
 # Card-dependent mount points, newest first, including stacked mounts.
 stage2_dependent_mounts() {
     _loops=" $(stage2_card_loops | awk '{printf "/dev/%s ", $1}')"
-    awk -v mp="$SD_MOUNTPOINT" -v dev="$SD_DEV" -v loops="$_loops" -v what="$1" '
+    awk -v mp="$SD_MOUNTPOINT" -v dev="$SD_DEV" -v loops="$_loops" -v what="$1" -v root="$SPRUCE_ROOT" '
         {
             id[NR] = $1; par[NR] = $2; mnt[NR] = $5
             for (i = 7; i <= NF; i++) if ($i == "-") break
             fs = $(i + 1); src = $(i + 2); so = $(i + 3)
             if ($5 == mp) { card = $1; next }
             if (index($5, mp "/") == 1 || (dev != "" && src == dev) || index(loops, " " src " ") ||
-                (fs == "overlay" && (index(so, mp "/") || index(so, "/mnt/sdcard/") || index(so, "/mnt/SDCARD/"))))
+                (fs == "overlay" && (index(so, mp "/") || index(so, "/mnt/sdcard/") || index(so, root "/"))))
                 dep[$1] = 1
         }
         END {
@@ -208,7 +210,7 @@ else
     case $INFO in
         *"TG5050"*)	 SD_MOUNTPOINT="/mnt/sdcard/mmcblk1p1"	;;
         *"0xd05"*)   SD_MOUNTPOINT="/mnt/sdcard" ;;
-        *)           SD_MOUNTPOINT="/mnt/SDCARD" ;;
+        *)           SD_MOUNTPOINT="$SPRUCE_ROOT" ;;
     esac
 fi
 
@@ -354,12 +356,12 @@ if [ "$STRICT_UNMOUNT" = "1" ]; then
 else
 # Legacy teardown of mounts backed by or sharing the SD card.
 # 1. Loop mounts whose source is on the card.
-awk '$1 ~ "^/mnt/sdcard/" || $1 ~ "^/mnt/SDCARD/" {print $2}' /proc/mounts | \
+awk -v root="$SPRUCE_ROOT" '$1 ~ "^/mnt/sdcard/" || $1 ~ "^" root "/" {print $2}' /proc/mounts | \
     sort -r | while read -r mnt; do
     umount "$mnt" 2>/dev/null || umount -l "$mnt" 2>/dev/null
 done
 # 2. Overlay filesystems that use the SD card for upper/work dirs
-awk '$1 == "overlay" && ($0 ~ "/mnt/sdcard" || $0 ~ "/mnt/SDCARD") {print $2}' /proc/mounts | \
+awk -v root="$SPRUCE_ROOT" '$1 == "overlay" && ($0 ~ "/mnt/sdcard" || $0 ~ root) {print $2}' /proc/mounts | \
     while read -r mnt; do
     umount "$mnt" 2>/dev/null || umount -l "$mnt" 2>/dev/null
 done

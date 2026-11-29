@@ -16,6 +16,8 @@ from button_reader.names import ABSENT, EV_ABS, EV_KEY, EV_SW, HAT_FIRST, HAT_LA
 from button_reader.names import Names, abs_name, cfg_spec, face_print_text, face_prompt, parse_spec, pyui_tables, sign
 from button_reader.names import spec_control, stick_axis
 
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
 EXIT_HOLD = 10.0
 COUNTDOWN_AFTER = 3.0
 START_WINDOW = 3.0
@@ -1025,7 +1027,7 @@ def run(**_kwargs):
                           joystick=joystick, spruce=spruce)
         path = session.run()
         if path:
-            shown = os.path.relpath(path, "/mnt/SDCARD") if path.startswith("/mnt/SDCARD/") else path
+            shown = os.path.relpath(path, SPRUCE_ROOT) if path.startswith(f"{SPRUCE_ROOT}/") else path
             screen.message(f"Report saved: {shown}", 3000)
     finally:
         for item, level in levels:

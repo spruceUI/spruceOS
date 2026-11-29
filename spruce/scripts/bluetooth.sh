@@ -21,7 +21,9 @@
 # scan and devices print one device per line, tab separated:
 #   address    paired 0/1    connected 0/1    name
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 SCAN_SECONDS=6
 
@@ -76,7 +78,7 @@ connections() {
 
 # PyUI reads $HOME/.asoundrc when it reopens its output.
 route_audio() {
-    /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+    $SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
     pyui_audio_reopen
 }
 
@@ -309,7 +311,7 @@ disconnect_device() {
 wait_for_wifi() {
     _n=0
     while [ "$_n" -lt 60 ]; do
-        case "$(/mnt/SDCARD/spruce/scripts/network/wifi.sh status 2>/dev/null | sed -n 's/^link=//p')" in
+        case "$($SPRUCE_ROOT/spruce/scripts/network/wifi.sh status 2>/dev/null | sed -n 's/^link=//p')" in
             connecting) ;;
             *) return 0 ;;
         esac
@@ -326,7 +328,7 @@ case "$1" in
     apply)   apply_setting ;;
     boot)
         # Before PyUI starts: it reads .asoundrc once.
-        /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" >/dev/null 2>&1
+        $SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME" >/dev/null 2>&1
         device_bluetooth_supported && wait_for_wifi
         apply_setting ;;
     suspend) device_bluetooth_supported && disconnect_all ;;

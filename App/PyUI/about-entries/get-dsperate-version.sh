@@ -1,8 +1,10 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-EMU_DIR="/mnt/SDCARD/Emu/NDS"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+EMU_DIR="$SPRUCE_ROOT/Emu/NDS"
 
 # Same binary and libraries dsperate_functions.sh launches with
 if [ "$PLATFORM" = "A30" ]; then

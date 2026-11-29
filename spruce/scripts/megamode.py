@@ -14,9 +14,11 @@ import re
 import subprocess
 import sys
 
-EMU_DIR = "/mnt/SDCARD/Emu"
-ROMS_PATHS = ["/mnt/SDCARD/Roms", "/media/sdcard1/Roms"]
-CACHE_DIR = "/mnt/SDCARD/Saves/cache"
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
+EMU_DIR = f"{SPRUCE_ROOT}/Emu"
+ROMS_PATHS = [f"{SPRUCE_ROOT}/Roms", "/media/sdcard1/Roms"]
+CACHE_DIR = f"{SPRUCE_ROOT}/Saves/cache"
 CMD_TO_RUN = "/tmp/cmd_to_run.sh"
 
 NAME_MATCH = re.compile(r"mega[ ._-]?man|rockman", re.IGNORECASE)

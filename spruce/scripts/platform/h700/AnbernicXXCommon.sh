@@ -1,18 +1,20 @@
 #!/bin/bash
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Intended to be sourced by helperFunctions.sh but NOT anywhere else
 # It relies on functions inside helperFunctions.sh to operate properly
 # (Not everything was cleanly broken apart since this is a refactor, in the future
 #  we can try to make the file import chain cleaner)
 
-. "/mnt/SDCARD/spruce/scripts/platform/common64bit.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/rumble.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/cpu_control_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
-. "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/h700/xx_lid_wake.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/baseos_session_shield.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/common64bit.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/rumble.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/cpu_control_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "$SPRUCE_ROOT/spruce/scripts/retroarch_utils.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/sleep_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/h700/xx_lid_wake.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/baseos_session_shield.sh"
 
 # The XX line has no rumble GPIO, so utils/rumble.sh's rumble_gpio is not usable
 # here - see RUMBLE_GPIO in AnbernicXXCommon.cfg. The motor is driven through
@@ -61,8 +63,8 @@ vibrate() {
         "Strong") intensity=0xFFFF ;;
     esac
 
-    [ -x /mnt/SDCARD/spruce/bin64/rumble ] || return 0
-    /mnt/SDCARD/spruce/bin64/rumble "$EVENT_PATH_READ_INPUTS_SPRUCE" "$intensity" "$duration"
+    [ -x $SPRUCE_ROOT/spruce/bin64/rumble ] || return 0
+    $SPRUCE_ROOT/spruce/bin64/rumble "$EVENT_PATH_READ_INPUTS_SPRUCE" "$intensity" "$duration"
 }
 
 get_config_path() {
@@ -413,38 +415,38 @@ launch_startup_watchdogs(){
     # starting a second set. stop_running_watchdog comes from
     # utils/watchdog_launcher.sh, sourced at the top of this file.
     for _wd in \
-        /mnt/SDCARD/spruce/scripts/buttons_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/menubutton_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/power_button_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/battery_level_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/idle_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/lid_watchdog.sh \
-        /mnt/SDCARD/spruce/scripts/usb_audio_watchdog.sh
+        $SPRUCE_ROOT/spruce/scripts/buttons_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/menubutton_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/power_button_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/battery_level_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/lid_watchdog.sh \
+        $SPRUCE_ROOT/spruce/scripts/usb_audio_watchdog.sh
     do
         stop_running_watchdog "$_wd"
     done
     unset _wd
 
-    /bin/bash /mnt/SDCARD/spruce/scripts/buttons_watchdog.sh &
-    /bin/bash /mnt/SDCARD/spruce/scripts/menubutton_watchdog.sh &
-    /bin/bash /mnt/SDCARD/spruce/scripts/power_button_watchdog.sh &
+    /bin/bash $SPRUCE_ROOT/spruce/scripts/buttons_watchdog.sh &
+    /bin/bash $SPRUCE_ROOT/spruce/scripts/menubutton_watchdog.sh &
+    /bin/bash $SPRUCE_ROOT/spruce/scripts/power_button_watchdog.sh &
     # The override replaces launch_common_startup_watchdogs_v2 wholesale, and
     # that launcher is battery_level_watchdog.sh's only start site: without this
     # line the XX line had no low-battery warning and no forced shutdown.
-    /bin/bash /mnt/SDCARD/spruce/scripts/battery_level_watchdog.sh &
-    /bin/bash /mnt/SDCARD/spruce/scripts/idle_watchdog.sh &
+    /bin/bash $SPRUCE_ROOT/spruce/scripts/battery_level_watchdog.sh &
+    /bin/bash $SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh &
     if device_usb_audio_supported; then
-        /bin/bash /mnt/SDCARD/spruce/scripts/usb_audio_watchdog.sh &
+        /bin/bash $SPRUCE_ROOT/spruce/scripts/usb_audio_watchdog.sh &
     fi
 
     if has_lid >/dev/null; then
-        /bin/bash /mnt/SDCARD/spruce/scripts/lid_watchdog.sh &
+        /bin/bash $SPRUCE_ROOT/spruce/scripts/lid_watchdog.sh &
     fi
 }
 
 take_screenshot() {
     screenshot_path="$1"
-    /mnt/SDCARD/spruce/bin64/fbscreenshot "$screenshot_path" -r "${DISPLAY_ROTATION:-0}"
+    $SPRUCE_ROOT/spruce/bin64/fbscreenshot "$screenshot_path" -r "${DISPLAY_ROTATION:-0}"
 }
 
 runtime_mounts_anbernic_34xxsp() {
@@ -456,18 +458,18 @@ runtime_mounts_anbernic_34xxsp() {
     # Half of spruce finds the UI with `pgrep MainUI` / `killall MainUI`, so the
     # interpreter has to carry that name. BaseOS ships no system python, so
     # alias the bundled one the same way Flip.sh does.
-    MAINUI="/mnt/SDCARD/spruce/flip/bin/MainUI"
+    MAINUI="$SPRUCE_ROOT/spruce/flip/bin/MainUI"
     touch "$MAINUI"
     # -o bind, not --bind: BaseOS is BusyBox and its mount does not take the
     # util-linux long option stock Ubuntu accepted. A failed bind here is
     # silent and leaves the empty mount point behind, so PyUI execs a 0-byte
     # file and principal.sh spins forever on a blank screen. Verify, and fall
     # back to a plain copy rather than trusting the mount.
-    mount -o bind /mnt/SDCARD/spruce/flip/bin/python3.10 "$MAINUI" 2>/dev/null
+    mount -o bind $SPRUCE_ROOT/spruce/flip/bin/python3.10 "$MAINUI" 2>/dev/null
     if [ ! -s "$MAINUI" ]; then
         log_message "MainUI bind mount failed, copying interpreter instead"
         umount "$MAINUI" 2>/dev/null
-        cp /mnt/SDCARD/spruce/flip/bin/python3.10 "$MAINUI"
+        cp $SPRUCE_ROOT/spruce/flip/bin/python3.10 "$MAINUI"
         chmod +x "$MAINUI"
     fi
 
@@ -482,7 +484,7 @@ anbernic_xx_common_init() {
     # silently and take the power, home and lid buttons with them. Same static
     # aarch64 bash the TrimUI devices drop in for the same reason.
     if [ ! -x /bin/bash ]; then
-        cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash 2>/dev/null
+        cp $SPRUCE_ROOT/spruce/smartpro/bin/bash /bin/bash 2>/dev/null
         chmod +x /bin/bash 2>/dev/null
     fi
 
@@ -514,8 +516,8 @@ stage_ra_autoconfig() {
     esac
 
     for _ra_ac_driver in sdl2 linuxraw; do
-        _ra_ac_src="/mnt/SDCARD/RetroArch/platform/autoconfig/${_ra_ac_driver}/ANBERNIC-keys-${_ra_ac_variant}.cfg"
-        _ra_ac_dst="/mnt/SDCARD/RetroArch/.retroarch/autoconfig/${_ra_ac_driver}/ANBERNIC-keys.cfg"
+        _ra_ac_src="$SPRUCE_ROOT/RetroArch/platform/autoconfig/${_ra_ac_driver}/ANBERNIC-keys-${_ra_ac_variant}.cfg"
+        _ra_ac_dst="$SPRUCE_ROOT/RetroArch/.retroarch/autoconfig/${_ra_ac_driver}/ANBERNIC-keys.cfg"
         [ -f "$_ra_ac_src" ] || continue
         cmp -s "$_ra_ac_src" "$_ra_ac_dst" && continue
         mkdir -p "${_ra_ac_dst%/*}"
@@ -527,7 +529,7 @@ stage_ra_autoconfig() {
 
 device_init() {
     anbernic_xx_common_init
-    /mnt/SDCARD/spruce/scripts/bluetooth.sh boot </dev/null >/dev/null 2>&1 &
+    $SPRUCE_ROOT/spruce/scripts/bluetooth.sh boot </dev/null >/dev/null 2>&1 &
 }
 
 # Nothing to swap in or out around a port on this line: the SDL2 a port needs is
@@ -588,7 +590,7 @@ set_default_ra_hotkeys() {
     # state slot. Only the triggers move with the pad layout: stickless models
     # have no stick-click keys ahead of them. Nothing rewrites these at
     # launch; the 32-bit build's overlay carries its own linuxraw copy.
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
     case "$XX_PAD_LAYOUT" in
         nostick) l2_btn="12"; r2_btn="13" ;;
         *)       l2_btn="13"; r2_btn="14" ;;
@@ -778,7 +780,7 @@ send_menu_button_to_retroarch() {
     # home button silently does nothing in-game. ra64.h700 is the BaseOS default.
     if pgrep "ra64.universal" >/dev/null || pgrep "ra32.universal" >/dev/null \
        || pgrep "ra64.h700" >/dev/null || pgrep "ra32.h700" >/dev/null; then
-        echo "MENU_TOGGLE" |  /lib/ld-linux-aarch64.so.1 /mnt/SDCARD/spruce/bin64/netcat -u -w0.1 127.0.0.1 55355
+        echo "MENU_TOGGLE" |  /lib/ld-linux-aarch64.so.1 $SPRUCE_ROOT/spruce/bin64/netcat -u -w0.1 127.0.0.1 55355
     fi
 }
 
@@ -812,15 +814,15 @@ setup_for_retroarch(){
     # 64-bit core directory and no 32-bit library path at all.
     case "$RA_BIN" in
         ra32.*)
-            export CORE_DIR="/mnt/SDCARD/RetroArch/.retroarch/cores"
+            export CORE_DIR="$SPRUCE_ROOT/RetroArch/.retroarch/cores"
             # BaseOS has no /usr/lib32 - its harvest carries only the armhf
             # loader and libc (enough for the vendor bluetooth binary). The rest
             # of the 32-bit closure ships with spruce; see the PROVENANCE note
             # in spruce/h700/lib32.
-            export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/h700/lib32:$LD_LIBRARY_PATH"
+            export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/h700/lib32:$LD_LIBRARY_PATH"
             ;;
         *)
-            export CORE_DIR="/mnt/SDCARD/RetroArch/.retroarch/cores64"
+            export CORE_DIR="$SPRUCE_ROOT/RetroArch/.retroarch/cores64"
             ;;
     esac
 

@@ -2,15 +2,17 @@
 # PortMaster app launcher. Stages spruce's three PortMaster files unless the
 # bundle itself knows spruce (upstream merged).
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-export HOME="/mnt/SDCARD/Saves/flip/home"
-/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
-PM_ROOT="/mnt/SDCARD/Persistent/portmaster"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+export HOME="$SPRUCE_ROOT/Saves/flip/home"
+$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
+PM_ROOT="$SPRUCE_ROOT/Persistent/portmaster"
 PM_DIR="$PM_ROOT/PortMaster"
-OURS="/mnt/SDCARD/App/PortMaster"
+OURS="$SPRUCE_ROOT/App/PortMaster"
 
-. /mnt/SDCARD/spruce/portmaster/portmaster.txt
+. $SPRUCE_ROOT/spruce/portmaster/portmaster.txt
 
 if [ "$PLATFORM" = "Pixel2" ]; then
     export PYSDL2_DLL_PATH="/usr/lib"
@@ -56,7 +58,7 @@ else
     LAUNCHER="$PM_DIR/miyoo/spruce_portmaster.sh"
 fi
 
-cd "$(dirname "$LAUNCHER")" && "$LAUNCHER" > /mnt/SDCARD/Saves/spruce/portmaster.log 2>&1
+cd "$(dirname "$LAUNCHER")" && "$LAUNCHER" > $SPRUCE_ROOT/Saves/spruce/portmaster.log 2>&1
 
 PM_REBOOT_FLAG="$PM_DIR/.pugwash-reboot"
 if [ -f "$PM_REBOOT_FLAG" ]; then
@@ -64,4 +66,4 @@ if [ -f "$PM_REBOOT_FLAG" ]; then
     rm -f "$PM_REBOOT_FLAG"
 fi
 
-"$OURS/update_images.sh" > /mnt/SDCARD/Saves/spruce/updated_images.log 2>&1
+"$OURS/update_images.sh" > $SPRUCE_ROOT/Saves/spruce/updated_images.log 2>&1

@@ -19,10 +19,12 @@ import sys
 import time
 import urllib.request
 
-VERSION_FILE = "/mnt/SDCARD/spruce/spruce"
-USER_CONFIG = "/mnt/SDCARD/Saves/pyui-common.json"
-SHARED_CONFIG = "/mnt/SDCARD/Saves/spruce/shared-system.json"
-ZONEINFO_DIR = "/mnt/SDCARD/spruce/zoneinfo"
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
+VERSION_FILE = f"{SPRUCE_ROOT}/spruce/spruce"
+USER_CONFIG = f"{SPRUCE_ROOT}/Saves/pyui-common.json"
+SHARED_CONFIG = f"{SPRUCE_ROOT}/Saves/spruce/shared-system.json"
+ZONEINFO_DIR = f"{SPRUCE_ROOT}/spruce/zoneinfo"
 CLOCK_DONE_FLAG = "/tmp/time_sync_done"
 TZ_DONE_FLAG = "/tmp/timezone_auto_done"
 

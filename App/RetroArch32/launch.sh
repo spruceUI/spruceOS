@@ -1,9 +1,11 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # Ensure we have all needed EMU setup
-. /mnt/SDCARD/spruce/scripts/emu/standard_launch.sh
+. $SPRUCE_ROOT/spruce/scripts/emu/standard_launch.sh
 
 export RA_BIN="ra32.universal"
 setup_for_retroarch
@@ -23,7 +25,7 @@ sed 's|^libretro_directory.*|libretro_directory = "./.retroarch/cores"|' "$PLATF
 mv "$TMP_CFG" "$PLATFORM_CFG"
 
 cd "$RA_DIR/"
-/mnt/SDCARD/spruce/scripts/asound-setup.sh "$RA_DIR"
+$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$RA_DIR"
 RA_PARAMS="-v --config ${PLATFORM_CFG}"
 
 # Same 32-bit overlay a game launch gets. Without it this app ran on the

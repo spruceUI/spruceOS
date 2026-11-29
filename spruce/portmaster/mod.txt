@@ -1,17 +1,19 @@
 #!/bin/bash
 # Port-shell hook, after control.txt.
-[ -n "$PLATFORM" ] || . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+[ -n "$PLATFORM" ] || . $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 case "$PLATFORM" in
 Anbernic*)
     # gptokeyb needs dll-mali (only build that classifies the pad), and the pad map written for it.
-    GPTOKEYB2="$ESUDO env LD_LIBRARY_PATH=/mnt/SDCARD/App/PyUI/dll-mali:$LD_LIBRARY_PATH SDL_GAMECONTROLLERCONFIG=$SDL_GAMECONTROLLERCONFIG LD_PRELOAD=$controlfolder/libinterpose.${DEVICE_ARCH}.so $controlfolder/gptokeyb2 $ESUDOKILL"
-    GPTOKEYB="$ESUDO env LD_LIBRARY_PATH=/mnt/SDCARD/App/PyUI/dll-mali:$LD_LIBRARY_PATH SDL_GAMECONTROLLERCONFIG=$SDL_GAMECONTROLLERCONFIG $controlfolder/gptokeyb $ESUDOKILL"
+    GPTOKEYB2="$ESUDO env LD_LIBRARY_PATH=$SPRUCE_ROOT/App/PyUI/dll-mali:$LD_LIBRARY_PATH SDL_GAMECONTROLLERCONFIG=$SDL_GAMECONTROLLERCONFIG LD_PRELOAD=$controlfolder/libinterpose.${DEVICE_ARCH}.so $controlfolder/gptokeyb2 $ESUDOKILL"
+    GPTOKEYB="$ESUDO env LD_LIBRARY_PATH=$SPRUCE_ROOT/App/PyUI/dll-mali:$LD_LIBRARY_PATH SDL_GAMECONTROLLERCONFIG=$SDL_GAMECONTROLLERCONFIG $controlfolder/gptokeyb $ESUDOKILL"
 
     # Keyboard-driven ports (gptokeyb -c) need the vendor SDL2; pad-driven ones need dll-mali.
     # Must run before the port sources its runtime (love.txt bakes LD_LIBRARY_PATH in).
     if grep -qE '\$GPTOKEYB2?[^&|;]*[[:space:]]-c[[:space:]]' "$0" 2>/dev/null; then
-        export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/h700/lib64/sdl2:$LD_LIBRARY_PATH"
+        export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/h700/lib64/sdl2:$LD_LIBRARY_PATH"
         # The pad map is numbered for dll-mali, which puts three phantom keys (ESC, VOL-, VOL+)
         # first; the vendor SDL2 counts the pad from b0. Shift it for ports that read the pad too.
         if [ -n "$SDL_GAMECONTROLLERCONFIG" ]; then

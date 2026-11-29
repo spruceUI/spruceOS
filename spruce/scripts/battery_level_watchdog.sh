@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 
 ##### CONSTANTS #####
@@ -69,7 +71,7 @@ force_shutdown_if_needed() {
             return 0
         fi
         flag_add "forced_shutdown" --tmp
-        /mnt/SDCARD/spruce/scripts/save_poweroff.sh
+        $SPRUCE_ROOT/spruce/scripts/save_poweroff.sh
         exit
     fi
 }

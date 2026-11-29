@@ -19,15 +19,15 @@
   ],
   "requiredfiles": [
     [
-      "/mnt/SDCARD/RetroArch/.retroarch/cores64/freej2me_plus_libretro.so",
-      "/mnt/SDCARD/RetroArch/.retroarch/cores/freej2me_plus_libretro.so"
+      "$SPRUCE_ROOT/RetroArch/.retroarch/cores64/freej2me_plus_libretro.so",
+      "$SPRUCE_ROOT/RetroArch/.retroarch/cores/freej2me_plus_libretro.so"
     ],
     [
-      "/mnt/SDCARD/Emu/J2ME/jre/bin/java",
-      "/mnt/SDCARD/Emu/J2ME/jre32/bin/java"
+      "$SPRUCE_ROOT/Emu/J2ME/jre/bin/java",
+      "$SPRUCE_ROOT/Emu/J2ME/jre32/bin/java"
     ],
     [
-      "/mnt/SDCARD/BIOS/freej2me_plus-lr.jar"
+      "$SPRUCE_ROOT/BIOS/freej2me_plus-lr.jar"
     ]
   ],
   "menuOptions": {

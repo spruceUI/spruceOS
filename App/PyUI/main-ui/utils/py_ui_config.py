@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from utils.logger import PyUiLogger
+from utils.spruce_root import expand_root
 
 class PyUiConfig:
     _data = {}
@@ -61,7 +62,7 @@ class PyUiConfig:
 
     @classmethod
     def get(cls, key, default=None):
-        return cls._data.get(key, default)
+        return expand_root(cls._data.get(key, default))
 
     @classmethod
     def set(cls, key, value):
@@ -69,7 +70,7 @@ class PyUiConfig:
 
     @classmethod
     def __getitem__(cls, key):
-        return cls._data.get(key)
+        return cls.get(key)
 
     @classmethod
     def __setitem__(cls, key, value):
@@ -85,19 +86,19 @@ class PyUiConfig:
 
     @classmethod
     def enable_button_watchers(cls):
-        return cls._data.get("enableButtonWatchers", True)
+        return cls.get("enableButtonWatchers", True)
 
     @classmethod
     def get_fallback_font(cls):
-        return cls._data.get("fallbackFontPath", cls._current_dir / "promptfont.ttf")
+        return cls.get("fallbackFontPath", cls._current_dir / "promptfont.ttf")
 
     @classmethod
     def get_main_menu_title(cls):
-        return cls._data.get("mainMenuTitle", "PyUI")
+        return cls.get("mainMenuTitle", "PyUI")
 
     @classmethod
     def get_cfw_name(cls):
-        return cls._data.get("mainMenuTitle", "CFW")
+        return cls.get("mainMenuTitle", "CFW")
 
     # The language belongs to whoever owns the card, and this file is replaced
     # on a full update, so when "sharedSystemConfig" names the card-wide file

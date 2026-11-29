@@ -3,11 +3,13 @@
 # source as $1) and Custom device name (hostname, passes "name" then what was typed). PyUI has
 # already saved the value. Applies the resulting name as the hostname and the <name>.local name.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/hostnameFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/mdnsFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SPRUCE_CFG=/mnt/SDCARD/Saves/spruce/spruce-config.json
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/hostnameFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/mdnsFunctions.sh
+
+SPRUCE_CFG=$SPRUCE_ROOT/Saves/spruce/spruce-config.json
 HOSTNAME_PATH='.menuOptions."Network Settings".hostname.selected'
 
 # Custom device name only: put the normalised name in place of what was typed, so the setting

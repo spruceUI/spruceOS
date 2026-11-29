@@ -52,8 +52,10 @@ import sys
 import time
 from pathlib import Path
 
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
 
-SD_ROOT = "/mnt/SDCARD"
+
+SD_ROOT = SPRUCE_ROOT
 APP_DIR = f"{SD_ROOT}/App/-Updater"
 OTA_TMP_DIR = f"{SD_ROOT}/App/-OTA/tmp"
 LOG_LOCATION = f"{SD_ROOT}/Saves/spruce/updater.log"

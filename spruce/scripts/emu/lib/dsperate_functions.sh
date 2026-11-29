@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   ROM_FILE
 #   GAME
@@ -13,9 +15,9 @@
 #   run_dsperate
 
 
-DSPERATE_BIOS_DIR=/mnt/SDCARD/BIOS/nds
-export DS_CHEEVOS_CFW_CONFIG="/mnt/SDCARD/Saves/spruce/cheevos.cfg"
-export EMU_DIR="/mnt/SDCARD/Emu/NDS" # override this so NDSi can refer back to NDS emu folder easily
+DSPERATE_BIOS_DIR=$SPRUCE_ROOT/BIOS/nds
+export DS_CHEEVOS_CFW_CONFIG="$SPRUCE_ROOT/Saves/spruce/cheevos.cfg"
+export EMU_DIR="$SPRUCE_ROOT/Emu/NDS" # override this so NDSi can refer back to NDS emu folder easily
 
 dsperate_bios_missing() {
 	_missing=""
@@ -33,12 +35,12 @@ display_dsperate_bios_message() {
 }
 
 seed_dsperate_config() {
-	_src_dir="/mnt/SDCARD/Emu/NDS/dsperate-configs"
-	_cfg_dir="/mnt/SDCARD/Saves/dsperate"
+	_src_dir="$SPRUCE_ROOT/Emu/NDS/dsperate-configs"
+	_cfg_dir="$SPRUCE_ROOT/Saves/dsperate"
 
-	mkdir -p /mnt/SDCARD/Saves/saves/dsperate \
-			 /mnt/SDCARD/Saves/states/dsperate \
-			 /mnt/SDCARD/Saves/dsperate/games
+	mkdir -p $SPRUCE_ROOT/Saves/saves/dsperate \
+			 $SPRUCE_ROOT/Saves/states/dsperate \
+			 $SPRUCE_ROOT/Saves/dsperate/games
 
 	for _cfg in a30.ini rgb30.ini v10.ini pixel2.ini no-sticks.ini one-stick.ini two-sticks.ini tate.ini zero40.ini games/BootMenu.ini games/BootMenuDSi.ini; do
 		if [ ! -f "${_cfg_dir}/${_cfg}" ] && [ -f "${_src_dir}/${_cfg}" ]; then
@@ -60,7 +62,7 @@ seed_dsperate_config() {
 # Hand DSperate the spruce RetroAchievements sign-in as a username + token
 # file it only reads (DS_CHEEVOS_CFW_CONFIG); its own in-menu sign-in wins.
 prepare_dsperate_cheevos() {
-	. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+	. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 	unset DS_CHEEVOS_HOST
 	rac_mode="$(get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual")"
 	rac_user="$(get_config_value '.menuOptions."RetroAchievements Settings".username.selected' "")"
@@ -85,9 +87,9 @@ prepare_dsperate_cheevos() {
 }
 
 get_video_effect() {
-	_setting="$(jq -r '.menuOptions.dsperateVideoEffect.selected // "None"' "${EMU_JSON_PATH:-/mnt/SDCARD/Emu/NDS/config.json}")"
+	_setting="$(jq -r '.menuOptions.dsperateVideoEffect.selected // "None"' "${EMU_JSON_PATH:-$SPRUCE_ROOT/Emu/NDS/config.json}")"
 
-    _override=$(jq -r --arg game "$GAME" ".menuOptions.dsperateVideoEffect.overrides[\$game]" "${EMU_JSON_PATH:-/mnt/SDCARD/Emu/NDS/config.json}")
+    _override=$(jq -r --arg game "$GAME" ".menuOptions.dsperateVideoEffect.overrides[\$game]" "${EMU_JSON_PATH:-$SPRUCE_ROOT/Emu/NDS/config.json}")
     if [ -n "$_override" ] && [ "$_override" != "null" ]; then
         _setting="$_override"
     fi
@@ -109,7 +111,7 @@ get_video_effect() {
 # battery save from the ROM's filename stem, not from the game code
 # (save_path() in its main.cpp). Extract every game to a fixed "rom.nds" and
 # they all share one .sav, which loses saves rather than just misplacing them.
-DSPERATE_TMP_DIR="/mnt/SDCARD/spruce/tmp/dsperate"
+DSPERATE_TMP_DIR="$SPRUCE_ROOT/spruce/tmp/dsperate"
 
 prepare_dsperate_rom() {
 	case "$1" in
@@ -151,7 +153,7 @@ run_dsperate() {
 	[ "$1" = "--tate" ] && TATE_MODE="true"
 
 	export HOME="$EMU_DIR"
-	export XDG_CONFIG_HOME="/mnt/SDCARD/Saves"
+	export XDG_CONFIG_HOME="$SPRUCE_ROOT/Saves"
 
 	if [ "$GAME" = "BootMenu.nds" ]; then
 		_missing="$(dsperate_bios_missing "bios9.bin bios7.bin firmware.bin")"
@@ -182,7 +184,7 @@ run_dsperate() {
 	fi
 
 	cd "$EMU_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 
 	# Speed, per-stage times and audio buffer depth, once a second. The buffer
 	# depth is the one that matters: DSperate paces the emulator off the audio
@@ -219,7 +221,7 @@ run_dsperate() {
 	# emulator draws on a hardware scaler layer (the A30 got a jumble of the
 	# frame at the wrong stride). PyUI uses the basename with no extension,
 	# so we match that here too.
-	_gs_dir="/mnt/SDCARD/Saves/states/.gameswitcher"
+	_gs_dir="$SPRUCE_ROOT/Saves/states/.gameswitcher"
 	_gs_name="$(basename "$ROM_FILE")"
 	mkdir -p "$_gs_dir"
 	set -- "$@" --autosave-png "$_gs_dir/${_gs_name%.*}.state.auto.png"
@@ -227,55 +229,55 @@ run_dsperate() {
 	if [ "$PLATFORM" = "A30" ]; then
 		export DS_ROTATE=270
 		export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
-		./dsperate.a30 "$@" --config "/mnt/SDCARD/Saves/dsperate/a30.ini" > "$(emu_log_file)" 2>&1
+		./dsperate.a30 "$@" --config "$SPRUCE_ROOT/Saves/dsperate/a30.ini" > "$(emu_log_file)" 2>&1
 
 	else
 		case "$DEVICE_NUM_ANALOG_STICKS" in
 			"0")
 				if [ "$PLATFORM" = "V10" ]; then
 					# V10 gets its own config because it doesn't have a menu/guide button to use as "mod"
-					_config_path="/mnt/SDCARD/Saves/dsperate/v10.ini"
+					_config_path="$SPRUCE_ROOT/Saves/dsperate/v10.ini"
 
 				elif [ "$PLATFORM" = "Pixel2" ]; then
 					# Pixel2 gets its own config to accommodate for its inverted buttons
-					_config_path="/mnt/SDCARD/Saves/dsperate/pixel2.ini"
+					_config_path="$SPRUCE_ROOT/Saves/dsperate/pixel2.ini"
 
 				else
-					_config_path="/mnt/SDCARD/Saves/dsperate/no-sticks.ini"
+					_config_path="$SPRUCE_ROOT/Saves/dsperate/no-sticks.ini"
 					grep -q "rg28xx" /etc/baseos-release && export DS_ROTATE=270
 					# The V4's panel is mounted upside down and DSperate's KMS scanout skips the rotated SDL.
 					[ "$PLATFORM" = "A10MiniV4" ] && export DS_ROTATE=180
 				fi
 				;;
 			"1")
-				_config_path="/mnt/SDCARD/Saves/dsperate/one-stick.ini"
+				_config_path="$SPRUCE_ROOT/Saves/dsperate/one-stick.ini"
 				;;
 			*)
 				if [ "$PLATFORM" = "RGB30" ]; then
 					# RGB30 gets its own config because it doesn't have a menu/guide button to use as "mod"
-					_config_path="/mnt/SDCARD/Saves/dsperate/rgb30.ini"
+					_config_path="$SPRUCE_ROOT/Saves/dsperate/rgb30.ini"
 
 				elif [ "$PLATFORM" = "RG351P" ]; then
 					# RG351P: rgb30.ini without the L3 stylus tap, since L3 is its spruce menu button
-					_config_path="/mnt/SDCARD/Saves/dsperate/rg351p.ini"
+					_config_path="$SPRUCE_ROOT/Saves/dsperate/rg351p.ini"
 
 				elif [ "$PLATFORM" = "Zero40" ]; then
 					# Z40 gets its own config to accommodate its unique touchscreen
-					_config_path="/mnt/SDCARD/Saves/dsperate/zero40.ini"
+					_config_path="$SPRUCE_ROOT/Saves/dsperate/zero40.ini"
 
 				else
-					_config_path="/mnt/SDCARD/Saves/dsperate/two-sticks.ini"
+					_config_path="$SPRUCE_ROOT/Saves/dsperate/two-sticks.ini"
 				fi
 				;;
 		esac
 
 		if [ "$TATE_MODE" = "true" ]; then
 			export DS_ROTATE=270
-			_config_path="/mnt/SDCARD/Saves/dsperate/tate.ini"
+			_config_path="$SPRUCE_ROOT/Saves/dsperate/tate.ini"
 		fi
 		# RG351P: tate.ini without the L3 stylus tap, since L3 is its spruce menu button
 		if [ "$TATE_MODE" = "true" ] && [ "$PLATFORM" = "RG351P" ]; then
-			_config_path="/mnt/SDCARD/Saves/dsperate/rg351p-tate.ini"
+			_config_path="$SPRUCE_ROOT/Saves/dsperate/rg351p-tate.ini"
 		fi
 		# RG351P: a tap on the stick click that is spruce's menu (Button Settings)
 		# opens DSperate's pause menu, and the default mic = leftstick must not

@@ -1,6 +1,8 @@
 #!/bin/sh
 # will be copied to /miyoo355/app/355/ during build
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 set -x
 
 # get path of script
@@ -20,7 +22,7 @@ echo "New payload version $NEW_PAYLOAD_VERSION"
 
 # delete FW image from SD card if we make it to this script, which would imply we are already
 # on a fresh FW flash and want to install our .tmp_update hook and not immediately reflash the FW.
-[ -f "/mnt/SDCARD/miyoo355_fw.img" ] && rm "/mnt/SDCARD/miyoo355_fw.img"
+[ -f "$SPRUCE_ROOT/miyoo355_fw.img" ] && rm "$SPRUCE_ROOT/miyoo355_fw.img"
 
 # Check for existing install
 if [ ! -f /usr/miyoo/bin/runmiyoo-original.sh ]; then

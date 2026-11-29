@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Turn on RetroArch's software frame limiter for the Miyoo Mini family.
 #
 # Everything in here has to be safe to run more than once, because re-running is
@@ -62,7 +64,7 @@
 
 TARGET_VERSION="4.3.5"
 
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 if [ -f "$HELPER_FUNCTIONS" ]; then
     . "$HELPER_FUNCTIONS"
 else
@@ -72,7 +74,7 @@ fi
 
 log_message "Starting upgrade to version $TARGET_VERSION"
 
-MINI_CFG="/mnt/SDCARD/RetroArch/platform/retroarch-MiyooMini.cfg"
+MINI_CFG="$SPRUCE_ROOT/RetroArch/platform/retroarch-MiyooMini.cfg"
 
 # Matched literally, single spaces and all, the way 4.3.3.sh matches
 # keys in these files. Every upgrade script that has actually run on these
@@ -123,11 +125,11 @@ fi
 # Deliberately narrow: only this one known-dead directory, matched in full. It
 # is not a general "clean up App/PixelReader" pass, because a wildcard there
 # could take out something a user put on their own card.
-OLD_LIB_DIR="/mnt/SDCARD/App/PixelReader/libXX"
+OLD_LIB_DIR="$SPRUCE_ROOT/App/PixelReader/libXX"
 
 if [ ! -d "$OLD_LIB_DIR" ]; then
     log_message "E-Reader libs: no $OLD_LIB_DIR to remove, nothing to do"
-elif [ -f "/mnt/SDCARD/spruce/h700/lib64/libSDL_image-1.2.so.0" ]; then
+elif [ -f "$SPRUCE_ROOT/spruce/h700/lib64/libSDL_image-1.2.so.0" ]; then
     # Only remove it once the replacement is actually in place. If an update
     # landed badly and spruce/h700/lib64 is missing, leaving the old copy alone
     # keeps the E-Reader working rather than breaking it to save disk.

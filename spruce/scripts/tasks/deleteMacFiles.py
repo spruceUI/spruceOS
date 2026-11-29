@@ -4,7 +4,9 @@
 import os
 import shutil
 
-SDCARD = "/mnt/SDCARD"
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
+SDCARD = SPRUCE_ROOT
 
 JUNK_NAMES = {
     ".DS_Store",

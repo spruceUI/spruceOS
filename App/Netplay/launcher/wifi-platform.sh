@@ -34,8 +34,10 @@
 # a platform nobody has measured - but it is visible here as a gap rather than
 # hidden as an assumption.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 : "${PLATFORM:=tg5040}"
-: "${SDCARD_PATH:=/mnt/SDCARD}"
+: "${SDCARD_PATH:=$SPRUCE_ROOT}"
 : "${SYSTEM_PATH:=$SDCARD_PATH/.system/$PLATFORM}"
 
 NP_WIFI_IF="${NP_WIFI_IF:-wlan0}"

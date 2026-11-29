@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Principal Script for Miyoo A30
 #
 # This script serves as the main control loop for the system. It operates as follows:
@@ -17,7 +19,7 @@
 # responds accordingly, managing the overall system state.
 
 # Source the helper functions
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # A CPU mode change still in flight makes set_performance a no-op.
 CPU_LOCK_WAIT_TICKS=30
@@ -72,7 +74,7 @@ while true; do
         prepare_for_pyui_launch
 
         log_activity_event "PyUI" "START"
-        /mnt/SDCARD/App/PyUI/launch.sh
+        $SPRUCE_ROOT/App/PyUI/launch.sh
         log_activity_event "PyUI" "STOP"
 
         post_pyui_exit
@@ -131,11 +133,11 @@ while true; do
         cp /tmp/cmd_to_run.sh "$FLAGS_DIR/lastgame.lock" # set up autoresume
         # PyUI sets TZ only in its own environment; games start from here. Only the game
         # gets it, so this shell's log lines stay in UTC like the rest of the log.
-        _tz="$(jq -r '.timezone // empty' /mnt/SDCARD/Saves/spruce/shared-system.json 2>/dev/null)"
-        [ -n "$_tz" ] && [ -f "/mnt/SDCARD/spruce/zoneinfo/$_tz" ] || _tz=""
+        _tz="$(jq -r '.timezone // empty' $SPRUCE_ROOT/Saves/spruce/shared-system.json 2>/dev/null)"
+        [ -n "$_tz" ] && [ -f "$SPRUCE_ROOT/spruce/zoneinfo/$_tz" ] || _tz=""
         log_message "Running: $cmd"
         if [ -n "$_tz" ]; then
-            TZ=":/mnt/SDCARD/spruce/zoneinfo/$_tz" /tmp/cmd_to_run.sh >/dev/null 2>&1
+            TZ=":$SPRUCE_ROOT/spruce/zoneinfo/$_tz" /tmp/cmd_to_run.sh >/dev/null 2>&1
         else
             /tmp/cmd_to_run.sh >/dev/null 2>&1
         fi
@@ -165,9 +167,9 @@ while true; do
     fi
 
     # Bring up network services and idlemon in case they were disabled in-game or otherwise toggled
-    /mnt/SDCARD/spruce/scripts/idle_watchdog.sh &
+    $SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh &
     if wifi_available_on_device && [ "$(jq -r '.wifi // 0' "$SYSTEM_JSON")" -eq 1 ]; then
-        /mnt/SDCARD/spruce/scripts/network/networkservices.sh &
+        $SPRUCE_ROOT/spruce/scripts/network/networkservices.sh &
     fi
 
 done

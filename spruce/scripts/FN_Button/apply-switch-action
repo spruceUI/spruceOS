@@ -16,16 +16,18 @@
 # pokes tinymix control 9 (DACL DACR Swap, not volume) and the stock ledc.sh
 # derives brightness from a shmvar spruce never populates.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 SCENE_DIR="/usr/trimui/scene"
-SELF_DIR="/mnt/SDCARD/spruce/scripts/FN_Button"
-CONFIG="/mnt/SDCARD/Saves/spruce/spruce-config.json"
+SELF_DIR="$SPRUCE_ROOT/spruce/scripts/FN_Button"
+CONFIG="$SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 # Read by the Brick's switch popup so it can name the action. Written here rather
 # than having the popup map basenames, so renaming a script cannot silently
 # degrade the popup to a bare "ON".
 LABEL_FILE="/tmp/spruce_switch_action_label"
-MIGRATED_FLAG="/mnt/SDCARD/Saves/spruce/.switch_action_migrated"
+MIGRATED_FLAG="$SPRUCE_ROOT/Saves/spruce/.switch_action_migrated"
 
 script_for_action() {
     case "$1" in

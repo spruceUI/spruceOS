@@ -17,7 +17,9 @@
 #
 # Anything missing or unexpected means the boot continues as if this script did not exist.
 
-CG_SD=/mnt/SDCARD
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+CG_SD=$SPRUCE_ROOT
 CG_AXP_READ="$CG_SD/spruce/miyoomini/bin/axp_read"
 CG_GETEVENT="$CG_SD/spruce/miyoomini/bin/getevent"
 CG_FRAMES="$CG_SD/spruce/miyoomini/charge"

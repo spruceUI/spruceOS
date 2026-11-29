@@ -1,11 +1,13 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # TODO: opt out with a tmp_confirm() ?
 
-EXPERT_ICON="/mnt/SDCARD/Themes/SPRUCE/icons/app/expertappswitch.png"
+EXPERT_ICON="$SPRUCE_ROOT/Themes/SPRUCE/icons/app/expertappswitch.png"
 TMP_LOG_PATH=/tmp/SDCARD_REPAIR.log
-FINAL_LOG_PATH="/mnt/SDCARD/SDCARD_REPAIR.log"
-FONT="/mnt/SDCARD/Themes/SPRUCE/nunwen.ttf"
+FINAL_LOG_PATH="$SPRUCE_ROOT/SDCARD_REPAIR.log"
+FONT="$SPRUCE_ROOT/Themes/SPRUCE/nunwen.ttf"
 SDFIX_DIR=/tmp/sdfix
 # The kernel's tables and BaseOS's splash, overridable to run the repair's steps against recorded ones.
 MOUNTINFO="${SDFIX_MOUNTINFO:-/proc/self/mountinfo}"
@@ -19,7 +21,7 @@ BASEOS_SPLASH="${SDFIX_BASEOS_SPLASH:-/usr/bin/baseos-splash}"
   ##################
 
 if [ -z "$1" ]; then
-    . "/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+    . "$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 
     read_only_check
 
@@ -34,7 +36,7 @@ if [ -z "$1" ]; then
     display_image_and_text "$EXPERT_ICON" 35 5 "$msg" 45
     if confirm 60; then
         log_message "User confirmed running repairSD.sh."
-        touch /mnt/SDCARD/FIX_MY_SDCARD
+        touch $SPRUCE_ROOT/FIX_MY_SDCARD
         sync
         [ "$PLATFORM" = "A30" ] && poweroff || reboot
     else
@@ -51,10 +53,10 @@ fi
 
 resolve_platform_facts() {
     if [ -z "$PLATFORM" ] || [ -z "$SD_MOUNTPOINT" ]; then
-        . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+        . $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
     fi
 
-    SD_MOUNTPOINT="${SD_MOUNTPOINT:-/mnt/SDCARD}"
+    SD_MOUNTPOINT="${SD_MOUNTPOINT:-$SPRUCE_ROOT}"
 
     # The node is not fixed: dArkMoss follows probe order, and BaseOS mounts TF1's
     # mmcblk0p7 when no TF2 is fitted, while the XX cfg names mmcblk1p1 either way.
@@ -75,13 +77,13 @@ resolve_platform_facts() {
         *)           TEXT_WIDTH="$DISPLAY_TEXT_ELF_WIDTH" ;;
     esac
 
-    BG_IMAGE="/mnt/SDCARD/spruce/imgs/bg_tree.png"
+    BG_IMAGE="$SPRUCE_ROOT/spruce/imgs/bg_tree.png"
     [ "$DISPLAY_WIDTH" -ge 1280 ] 2>/dev/null &&
-        BG_IMAGE="/mnt/SDCARD/spruce/imgs/bg_tree_wide.png"
+        BG_IMAGE="$SPRUCE_ROOT/spruce/imgs/bg_tree_wide.png"
 
-    BIN_DIR="/mnt/SDCARD/spruce/bin64"
+    BIN_DIR="$SPRUCE_ROOT/spruce/bin64"
     if [ "$PLATFORM_ARCHITECTURE" = "armhf" ]; then
-        BIN_DIR="/mnt/SDCARD/spruce/bin"
+        BIN_DIR="$SPRUCE_ROOT/spruce/bin"
     fi
 }
 
@@ -90,7 +92,7 @@ strip_card_paths() {
     _old_ifs="$IFS"
     IFS=:
     for _d in $1; do
-        case "$_d" in ""|/mnt/SDCARD*|/mnt/sdcard*) continue ;; esac
+        case "$_d" in ""|$SPRUCE_ROOT*|/mnt/sdcard*) continue ;; esac
         _out="${_out:+$_out:}$_d"
     done
     IFS="$_old_ifs"
@@ -213,7 +215,7 @@ tmp_stop_frontend_service() {
 # power-off clears.
 tmp_hold_off_respawns() {
     touch /tmp/shutting_down.lock
-    _shield=/mnt/SDCARD/spruce/scripts/platform/utils/baseos_session_shield.sh
+    _shield=$SPRUCE_ROOT/spruce/scripts/platform/utils/baseos_session_shield.sh
     [ -f "$_shield" ] || return 0
     command -v log_message >/dev/null 2>&1 || log_message() { echo "$1"; }
     . "$_shield"
@@ -265,14 +267,14 @@ card_loops() {
 card_dependent_mounts() {
     [ -n "$CARD_MP" ] || return 0
     _loops=" $(card_loops | awk '{printf "/dev/%s ", $1}')"
-    awk -v mp="$CARD_MP" -v dev="$SD_DEV" -v loops="$_loops" -v what="$1" '
+    awk -v mp="$CARD_MP" -v dev="$SD_DEV" -v loops="$_loops" -v what="$1" -v root="$SPRUCE_ROOT" '
         {
             id[NR] = $1; par[NR] = $2; mnt[NR] = $5
             for (i = 7; i <= NF; i++) if ($i == "-") break
             fs = $(i + 1); src = $(i + 2); so = $(i + 3)
             if ($5 == mp) { card = $1; next }
             if (index($5, mp "/") == 1 || src == dev || index(loops, " " src " ") ||
-                (fs == "overlay" && (index(so, mp "/") || index(so, "/mnt/sdcard/") || index(so, "/mnt/SDCARD/"))))
+                (fs == "overlay" && (index(so, mp "/") || index(so, "/mnt/sdcard/") || index(so, root "/"))))
                 dep[$1] = 1
         }
         END {
@@ -556,7 +558,7 @@ if [ "$1" = "run" ]; then
         tmp_kill_boot_scripts
         tmp_read_only_check
         tmp_set_performance
-        rm -f /mnt/SDCARD/FIX_MY_SDCARD
+        rm -f $SPRUCE_ROOT/FIX_MY_SDCARD
 
         tmp_display "Attempting to repair SD card. This may take some time." "REPAIRING SD CARD"
 

@@ -1,10 +1,12 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # The MagicX boards (Mini Zero 28, Zero 40, XU20 V32) on oakMOSS (oakMOSSCommon.sh): what the three share as
 # MagicX boards, the simplepad pad and its RetroArch profiles, the codec's mixer, the work LED. Their own
 # differences live in Zero28.sh, Zero40.sh, XU20.sh and their platform cfgs.
 
-. "/mnt/SDCARD/spruce/scripts/platform/oakmoss/oakMOSSCommon.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/oakmoss/oakMOSSCommon.sh"
 
 # Resolve the input nodes at boot instead of trusting the cfg's numbering: they
 # enumerate in whatever order the drivers probe. The cfg values stay as fallbacks.
@@ -40,8 +42,8 @@ stage_ra_autoconfig() {
         Zero40) _ra_ac_variant="onestick" ;;
         *)      _ra_ac_variant="twosticks" ;;
     esac
-    _ra_ac_src="/mnt/SDCARD/RetroArch/platform/autoconfig/sdl2/magicx-input-${_ra_ac_variant}.cfg"
-    _ra_ac_dst="/mnt/SDCARD/RetroArch/.retroarch/autoconfig/sdl2/magicx-input.cfg"
+    _ra_ac_src="$SPRUCE_ROOT/RetroArch/platform/autoconfig/sdl2/magicx-input-${_ra_ac_variant}.cfg"
+    _ra_ac_dst="$SPRUCE_ROOT/RetroArch/.retroarch/autoconfig/sdl2/magicx-input.cfg"
     if [ -f "$_ra_ac_src" ] && ! cmp -s "$_ra_ac_src" "$_ra_ac_dst"; then
         mkdir -p "${_ra_ac_dst%/*}"
         cp "$_ra_ac_src" "$_ra_ac_dst" && \
@@ -61,9 +63,9 @@ oakmoss_init_audio() {
 # The work LED is a MagicX pin, written through the whole PB data register (utils/magicx/led.sh), so only
 # this tier has it: the other oakMOSS boards keep common64bit.sh's stubs and never touch port B.
 work_led_off() {
-    /mnt/SDCARD/spruce/scripts/platform/utils/magicx/led.sh off
+    $SPRUCE_ROOT/spruce/scripts/platform/utils/magicx/led.sh off
 }
 
 work_led_on() {
-    /mnt/SDCARD/spruce/scripts/platform/utils/magicx/led.sh on
+    $SPRUCE_ROOT/spruce/scripts/platform/utils/magicx/led.sh on
 }

@@ -10,6 +10,7 @@ from views.grid_or_list_entry import GridOrListEntry
 
 
 from menus.language.language import Language
+from utils.spruce_root import SPRUCE_ROOT
 
 class TimeSettingsMenu(settings_menu.SettingsMenu):
     def __init__(self):
@@ -39,7 +40,7 @@ class TimeSettingsMenu(settings_menu.SettingsMenu):
                 # it talks to the network; PyUI picks the result up from the
                 # shared config file.
                 try:
-                    subprocess.Popen(["/mnt/SDCARD/spruce/scripts/network/syncTime.sh"])
+                    subprocess.Popen([f"{SPRUCE_ROOT}/spruce/scripts/network/syncTime.sh"])
                 except Exception as e:
                     PyUiLogger.get_logger().error(f"Failed to launch timezone detection: {e}")
 
@@ -61,7 +62,7 @@ class TimeSettingsMenu(settings_menu.SettingsMenu):
                 # re-reads the toggle and does nothing if the clock is already
                 # right, so a stray launch is harmless.
                 try:
-                    subprocess.Popen(["/mnt/SDCARD/spruce/scripts/network/syncTime.sh"])
+                    subprocess.Popen([f"{SPRUCE_ROOT}/spruce/scripts/network/syncTime.sh"])
                 except Exception as e:
                     PyUiLogger.get_logger().error(f"Failed to launch time sync: {e}")
 

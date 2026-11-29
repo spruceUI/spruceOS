@@ -1,14 +1,16 @@
 #!/bin/sh
 
-if [ -f "/mnt/SDCARD/spruce/flip/miyoo355_rootfs_32.img_partaa" ]; then
-    rm /mnt/SDCARD/spruce/flip/miyoo355_rootfs_32.img
-    cat /mnt/SDCARD/spruce/flip/miyoo355_rootfs_32.img_part* > /mnt/SDCARD/spruce/flip/miyoo355_rootfs_32.img
-    rm /mnt/SDCARD/spruce/flip/miyoo355_rootfs_32.img_part*
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+if [ -f "$SPRUCE_ROOT/spruce/flip/miyoo355_rootfs_32.img_partaa" ]; then
+    rm $SPRUCE_ROOT/spruce/flip/miyoo355_rootfs_32.img
+    cat $SPRUCE_ROOT/spruce/flip/miyoo355_rootfs_32.img_part* > $SPRUCE_ROOT/spruce/flip/miyoo355_rootfs_32.img
+    rm $SPRUCE_ROOT/spruce/flip/miyoo355_rootfs_32.img_part*
 fi
 
-if [ -f "/mnt/SDCARD/spruce/flip/muOS-pixie-reduced.sqsh-partaa" ]; then
-    rm /mnt/SDCARD/spruce/flip/muOS-pixie-reduced.sqsh
-    cat /mnt/SDCARD/spruce/flip/muOS-pixie-reduced.sqsh-part* > /mnt/SDCARD/spruce/flip/muOS-pixie-reduced.sqsh
-    rm /mnt/SDCARD/spruce/flip/muOS-pixie-reduced.sqsh-part*
+if [ -f "$SPRUCE_ROOT/spruce/flip/muOS-pixie-reduced.sqsh-partaa" ]; then
+    rm $SPRUCE_ROOT/spruce/flip/muOS-pixie-reduced.sqsh
+    cat $SPRUCE_ROOT/spruce/flip/muOS-pixie-reduced.sqsh-part* > $SPRUCE_ROOT/spruce/flip/muOS-pixie-reduced.sqsh
+    rm $SPRUCE_ROOT/spruce/flip/muOS-pixie-reduced.sqsh-part*
 fi
 

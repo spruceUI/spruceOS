@@ -1,9 +1,11 @@
 #!/bin/sh
 
-export PATH="/mnt/SDCARD/spruce/miyoomini/bin:/mnt/SDCARD/spruce/bin:$PATH"
-export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/miyoomini/lib/:/config/lib/:/customer/lib:/mnt/SDCARD/miyoo/lib"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+export PATH="$SPRUCE_ROOT/spruce/miyoomini/bin:$SPRUCE_ROOT/spruce/bin:$PATH"
+export LD_LIBRARY_PATH="$SPRUCE_ROOT/spruce/miyoomini/lib/:/config/lib/:/customer/lib:$SPRUCE_ROOT/miyoo/lib"
 export SDL_VIDEODRIVER=mmiyoo
 export SDL_AUDIODRIVER=mmiyoo
 export EGL_VIDEODRIVER=mmiyoo
 
-cd /mnt/SDCARD/
+cd $SPRUCE_ROOT/

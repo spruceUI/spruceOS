@@ -103,9 +103,12 @@ def without_cfw_scripts(value):
 def on_desktop(value, sdcard, data):
     """A /mnt/SDCARD path moved to the desktop's: Saves/ to the data folder, the rest to the
     read-only SD card."""
-    if not isinstance(value, str) or not value.startswith(SD_ROOT):
+    if not isinstance(value, str):
         return value
-    rest = value[len(SD_ROOT):]
+    root = next((r for r in (SD_ROOT, "$SPRUCE_ROOT/", "${SPRUCE_ROOT}/") if value.startswith(r)), None)
+    if root is None:
+        return value
+    rest = value[len(root):]
     return str((data if rest.startswith("Saves/") else sdcard) / rest)
 
 

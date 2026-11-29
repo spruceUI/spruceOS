@@ -9,6 +9,7 @@ from themes.theme import Theme
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
+from utils.spruce_root import SPRUCE_ROOT
 
 
 COLOR_PALETTE = [
@@ -430,7 +431,7 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
     def _find_bg_images(self):
         user_dir = Path(__file__).resolve().parent.parent.parent.parent
         os.makedirs(user_dir, exist_ok=True)
-        paths = [user_dir, Theme.get_theme_path(), "/mnt/SDCARD/App/PyUI/main-ui/themes"]
+        paths = [user_dir, Theme.get_theme_path(), f"{SPRUCE_ROOT}/App/PyUI/main-ui/themes"]
         images = []
         exts = (".png", ".jpg", ".jpeg", ".bmp", ".gif")
         for base in paths:

@@ -1,25 +1,27 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-BACKUP_DIR=/mnt/SDCARD/Saves/spruce
-ICON_PATH="/mnt/SDCARD/spruce/imgs/backup.png"
-BAD_IMG="/mnt/SDCARD/spruce/imgs/notfound.png"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+BACKUP_DIR=$SPRUCE_ROOT/Saves/spruce
+ICON_PATH="$SPRUCE_ROOT/spruce/imgs/backup.png"
+BAD_IMG="$SPRUCE_ROOT/spruce/imgs/notfound.png"
 
 ##### FUNCTIONS #####
 
 backup_emu_settings() {
-    mkdir -p "/mnt/SDCARD/Saves/spruce/emu_backups"
-    for config in /mnt/SDCARD/Emu/*/config.json; do
+    mkdir -p "$SPRUCE_ROOT/Saves/spruce/emu_backups"
+    for config in $SPRUCE_ROOT/Emu/*/config.json; do
         emu_name="$(basename "$(dirname "$config")")"
-        cp -f "$config" "/mnt/SDCARD/Saves/spruce/emu_backups/$emu_name.json"
+        cp -f "$config" "$SPRUCE_ROOT/Saves/spruce/emu_backups/$emu_name.json"
         log_message "Backed up config.json for $emu_name"
     done
 }
 
 backup_spruce_config() {
-    mkdir -p "/mnt/SDCARD/Saves/spruce/backups"
-    cp -f "/mnt/SDCARD/Saves/spruce/spruce-config.json"  "/mnt/SDCARD/Saves/spruce/backups/spruce-config.json"
+    mkdir -p "$SPRUCE_ROOT/Saves/spruce/backups"
+    cp -f "$SPRUCE_ROOT/Saves/spruce/spruce-config.json"  "$SPRUCE_ROOT/Saves/spruce/backups/spruce-config.json"
     log_message "Backed up spruce-config.json"
 }
 
@@ -28,15 +30,15 @@ backup_pyui_settings() {
     jq '{gameSystemSortMode, gameSystemSortTypePrio, gameSystemSortBrandPrio, gameSystemSortYearPrio,
          gameSystemSortNamePrio, language, showAllGameSystems, showAmPm, syncTimeViaNetwork,
          turboDelayMs, use24HourClock} | with_entries(select(.value != null))' \
-        "/mnt/SDCARD/App/PyUI/py-ui-config.json" > "/mnt/SDCARD/Saves/spruce/backups/pyui-settings.json" &&
+        "$SPRUCE_ROOT/App/PyUI/py-ui-config.json" > "$SPRUCE_ROOT/Saves/spruce/backups/pyui-settings.json" &&
         log_message "Backed up PyUI settings"
 }
 
 backup_theme_configs() {
-    local backup_root="/mnt/SDCARD/Saves/spruce/theme_backups"
+    local backup_root="$SPRUCE_ROOT/Saves/spruce/theme_backups"
     mkdir -p "$backup_root"
 
-    for config in /mnt/SDCARD/Themes/*/config*json /mnt/SDCARD/Themes/*/igm.json; do
+    for config in $SPRUCE_ROOT/Themes/*/config*json $SPRUCE_ROOT/Themes/*/igm.json; do
         # an unmatched glob expands to the pattern itself
         [ -f "$config" ] || continue
         theme_dir="$(dirname "$config")"
@@ -90,36 +92,36 @@ log_message "Backup file will be: $seven_z_file"
 
 # Define the folders to backup
 folders="
-/mnt/SDCARD/Emu/NDS/backup
-/mnt/SDCARD/Emu/NDS/backup-32
-/mnt/SDCARD/Emu/NDS/backup-64
-/mnt/SDCARD/Emu/NDS/config/drastic-A30.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-Brick.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-SmartPro.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-SmartProS.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-Flip.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-Pixel2.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-AnbernicRG28XX.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-AnbernicRGCubeXX.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-AnbernicXX640480.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-AnbernicXX720480.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-AnbernicXX640480NoStick.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-AnbernicXX640480OneStick.cfg
-/mnt/SDCARD/Emu/NDS/config/drastic-AnbernicXX720480NoStick.cfg
-/mnt/SDCARD/Emu/NDS/savestates
-/mnt/SDCARD/Emu/NDS/resources/settings_A30.json
-/mnt/SDCARD/Emu/NDS/resources/settings_Flip.json
-/mnt/SDCARD/Emu/NDS/resources/settings_MiyooMini.json
-/mnt/SDCARD/Emu/NDS/resources/settings_Pixel2.json
-/mnt/SDCARD/RetroArch/igm.json
-/mnt/SDCARD/RetroArch/igm_items.json
-/mnt/SDCARD/RetroArch/.retroarch/config
-/mnt/SDCARD/RetroArch/.retroarch/overlay
-/mnt/SDCARD/RetroArch/.retroarch/shaders
-/mnt/SDCARD/RetroArch/.retroarch/cheats
-/mnt/SDCARD/Saves/spruce/backups/spruce-config.json
-/mnt/SDCARD/Saves/spruce/emu_backups
-/mnt/SDCARD/Saves/spruce/theme_backups
+$SPRUCE_ROOT/Emu/NDS/backup
+$SPRUCE_ROOT/Emu/NDS/backup-32
+$SPRUCE_ROOT/Emu/NDS/backup-64
+$SPRUCE_ROOT/Emu/NDS/config/drastic-A30.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-Brick.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-SmartPro.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-SmartProS.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-Flip.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-Pixel2.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-AnbernicRG28XX.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-AnbernicRGCubeXX.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-AnbernicXX640480.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-AnbernicXX720480.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-AnbernicXX640480NoStick.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-AnbernicXX640480OneStick.cfg
+$SPRUCE_ROOT/Emu/NDS/config/drastic-AnbernicXX720480NoStick.cfg
+$SPRUCE_ROOT/Emu/NDS/savestates
+$SPRUCE_ROOT/Emu/NDS/resources/settings_A30.json
+$SPRUCE_ROOT/Emu/NDS/resources/settings_Flip.json
+$SPRUCE_ROOT/Emu/NDS/resources/settings_MiyooMini.json
+$SPRUCE_ROOT/Emu/NDS/resources/settings_Pixel2.json
+$SPRUCE_ROOT/RetroArch/igm.json
+$SPRUCE_ROOT/RetroArch/igm_items.json
+$SPRUCE_ROOT/RetroArch/.retroarch/config
+$SPRUCE_ROOT/RetroArch/.retroarch/overlay
+$SPRUCE_ROOT/RetroArch/.retroarch/shaders
+$SPRUCE_ROOT/RetroArch/.retroarch/cheats
+$SPRUCE_ROOT/Saves/spruce/backups/spruce-config.json
+$SPRUCE_ROOT/Saves/spruce/emu_backups
+$SPRUCE_ROOT/Saves/spruce/theme_backups
 "
 
 log_message "Folders to backup: $folders"
@@ -130,7 +132,7 @@ temp_file=$(mktemp)
 
 # Check available space
 required_space=$((50 * 1024 * 1024))  # 50 MB in bytes
-available_space=$(df -k /mnt/SDCARD | awk 'NR==2 {print $4 * 1024}')
+available_space=$(df -k $SPRUCE_ROOT | awk 'NR==2 {print $4 * 1024}')
 
 log_message "Required space: $required_space bytes"
 log_message "Available space: $available_space bytes"

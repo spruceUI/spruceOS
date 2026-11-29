@@ -1,7 +1,9 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 get_python_path() {
-    echo "/mnt/SDCARD/spruce/bin/python/bin/python3.10" 
+    echo "$SPRUCE_ROOT/spruce/bin/python/bin/python3.10" 
 }
 
 get_sftp_service_name() {

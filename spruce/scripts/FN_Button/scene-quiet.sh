@@ -12,7 +12,9 @@
 # switch has no popup, so we let set_volume show the stock volume OSD in game --
 # it is the only feedback the user gets that the switch did something.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 QUIET_VOL=4   # spruce volume scale is 0-20; ~20% is low but audible
 SAVED_VOL_FILE=/tmp/system/quiet_saved_vol

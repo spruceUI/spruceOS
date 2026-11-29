@@ -9,7 +9,9 @@
 # position. Going through rgb_led_trimui keeps the switch in sync with spruce's
 # own LED state, the LEDmaxScale brightness, and the enableLEDs setting.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 
 are_emu_specific_leds_enabled() {

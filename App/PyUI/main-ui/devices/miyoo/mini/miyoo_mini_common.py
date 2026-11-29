@@ -27,6 +27,7 @@ from utils import throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.py_ui_config import PyUiConfig
 from menus.language.language import Language
+from utils.spruce_root import SPRUCE_ROOT
 
 MAX_VOLUME = 20
 MIN_RAW_VALUE = -60
@@ -108,7 +109,7 @@ class MiyooMiniCommon(MiyooDevice):
         self.miyoo_mini_specific_model_variables = miyoo_mini_specific_model_variables
         self.controller_interface = self.build_controller_interface()
 
-        self._load_system_config("/mnt/SDCARD/Saves/miyoo-mini-system.json", Path(__file__).resolve().parent  / 'miyoo-mini-system.json')
+        self._load_system_config(f"{SPRUCE_ROOT}/Saves/miyoo-mini-system.json", Path(__file__).resolve().parent  / 'miyoo-mini-system.json')
         
         if(main_ui_mode):
             self.miyoo_mini_flip_shared_memory_writer = MiyooMiniFlipSharedMemoryWriter()
@@ -883,7 +884,7 @@ class MiyooMiniCommon(MiyooDevice):
             PyUiLogger.get_logger().exception(f"Failed to set volume via input events: {e}")
 
     def run_game(self, rom_info: RomInfo) -> subprocess.Popen:
-        preload_path = "/mnt/SDCARD/miyoo/lib/libpadsp.so"
+        preload_path = f"{SPRUCE_ROOT}/miyoo/lib/libpadsp.so"
         if os.path.exists(preload_path):
             run_prefix = f"LD_PRELOAD={preload_path} "
         else:
@@ -900,15 +901,15 @@ class MiyooMiniCommon(MiyooDevice):
                 Display.display_message(Language.label("noCoreFound", "No core found"), 2_000)
                 return
 
-            selected_core = "/mnt/SDCARD/RetroArch/.retroarch/cores/" + selected_core + "_libretro.so"
+            selected_core = f"{SPRUCE_ROOT}/RetroArch/.retroarch/cores/" + selected_core + "_libretro.so"
 
-            cmds = ["/mnt/SDCARD/RetroArch/retroarch",
+            cmds = [f"{SPRUCE_ROOT}/RetroArch/retroarch",
                     "-v",
-                    "--log-file","/mnt/SDCARD/Saves/spruce/retroarch.log",
+                    "--log-file",f"{SPRUCE_ROOT}/Saves/spruce/retroarch.log",
                     "-L",selected_core,
                     rom_info.rom_file_path]
 
-            directory = "/mnt/SDCARD/RetroArch"
+            directory = f"{SPRUCE_ROOT}/RetroArch"
             
             PyUiLogger.get_logger().debug(f"About to launch {cmds} from dir {directory}")
             Display.deinit_display()

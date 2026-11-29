@@ -1,8 +1,10 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 TARGET_VERSION="4.5.5"
 
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 if [ -f "$HELPER_FUNCTIONS" ]; then
     . "$HELPER_FUNCTIONS"
 else
@@ -12,23 +14,23 @@ fi
 
 # dArkMoss system jsons moved from App/PyUI/config to Saves. Overwrite: boot may
 # already have seeded a default there.
-OLD_CONFIG_DIR=/mnt/SDCARD/App/PyUI/config
+OLD_CONFIG_DIR=$SPRUCE_ROOT/App/PyUI/config
 for _name in rgb30 rgb20sx miniloong a10mini g350 xumini; do
     _old="$OLD_CONFIG_DIR/$_name-system.json"
     [ -f "$_old" ] || continue
-    mv -f "$_old" "/mnt/SDCARD/Saves/$_name-system.json" && log_message "Moved $_old to Saves"
+    mv -f "$_old" "$SPRUCE_ROOT/Saves/$_name-system.json" && log_message "Moved $_old to Saves"
 done
 rmdir "$OLD_CONFIG_DIR" 2>/dev/null || true
 
 # Miyoo Mini system json renamed. Overwrite: boot may already have seeded a default.
-if [ -f /mnt/SDCARD/Saves/mini-flip-system.json ]; then
-    mv -f /mnt/SDCARD/Saves/mini-flip-system.json /mnt/SDCARD/Saves/miyoo-mini-system.json && log_message "Renamed mini-flip-system.json to miyoo-mini-system.json"
+if [ -f $SPRUCE_ROOT/Saves/mini-flip-system.json ]; then
+    mv -f $SPRUCE_ROOT/Saves/mini-flip-system.json $SPRUCE_ROOT/Saves/miyoo-mini-system.json && log_message "Renamed mini-flip-system.json to miyoo-mini-system.json"
 fi
 
 # A restore puts back every saved "selected", so a changed default whose old value
 # is still an option needs moving in the backup, or the old default wins.
 migrate_selected() {
-    _cfg="/mnt/SDCARD/Saves/spruce/emu_backups/$1.json"
+    _cfg="$SPRUCE_ROOT/Saves/spruce/emu_backups/$1.json"
     [ -f "$_cfg" ] || return 0
     [ "$(jq -r --arg k "$2" '.menuOptions[$k].selected // ""' "$_cfg")" = "$3" ] || return 0
     jq --arg k "$2" --arg v "$4" '.menuOptions[$k].selected = $v' "$_cfg" > "$_cfg.tmp" && mv "$_cfg.tmp" "$_cfg"
@@ -43,7 +45,7 @@ migrate_selected SATURN Emulator_RGB30 yabasanshiro-standalone-hle yabasanshiro_
 migrate_selected N64 controlMode Custom "Spruce (per device)"
 
 # Emu/NDS/usrcheat.dat was a duplicate of Emu/NDS/cheats/usrcheat.dat and is gone.
-for _ini in /mnt/SDCARD/Saves/dsperate/*.ini; do
+for _ini in $SPRUCE_ROOT/Saves/dsperate/*.ini; do
     [ -f "$_ini" ] || continue
     sed -i 's|^cheats = /mnt/SDCARD/Emu/NDS/usrcheat.dat$|cheats = /mnt/SDCARD/Emu/NDS/cheats/usrcheat.dat|' "$_ini"
 done

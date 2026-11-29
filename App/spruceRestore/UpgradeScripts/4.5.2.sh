@@ -1,8 +1,10 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 TARGET_VERSION="4.5.2"
 
-HELPER_FUNCTIONS="/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+HELPER_FUNCTIONS="$SPRUCE_ROOT/spruce/scripts/helperFunctions.sh"
 if [ -f "$HELPER_FUNCTIONS" ]; then
     . "$HELPER_FUNCTIONS"
 else
@@ -12,7 +14,7 @@ fi
 
 # The restore brings back pre-4.5.1 spruce shaders that leave alpha unset,
 # which A133P draws as transparent. Set alpha to 1.0.
-SHADER_DIR="/mnt/SDCARD/RetroArch/.retroarch/shaders/spruce/shaders"
+SHADER_DIR="$SPRUCE_ROOT/RetroArch/.retroarch/shaders/spruce/shaders"
 for _name in TV dither gritty lcd svideo; do
     _shader="$SHADER_DIR/$_name.glsl"
     [ -f "$_shader" ] || continue

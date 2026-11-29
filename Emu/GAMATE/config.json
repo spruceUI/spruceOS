@@ -6,8 +6,8 @@
   "launch": "../../spruce/scripts/emu/standard_launch.sh",
   "requiredfiles": [
     [
-      "/mnt/SDCARD/BIOS/gamate_bios_umc.bin",
-      "/mnt/SDCARD/BIOS/gamate_bios_bit.bin"
+      "$SPRUCE_ROOT/BIOS/gamate_bios_umc.bin",
+      "$SPRUCE_ROOT/BIOS/gamate_bios_bit.bin"
     ]
   ],
   "extlist": "gam|zip|7z|bin",

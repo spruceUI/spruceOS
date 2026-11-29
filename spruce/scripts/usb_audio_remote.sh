@@ -10,7 +10,9 @@
 # autorepeats; that steps at most every 0.3 s, the pace of buttons_watchdog.sh.
 # Whatever starts it must stop it: getevent keeps running after its nodes go.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 [ $# -gt 0 ] || { echo "usage: usb_audio_remote.sh <input node>..." >&2; exit 2; }
 REPEAT_CS=30

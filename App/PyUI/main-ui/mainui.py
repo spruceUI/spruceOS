@@ -28,13 +28,14 @@ from utils.py_ui_config import PyUiConfig
 from utils.py_ui_state import PyUiState
 from utils.time_logger import log_timing
 from utils import audio_reopen_signal, shutdown
+from utils.spruce_root import SPRUCE_ROOT
 
 
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument('-logDir', type=str, default='/mnt/SDCARD/pyui/logs/', help='Directory to store logs')
-    parser.add_argument('-pyUiConfig', type=str, default='/mnt/SDCARD/Saves/pyui-config.json', help='Location of PyUI config')
+    parser.add_argument('-logDir', type=str, default=f'{SPRUCE_ROOT}/pyui/logs/', help='Directory to store logs')
+    parser.add_argument('-pyUiConfig', type=str, default=f'{SPRUCE_ROOT}/Saves/pyui-config.json', help='Location of PyUI config')
     parser.add_argument('-device', type=str, default='MIYOO_FLIP', help='The device type (MIYOO_FLIP or TRIMUI_BRICK)')
     parser.add_argument('-cfwConfig', type=str, default=None, help='Path to the systems json config')
     parser.add_argument('-msgDisplay', type=str, default=None, help='A message to display and then exit')

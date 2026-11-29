@@ -4,8 +4,10 @@
 # after PyUI exits and restarts PyUI when it returns, so the screen and the pad
 # are ours until then.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 DIR="$(cd "$(dirname "$0")" && pwd)"
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 SPRUCE_PLATFORM="$PLATFORM"
 . "$DIR/launcher/firmware.sh"
 
@@ -14,7 +16,7 @@ if ! PLATFORM="$(np_spruce_platform "$SPRUCE_PLATFORM")" ||
 	# --env is asked from inside PyUI, which reports the failure itself: a
 	# message here would start a second PyUI.
 	[ "$1" = --env ] && exit 1
-	/mnt/SDCARD/App/PyUI/launch.sh -msgDisplay "Netplay has no build for this device ($SPRUCE_PLATFORM) yet." -msgDisplayTimeMs 5000
+	$SPRUCE_ROOT/App/PyUI/launch.sh -msgDisplay "Netplay has no build for this device ($SPRUCE_PLATFORM) yet." -msgDisplayTimeMs 5000
 	exit 0
 fi
 export PLATFORM SPRUCE_PLATFORM
@@ -54,8 +56,8 @@ esac
 # HOME writes it: on dArkMoss the volume (a softvol) and the Bluetooth route
 # exist only there. Only before Netplay's own screen (the app, an invitation);
 # the headless calls above play nothing and come often.
-[ -x /mnt/SDCARD/spruce/scripts/asound-setup.sh ] &&
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" >> "$LOG" 2>&1
+[ -x $SPRUCE_ROOT/spruce/scripts/asound-setup.sh ] &&
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME" >> "$LOG" 2>&1
 LD_LIBRARY_PATH=$PYUI_BASE_LD_LIBRARY_PATH
 RUN_DIR=$DIR
 PYTHON=$(get_python_path)
@@ -141,6 +143,6 @@ rc=$?
 # An invitation's exit status is its answer.
 [ "$1" = --invite ] && exit "$rc"
 if [ "$rc" -ne 0 ]; then
-	/mnt/SDCARD/App/PyUI/launch.sh -msgDisplay "Netplay could not start. See Saves/netplay/pyui.log." -msgDisplayTimeMs 5000
+	$SPRUCE_ROOT/App/PyUI/launch.sh -msgDisplay "Netplay could not start. See Saves/netplay/pyui.log." -msgDisplayTimeMs 5000
 fi
 exit "$rc"

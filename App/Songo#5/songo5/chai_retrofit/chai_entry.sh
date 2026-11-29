@@ -16,6 +16,8 @@
 # Call chai_retrofit_teardown when the app exits. It undoes the profile's
 # setup, and does nothing when the CFW has its own chai.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # This folder. Sourced files can't find their own path outside bash (busybox
 # sh leaves BASH_SOURCE empty, which resolved to the caller's working
 # directory), so a launcher can set CHAI_RETRO_DIR first.
@@ -37,9 +39,9 @@ _chai_os_release_has() { # <pattern>
 _chai_detect_profile() {
 	# Spruce first: it runs on top of other systems' bases (Miyoo/TrimUI stock,
 	# Debian on dArkMoss), so their markers can show up too
-	if [ -f /mnt/SDCARD/spruce/spruce ]; then
+	if [ -f $SPRUCE_ROOT/spruce/spruce ]; then
 		echo Spruce
-	elif [ -f /mnt/SDCARD/.system/version.txt ] && grep -q "NextUI" /mnt/SDCARD/.system/version.txt 2>/dev/null; then
+	elif [ -f $SPRUCE_ROOT/.system/version.txt ] && grep -q "NextUI" $SPRUCE_ROOT/.system/version.txt 2>/dev/null; then
 		echo NextUI
 	elif [ -f /opt/muos/config/system/version ] || [ -f /opt/muos/config/version.txt ] ||
 		[ -d /opt/muos/script ] || grep -qiE '^(ID=muos|NAME=MustardOS)' /etc/os-release 2>/dev/null; then
@@ -60,7 +62,7 @@ _chai_detect_profile() {
 		echo knulli
 	# TrimUI stock and CrossMix. Last, because Spruce and NextUI run on top of
 	# TrimUI's stock system and have the same files
-	elif [ -d /usr/trimui/bin ] || [ -f /mnt/SDCARD/System/usr/trimui/crossmix-version.txt ]; then
+	elif [ -d /usr/trimui/bin ] || [ -f $SPRUCE_ROOT/System/usr/trimui/crossmix-version.txt ]; then
 		echo TrimUI
 	else
 		echo default

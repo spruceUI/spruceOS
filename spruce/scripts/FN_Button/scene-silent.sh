@@ -10,7 +10,9 @@
 # As on scene-quiet.sh, we let set_volume show the stock volume OSD: the Smart
 # Pro S switch has no toast of its own, so the OSD is the user's only feedback.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 SAVED_VOL_FILE=/tmp/system/silent_saved_vol
 

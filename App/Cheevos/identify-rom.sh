@@ -8,10 +8,12 @@
 # It uses RAOfflineProxy's hashing wrapper without changing the proxy, which locates its own
 # native library, so no library path is added here.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # appEnv.sh exports SPRUCE_PLATFORM, SPRUCE_PYTHON and SSL_CERT_FILE. Anything it prints goes to
 # stderr: stdout carries only the helper's JSON.
 # shellcheck source=/dev/null
-. /mnt/SDCARD/spruce/scripts/appEnv.sh >&2
+. $SPRUCE_ROOT/spruce/scripts/appEnv.sh >&2
 
 APP_DIR="$(cd "$(dirname "$0")" && pwd)"
 export PLATFORM="$SPRUCE_PLATFORM"

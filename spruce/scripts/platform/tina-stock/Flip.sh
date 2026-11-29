@@ -1,21 +1,23 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Intended to be sourced by helperFunctions.sh but NOT anywhere else
 # It relies on functions inside helperFunctions.sh to operate properly
 # (Not everything was cleanly broken apart since this is a refactor, in the future
 #  we can try to make the file import chain cleaner)
 
-. "/mnt/SDCARD/spruce/scripts/platform/common64bit.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/rumble.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/cpu_control_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/rk817_pmic.sh"
-. "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/usb_wifi_dongle.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/common64bit.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/rumble.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/cpu_control_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/rk817_pmic.sh"
+. "$SPRUCE_ROOT/spruce/scripts/retroarch_utils.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/sleep_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/usb_wifi_dongle.sh"
 
 get_config_path() {
-    echo "/mnt/SDCARD/Saves/flip-system.json"
+    echo "$SPRUCE_ROOT/Saves/flip-system.json"
 }
 
 ###############################################################################
@@ -289,19 +291,19 @@ launch_startup_watchdogs(){
 
     # Why do we need this on flip? What exactly does it do?
     # The name is kinda confusing. I think it monitors for headphones?
-    stop_running_watchdog /mnt/SDCARD/spruce/flip/mixer_watchdog.sh
-    /mnt/SDCARD/spruce/flip/mixer_watchdog.sh &
+    stop_running_watchdog $SPRUCE_ROOT/spruce/flip/mixer_watchdog.sh
+    $SPRUCE_ROOT/spruce/flip/mixer_watchdog.sh &
 
     # USB WiFi dongle hot-plug (utils/usb_wifi_dongle.sh); Flip.cfg opts in.
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/usb_wifi_watchdog.sh
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/usb_wifi_watchdog.sh
     if [ -n "$WIFI_USB_MODULES_DIR" ]; then
-        /mnt/SDCARD/spruce/scripts/usb_wifi_watchdog.sh &
+        $SPRUCE_ROOT/spruce/scripts/usb_wifi_watchdog.sh &
     fi
 
     # USB sound card hot-plug, for the devices whose volume path follows one.
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/usb_audio_watchdog.sh
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/usb_audio_watchdog.sh
     if device_usb_audio_supported; then
-        /mnt/SDCARD/spruce/scripts/usb_audio_watchdog.sh &
+        $SPRUCE_ROOT/spruce/scripts/usb_audio_watchdog.sh &
     fi
 }
 
@@ -313,7 +315,7 @@ check_if_fw_needs_update() {
 
 take_screenshot() {
     screenshot_path="$1"
-    /mnt/SDCARD/spruce/flip/screenshot.sh "$screenshot_path"
+    $SPRUCE_ROOT/spruce/flip/screenshot.sh "$screenshot_path"
 }
 
 init_gpio_Flip() {
@@ -354,8 +356,8 @@ runtime_mounts_Flip() {
         mkdir -p /mnt/sdcard/Saves/userdata-flip/lib/bluetooth
     fi
 
-	if [ ! -f /mnt/SDCARD/Saves/userdata-flip/system.json ]; then
-		cp /mnt/SDCARD/spruce/flip/miyoo_system.json /mnt/SDCARD/Saves/userdata-flip/system.json
+	if [ ! -f $SPRUCE_ROOT/Saves/userdata-flip/system.json ]; then
+		cp $SPRUCE_ROOT/spruce/flip/miyoo_system.json $SPRUCE_ROOT/Saves/userdata-flip/system.json
 	fi
 
     # Pairings can't live on the card (FAT has no colons in names), so keep
@@ -365,8 +367,8 @@ runtime_mounts_Flip() {
     mount --bind /userdata/bluetooth /run/bluetooth_fix
     mount --bind /mnt/sdcard/Saves/userdata-flip/ /userdata
     mount --bind /run/bluetooth_fix /userdata/bluetooth
-    touch /mnt/SDCARD/spruce/flip/bin/MainUI
-    mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
+    touch $SPRUCE_ROOT/spruce/flip/bin/MainUI
+    mount --bind $SPRUCE_ROOT/spruce/flip/bin/python3.10 $SPRUCE_ROOT/spruce/flip/bin/MainUI
 
     /mnt/sdcard/spruce/flip/recombine_large_files.sh >> /mnt/sdcard/Saves/spruce/spruce.log 2>&1
     /mnt/sdcard/spruce/flip/setup_32bit_chroot.sh >> /mnt/sdcard/Saves/spruce/spruce.log 2>&1
@@ -411,7 +413,7 @@ flip_shield_session() {
 
 # XDG_CONFIG_DIRS, not XDG_CONFIG_HOME: PPSSPP keeps its own config under XDG_CONFIG_HOME
 device_vulkan_env() {
-    _vk=/mnt/SDCARD/spruce/flip/vulkan
+    _vk=$SPRUCE_ROOT/spruce/flip/vulkan
     [ -f "$_vk/lib/libMaliVulkan.so.1" ] || return 1
     export VK_ICD_FILENAMES="$_vk/vulkan/icd.d/mali.json"
     export XDG_CONFIG_DIRS="$_vk/xdg${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}"
@@ -441,7 +443,7 @@ device_init() {
     clear_stale_pmic_power_en &
 
     insmod /lib/modules/rtk_btusb.ko
-    /mnt/SDCARD/spruce/scripts/bluetooth.sh boot &
+    $SPRUCE_ROOT/spruce/scripts/bluetooth.sh boot &
     flip_start_vendor_services
     sleep 0.2   # leave this here or else buttons_watchdog.sh fails to start
 
@@ -457,7 +459,7 @@ device_init() {
     # is in use (SPR-MED-168): killing it would kill the fall-through to stock.
     # Without the supervisor the old behaviour stays.
     [ -n "$SPRUCE_BOOT_SESSION" ] || killall runmiyoo.sh
-    /mnt/SDCARD/spruce/flip/bind-new-libmali.sh
+    $SPRUCE_ROOT/spruce/flip/bind-new-libmali.sh
 
 }
 
@@ -467,7 +469,7 @@ set_event_arg_for_idlemon() {
 
 set_default_ra_hotkeys() {
         
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 
@@ -677,7 +679,7 @@ work_led_on() {
 
 # BaseOS-my355 (flagged by Flip.cfg) replaces some of the functions above.
 if [ -n "$SPRUCE_FLIP_BASEOS" ]; then
-    . "/mnt/SDCARD/spruce/scripts/platform/baseos-my355/my355.sh"
+    . "$SPRUCE_ROOT/spruce/scripts/platform/baseos-my355/my355.sh"
 fi
 
 

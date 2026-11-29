@@ -1,10 +1,12 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 cd $(dirname "$0")
 
 # install .tmp_update/updater if user misplaced theirs
-tmp_dir="/mnt/SDCARD/.tmp_update"
-updater="/mnt/SDCARD/spruce/scripts/.tmp_update/updater"
+tmp_dir="$SPRUCE_ROOT/.tmp_update"
+updater="$SPRUCE_ROOT/spruce/scripts/.tmp_update/updater"
 [ ! -d "$tmp_dir" ] && mkdir "$tmp_dir"
 [ ! -f "$tmp_dir/updater" ] && cp "$updater" "$tmp_dir/updater" && reboot
 

@@ -1,5 +1,7 @@
 #!/bin/sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 for t in /usr/bin/timeout /bin/timeout; do
     [ -x "$t" ] && exec "$t" "$@"
 done
-exec /mnt/SDCARD/spruce/bin64/busybox timeout "$@"
+exec $SPRUCE_ROOT/spruce/bin64/busybox timeout "$@"

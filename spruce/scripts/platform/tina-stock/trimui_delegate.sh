@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Methods that seem common to TrimUI but probably aren't as more devices
 # From them get released. But we can more easily rename/call them from here
 # Without having to worry about the 'inheritance' change we are mimicing
@@ -258,23 +260,23 @@ launch_trimui_startup_watchdogs() {
     # /tmp/system/set_volume (the stock firmware on the Brick, spruce's own hold
     # loop on the Smart Pro and Smart Pro S) so the in-UI volume bar tracks the
     # hardware Volume +/- keys, including while a key is held.
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/volume_sync_watchdog.sh
-    /mnt/SDCARD/spruce/scripts/volume_sync_watchdog.sh &
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/volume_sync_watchdog.sh
+    $SPRUCE_ROOT/spruce/scripts/volume_sync_watchdog.sh &
     pin_cpu "$SYSTEM_CPU" -n volume_sync_watchdog.sh &
 
     # USB WiFi dongle hot-plug (utils/usb_wifi_dongle.sh). Only the devices
     # whose cfg points at dongle modules run it; the script itself exits at
     # once without WIFI_USB_MODULES_DIR, but there is no point starting it.
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/usb_wifi_watchdog.sh
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/usb_wifi_watchdog.sh
     if [ -n "$WIFI_USB_MODULES_DIR" ]; then
-        /mnt/SDCARD/spruce/scripts/usb_wifi_watchdog.sh &
+        $SPRUCE_ROOT/spruce/scripts/usb_wifi_watchdog.sh &
         pin_cpu "$SYSTEM_CPU" -n usb_wifi_watchdog.sh &
     fi
 
     # USB sound card hot-plug, for the devices whose volume path follows one.
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/usb_audio_watchdog.sh
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/usb_audio_watchdog.sh
     if device_usb_audio_supported; then
-        /mnt/SDCARD/spruce/scripts/usb_audio_watchdog.sh &
+        $SPRUCE_ROOT/spruce/scripts/usb_audio_watchdog.sh &
         pin_cpu "$SYSTEM_CPU" -n usb_audio_watchdog.sh &
     fi
 }

@@ -13,6 +13,8 @@
 #
 #   adhoc-join.sh <session-file>
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 SESSION="$1"
 [ -f "$SESSION" ] || exit 0
 
@@ -26,7 +28,7 @@ ROLE=$(sed -n 's/^role=//p' "$SESSION" | head -1)
 
 # The session now lives in shared userdata, so it no longer identifies a
 # platform pak. Callers export NETPLAY_PAK; retain defaults for manual use.
-: "${SDCARD_PATH:=/mnt/SDCARD}"
+: "${SDCARD_PATH:=$SPRUCE_ROOT}"
 : "${PLATFORM:=tg5040}"
 : "${NETPLAY_PAK:=$SDCARD_PATH/Tools/$PLATFORM/Netplay.pak}"
 . "$NETPLAY_PAK/launcher/state-path.sh"

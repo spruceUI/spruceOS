@@ -1,11 +1,13 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 
 # Define constants and functions, and initialize variables.
-THEME_DIR="/mnt/SDCARD/Themes"
-ALREADY_APPLIED_LIST="/mnt/SDCARD/Saves/spruce/applied_random_themes.txt"
+THEME_DIR="$SPRUCE_ROOT/Themes"
+ALREADY_APPLIED_LIST="$SPRUCE_ROOT/Saves/spruce/applied_random_themes.txt"
 prev_theme=    # ensures this is empty unless intentionally set during execution of this script
 
 get_full_list_of_installed_themes() {

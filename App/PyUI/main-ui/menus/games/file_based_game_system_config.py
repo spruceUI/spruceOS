@@ -3,6 +3,7 @@ import os
 
 from menus.language.language import Language
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT, expand_root
 
 class FileBasedGameSystemConfig():
     def __init__(self, system_name, emu_folder = None):
@@ -10,10 +11,10 @@ class FileBasedGameSystemConfig():
         self.emu_folder = emu_folder
         if(self.emu_folder is None):
             # TODO pass this in vs defaulting to None
-            self.emu_folder = f"/mnt/SDCARD/Emu/{system_name}"
+            self.emu_folder = f"{SPRUCE_ROOT}/Emu/{system_name}"
 
         if(not os.path.exists(self.emu_folder)):
-            self.emu_folder =  f"/mnt/SDCARD/Emus/{system_name}"
+            self.emu_folder =  f"{SPRUCE_ROOT}/Emus/{system_name}"
         self.config_path = f"{self.emu_folder}/config.json"
         self.reload_config()
 
@@ -38,7 +39,7 @@ class FileBasedGameSystemConfig():
         return self._data.get('iconsel')
 
     def get_launch(self):
-        return self._data.get('launch')
+        return expand_root(self._data.get('launch'))
 
     def get_devices(self):
         return self._data.get('devices', [])
@@ -47,7 +48,7 @@ class FileBasedGameSystemConfig():
         return {f".{ext}" for ext in (self._data.get('extlist') or '').lower().split("|") if ext}
 
     def get_launchlist(self):
-        return self._data.get('launchlist', [])
+        return expand_root(self._data.get('launchlist', []))
     
     def run_in_game_menu(self):
         return bool(self._data.get('ingamemenu', 0))
@@ -59,7 +60,7 @@ class FileBasedGameSystemConfig():
         return self._data.get('subfolder_launch_file')
     
     def required_files_groups(self):
-        return self._data.get('requiredfiles', [])
+        return expand_root(self._data.get('requiredfiles', []))
 
     def get_cpu_options(self):
         return self._data.get('cpuOptions', [])

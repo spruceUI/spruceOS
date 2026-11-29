@@ -1,15 +1,17 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-. "/mnt/SDCARD/spruce/scripts/platform/common64bit.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/tina-stock/trimui_delegate.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/cpu_control_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
-. "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
+
+. "$SPRUCE_ROOT/spruce/scripts/platform/common64bit.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/tina-stock/trimui_delegate.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/cpu_control_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "$SPRUCE_ROOT/spruce/scripts/retroarch_utils.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/sleep_functions.sh"
 
 get_config_path() {
-    echo "/mnt/SDCARD/Saves/trim-ui-smart-pro-s-system.json"
+    echo "$SPRUCE_ROOT/Saves/trim-ui-smart-pro-s-system.json"
 }
 
 ###############################################################################
@@ -213,7 +215,7 @@ check_if_fw_needs_update() {
 
 take_screenshot() {
     screenshot_path="$1"
-    /mnt/SDCARD/spruce/bin64/kmsgrab "$screenshot_path"
+    $SPRUCE_ROOT/spruce/bin64/kmsgrab "$screenshot_path"
 }
 
 init_gpio_SmartProS() {
@@ -254,15 +256,15 @@ init_gpio_SmartProS() {
 
 runtime_mounts_SmartProS() {
 
-    /mnt/SDCARD/spruce/brick/glibc/bind.sh >> /mnt/SDCARD/Saves/spruce/spruce.log 2>&1
+    $SPRUCE_ROOT/spruce/brick/glibc/bind.sh >> $SPRUCE_ROOT/Saves/spruce/spruce.log 2>&1
     mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
     mount -o bind "${SPRUCE_ETC_DIR}/group" /etc/group &
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
     wait
     # Not awaited: the SDL libraries are needed only once the frontend starts.
-    /mnt/SDCARD/spruce/brick/sdl2/bind.sh &
-    touch /mnt/SDCARD/spruce/flip/bin/MainUI
-    mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
+    $SPRUCE_ROOT/spruce/brick/sdl2/bind.sh &
+    touch $SPRUCE_ROOT/spruce/flip/bin/MainUI
+    mount --bind $SPRUCE_ROOT/spruce/flip/bin/python3.10 $SPRUCE_ROOT/spruce/flip/bin/MainUI
 }
 
 # The kernel hard-codes timing that runs this panel at 62.94 Hz, and restores it whenever it
@@ -292,7 +294,7 @@ device_init() {
     # The first userspace modeset after boot re-runs the whole panel init;
     # do it here, off the frontend's first frame.
     (
-        "$(get_python_path)" /mnt/SDCARD/spruce/scripts/platform/utils/smartpros/early_panel_modeset.py >/dev/null 2>&1
+        "$(get_python_path)" $SPRUCE_ROOT/spruce/scripts/platform/utils/smartpros/early_panel_modeset.py >/dev/null 2>&1
         set_panel_timing
     ) &
     # DRM master while it runs: no other display client may start before it exits.
@@ -304,7 +306,7 @@ device_init() {
     #syslogd -S
 
     # PyUI reads .asoundrc once; the bluetooth.sh boot below writes it too late.
-    /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" >/dev/null 2>&1
+    $SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME" >/dev/null 2>&1
 
     # load wifi and low power bluetooth modules
     (
@@ -312,7 +314,7 @@ device_init() {
         modprobe aic8800_fdrv.ko
         modprobe aic8800_btlpm.ko
 
-        /mnt/SDCARD/spruce/scripts/bluetooth.sh boot
+        $SPRUCE_ROOT/spruce/scripts/bluetooth.sh boot
     ) &
 
 
@@ -326,7 +328,7 @@ device_init() {
     # adopts, once, whatever action was already installed - on the Brick line that
     # is whatever the old fn_editor app last wrote, and it outlives the SD card.
     # Its boot LED scene must land before the menu LEDs are set.
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now &
+    $SPRUCE_ROOT/spruce/scripts/FN_Button/apply-switch-action --now &
     DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 
     echo 1 > /sys/class/speaker/mute
@@ -371,7 +373,7 @@ set_event_arg_for_idlemon() {
 
 set_default_ra_hotkeys() {
         
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 
@@ -435,7 +437,7 @@ device_exit_sleep(){
         done
     fi
     wifi_request apply --wait
-    ( ( /mnt/SDCARD/spruce/scripts/bluetooth.sh apply ) & ) </dev/null >/dev/null 2>&1
+    ( ( $SPRUCE_ROOT/spruce/scripts/bluetooth.sh apply ) & ) </dev/null >/dev/null 2>&1
     device_run_tsps_blobs
     device_run_thermal_process
     (
@@ -454,7 +456,7 @@ device_enter_sleep() {
     IDLE_TIMEOUT="$1"
     log_message "Entering sleep w/ IDLE_TIMEOUT of $IDLE_TIMEOUT"
     wifi_request suspend --wait
-    /mnt/SDCARD/spruce/scripts/bluetooth.sh sleep
+    $SPRUCE_ROOT/spruce/scripts/bluetooth.sh sleep
 
     save_cores_online
     cores_online 0
@@ -508,7 +510,7 @@ device_home_button_pressed() {
     case "$action" in
         "Game Switcher"|"Exit game")
             rm -f /tmp/cmd_to_run.sh
-            rm -f /mnt/SDCARD/spruce/flags/lastgame.lock
+            rm -f $SPRUCE_ROOT/spruce/flags/lastgame.lock
             ;;
     esac
 }
@@ -544,9 +546,9 @@ device_run_boot_thermal_process() {
 
 device_run_thermal_process(){
     if fan_boost_is_switch_action && [ "$(device_get_switch_position)" = "1" ]; then
-        /mnt/SDCARD/spruce/scripts/FN_Button/scene-fan.sh 1
+        $SPRUCE_ROOT/spruce/scripts/FN_Button/scene-fan.sh 1
     else
-        /mnt/SDCARD/spruce/smartpros/bin/update-thermal-watchdog-to-setting
+        $SPRUCE_ROOT/spruce/smartpros/bin/update-thermal-watchdog-to-setting
     fi
 }
 

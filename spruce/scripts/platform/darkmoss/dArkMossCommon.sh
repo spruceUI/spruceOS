@@ -9,14 +9,16 @@
 #   - display_text.elf cannot open a window on this Mali blob, which only offers
 #     GLES configs. PyUI handles all on-screen messages.
 
-. "/mnt/SDCARD/spruce/scripts/platform/common64bit.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/cpu_control_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
-. "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
-. "/mnt/SDCARD/spruce/scripts/platform/utils/rk817_pmic.sh"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-DARKMOSS_DEBUG_LOG="/mnt/SDCARD/Saves/spruce/darkmoss_debug.log"
+. "$SPRUCE_ROOT/spruce/scripts/platform/common64bit.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/cpu_control_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "$SPRUCE_ROOT/spruce/scripts/retroarch_utils.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/sleep_functions.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/utils/rk817_pmic.sh"
+
+DARKMOSS_DEBUG_LOG="$SPRUCE_ROOT/Saves/spruce/darkmoss_debug.log"
 
 device_init() {
     migrate_platform_files
@@ -31,7 +33,7 @@ device_init() {
     fi
     set_backlight "$(get_backlight_level)"
     darkmoss_wifi_up
-    /mnt/SDCARD/spruce/scripts/bluetooth.sh boot &
+    $SPRUCE_ROOT/spruce/scripts/bluetooth.sh boot &
     darkmoss_debug_dump &
     clear_stale_pmic_power_en &
 }
@@ -161,8 +163,8 @@ resolve_key_event_node() {
 }
 
 setup_mainui_alias() {
-    MAINUI="/mnt/SDCARD/spruce/flip/bin/MainUI"
-    PY="/mnt/SDCARD/spruce/flip/bin/python3.10"
+    MAINUI="$SPRUCE_ROOT/spruce/flip/bin/MainUI"
+    PY="$SPRUCE_ROOT/spruce/flip/bin/python3.10"
 
     if [ ! -f "$PY" ]; then
         log_message "$PLATFORM: $PY missing - PyUI cannot start"
@@ -236,7 +238,7 @@ darkmoss_unit() {
 }
 
 local_fw_update_file() {
-    ls /mnt/SDCARD/dArkMoss_"$(darkmoss_unit)"_*.dmupd 2>/dev/null | sort | tail -n 1
+    ls $SPRUCE_ROOT/dArkMoss_"$(darkmoss_unit)"_*.dmupd 2>/dev/null | sort | tail -n 1
 }
 
 # Where updates come from. A platform cfg may set DARKMOSS_UPDATE_REPO (default
@@ -689,8 +691,8 @@ darkmoss_vibrate() {
     esac
     [ -n "$duration" ] || duration="$tier_duration"
 
-    [ -x /mnt/SDCARD/spruce/bin64/rumble ] || return 0
-    /mnt/SDCARD/spruce/bin64/rumble "$EVENT_PATH_READ_INPUTS_SPRUCE" "$intensity" "$duration"
+    [ -x $SPRUCE_ROOT/spruce/bin64/rumble ] || return 0
+    $SPRUCE_ROOT/spruce/bin64/rumble "$EVENT_PATH_READ_INPUTS_SPRUCE" "$intensity" "$duration"
 }
 
 vibrate() {
@@ -704,7 +706,7 @@ take_screenshot() {
     screenshot_path="$1"
     [ -n "$screenshot_path" ] || return 1
     _ff=""
-    for _c in /mnt/SDCARD/spruce/bin/ffmpeg /usr/bin/ffmpeg; do
+    for _c in $SPRUCE_ROOT/spruce/bin/ffmpeg /usr/bin/ffmpeg; do
         [ -x "$_c" ] && { _ff="$_c"; break; }
     done
     [ -n "$_ff" ] || {
@@ -733,7 +735,7 @@ get_config_path() {
 # this pad the same way on every dArkMoss unit; hotkey is SELECT (8). The
 # entries shipped as "nul" are reset to "nul" too.
 set_default_ra_hotkeys() {
-    RA_FILE="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+    RA_FILE="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 
@@ -847,14 +849,14 @@ migrate_platform_files() {
     [ -n "$PLATFORM_MIGRATE_FROM" ] || return 0
     _old="$PLATFORM_MIGRATE_FROM"
     _old_lc="$(echo "$_old" | tr 'A-Z' 'a-z')"
-    _ppsspp="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SYSTEM"
+    _ppsspp="$SPRUCE_ROOT/Saves/.config/ppsspp/PSP/SYSTEM"
     for _pair in \
-        "/mnt/SDCARD/Saves/${_old_lc}-system.json|$SYSTEM_JSON" \
-        "/mnt/SDCARD/App/PyUI/config/${_old_lc}-system.json|$SYSTEM_JSON" \
-        "/mnt/SDCARD/Saves/ra-configs/retroarch-$_old.cfg|/mnt/SDCARD/Saves/ra-configs/retroarch-$PLATFORM.cfg" \
+        "$SPRUCE_ROOT/Saves/${_old_lc}-system.json|$SYSTEM_JSON" \
+        "$SPRUCE_ROOT/App/PyUI/config/${_old_lc}-system.json|$SYSTEM_JSON" \
+        "$SPRUCE_ROOT/Saves/ra-configs/retroarch-$_old.cfg|$SPRUCE_ROOT/Saves/ra-configs/retroarch-$PLATFORM.cfg" \
         "$_ppsspp/ppsspp-$_old.ini|$_ppsspp/ppsspp-$PLATFORM.ini" \
         "$_ppsspp/controls-$_old.ini|$_ppsspp/controls-$PLATFORM.ini" \
-        "/mnt/SDCARD/Saves/saves/advmame/$_old|/mnt/SDCARD/Saves/saves/advmame/$PLATFORM"; do
+        "$SPRUCE_ROOT/Saves/saves/advmame/$_old|$SPRUCE_ROOT/Saves/saves/advmame/$PLATFORM"; do
         _src="${_pair%%|*}"
         _dst="${_pair#*|}"
         if [ -e "$_src" ] && [ ! -e "$_dst" ]; then
@@ -940,7 +942,7 @@ darkmoss_debug_dump() {
 #     touch /mnt/SDCARD/spruce/flags/darkmoss_force_ssh
 # Started, not enabled, so the image is left as it was.
 darkmoss_ssh_up() {
-    [ -e /mnt/SDCARD/spruce/flags/darkmoss_force_ssh ] || return 0
+    [ -e $SPRUCE_ROOT/spruce/flags/darkmoss_force_ssh ] || return 0
     command -v systemctl >/dev/null 2>&1 || return 0
 
     if systemctl is-active --quiet "$(get_ssh_service_name)" 2>/dev/null; then
@@ -984,7 +986,7 @@ darkmoss_wifi_up() {
 
     # The one-network bootstrap file this used to read; fold it into the card
     # conf once so nothing is lost, then leave it alone.
-    _old="/mnt/SDCARD/Saves/spruce/darkmoss_wifi.conf"
+    _old="$SPRUCE_ROOT/Saves/spruce/darkmoss_wifi.conf"
     if [ -f "$_old" ]; then
         _ssid="$(sed -n 's/^SSID=//p' "$_old" | head -1)"
         _psk="$(sed -n 's/^PSK=//p' "$_old" | head -1)"
@@ -1007,7 +1009,7 @@ darkmoss_wifi_up() {
             if [ -n "$_addr" ]; then
                 darkmoss_ssh_up
                 log_message "$PLATFORM: wifi up at $_addr - ssh spruce@$_addr"
-                printf '%s\n' "$_addr" > /mnt/SDCARD/Saves/spruce/darkmoss_ip.txt 2>/dev/null
+                printf '%s\n' "$_addr" > $SPRUCE_ROOT/Saves/spruce/darkmoss_ip.txt 2>/dev/null
                 exit 0
             fi
             # Every 15s, nudge a rescan so a network that came into range gets joined.

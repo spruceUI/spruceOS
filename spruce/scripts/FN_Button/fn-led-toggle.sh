@@ -10,7 +10,9 @@
 # state, and turning back on re-applies the user's configured colour/effect via
 # set_rgb_in_menu so the LEDs return to exactly what spruce would show.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 ENABLE_FILE="/sys/class/led_anim/enable"
 

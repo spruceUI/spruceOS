@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals:
 #   ROM_FILE
 #   PLATFORM
@@ -19,13 +21,13 @@
 
 # The standalone's own data dir (states, console settings, NAOMI/Atomiswave saves), kept apart from the libretro
 # core's files. Its VMU cards are not here: both modules use one card set (share_vmus).
-FLYCAST_SA_DATA="${FLYCAST_SA_DATA:-/mnt/SDCARD/Saves/saves/Flycast-standalone}"
-FLYCAST_BIOS_SRC="${FLYCAST_BIOS_SRC:-/mnt/SDCARD/BIOS/dc}"
+FLYCAST_SA_DATA="${FLYCAST_SA_DATA:-$SPRUCE_ROOT/Saves/saves/Flycast-standalone}"
+FLYCAST_BIOS_SRC="${FLYCAST_BIOS_SRC:-$SPRUCE_ROOT/BIOS/dc}"
 FLYCAST_BIOS_VIEW="${FLYCAST_BIOS_VIEW:-/tmp/flycast-bios}"
-FLYCAST_DEFAULTS="${FLYCAST_DEFAULTS:-/mnt/SDCARD/Emu/DC/default_configs}"
-FLYCAST_CONFIG_HOME="${FLYCAST_CONFIG_HOME:-/mnt/SDCARD/Saves}"
+FLYCAST_DEFAULTS="${FLYCAST_DEFAULTS:-$SPRUCE_ROOT/Emu/DC/default_configs}"
+FLYCAST_CONFIG_HOME="${FLYCAST_CONFIG_HOME:-$SPRUCE_ROOT/Saves}"
 # The one card set: the libretro core's cards in BIOS/dc, the only place it keeps them with shared VMUs.
-FLYCAST_VMU_DIR="${FLYCAST_VMU_DIR:-/mnt/SDCARD/BIOS/dc}"
+FLYCAST_VMU_DIR="${FLYCAST_VMU_DIR:-$SPRUCE_ROOT/BIOS/dc}"
 
 set_ui_scale() {
 
@@ -63,7 +65,7 @@ configure_flycast_cheevos() {
 	[ -n "$_hardcore" ] && _edits="$_edits;$_section s|^HardcoreMode[[:space:]]*=.*|HardcoreMode = $_hardcore|"
 
 	if [ "$_enabled" = yes ]; then
-		. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+		. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 		_cfg_user="$(sed -n "$_section s|^UserName[[:space:]]*=[[:space:]]*||p" "$CFG")"
 		_cfg_token="$(sed -n "$_section s|^Token[[:space:]]*=[[:space:]]*||p" "$CFG")"
 		if [ "$_cfg_user" != "$rac_user" ] || [ -z "$_cfg_token" ]; then
@@ -86,12 +88,12 @@ configure_flycast_cheevos() {
 }
 
 move_screenshots() {
-	ss_path="/mnt/SDCARD/Saves/screenshots/$CORE/"
+	ss_path="$SPRUCE_ROOT/Saves/screenshots/$CORE/"
 	if [ ! -d "$ss_path" ]; then
 		mkdir -p "$ss_path"
 	fi
 
-	mv /mnt/SDCARD/Emu/DC/[!dc]*.png "$ss_path" 2>/dev/null
+	mv $SPRUCE_ROOT/Emu/DC/[!dc]*.png "$ss_path" 2>/dev/null
 }
 
 # FLYCAST_BIOS_PATH target: links to the BIOS images in BIOS/dc only, so the standalone never reads the libretro
@@ -179,7 +181,7 @@ run_flycast_standalone() {
 	seed_flycast_config
 	set_ui_scale
 
-	export HOME="/mnt/SDCARD/Emu/DC"
+	export HOME="$SPRUCE_ROOT/Emu/DC"
 	export XDG_DATA_HOME="$FLYCAST_SA_DATA"
 	export FLYCAST_BIOS_PATH="$FLYCAST_BIOS_VIEW"
 	export XDG_CONFIG_HOME="$FLYCAST_CONFIG_HOME"
@@ -187,9 +189,9 @@ run_flycast_standalone() {
 
 	mkdir -p "$HOME/bios"
 	mkdir -p "$FLYCAST_SA_DATA/flycast"
-	mkdir -p "/mnt/SDCARD/BIOS/dc"
+	mkdir -p "$SPRUCE_ROOT/BIOS/dc"
 	# -o bind, not --bind: the BaseOS BusyBox mount does not take the long form.
-	mount -o bind /mnt/SDCARD/BIOS/dc $HOME/bios
+	mount -o bind $SPRUCE_ROOT/BIOS/dc $HOME/bios
 	# BIOS/dc on $HOME/data put the libretro core's cards on the standalone's search path, and its
 	# first launch moved them away; release a bind an older launch left behind.
 	umount "$HOME/data" 2>/dev/null
@@ -200,7 +202,7 @@ run_flycast_standalone() {
 	configure_flycast_cheevos
 
 	cd "$HOME"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh
 
 	# The Flip and the TrimUI line use the shipped mappings/SDL_Xbox 360 Controller.cfg. A board whose platform
 	# cfg names a pad map table (FLYCAST_PAD_MAP) gets spruce's POSITIONAL SDL map and that table's mapping file.

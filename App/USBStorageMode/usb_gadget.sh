@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # USB Storage Mode gadget layer. Sourced by launch.sh (configure the gadget)
 # and by save_poweroff.sh --usb-storage (release it during the shutdown).
 # Needs $PLATFORM from helperFunctions.sh. Nothing here is executed on load.
@@ -17,33 +19,33 @@ usb_gadget_platform_setup() {
     case "$PLATFORM" in
         "A30")
             STORAGE_DEVICE="/dev/mmcblk0p1"
-            MOUNT_POINT="/mnt/SDCARD"
+            MOUNT_POINT="$SPRUCE_ROOT"
             USB_GADGET_PATH="/sys/devices/platform/sunxi_usb_udc/gadget"
             LUN_PATH="$USB_GADGET_PATH/lun0"
             LUN_FILE="$LUN_PATH/file"
             ;;
         "Brick" | "SmartPro" | "BrickPro")
             STORAGE_DEVICE="/dev/mmcblk1p1"
-            MOUNT_POINT="/mnt/SDCARD"
+            MOUNT_POINT="$SPRUCE_ROOT"
             USB_GADGET_PATH="/sys/kernel/config/usb_gadget/g1"
             ;;
         "Zero28" | "Zero40" | "XU20" | "V90S" | "V20" | "BrickOakMOSS")
             # oakMOSS: the card at /mnt/SDCARD, SD2 or SD1's SPRUCEOS partition (the cfg's SD_DEV)
             STORAGE_DEVICE="$SD_DEV"
-            MOUNT_POINT="/mnt/SDCARD"
+            MOUNT_POINT="$SPRUCE_ROOT"
             USB_GADGET_PATH="/sys/kernel/config/usb_gadget/g1"
             ;;
         "Flip")
             # Flip.cfg: mmcblk1p1 on stock, the mounted card under BaseOS-my355
             STORAGE_DEVICE="$SD_DEV"
-            MOUNT_POINT="/mnt/SDCARD"
+            MOUNT_POINT="$SPRUCE_ROOT"
             USB_GADGET_PATH="/sys/kernel/config/usb_gadget/rockchip"
             USB_UDC_CONTROLLER="fcc00000.dwc3"
             USB_CONFIG_PATH="$USB_GADGET_PATH/configs/b.1"
             ;;
         "Pixel2")
             STORAGE_DEVICE="/dev/mmcblk0p3"
-            MOUNT_POINT="/mnt/SDCARD"
+            MOUNT_POINT="$SPRUCE_ROOT"
             USB_GADGET_PATH="/sys/kernel/config/usb_gadget/rockchip"
             USB_UDC_CONTROLLER="ff300000.usb"
             USB_CONFIG_PATH="$USB_GADGET_PATH/configs/b.1"
@@ -64,7 +66,7 @@ usb_gadget_platform_setup() {
             ;;
         "RGB30" | "RGB20SX" | "Miniloong")
             STORAGE_DEVICE="$SD_DEV"
-            MOUNT_POINT="/mnt/SDCARD"
+            MOUNT_POINT="$SPRUCE_ROOT"
             USB_GADGET_PATH="/sys/kernel/config/usb_gadget/spruce"
             USB_UDC_CONTROLLER="fcc00000.dwc3"
             USB_CONFIG_PATH="$USB_GADGET_PATH/configs/c.1"
@@ -320,12 +322,12 @@ SHUTDOWN_UI_DIR="${SHUTDOWN_UI_DIR:-/tmp/shutdown_ui}"
 # Card side: stage the shutdown UI and this file. Returns 1 if anything is
 # missing, in which case the caller keeps the mounted export.
 usb_session_stage() {
-    [ -f /mnt/SDCARD/spruce/scripts/shutdown_ui.sh ] || { log_message "USB Storage Mode: shutdown_ui.sh missing"; return 1; }
-    . /mnt/SDCARD/spruce/scripts/shutdown_ui.sh
+    [ -f $SPRUCE_ROOT/spruce/scripts/shutdown_ui.sh ] || { log_message "USB Storage Mode: shutdown_ui.sh missing"; return 1; }
+    . $SPRUCE_ROOT/spruce/scripts/shutdown_ui.sh
     shutdown_ui_stage || return 1
     rm -rf "$USB_SESSION_DIR"
     mkdir -p "$USB_SESSION_DIR" || return 1
-    cp /mnt/SDCARD/App/USBStorageMode/usb_gadget.sh "$USB_SESSION_DIR/usb_gadget.sh" || return 1
+    cp $SPRUCE_ROOT/App/USBStorageMode/usb_gadget.sh "$USB_SESSION_DIR/usb_gadget.sh" || return 1
     sync
     log_message "USB Storage Mode: session staged in $USB_SESSION_DIR"
     return 0

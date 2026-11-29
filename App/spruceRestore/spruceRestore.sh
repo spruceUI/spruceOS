@@ -1,11 +1,13 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-APP_DIR=/mnt/SDCARD/App/spruceRestore
-BACKUP_DIR=/mnt/SDCARD/Saves/spruce
-ICON_PATH="/mnt/SDCARD/spruce/imgs/restore.png"
-BAD_IMG="/mnt/SDCARD/spruce/imgs/notfound.png"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+APP_DIR=$SPRUCE_ROOT/App/spruceRestore
+BACKUP_DIR=$SPRUCE_ROOT/Saves/spruce
+ICON_PATH="$SPRUCE_ROOT/spruce/imgs/restore.png"
+BAD_IMG="$SPRUCE_ROOT/spruce/imgs/notfound.png"
 python_path="$(get_python_path)"
 ##### FUNCTIONS #####
 # Set up logging
@@ -22,8 +24,8 @@ kill_network_services() {
 }
 
 restore_emu_settings() {
-    backup_dir="/mnt/SDCARD/Saves/spruce/emu_backups"
-    emu_dir="/mnt/SDCARD/Emu"
+    backup_dir="$SPRUCE_ROOT/Saves/spruce/emu_backups"
+    emu_dir="$SPRUCE_ROOT/Emu"
     menu_fields="Emulator Governor Emulator_A30 Emulator_Flip Emulator_Brick Emulator_64 Stretch controlMode"
 
     if [ ! -d "$backup_dir" ]; then
@@ -39,7 +41,7 @@ restore_emu_settings() {
         [ -f "$new_json" ] || continue  # Skip if emulator no longer exists
 
         log_message "Merging $configjson → $new_json"
-        "$python_path" /mnt/SDCARD/App/spruceRestore/merge_configs.py \
+        "$python_path" $SPRUCE_ROOT/App/spruceRestore/merge_configs.py \
                 "$configjson" \
                 "$new_json" \
                 >> "$log_file" 2>&1
@@ -47,14 +49,14 @@ restore_emu_settings() {
 }
 
 restore_spruce_config() {
-    local old_config="/mnt/SDCARD/Saves/spruce/backups/spruce-config.json"
-    local new_config="/mnt/SDCARD/Saves/spruce/spruce-config.json"
+    local old_config="$SPRUCE_ROOT/Saves/spruce/backups/spruce-config.json"
+    local new_config="$SPRUCE_ROOT/Saves/spruce/spruce-config.json"
     
     [ -f "$old_config" ] || { log_message "Old config not found: $old_config"; return 1; }
     [ -f "$new_config" ] || { log_message "New config not found: $new_config"; return 1; }
 
     log_message "Merging $old_config → $new_config"
-    "$python_path" /mnt/SDCARD/App/spruceRestore/merge_configs.py \
+    "$python_path" $SPRUCE_ROOT/App/spruceRestore/merge_configs.py \
                 "$old_config" \
                 "$new_config" \
                 >> "$log_file" 2>&1
@@ -65,9 +67,9 @@ restore_spruce_config() {
 # The language goes back into py-ui-config.json; the rest now live in pyui-common.json, where
 # a value already there wins, so this only carries settings over from before the move.
 restore_pyui_settings() {
-    local saved="/mnt/SDCARD/Saves/spruce/backups/pyui-settings.json"
-    local config="/mnt/SDCARD/App/PyUI/py-ui-config.json"
-    local user_config="/mnt/SDCARD/Saves/pyui-common.json"
+    local saved="$SPRUCE_ROOT/Saves/spruce/backups/pyui-settings.json"
+    local config="$SPRUCE_ROOT/App/PyUI/py-ui-config.json"
+    local user_config="$SPRUCE_ROOT/Saves/pyui-common.json"
 
     [ -f "$saved" ] || { log_message "No saved PyUI settings: $saved"; return 1; }
 
@@ -80,7 +82,7 @@ restore_pyui_settings() {
 }
 
 restore_theme_configs() {
-    local backup_root="/mnt/SDCARD/Saves/spruce/theme_backups"
+    local backup_root="$SPRUCE_ROOT/Saves/spruce/theme_backups"
     if [ ! -d "$backup_root" ]; then
         log_message "No theme configs to restore."
         return 1
@@ -90,7 +92,7 @@ restore_theme_configs() {
         [ -d "$theme_name" ] || continue
 
         base_theme="$(basename "$theme_name")"
-        dest_dir="/mnt/SDCARD/Themes/$base_theme"
+        dest_dir="$SPRUCE_ROOT/Themes/$base_theme"
 
         if [ -d "$dest_dir" ]; then
             for f in "$theme_name"/config*json "$theme_name"/igm.json; do
@@ -205,7 +207,7 @@ log_message "Restoring theme customizations"
 restore_theme_configs
 
 log_message "Applying idlemon setting"
-sh /mnt/SDCARD/spruce/scripts/idle_watchdog.sh
+sh $SPRUCE_ROOT/spruce/scripts/idle_watchdog.sh
 
 log_message "----------Restore and Upgrade completed----------"
 

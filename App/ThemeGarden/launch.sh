@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # Disable idle/shutdown timer during theme downloads
 killall -q idlemon 2>/dev/null
@@ -8,8 +10,8 @@ killall -q idle_watchdog.sh 2>/dev/null
 
 ##### CONSTANTS #####
 
-DOWNLOAD="/mnt/SDCARD/App/ThemeGarden/download_theme.sh"
-CONFIG_DIR=/mnt/SDCARD/Saves/ThemeGarden
+DOWNLOAD="$SPRUCE_ROOT/App/ThemeGarden/download_theme.sh"
+CONFIG_DIR=$SPRUCE_ROOT/Saves/ThemeGarden
 PREVIEW_PACK_URL="https://raw.githubusercontent.com/spruceUI/PyUI-Themes/main/Resources/theme_previews.7z"
 
 ##### FUNCTIONS #####
@@ -97,7 +99,7 @@ if ! is_wifi_connected; then sleep 3; exit 1; fi
 if ! setup_previews; then sleep 3; exit 1; fi
 construct_config
 
-RESULT_FILE="/mnt/SDCARD/App/PyUI/selection.txt"
+RESULT_FILE="$SPRUCE_ROOT/App/PyUI/selection.txt"
 rm -f "$RESULT_FILE"
 
 display_option_list "$CONFIG_DIR/garden.json"
@@ -122,4 +124,4 @@ while true; do
 
 done
 
-/mnt/SDCARD/spruce/scripts/archiveUnpacker.sh
+$SPRUCE_ROOT/spruce/scripts/archiveUnpacker.sh

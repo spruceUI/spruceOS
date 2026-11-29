@@ -10,7 +10,9 @@
 # covers it, so the shadow can still run it. Mounts end at reboot, which is also
 # when a session ends; the app runs `up` again whenever it arms one.
 
-. /mnt/SDCARD/App/Netplay/launcher/firmware.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/App/Netplay/launcher/firmware.sh
 NP="$NETPLAY_PAK"
 # Physical path: mountinfo records it, and on some devices /mnt/SDCARD is a
 # symlink to the real mount (/mnt/sdcard on the RG35XXH).

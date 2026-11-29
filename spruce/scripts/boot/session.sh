@@ -22,7 +22,9 @@
 # Every path is overridable so the host unit tests can run this script
 # against a fake card; the defaults are the device layout.
 
-SD="${SPRUCE_BOOT_SD:-/mnt/SDCARD}"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+SD="${SPRUCE_BOOT_SD:-$SPRUCE_ROOT}"
 TMP="${SPRUCE_BOOT_TMP:-/tmp}"
 SCRIPTS="$SD/spruce/scripts"
 FLAGS="$SD/spruce/flags"

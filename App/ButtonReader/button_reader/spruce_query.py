@@ -2,8 +2,11 @@
 whether the board has Bluetooth (device_bluetooth_supported; the radio may be off, so no hci device shows).
 """
 import subprocess
+import os
 
-HELPERS = "/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
+SPRUCE_ROOT = os.environ.get("SPRUCE_ROOT", "/mnt/SDCARD")
+
+HELPERS = f"{SPRUCE_ROOT}/spruce/scripts/helperFunctions.sh"
 SCRIPT = (f". {HELPERS} >/dev/null 2>&1; "
           "if device_bluetooth_supported >/dev/null 2>&1; then echo bluetooth=1; else echo bluetooth=0; fi")
 

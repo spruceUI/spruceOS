@@ -22,6 +22,7 @@ from menus.settings.button_remapper import ButtonRemapper
 from utils import throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.spruce_root import SPRUCE_ROOT
 
 
 class DarkmossDevice(DeviceCommon):
@@ -321,22 +322,22 @@ class DarkmossDevice(DeviceCommon):
         return self.audio_player
 
     def get_favorites_path(self):
-        return "/mnt/SDCARD/Saves/pyui-favorites.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-favorites.json"
 
     def get_recents_path(self):
-        return "/mnt/SDCARD/Saves/pyui-recents.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-recents.json"
 
     def get_apps_config_path(self):
-        return "/mnt/SDCARD/Saves/pyui-apps.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-apps.json"
 
     def get_collections_path(self):
-        return "/mnt/SDCARD/Collections/"
+        return f"{SPRUCE_ROOT}/Collections/"
 
     def launch_stock_os_menu(self):
         os._exit(0)
 
     def get_state_path(self):
-        return "/mnt/SDCARD/pyui/config/pyui-state.json"
+        return f"{SPRUCE_ROOT}/pyui/config/pyui-state.json"
 
     def calibrate_sticks(self):
         pass
@@ -351,7 +352,7 @@ class DarkmossDevice(DeviceCommon):
         self.button_remapper.remap_buttons()
 
     def get_roms_dir(self):
-        return "/mnt/SDCARD/Roms/"
+        return f"{SPRUCE_ROOT}/Roms/"
 
     def output_screen_width(self):
         if(self.should_scale_screen()):

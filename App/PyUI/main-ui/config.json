@@ -1,6 +1,6 @@
 {
     "theme": "STOCK",
-    "themeDir": "/mnt/SDCARD/Themes/",
+    "themeDir": "$SPRUCE_ROOT/Themes/",
     "turboDelayMs": 300,
     "enableButtonWatchers": true
 }

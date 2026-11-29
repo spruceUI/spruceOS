@@ -1,10 +1,12 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # The TrimUI Brick on oakMOSS (our Tina on TrimUI's untouched boot chain), a variant of the Brick (BrickOakMOSS.cfg):
 # the oakMOSS base in place of trimui_a133p.sh, the TrimUI names the Brick's own functions call, then those
 # functions (BrickCommon.sh). Of TrimUI's userland only trimui_inputd is there (oakMOSS starts it).
 
-. "/mnt/SDCARD/spruce/scripts/platform/oakmoss/oakMOSSCommon.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/oakmoss/oakMOSSCommon.sh"
 
 # oakMOSS runs TrimUI's own trimui_inputd (/etc/init.d/trimui-inputd), so the pad is "TRIMUI Player1"
 # as on stock, the volume keys included; the LRADC keyboard sends nothing on the Brick. The AXP2202
@@ -32,7 +34,7 @@ stage_ra_autoconfig() {
 oakmoss_seed_system_json() {
     json="$(get_config_path 2>/dev/null)"
     [ -n "$json" ] && [ ! -f "$json" ] || return 0
-    cp "/mnt/SDCARD/App/PyUI/main-ui/devices/trimui/${TRIMUI_DEFAULT_SYSTEM_JSON:-brick-system.json}" "$json" 2>/dev/null \
+    cp "$SPRUCE_ROOT/App/PyUI/main-ui/devices/trimui/${TRIMUI_DEFAULT_SYSTEM_JSON:-brick-system.json}" "$json" 2>/dev/null \
         && log_message "TrimUI on oakMOSS: seeded $json from the bundled default"
 }
 
@@ -77,11 +79,11 @@ launch_trimui_startup_watchdogs() {
 
     SYSTEM_CPU=${DEVICE_MAX_CORES_ONLINE%"${DEVICE_MAX_CORES_ONLINE#?}"}
 
-    stop_running_watchdog /mnt/SDCARD/spruce/scripts/usb_wifi_watchdog.sh
+    stop_running_watchdog $SPRUCE_ROOT/spruce/scripts/usb_wifi_watchdog.sh
     if [ -n "$WIFI_USB_MODULES_DIR" ]; then
-        /mnt/SDCARD/spruce/scripts/usb_wifi_watchdog.sh &
+        $SPRUCE_ROOT/spruce/scripts/usb_wifi_watchdog.sh &
         pin_cpu "$SYSTEM_CPU" -n usb_wifi_watchdog.sh &
     fi
 }
 
-. "/mnt/SDCARD/spruce/scripts/platform/BrickCommon.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/BrickCommon.sh"

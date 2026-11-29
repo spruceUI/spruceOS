@@ -9,10 +9,12 @@
 # A platform cfg can point it at another release with DARKMOSS_UPDATE_REPO and
 # DARKMOSS_UPDATE_TAG (see dArkMossCommon.cfg); by default it is spruceUI/dArkMoss's latest.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/runtimeHelper.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SD_ROOT="/mnt/SDCARD"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/runtimeHelper.sh
+
+SD_ROOT="$SPRUCE_ROOT"
 API="$(darkmoss_release_api)"
 MANUAL_HELP="Please visit github.com/$(darkmoss_update_repo) to manually download the proper image for your device."
 UNIT="$(darkmoss_unit)"
@@ -150,4 +152,4 @@ fi
 
 log_and_display_message "dArkMoss $LATEST is installed. Your device will now reboot."
 sleep 5
-/mnt/SDCARD/spruce/scripts/save_poweroff.sh --reboot
+$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh --reboot

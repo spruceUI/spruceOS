@@ -5,6 +5,7 @@ import subprocess
 
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.spruce_root import expand_root
 
 class CfwSystemConfig():
     _data = {}
@@ -73,7 +74,7 @@ class CfwSystemConfig():
             option['selected'] = selected_value
 
             cls.save_config()
-            change_cmd = option.get('changeCmd')
+            change_cmd = expand_root(option.get('changeCmd'))
             if change_cmd:
                 try:
                     command = shlex.split(change_cmd)

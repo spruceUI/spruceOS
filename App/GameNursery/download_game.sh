@@ -1,11 +1,13 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 GAME_NAME="$1"
 GAME_URL="$2"
 REQUIRES_FILES="$3"
-TMP_DIR="/mnt/SDCARD/App/GameNursery/tmp"
+TMP_DIR="$SPRUCE_ROOT/App/GameNursery/tmp"
 ZIP_NAME="$(basename "$GAME_URL")"
 
 start_pyui_message_writer
@@ -18,7 +20,7 @@ REQUIRED_SPACE=$((TARGET_SIZE_MEGA * 3))
 if [ "$REQUIRED_SPACE" -lt 3 ]; then
     REQUIRED_SPACE=3
 fi
-AVAILABLE_SPACE="$(df -m "/mnt/SDCARD" | awk 'NR==2{print $4}')"
+AVAILABLE_SPACE="$(df -m "$SPRUCE_ROOT" | awk 'NR==2{print $4}')"
 
 log_message "Game Nursery: $AVAILABLE_SPACE MiB available; $REQUIRED_SPACE MiB required to install $GAME_NAME"
 if [ "$AVAILABLE_SPACE" -lt "$REQUIRED_SPACE" ]; then
@@ -68,7 +70,7 @@ else
 		fi
 		rmdir "$TMP_DIR/extract/Roms/PORTS" 2>/dev/null
 	fi
-	merge_dir "$TMP_DIR/extract" "/mnt/SDCARD"
+	merge_dir "$TMP_DIR/extract" "$SPRUCE_ROOT"
 	rm -rf "$TMP_DIR/extract"
 	if [ "$REQUIRES_FILES" = "true" ]; then
 		log_and_display_message "$GAME_NAME installed! Note: this game requires additional files to play."

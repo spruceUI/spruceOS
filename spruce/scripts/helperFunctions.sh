@@ -1,5 +1,7 @@
 #!/bin/sh
 
+export SPRUCE_ROOT="${SPRUCE_ROOT:-/mnt/SDCARD}"
+
 # TODO: add updated table of contents/function summaries here
 
 # This is a collection of functions that are used in multiple scripts.
@@ -11,16 +13,16 @@
 
 # constants used in multiple different helperFunctions:
 WIFI_LOCK="/tmp/spruce_wifi.lock"
-export FLAGS_DIR="/mnt/SDCARD/spruce/flags"
-export WPA_SUPPLICANT_FILE="/mnt/SDCARD/Saves/spruce/wpa_supplicant.conf"
+export FLAGS_DIR="$SPRUCE_ROOT/spruce/flags"
+export WPA_SUPPLICANT_FILE="$SPRUCE_ROOT/Saves/spruce/wpa_supplicant.conf"
 export WPA_LEGACY_CONFS="/userdata/cfg/wpa_supplicant.conf /appconfigs/wpa_supplicant.conf /config/wpa_supplicant.conf"     # Where PyUI wrote saved networks before they became card-global
-POWER_OFF_SCRIPT="/mnt/SDCARD/spruce/scripts/save_poweroff.sh" # used in powerbutton watchdog and sleep helper
+POWER_OFF_SCRIPT="$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh" # used in powerbutton watchdog and sleep helper
 
 # Export for enabling SSL support in CURL
-export SSL_CERT_FILE=/mnt/SDCARD/spruce/etc/ca-certificates.crt
+export SSL_CERT_FILE=$SPRUCE_ROOT/spruce/etc/ca-certificates.crt
 
 # Sourced here specifically because some ${PLATFORM}.sh functions depend on it.
-. "/mnt/SDCARD/spruce/scripts/usb_audio_helpers.sh"
+. "$SPRUCE_ROOT/spruce/scripts/usb_audio_helpers.sh"
 
 
 ###################################################################
@@ -103,9 +105,9 @@ else
 fi
 export PLATFORM_FAMILY
 
-platform_config="/mnt/SDCARD/spruce/scripts/platform/${PLATFORM_FAMILY}/${PLATFORM}.cfg"
+platform_config="$SPRUCE_ROOT/spruce/scripts/platform/${PLATFORM_FAMILY}/${PLATFORM}.cfg"
 if [ -z "$PLATFORM_FAMILY" ] || [ ! -f "$platform_config" ]; then
-    platform_config="/mnt/SDCARD/spruce/scripts/platform/${PLATFORM}.cfg"
+    platform_config="$SPRUCE_ROOT/spruce/scripts/platform/${PLATFORM}.cfg"
 fi
 [ ! -f "$platform_config" ] || . "$platform_config"
 
@@ -116,11 +118,11 @@ flycast flycast2024 yabasanshiro yabasanshiro.trimui dsperate dsperate.a30 \
 mupen64plus PPSSPPSDL PPSSPPSDL_TrimUI PPSSPPSDL_$PLATFORM $PSP_BIN"
 
 # Ensure all methods are defined, and just logged if missing
-. "/mnt/SDCARD/spruce/scripts/platform/device.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/device.sh"
 
-platform_functions="/mnt/SDCARD/spruce/scripts/platform/${PLATFORM_FAMILY}/${PLATFORM}.sh"
+platform_functions="$SPRUCE_ROOT/spruce/scripts/platform/${PLATFORM_FAMILY}/${PLATFORM}.sh"
 if [ -z "$PLATFORM_FAMILY" ] || [ ! -f "$platform_functions" ]; then
-    platform_functions="/mnt/SDCARD/spruce/scripts/platform/${PLATFORM}.sh"
+    platform_functions="$SPRUCE_ROOT/spruce/scripts/platform/${PLATFORM}.sh"
 fi
 [ ! -f "$platform_functions" ] || . "$platform_functions"
 
@@ -203,10 +205,10 @@ device_names() {
 # The live RetroArch config, seeded from the .bak when absent. The configs moved
 # out of RetroArch/platform in 4.4.2; that folder now holds only seeds.
 ensure_ra_config_path() {
-    _rac_live="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
-    _rac_bak="$(platform_path "/mnt/SDCARD/RetroArch/platform/retroarch-%s.cfg.bak")"
+    _rac_live="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
+    _rac_bak="$(platform_path "$SPRUCE_ROOT/RetroArch/platform/retroarch-%s.cfg.bak")"
     if [ ! -f "$_rac_live" ] && [ -f "$_rac_bak" ]; then
-        mkdir -p /mnt/SDCARD/Saves/ra-configs
+        mkdir -p $SPRUCE_ROOT/Saves/ra-configs
         cp "$_rac_bak" "$_rac_live"
     fi
     echo "$_rac_live"
@@ -255,8 +257,8 @@ acknowledge() {
 }
 
 auto_regen_tmp_update() {
-    tmp_dir="/mnt/SDCARD/.tmp_update"
-    updater="/mnt/SDCARD/spruce/scripts/.tmp_update/updater"
+    tmp_dir="$SPRUCE_ROOT/.tmp_update"
+    updater="$SPRUCE_ROOT/spruce/scripts/.tmp_update/updater"
     if ! flag_check "tmp_update_repair_attempted"; then
         [ ! -d "$tmp_dir" ] && mkdir "$tmp_dir" && flag_add "tmp_update_repair_attempted" && log_message ".tmp_update folder repair attempted. Adding tmp_update_repair_attempted flag."
         [ ! -f "$tmp_dir/updater" ] && cp "$updater" "$tmp_dir/updater"
@@ -580,7 +582,7 @@ get_current_theme() {
 }
 
 get_version() {
-    spruce_file="/mnt/SDCARD/spruce/spruce"
+    spruce_file="$SPRUCE_ROOT/spruce/spruce"
 
     if [ ! -f "$spruce_file" ]; then
         echo "0"
@@ -654,8 +656,8 @@ baseos_fw_needs_update() {
 # A .bosupd for this model put at the root of the card by hand.
 baseos_local_update_file() {
     _target="$(baseos_field TARGET)"
-    [ -n "$_target" ] && ls /mnt/SDCARD/baseos-"$_target"-*.bosupd \
-        /mnt/SDCARD/flipbase-"$_target"-*.bosupd 2>/dev/null | sort | tail -n 1
+    [ -n "$_target" ] && ls $SPRUCE_ROOT/baseos-"$_target"-*.bosupd \
+        $SPRUCE_ROOT/flipbase-"$_target"-*.bosupd 2>/dev/null | sort | tail -n 1
 }
 
 # True when BaseOS version $1 is older than $2: by x.y.z, and a pre-release (1.2.0-beta.1)
@@ -679,7 +681,7 @@ get_version_complex() {
         return 1
     fi
 
-    version_pattern="/mnt/SDCARD/${base_version}-*"
+    version_pattern="$SPRUCE_ROOT/${base_version}-*"
     
     # Find any matching version file (nightly)
     test_file=$(ls $version_pattern 2>/dev/null | head -n 1)
@@ -707,7 +709,7 @@ get_version_complex() {
 #    log_message "Custom file log message" "" "/path/to/custom/log.file"
 # Log a verbose message to a custom file:
 #    log_message "Verbose custom file log message" -v "/path/to/custom/log.file"
-log_file="/mnt/SDCARD/Saves/spruce/spruce.log"
+log_file="$SPRUCE_ROOT/Saves/spruce/spruce.log"
 log_message() {
     message="$1"
     verbose_flag="${2:-}"
@@ -753,7 +755,7 @@ log_precise() {
 # (epoch, event, percent, gauge raw percent, mV), so drain while the device was off can be read as
 # the difference between a "poweroff" line and the next "boot" line. Kept to the last 200 lines.
 battery_snapshot() {
-    _bs_log=/mnt/SDCARD/Saves/spruce/battery-history.log
+    _bs_log=$SPRUCE_ROOT/Saves/spruce/battery-history.log
     _bs_raw=$(cat "$BATTERY/capacity" 2>/dev/null)
     _bs_uv=$(cat "$BATTERY/voltage_now" 2>/dev/null)
     case "$_bs_uv" in ''|*[!0-9]*) _bs_mv=- ;; *) [ "$_bs_uv" -gt 100000 ] && _bs_mv=$((_bs_uv / 1000)) || _bs_mv=$_bs_uv ;; esac
@@ -779,8 +781,8 @@ low_battery_check() {
 
 hide_or_unhide_AccentColor_app() {
     _cur_theme="$(get_pyui_config_value ".theme" "SPRUCE")"
-    _theme_path="/mnt/SDCARD/Themes/${_cur_theme}"
-    _config="/mnt/SDCARD/App/AccentColor/config.json"
+    _theme_path="$SPRUCE_ROOT/Themes/${_cur_theme}"
+    _config="$SPRUCE_ROOT/App/AccentColor/config.json"
 
     # Rewriting an unchanged file still forces FAT directory writes on every
     # menu restart. Only touch the app config when its visibility changes.
@@ -801,7 +803,7 @@ qr_code() {
     text=""
     size=3
     level="M"
-    output="/mnt/SDCARD/spruce/tmp/qr.png"
+    output="$SPRUCE_ROOT/spruce/tmp/qr.png"
 
     # Parse arguments
     while [ $# -gt 0 ]; do
@@ -822,7 +824,7 @@ qr_code() {
     fi
 
     # Make tmp directory if it doesn't exist
-    mkdir -p "/mnt/SDCARD/spruce/tmp"
+    mkdir -p "$SPRUCE_ROOT/spruce/tmp"
 
     # Generate QR code
     if qrencode -o "$output" -s "$size" -l "$level" -m 2 "$text" >/dev/null 2>&1; then
@@ -843,8 +845,8 @@ read_only_check() {
     MNT_LINE=$(mount | grep -m1 $SD_DEV)
     log_message "mount line for SD card: $MNT_LINE"
 
-    mkdir -p /mnt/SDCARD/spruce/flags 2>/dev/null
-    TEST_FILE="/mnt/SDCARD/spruce/flags/test-$(date +%s)"
+    mkdir -p $SPRUCE_ROOT/spruce/flags 2>/dev/null
+    TEST_FILE="$SPRUCE_ROOT/spruce/flags/test-$(date +%s)"
     touch "$TEST_FILE"
     echo "testing!" > "$TEST_FILE"
     if [ ! -e "$TEST_FILE" ]; then
@@ -869,8 +871,8 @@ read_only_check() {
 
 
 run_upgrade_scripts() {
-    UPGRADE_SCRIPTS_DIR="/mnt/SDCARD/App/spruceRestore/UpgradeScripts"
-    last_update_file="/mnt/SDCARD/Saves/spruce/.lastUpdate"
+    UPGRADE_SCRIPTS_DIR="$SPRUCE_ROOT/App/spruceRestore/UpgradeScripts"
+    last_update_file="$SPRUCE_ROOT/Saves/spruce/.lastUpdate"
 
     if [ -f "$last_update_file" ]; then
         current_version=$(grep "spruce_version=" "$last_update_file" | cut -d'=' -f2 | tr -d '\r\n')
@@ -914,7 +916,7 @@ run_upgrade_scripts() {
             output=$(sh "$script" 2>&1)
             exit_status=$?
             log_message "Upgrade scripts: output from $script:"
-            echo "$output" >> "${log_file:-/mnt/SDCARD/Saves/spruce/spruce.log}"
+            echo "$output" >> "${log_file:-$SPRUCE_ROOT/Saves/spruce/spruce.log}"
 
             if [ $exit_status -eq 0 ]; then
                 log_message "Upgrade scripts: $script completed successfully"
@@ -944,7 +946,7 @@ run_upgrade_scripts() {
 get_config_value() {
     local key="$1"
     local default="$2"
-    local file="/mnt/SDCARD/Saves/spruce/spruce-config.json"
+    local file="$SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 
     jq -r "${key} // \"$default\"" "$file"
 }
@@ -975,14 +977,14 @@ start_pyui_message_writer() {
         return
     fi
     
-    rm -f /mnt/SDCARD/App/PyUI/realtime_message_network_listener.txt
+    rm -f $SPRUCE_ROOT/App/PyUI/realtime_message_network_listener.txt
     log_message "Starting Real Time message listener on port $PYUI_MESSAGE_PORT"
-    /mnt/SDCARD/App/PyUI/launch.sh -msgDisplayRealtimePort "$PYUI_MESSAGE_PORT" &
+    $SPRUCE_ROOT/App/PyUI/launch.sh -msgDisplayRealtimePort "$PYUI_MESSAGE_PORT" &
 
     if [ "$wait_for_listener" != "0" ]; then
         log_message "Waiting for realtime_message_network_listener to appear..."
         listener_tries=0
-        while [ ! -e "/mnt/SDCARD/App/PyUI/realtime_message_network_listener.txt" ]; do
+        while [ ! -e "$SPRUCE_ROOT/App/PyUI/realtime_message_network_listener.txt" ]; do
             listener_tries=$((listener_tries + 1))
             if [ "$listener_tries" -ge 150 ]; then
                 log_message "Realtime message listener never appeared after 15s; continuing without it."
@@ -1070,7 +1072,7 @@ json_escape() {
 # The UI language, saved card-wide by PyUI (PyUiConfig.get_language); empty
 # when none was picked.
 get_ui_language() {
-    jq -r '.language // empty' /mnt/SDCARD/Saves/spruce/shared-system.json 2>/dev/null
+    jq -r '.language // empty' $SPRUCE_ROOT/Saves/spruce/shared-system.json 2>/dev/null
 }
 
 log_and_display_message(){
@@ -1149,7 +1151,7 @@ get_remote_filesize_bytes() {
 }
 
 download_and_display_progress() {
-	BAD_IMG="/mnt/SDCARD/spruce/imgs/notfound.png"
+	BAD_IMG="$SPRUCE_ROOT/spruce/imgs/notfound.png"
     remote_url="$1"
     local_path="$2"
     display_name="$3"
@@ -1276,7 +1278,7 @@ rgb_leds_enabled() {
 led_zone_config() {
     _settings="$(led_zone_settings)"
     [ -n "$_settings" ] || return 0
-    echo "$_settings" | jq -Rr --slurpfile c "/mnt/SDCARD/Saves/spruce/spruce-config.json" '
+    echo "$_settings" | jq -Rr --slurpfile c "$SPRUCE_ROOT/Saves/spruce/spruce-config.json" '
         split(" ") as [$k, $t]
         | "\($t) \($c[0].menuOptions."RGB LED Settings"[$k].selected // "Default")"'
 }
@@ -1362,7 +1364,7 @@ extract_7z_with_progress() {
         return 1
     fi
 
-    LOGO="/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png"
+    LOGO="$SPRUCE_ROOT/spruce/imgs/tree_sm_close_crop.png"
     if [ -z "$SECTION_LABEL" ]; then
         SECTION_LABEL="$(basename "$UPDATE_FILE" .7z)"
     fi
@@ -1563,7 +1565,7 @@ wifi_available_on_device() {
 # Every radio change goes through wifi.sh, which runs them one at a time.
 # See wifi.sh for the commands; they return at once unless given --wait.
 wifi_request() {
-    sh /mnt/SDCARD/spruce/scripts/network/wifi.sh "$@"
+    sh $SPRUCE_ROOT/spruce/scripts/network/wifi.sh "$@"
 }
 
 wifi_sh_is_running() {
@@ -1595,12 +1597,12 @@ bluetooth_setting_wanted() {
 saved_wifi_in_range() {
     grep -q '^[[:space:]]*scan_ssid=1' "$WPA_SUPPLICANT_FILE" 2>/dev/null && return 0
     _swr_saved=/tmp/wifi_saved_ssids.$$
-    /mnt/SDCARD/spruce/scripts/network/wifi.sh saved > "$_swr_saved" 2>/dev/null
+    $SPRUCE_ROOT/spruce/scripts/network/wifi.sh saved > "$_swr_saved" 2>/dev/null
     if [ ! -s "$_swr_saved" ]; then
         rm -f "$_swr_saved"
         return 1
     fi
-    /mnt/SDCARD/spruce/scripts/network/wifi.sh scan 2>/dev/null | cut -f1 | grep -qxFf "$_swr_saved"
+    $SPRUCE_ROOT/spruce/scripts/network/wifi.sh scan 2>/dev/null | cut -f1 | grep -qxFf "$_swr_saved"
     _swr_rc=$?
     rm -f "$_swr_saved"
     return "$_swr_rc"
@@ -1890,7 +1892,7 @@ check_and_connect_wifi() {
         cancel_key="$B_B"
         wait_text="Waiting to connect....\nPress START to continue anyway, or B to go back."
     fi
-    display_image_and_text "/mnt/SDCARD/spruce/imgs/signal.png" 35 20 "$wait_text" 75
+    display_image_and_text "$SPRUCE_ROOT/spruce/imgs/signal.png" 35 20 "$wait_text" 75
 
     rm -f /tmp/ge_out 2>/dev/null
 
@@ -1905,7 +1907,7 @@ check_and_connect_wifi() {
                 *"key $B_START"* | *"key $B_START_2"*)
                     log_message "WiFi connection cancelled by user"
                     kill "$GE_PID" 2>/dev/null
-                    display_image_and_text "/mnt/SDCARD/spruce/imgs/notfound.png" 35 25 \
+                    display_image_and_text "$SPRUCE_ROOT/spruce/imgs/notfound.png" 35 25 \
                         "Proceeding before connected to wifi." 75
                     sleep 2
                     stop_pyui_message_writer
@@ -2006,7 +2008,7 @@ log_activity_event() {
     ts="$(date +%s)"
     pid="$$"
 
-    LOG_DIR="/mnt/SDCARD/Saves/spruce"
+    LOG_DIR="$SPRUCE_ROOT/Saves/spruce"
     LOG_FILE="$LOG_DIR/activity.jsonl"
 
     mkdir -p "$LOG_DIR" || return 1

@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires globals: EMU_DIR, ROM_FILE, PLATFORM, CORE, LOG_DIR
 # Provides: run_scummvm, run_scummvm_menu, run_scummvm_scan
 
@@ -10,34 +12,34 @@ _set_scummvm_platform() {
 
 	case "$PLATFORM" in
 		"Flip")
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-flip/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-flip/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
 			;;
 		"SmartPro")
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-tsp/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-tsp/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
 			;;
 		"SmartProS")
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-tsps/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-tsps/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
 			;;
 		"Brick"|"BrickOakMOSS")
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-brick/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-brick/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
 			touch /tmp/trimui_inputd/input_no_dpad /tmp/trimui_inputd/input_dpad_to_joystick
 			SCUMMVM_BRICK_JOYSTICK=1
 			;;
 		"BrickPro")
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-brickpro/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-brickpro/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
 			;;
 		"Pixel2")
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-pixel2/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-pixel2/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
 			enable_dpad_to_analog
 			;;
 		"Anbernic"*)
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-anbernic/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-anbernic/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
 			# gamecontrollerdb.txt has no row for this pad (one GUID, three
 			# trigger layouts), so hand SDL spruce's per-layout map. Label-named,
@@ -46,17 +48,17 @@ _set_scummvm_platform() {
 			;;
 		"A30")
 			SCUMMVM_BIN="$EMU_DIR/scummvm.a30"
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-a30/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-a30/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/liba30:$LD_LIBRARY_PATH"
 			export DISPLAY_ROTATION=270
 			;;
 		"MiyooMini")
 			SCUMMVM_BIN="$EMU_DIR/scummvm.mini"
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-mini/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-mini/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/libmini:$LD_LIBRARY_PATH"
 			;;
 		*)
-			SCUMMVM_CONFIG="/mnt/SDCARD/Saves/.config/scummvm-flip/scummvm.ini"
+			SCUMMVM_CONFIG="$SPRUCE_ROOT/Saves/.config/scummvm-flip/scummvm.ini"
 			export LD_LIBRARY_PATH="$EMU_DIR/lib:$LD_LIBRARY_PATH"
 			;;
 	esac
@@ -64,8 +66,8 @@ _set_scummvm_platform() {
 	# Seed live configs from the shipped originals only when absent, preserving
 	# each player's scanned games and preferences across spruce updates.
 	for target in a30 anbernic brick brickpro flip mini pixel2 tsp tsps; do
-		T_PATH="/mnt/SDCARD/Saves/.config/scummvm-$target/scummvm.ini"
-		S_PATH="/mnt/SDCARD/Emu/SCUMMVM/.config/scummvm-$target.ini"
+		T_PATH="$SPRUCE_ROOT/Saves/.config/scummvm-$target/scummvm.ini"
+		S_PATH="$SPRUCE_ROOT/Emu/SCUMMVM/.config/scummvm-$target.ini"
 
 		if [ ! -f "$T_PATH" ] && [ -f "$S_PATH" ]; then
 			mkdir -p "$(dirname "$T_PATH")"
@@ -73,7 +75,7 @@ _set_scummvm_platform() {
 		fi
 	done
 
-	SAVE_DIR="/mnt/SDCARD/Saves/saves/scummvm-sa"
+	SAVE_DIR="$SPRUCE_ROOT/Saves/saves/scummvm-sa"
 	if [ ! -d "$SAVE_DIR" ]; then
 		mkdir -p "$SAVE_DIR"
 	fi
@@ -83,9 +85,9 @@ _set_scummvm_platform() {
 # stick while ScummVM runs, since its virtual mouse is left-stick only. Only
 # around the run: _set_scummvm_platform is also called by sync_game_id.
 run_scummvm_menu() {
-	export HOME="/mnt/SDCARD/Saves/"
+	export HOME="$SPRUCE_ROOT/Saves/"
 	cd "$EMU_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 	# ROM_FILE, CORE not present 
 	SCUMMVM_LOG="$(emu_log_file)"
 	export SDL_GAMECONTROLLERCONFIG_FILE="$EMU_DIR/gamecontrollerdb.txt"
@@ -101,9 +103,9 @@ run_scummvm_menu() {
 }
 
 run_scummvm() {
-	export HOME="/mnt/SDCARD/Saves/"
+	export HOME="$SPRUCE_ROOT/Saves/"
 	cd "$EMU_DIR"
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$HOME"
 	SCUMMVM_LOG="$(emu_log_file)"
 	export SDL_GAMECONTROLLERCONFIG_FILE="$EMU_DIR/gamecontrollerdb.txt"
 
@@ -137,14 +139,14 @@ run_scummvm() {
 }
 
 run_scummvm_scan() {
-	export HOME="/mnt/SDCARD/Saves/"
+	export HOME="$SPRUCE_ROOT/Saves/"
 	SCAN_LOG="${LOG_DIR}/scummvm-scan.log"
-	ROM_DIR="/mnt/SDCARD/Roms/SCUMMVM"
+	ROM_DIR="$SPRUCE_ROOT/Roms/SCUMMVM"
 
 	_set_scummvm_platform
 
 	start_pyui_message_writer
-	display_image_and_text "/mnt/SDCARD/Emu/SCUMMVM/scummvm.png" 35 25 "Scanning Games.........." 75
+	display_image_and_text "$SPRUCE_ROOT/Emu/SCUMMVM/scummvm.png" 35 25 "Scanning Games.........." 75
 
 	cd "$ROM_DIR" || return 1
 	
@@ -199,12 +201,12 @@ sync_game_id() {
 	[ ! -f "$SCUMMVM_CONFIG" ] && return
 	
 	start_pyui_message_writer 2>/dev/null
-	display_image_and_text "/mnt/SDCARD/Emu/SCUMMVM/scummvm.png" 35 25 "Syncing Game Database..." 75
+	display_image_and_text "$SPRUCE_ROOT/Emu/SCUMMVM/scummvm.png" 35 25 "Syncing Game Database..." 75
 	
 	local NEW_GAME_DATA=$(awk 'BEGIN {RS="["; FS="\n"} NR>1 { if ($0 ~ /gameid=/ && $0 ~ /path=/) printf "[%s", $0 }' "$SCUMMVM_CONFIG")
 	
 	for target in a30 anbernic brick brickpro flip mini pixel2 tsp tsps; do
-		local T_INI="/mnt/SDCARD/Saves/.config/scummvm-$target/scummvm.ini"
+		local T_INI="$SPRUCE_ROOT/Saves/.config/scummvm-$target/scummvm.ini"
 		
 		if [ -f "$T_INI" ] && [ "$T_INI" != "$SCUMMVM_CONFIG" ]; then
 			local TARGET_SYSTEM_ONLY=$(awk 'BEGIN {RS="["; FS="\n"} NR>1 { if (!($0 ~ /gameid=/ && $0 ~ /path=/)) printf "[%s", $0 }' "$T_INI")

@@ -1,14 +1,16 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/runtimeHelper.sh
-. /mnt/SDCARD/App/USBStorageMode/usb_gadget.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-SAVE_POWEROFF=/mnt/SDCARD/spruce/scripts/save_poweroff.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/runtimeHelper.sh
+. $SPRUCE_ROOT/App/USBStorageMode/usb_gadget.sh
+
+SAVE_POWEROFF=$SPRUCE_ROOT/spruce/scripts/save_poweroff.sh
 
 if ! usb_gadget_platform_setup; then
     # This will run if PyUI isn't ready yet, providing a basic message.
-    /mnt/SDCARD/App/PyUI/main-ui/devices/utils/display_text "USB Storage Mode is not supported on this device." &
+    $SPRUCE_ROOT/App/PyUI/main-ui/devices/utils/display_text "USB Storage Mode is not supported on this device." &
     sleep 3
     exit 1
 fi

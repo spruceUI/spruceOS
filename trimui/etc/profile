@@ -1,4 +1,6 @@
 #!/bin/sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 [ -f /etc/banner ] && cat /etc/banner
 [ -e /tmp/.failsafe ] && cat /etc/banner.failsafe
 fgrep -sq '/ overlay ro,' /proc/mounts && {
@@ -6,7 +8,7 @@ fgrep -sq '/ overlay ro,' /proc/mounts && {
         echo 'Please try to remove files from /overlay/upper/... and reboot!'
 }
 
-export PATH="/mnt/SDCARD/spruce/bin64:/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
+export PATH="$SPRUCE_ROOT/spruce/bin64:/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
 export LD_LIBRARY_PATH="/usr/trimui/lib:/usr/lib:/lib:$LD_LIBRARY_PATH"
 export HOME=$(grep -e "^${USER:-root}:" /etc/passwd | cut -d ":" -f 6)
 export HOME=${HOME:-/root}

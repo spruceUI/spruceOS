@@ -26,6 +26,8 @@
 #
 # Radio changes return at once and do the work in a detached copy, unless --wait.
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 WIFI_STATE_FILE="/tmp/wifi_state"
 WIFI_SUSPENDED="/tmp/wifi_suspended"
 WIFI_LATEST_APPLY="/tmp/wifi_latest_apply"
@@ -70,9 +72,9 @@ if [ "$READ_ONLY" = 0 ] && [ "$WAIT" = 0 ] && [ "$WORKER" = 0 ]; then
     exit 0
 fi
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/hostnameFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/mdnsFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/hostnameFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/mdnsFunctions.sh
 
 # --- read-only commands ------------------------------------------------------
 # Everything PyUI shows about WiFi comes from these, so it never has to know
@@ -140,7 +142,7 @@ enable_wifi() {
     if device_manages_own_wifi; then
         log_message "Host OS manages WiFi; not starting wpa_supplicant or a DHCP client"
         apply_spruce_hostname
-        /mnt/SDCARD/spruce/scripts/network/networkservices.sh &
+        $SPRUCE_ROOT/spruce/scripts/network/networkservices.sh &
         device_extra_wifi_setup
         return 0
     fi
@@ -216,7 +218,7 @@ enable_wifi() {
     fi
     apply_spruce_hostname
     device_start_dhcp_client
-    /mnt/SDCARD/spruce/scripts/network/networkservices.sh &
+    $SPRUCE_ROOT/spruce/scripts/network/networkservices.sh &
     log_message "WiFi turned on"
 
     device_extra_wifi_setup
@@ -517,7 +519,7 @@ apply_setting() {
     disable_wifi
     record_state off
     if [ "$was_on" = 1 ]; then
-        sh /mnt/SDCARD/spruce/scripts/network/networkservices.sh off </dev/null >/dev/null 2>&1 &
+        sh $SPRUCE_ROOT/spruce/scripts/network/networkservices.sh off </dev/null >/dev/null 2>&1 &
     fi
 }
 

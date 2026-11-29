@@ -4,7 +4,9 @@
 #
 # The app folder's name has a "#" in it, so quote every path built from it.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 # spruce sets its performance CPU mode to launch an app. Stay in it while Songo
 # boots and only then drop to smart. Does nothing if Songo has already exited,
@@ -62,7 +64,7 @@ fi
 # analog wheel no input node reports. The subscriber is added every launch;
 # songo.conf only records the result on the first (see songo_conf.sh).
 SONGO_VOL_SUBSCRIBER="${GAMEDIR}/runtime/chai_volume_subscriber.sh"
-if [ ! -f /mnt/SDCARD/spruce/twig ] && [ "$PLATFORM" != "RG351P" ] && chai add-volume-subscriber "$SONGO_VOL_SUBSCRIBER" 2>/dev/null; then
+if [ ! -f $SPRUCE_ROOT/spruce/twig ] && [ "$PLATFORM" != "RG351P" ] && chai add-volume-subscriber "$SONGO_VOL_SUBSCRIBER" 2>/dev/null; then
 	songo_conf_set volume_tcp_server 1
 else
 	songo_conf_set volume_tcp_server 0
@@ -111,7 +113,7 @@ esac
 echo "XDG_DATA_HOME"
 echo "$XDG_DATA_HOME"
 
-export SONGO_DIR_TIP="On Spruce I suggest making a MUSIC folder in /mnt/SDCARD/"
+export SONGO_DIR_TIP="On Spruce I suggest making a MUSIC folder in $SPRUCE_ROOT/"
 
 # On KMSDRM only: rotates touch input on GLES3 (the picture is left alone), and
 # both the picture and touch on Vulkan. Devices without touch are unaffected

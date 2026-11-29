@@ -12,7 +12,9 @@
 # Run as the setting's changeCmd. PyUI appends the newly-selected value as $1;
 # this only logs it, since the .cfg reads the file itself.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 log_message "menuButton.sh: menu button is now ${1:-unset}, restarting menubutton_watchdog.sh"
 
@@ -21,7 +23,7 @@ log_message "menuButton.sh: menu button is now ${1:-unset}, restarting menubutto
 # /dev/null so the restarted watchdog does not inherit and hold open whatever
 # pipe the caller had - PyUI's, or an ssh session's when testing by hand.
 (
-    WATCHDOG="/mnt/SDCARD/spruce/scripts/menubutton_watchdog.sh"
+    WATCHDOG="$SPRUCE_ROOT/spruce/scripts/menubutton_watchdog.sh"
 
     # Shared with the boot launcher (utils/watchdog_launcher.sh, reachable here
     # because helperFunctions.sh sources the platform's ${PLATFORM}.sh file).

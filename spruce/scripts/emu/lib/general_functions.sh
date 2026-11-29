@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Requires:
 #   EMU_NAME, EMU_JSON_PATH, GAME
 #   CORE, MODE, EMU_CPUS (globals set/used by functions)
@@ -224,6 +226,6 @@ set_cpu_mode() {
     else
         log_message "Calling enforceSmartCPU"
 		smart_freq="$(jq -r '.scaling_min_freq' "$EMU_JSON_PATH")"
-		/mnt/SDCARD/spruce/scripts/enforceSmartCPU.sh "$smart_freq" &
+		$SPRUCE_ROOT/spruce/scripts/enforceSmartCPU.sh "$smart_freq" &
 	fi
 }

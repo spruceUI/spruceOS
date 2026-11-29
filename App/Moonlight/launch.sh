@@ -1,5 +1,7 @@
 #!/bin/sh
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
 
 APPDIR="$(dirname "$0")"
 
@@ -32,7 +34,7 @@ if [ -f command.txt ]; then
         [ -n "$moonlight_arg" ] && set -- "$@" "$moonlight_arg"
     done < command.txt
 
-    /mnt/SDCARD/spruce/bin64/gptokeyb "moonlight" &
+    $SPRUCE_ROOT/spruce/bin64/gptokeyb "moonlight" &
     ./moonlight "$@"
     kill -9 $(pidof gptokeyb) 2>/dev/null
 fi

@@ -33,6 +33,7 @@ from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
 from devices.device_common import DeviceCommon
+from utils.spruce_root import SPRUCE_ROOT
 
 # Family token every Anbernic RG XX model answers to in addition to its own
 # model name. The XX line is one hardware platform in every way that decides
@@ -72,14 +73,14 @@ class AnbernicXXCommon(DeviceCommon):
         # stay behind on the device they were set on. The panels differ, so
         # calibration tuned on one is only approximate on another - that is the
         # accepted trade for settings that travel.
-        system_cfg_path = "/mnt/SDCARD/Saves/anbernic-rg-xx-system.json"
+        system_cfg_path = f"{SPRUCE_ROOT}/Saves/anbernic-rg-xx-system.json"
 
         # This file was called anbernic-rg34xxsp-system.json until the rename, so
         # on an existing card the new name does not exist yet. Seed it from the
         # old one rather than from the shipped default: that default carries
         # "vol": 0 and set_volume_to_config applies a literal zero, so seeding
         # from it would leave every XX device silent after the update.
-        legacy_cfg_path = Path("/mnt/SDCARD/Saves/anbernic-rg34xxsp-system.json")
+        legacy_cfg_path = Path(f"{SPRUCE_ROOT}/Saves/anbernic-rg34xxsp-system.json")
         if not self._is_usable_config(system_cfg_path) and self._is_usable_config(legacy_cfg_path):
             default_cfg_path = legacy_cfg_path
 
@@ -266,22 +267,22 @@ class AnbernicXXCommon(DeviceCommon):
         return self.audio_player
 
     def get_favorites_path(self):
-        return "/mnt/SDCARD/Saves/pyui-favorites.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-favorites.json"
     
     def get_recents_path(self):
-        return "/mnt/SDCARD/Saves/pyui-recents.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-recents.json"
             
     def get_apps_config_path(self):
-        return "/mnt/SDCARD/Saves/pyui-apps.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-apps.json"
 
     def get_collections_path(self):
-        return "/mnt/SDCARD/Collections/"
+        return f"{SPRUCE_ROOT}/Collections/"
 
     def launch_stock_os_menu(self):
         os._exit(0)
 
     def get_state_path(self):
-        return "/mnt/SDCARD/Saves/pyui-state.json"
+        return f"{SPRUCE_ROOT}/Saves/pyui-state.json"
 
     def calibrate_sticks(self):
         pass
@@ -305,7 +306,7 @@ class AnbernicXXCommon(DeviceCommon):
         # therefore looked in a directory that was not there: get_miyoo_games_file
         # found no miyoogamelist.xml, so every name fell back to the raw filename,
         # and the box art scraper and library searched the same empty path.
-        return "/mnt/SDCARD/Roms/"
+        return f"{SPRUCE_ROOT}/Roms/"
     
     def output_screen_width(self):
         if(self.should_scale_screen()):

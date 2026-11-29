@@ -7,7 +7,9 @@
 # The kernel boot id is the conservative boundary: processes, AP ownership and
 # temporary network state cannot survive it, while closing Netplay.pak can.
 
-: "${SDCARD_PATH:=/mnt/SDCARD}"
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+: "${SDCARD_PATH:=$SPRUCE_ROOT}"
 : "${PLATFORM:=tg5040}"
 : "${NETPLAY_PAK:=$SDCARD_PATH/Tools/$PLATFORM/Netplay.pak}"
 : "${NETPLAY_BOOT_ID_PATH:=/proc/sys/kernel/random/boot_id}"

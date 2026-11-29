@@ -12,6 +12,7 @@ from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from menus.games.utils.rom_info import RomInfo
 from themes.theme import Theme
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 
 class MiyooTrimCommon():
@@ -21,7 +22,7 @@ class MiyooTrimCommon():
         # Define the base directories we want to convert
         # (currently do not update/map secondary sdcards)
         base_dirs = {
-            "/mnt/SDCARD/": "/media/sdcard0/"
+            f"{SPRUCE_ROOT}/": "/media/sdcard0/"
         }
         for base_dir, sdcard_mount in base_dirs.items():
             # Check if the original path starts with the base directory
@@ -219,12 +220,12 @@ class MiyooTrimCommon():
         # We can create a mapping the first time this is called from config files
         # to account for this in the future
         if(activity.startswith("App")):
-            config_path = "/mnt/SDCARD/" + activity.replace("launch.sh", "config.json")
+            config_path = f"{SPRUCE_ROOT}/" + activity.replace("launch.sh", "config.json")
             app = MiyooAppConfig(config_path)
             return AppUtils.get_icon(app.get_folder(),app.get_icon())
         elif(activity.startswith("Rom")):
             # TODO handle multiple sdcard
-            img = get_rom_select_options_builder().get_image_path(get_rom_select_options_builder().build_fake_game_system("/mnt/SDCARD/"+activity))
+            img = get_rom_select_options_builder().get_image_path(get_rom_select_options_builder().build_fake_game_system(f"{SPRUCE_ROOT}/"+activity))
             if(img is None):
                 # Should only do miyoo flip but can handle later
                 return get_rom_select_options_builder().get_image_path(get_rom_select_options_builder().build_fake_game_system("/mnt/sdcard1/"+activity))

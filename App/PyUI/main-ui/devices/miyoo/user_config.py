@@ -3,10 +3,11 @@ import os
 import threading
 
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 
 class UserConfig:
-    FILEPATH = "/mnt/SDCARD/Saves/pyui-common.json"
+    FILEPATH = f"{SPRUCE_ROOT}/Saves/pyui-common.json"
 
     _lock = threading.Lock()
     config = {}

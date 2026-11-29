@@ -16,6 +16,7 @@ from utils import throttle
 from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
+from utils.spruce_root import SPRUCE_ROOT
 
 class TrimUIBrickPro(TrimUIDevice):
     
@@ -34,7 +35,7 @@ class TrimUIBrickPro(TrimUIDevice):
         self.audio_player = AudioPlayerDelegateSdl2()
         script_dir = Path(__file__).resolve().parent
         source = script_dir / 'brick-system.json'
-        self._load_system_config("/mnt/SDCARD/Saves/trim-ui-brick-pro-system.json", source)
+        self._load_system_config(f"{SPRUCE_ROOT}/Saves/trim-ui-brick-pro-system.json", source)
 
         if(main_ui_mode):
             trim_stock_json_file = script_dir / 'stock/brick.json'
@@ -44,7 +45,7 @@ class TrimUIBrickPro(TrimUIDevice):
             self.miyoo_games_file_parser = MiyooGamesFileParser()        
             threading.Thread(target=self.startup_init, daemon=True).start()
             self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
-                "/mnt/SDCARD/Saves/trim-ui-brick-pro-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
+                f"{SPRUCE_ROOT}/Saves/trim-ui-brick-pro-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
             from controller.controller import Controller
             self.volume_key_watcher = KeyWatcher(TrimUIDevice.pad_event_path())
             Controller.add_button_watcher(self.volume_key_watcher.poll_keyboard)

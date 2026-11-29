@@ -1,11 +1,13 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Powkiddy V90S and V20 on oakMOSS: the Powkiddy boards' layer. Everything comes from the oakMOSS
 # base (oakMOSSCommon.sh, our Tina on SD1) except what differs on these boards: the pad
 # (oakMOSS's adc-joypad, named per board), the volume keys on their own LRADC device, the
 # RetroArch pad profiles, the rumble, the speaker route and WiFi, which is a USB dongle or nothing.
 
-. "/mnt/SDCARD/spruce/scripts/platform/oakmoss/oakMOSSCommon.sh"
+. "$SPRUCE_ROOT/spruce/scripts/platform/oakmoss/oakMOSSCommon.sh"
 
 get_config_path() {
     echo "$SYSTEM_JSON"
@@ -78,6 +80,6 @@ vibrate() {
         "Medium") intensity=0xC000 ;;
         "Strong") intensity=0xFFFF ;;
     esac
-    [ -x /mnt/SDCARD/spruce/bin64/rumble ] || return 0
-    /mnt/SDCARD/spruce/bin64/rumble "$EVENT_PATH_READ_INPUTS_SPRUCE" "$intensity" "$duration"
+    [ -x $SPRUCE_ROOT/spruce/bin64/rumble ] || return 0
+    $SPRUCE_ROOT/spruce/bin64/rumble "$EVENT_PATH_READ_INPUTS_SPRUCE" "$intensity" "$duration"
 }

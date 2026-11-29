@@ -16,6 +16,7 @@ from menus.settings.timezone_menu import TimezoneMenu
 from utils import throttle
 
 from utils.ffmpeg_image_utils import FfmpegImageUtils
+from utils.spruce_root import SPRUCE_ROOT
 
 class GKDPixel2(GKDDevice):
     def __init__(self, device_name, main_ui_mode):
@@ -23,13 +24,13 @@ class GKDPixel2(GKDDevice):
         self.audio_player = AudioPlayerDelegateSdl2()
         script_dir = Path(__file__).resolve().parent
         source = script_dir / 'pixel2-system.json'
-        self._load_system_config("/mnt/SDCARD/Saves/gkd-pixel2-system.json", source)
+        self._load_system_config(f"{SPRUCE_ROOT}/Saves/gkd-pixel2-system.json", source)
 
         if(main_ui_mode):
             self.miyoo_games_file_parser = MiyooGamesFileParser()
             threading.Thread(target=self.startup_init, daemon=True).start()
             self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
-                "/mnt/SDCARD/Saves/gkd-pixel2-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
+                f"{SPRUCE_ROOT}/Saves/gkd-pixel2-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
 
             from controller.controller import Controller
             self.volume_key_watcher = KeyWatcher("/dev/input/by-path/platform-gpio-keys-event")

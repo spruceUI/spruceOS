@@ -1,3 +1,5 @@
 #!/bin/sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 [ -x /tmp/glibc/setsid ] && exec /tmp/glibc/setsid "$@"
-exec /mnt/SDCARD/spruce/bin64/busybox setsid "$@"
+exec $SPRUCE_ROOT/spruce/bin64/busybox setsid "$@"

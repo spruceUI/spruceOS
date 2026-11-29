@@ -1,12 +1,14 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
 
-LIVE_RA_CFG="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
-BAK_RA_CFG="$(platform_path "/mnt/SDCARD/RetroArch/platform/retroarch-%s.cfg.bak")"
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+
+LIVE_RA_CFG="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
+BAK_RA_CFG="$(platform_path "$SPRUCE_ROOT/RetroArch/platform/retroarch-%s.cfg.bak")"
 
 if [ ! -f "$LIVE_RA_CFG" ] && [ -f "$BAK_RA_CFG" ]; then
-    mkdir -p /mnt/SDCARD/Saves/ra-configs
+    mkdir -p $SPRUCE_ROOT/Saves/ra-configs
     cp "$BAK_RA_CFG" "$LIVE_RA_CFG" && log_message "$LIVE_RA_CFG seeded from .bak file."
 fi
 

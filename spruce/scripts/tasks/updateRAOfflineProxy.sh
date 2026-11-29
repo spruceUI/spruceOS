@@ -1,13 +1,15 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # Update RAOfflineProxy from its own GitHub releases, so a fix on their side
 # does not have to wait for a spruce release.
 #
 # The download and the unpacking are the app's own install-update, which is
 # python and uses zipfile - the A30 and the Mini have no unzip.
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
-. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/helperFunctions.sh
+. $SPRUCE_ROOT/spruce/scripts/network/raproxyFunctions.sh
 
 if ! ra_proxy_is_installed; then
     log_and_display_message "RAOfflineProxy is not installed."

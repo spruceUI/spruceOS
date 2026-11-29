@@ -1,6 +1,8 @@
 #!/bin/sh
 
-. /mnt/SDCARD/spruce/scripts/emu/lib/core_mappings.sh
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
+. $SPRUCE_ROOT/spruce/scripts/emu/lib/core_mappings.sh
 # Requires globals:
 #   PLATFORM
 #   BRAND
@@ -26,7 +28,7 @@
 #   load_n64_controller_profile
 #   save_custom_n64_controller_profile
 
-export RA_DIR="/mnt/SDCARD/RetroArch"
+export RA_DIR="$SPRUCE_ROOT/RetroArch"
 
 # ── sysfs rumble env setup ─────────────────────────────────────────
 # Export the right env vars so RetroArch's sysfs rumble fallback patch
@@ -49,7 +51,7 @@ setup_rumble_env() {
 
 prepare_ra_config() {
 
-	export PLATFORM_CFG="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+	export PLATFORM_CFG="$(platform_path "$SPRUCE_ROOT/Saves/ra-configs/retroarch-%s.cfg")"
 
 	if [ ! -f "$PLATFORM_CFG" ]; then
 		log_message "No retroarch-${PLATFORM}.cfg found."
@@ -256,8 +258,8 @@ export_spruce_theme_dir() {
 	_theme="$(jq -r '.theme // empty' "$SYSTEM_JSON" 2>/dev/null)"
 	case "$_theme" in
 		/*)      _theme_dir="${_theme%/}" ;;
-		""|null) _theme_dir="/mnt/SDCARD/Themes/SPRUCE" ;;
-		*)       _theme_dir="/mnt/SDCARD/Themes/${_theme}" ;;
+		""|null) _theme_dir="$SPRUCE_ROOT/Themes/SPRUCE" ;;
+		*)       _theme_dir="$SPRUCE_ROOT/Themes/${_theme}" ;;
 	esac
 	if [ -d "$_theme_dir" ]; then
 		export SPRUCE_THEME_DIR="$_theme_dir"
@@ -288,15 +290,15 @@ run_retroarch() {
 	[ "$simple_mode" = "true" ] && use_igm="True"
 
 	# Sync IGM flag file with config setting
-	IGM_FLAG="/mnt/SDCARD/RetroArch/IGM.txt"
+	IGM_FLAG="$SPRUCE_ROOT/RetroArch/IGM.txt"
 	if [ "$use_igm" = "True" ]; then
 		touch "$IGM_FLAG"
 	else
 		rm -f "$IGM_FLAG"
 	fi
-	IGM_ITEMS="/mnt/SDCARD/RetroArch/igm_items.json"
+	IGM_ITEMS="$SPRUCE_ROOT/RetroArch/igm_items.json"
 	[ -f "$IGM_ITEMS" ] ||
-		/mnt/SDCARD/spruce/scripts/applySetting/igmItems.sh --now
+		$SPRUCE_ROOT/spruce/scripts/applySetting/igmItems.sh --now
 	# Simple and Kid Mode hide the RetroArch Menu entry; the user's list waits in .simple.
 	if [ "$simple_mode" = "true" ]; then
 		[ -f "$IGM_ITEMS.simple" ] || cp -f "$IGM_ITEMS" "$IGM_ITEMS.simple"
@@ -324,7 +326,7 @@ run_retroarch() {
 	log_message "export PATH=\"$PATH\""
 	#Swap below if debugging
 	
-	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$RA_DIR"
+	$SPRUCE_ROOT/spruce/scripts/asound-setup.sh "$RA_DIR"
 
 	setup_rumble_env
 
@@ -362,8 +364,8 @@ run_retroarch() {
 
 	ra_preload="$(vk_display_preload)"
 	if [ "$VERBOSE_EMU" = "1" ]; then
-		log_message "Running CMD: HOME=\"$RA_DIR/\" LD_PRELOAD=\"$ra_preload\" \"$RA_DIR/$RA_BIN\" $RA_PARAMS --log-file /mnt/SDCARD/Saves/spruce/retroarch.log -L \"$CORE_PATH\" \"$ROM_FILE\""
-		HOME="$RA_DIR/" LD_PRELOAD="$ra_preload" "$RA_DIR/$RA_BIN" $RA_PARAMS --log-file /mnt/SDCARD/Saves/spruce/retroarch.log -L "$CORE_PATH" "$ROM_FILE"
+		log_message "Running CMD: HOME=\"$RA_DIR/\" LD_PRELOAD=\"$ra_preload\" \"$RA_DIR/$RA_BIN\" $RA_PARAMS --log-file $SPRUCE_ROOT/Saves/spruce/retroarch.log -L \"$CORE_PATH\" \"$ROM_FILE\""
+		HOME="$RA_DIR/" LD_PRELOAD="$ra_preload" "$RA_DIR/$RA_BIN" $RA_PARAMS --log-file $SPRUCE_ROOT/Saves/spruce/retroarch.log -L "$CORE_PATH" "$ROM_FILE"
 	else
 		log_message "Running CMD: HOME=\"$RA_DIR/\" LD_PRELOAD=\"$ra_preload\" \"$RA_DIR/$RA_BIN\" $RA_PARAMS -L \"$CORE_PATH\" \"$ROM_FILE\""
 		HOME="$RA_DIR/" LD_PRELOAD="$ra_preload" "$RA_DIR/$RA_BIN" $RA_PARAMS -L "$CORE_PATH" "$ROM_FILE"
@@ -396,7 +398,7 @@ ra_close_setup_saves_and_states_for_core_differences(){
 cache_core_path() {
     core=$1
 
-    cache_dir="/mnt/SDCARD/Saves/spruce/last_core_run/${EMU_NAME}"
+    cache_dir="$SPRUCE_ROOT/Saves/spruce/last_core_run/${EMU_NAME}"
     mkdir -p "$cache_dir"
 
     # Get only the basename of the ROM file
@@ -412,7 +414,7 @@ get_cached_core_path() {
 	# Get only the basename of the ROM file
     rom_basename=$(basename "$ROM_FILE")
 
-    cache_file="/mnt/SDCARD/Saves/spruce/last_core_run/${EMU_NAME}/${rom_basename}"
+    cache_file="$SPRUCE_ROOT/Saves/spruce/last_core_run/${EMU_NAME}/${rom_basename}"
 
     if [ -f "$cache_file" ]; then
         cat "$cache_file"
@@ -429,7 +431,7 @@ transfer_save(){
 	cached_core_folder="$1"
 	current_core_folder="$2"
 	# Ensure if its first time swapping to this emu that the folder exists
-	mkdir -p "/mnt/SDCARD/Saves/saves/$current_core_folder"
+	mkdir -p "$SPRUCE_ROOT/Saves/saves/$current_core_folder"
 
 	KEEP_SAVES_BETWEEN_CORES="$(get_config_value '.menuOptions."Emulator Settings".keepSavesBetweenCores.selected' "Prompt")"
 	if [ "$KEEP_SAVES_BETWEEN_CORES" = "Always" ]; then
@@ -465,7 +467,7 @@ handle_changed_core() {
 
 		timestamp=$(date +%s)
 
-		saves_dir="/mnt/SDCARD/Saves/saves"
+		saves_dir="$SPRUCE_ROOT/Saves/saves"
 		# Find the cached save (any extension) in the cached core folder
 		cached_save_file=$(find "$saves_dir/$cached_core_folder/" -maxdepth 1 -type f -name "${rom_name}.*" | head -n 1)
 		if [ -n "$cached_save_file" ]; then
@@ -484,7 +486,7 @@ handle_changed_core() {
 			log_message "Copied save from $cached_save_file to $current_core_folder"
 
 			# --- Handle States ---
-			states_dir="/mnt/SDCARD/Saves/states"
+			states_dir="$SPRUCE_ROOT/Saves/states"
 
 			# Find the current state file (any extension, typically .auto) in current core folder
 			current_state_file=$(find "$states_dir/$current_core_folder/" -maxdepth 1 -type f -name "${rom_name}.*" | head -n 1)
@@ -507,8 +509,8 @@ handle_changed_core() {
 CORE_LIST="PCSX-ReARMed RACE fake-08 ChimeraSNES"
 
 ready_architecture_dependent_states() {
-    STATES="/mnt/SDCARD/Saves/states"
-    SAVES="/mnt/SDCARD/Saves/saves"
+    STATES="$SPRUCE_ROOT/Saves/states"
+    SAVES="$SPRUCE_ROOT/Saves/saves"
 
     # Derive suffix from RA binary, not platform architecture
     case "$RA_BIN" in
@@ -543,8 +545,8 @@ ready_architecture_dependent_states() {
 }
 
 stash_architecture_dependent_states() {
-    STATES="/mnt/SDCARD/Saves/states"
-    SAVES="/mnt/SDCARD/Saves/saves"
+    STATES="$SPRUCE_ROOT/Saves/states"
+    SAVES="$SPRUCE_ROOT/Saves/saves"
 
     # List of cores to handle
     for CUR_CORE in $CORE_LIST; do
@@ -577,7 +579,7 @@ backup_rac_creds_to_spruce_cfg() {
 	[ -z "$ra_pass" ] && return
 
 	log_message "Cheevos creds updated during runtime. Syncing back to spruce-config.json."
-	SPRUCE_JSON="/mnt/SDCARD/Saves/spruce/spruce-config.json"
+	SPRUCE_JSON="$SPRUCE_ROOT/Saves/spruce/spruce-config.json"
 	TMP_JSON="$(mktemp)"
 	jq \
 		--arg user "$ra_user" \
@@ -591,12 +593,12 @@ load_n64_controller_profile() {
 	profile="$(jq -r '.menuOptions.controlMode.selected' "$EMU_JSON_PATH")"
 	remap_source=""
 	case "$profile" in
-		*"Spruce"*) profile_name="$(basename "$(platform_path "/mnt/SDCARD/Emu/N64/remaps/Spruce-%s.rmp")" .rmp)" ;;	# the board's own layout
+		*"Spruce"*) profile_name="$(basename "$(platform_path "$SPRUCE_ROOT/Emu/N64/remaps/Spruce-%s.rmp")" .rmp)" ;;	# the board's own layout
 		*"Classic"*) profile_name="Classic" ;;
 		*"Action"*) profile_name="Action" ;;
 		*"Custom"*)
-			remap_source="/mnt/SDCARD/Saves/n64/Custom.rmp"
-			remap_seed="/mnt/SDCARD/Emu/N64/remaps/Custom.rmp"
+			remap_source="$SPRUCE_ROOT/Saves/n64/Custom.rmp"
+			remap_seed="$SPRUCE_ROOT/Emu/N64/remaps/Custom.rmp"
 			if [ ! -f "$remap_source" ] && [ -f "$remap_seed" ]; then
 				mkdir -p "$(dirname "$remap_source")"
 				cp "$remap_seed" "$remap_source"
@@ -605,8 +607,8 @@ load_n64_controller_profile() {
 		*) return 0 ;; # exit early if jq fails or config is broken
 	esac
 
-	SRC="/mnt/SDCARD/Emu/N64/remaps"
-	DST="/mnt/SDCARD/RetroArch/.retroarch/config/remaps"
+	SRC="$SPRUCE_ROOT/Emu/N64/remaps"
+	DST="$SPRUCE_ROOT/RetroArch/.retroarch/config/remaps"
 	[ -n "$remap_source" ] || remap_source="${SRC}/${profile_name}.rmp"
 	if [ ! -f "$remap_source" ]; then
 		log_message "N64 controls: no $remap_source, core remaps left as they are"
@@ -629,7 +631,7 @@ load_n64_controller_profile() {
 # Spruce puts C on buttons beside a real right stick: RetroArch ORs the two, so a stick resting at -1 swallows
 # them unless a deadzone zeroes it first. The core overrides ship one; a restored backup can bring back older ones.
 n64_override_deadzone() {
-	cfg="/mnt/SDCARD/RetroArch/.retroarch/config/$1/$1.cfg"
+	cfg="$SPRUCE_ROOT/RetroArch/.retroarch/config/$1/$1.cfg"
 	grep -q '^input_analog_deadzone' "$cfg" 2>/dev/null && return 0
 	mkdir -p "$(dirname "$cfg")"
 	[ -s "$cfg" ] && [ -n "$(tail -c 1 "$cfg")" ] && echo >> "$cfg"
@@ -643,8 +645,8 @@ save_custom_n64_controller_profile() {
 		* ) return 0 ;; # exit function early; no need to back up remap
 	esac
 
-	REMAP_LIVE="/mnt/SDCARD/Saves/n64/Custom.rmp"
-	REMAP_DIR="/mnt/SDCARD/RetroArch/.retroarch/config/remaps"
+	REMAP_LIVE="$SPRUCE_ROOT/Saves/n64/Custom.rmp"
+	REMAP_DIR="$SPRUCE_ROOT/RetroArch/.retroarch/config/remaps"
 
 	case "$CORE" in
 		"km_ludicrousn64_2k22_xtreme_amped") 	core_name="LudicrousN64 2K22 Xtreme Amped" ;;
@@ -661,8 +663,8 @@ save_custom_n64_controller_profile() {
 }
 
 seed_pokedaisy_ini() {
-	src="/mnt/SDCARD/Emu/GBA/pokedaisy/default.ini"
-	dst="/mnt/SDCARD/Saves/saves/PokeDaisy/pokedaisy/settings.ini"
+	src="$SPRUCE_ROOT/Emu/GBA/pokedaisy/default.ini"
+	dst="$SPRUCE_ROOT/Saves/saves/PokeDaisy/pokedaisy/settings.ini"
 	if [ -f "$src" ] && [ ! -f "$dst" ]; then
 		mkdir -p "$(dirname "$dst")" 2>/dev/null
 		cp "$src" "$dst" && log_message "Seeded PokeDaisy settings.ini from $src to $dst"
@@ -677,7 +679,7 @@ set_pokedaisy_panel() {
 		""|*[!0-9]*) log_message "Cannot set PokeDaisy panel: invalid DISPLAY_HEIGHT '$DISPLAY_HEIGHT'"; return 1 ;;
 	esac
 
-	opt_file="/mnt/SDCARD/RetroArch/.retroarch/config/PokeDaisy/PokeDaisy.opt"
+	opt_file="$SPRUCE_ROOT/RetroArch/.retroarch/config/PokeDaisy/PokeDaisy.opt"
 	if [ ! -f "$opt_file" ]; then
 		log_message "Cannot set PokeDaisy panel: options file not found at $opt_file"
 		return 1
@@ -702,7 +704,7 @@ set_pokedaisy_panel() {
 # Sets or adds `key = "value"` in Azahar's core config. The match is anchored so that
 # e.g. video_rotation never touches a longer key that ends in the same text.
 set_azahar_cfg_value() {
-	cfg="/mnt/SDCARD/RetroArch/.retroarch/config/Azahar/Azahar.cfg"
+	cfg="$SPRUCE_ROOT/RetroArch/.retroarch/config/Azahar/Azahar.cfg"
 	key="$1"
 	value="$2"
 	mkdir -p "$(dirname "$cfg")"

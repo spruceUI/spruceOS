@@ -1,5 +1,7 @@
 #!/bin/sh
 
+: "${SPRUCE_ROOT:=/mnt/SDCARD}"
+
 # As of spruceV4.0.0, only specific files and folders get deleted during the update process.
 # Manipulate the delete lists in this file to ensure only the desired files get wiped before
 # the new versions get installed.
@@ -35,7 +37,7 @@ delete_list_from_dir() {
 # exclude BootLogo app in case someone wants to keep their own custom logos
 # exclude PortMaster app (can we do away with Persistent/ now?)
 # exclude RandomGame to retain the list of last 5 random games played
-APP_DIR="/mnt/SDCARD/App"
+APP_DIR="$SPRUCE_ROOT/App"
 APP_DELETE_LIST="
 -FirmwareUpdate-
 -OTA
@@ -60,7 +62,7 @@ USBStorageMode
 # they want any changes to persist. Any user data in these should have already been backed
 # up earlier in the update process anyhow.
 # exclude J2ME: the Game Nursery installs its Java runtime there
-EMU_DIR="/mnt/SDCARD/Emu"
+EMU_DIR="$SPRUCE_ROOT/Emu"
 EMU_DELETE_LIST="
 A30PORTS
 AMIGA
@@ -153,7 +155,7 @@ ZXS
 "
 
 # exclude bin, bin64, a30, brick, flip, miyoomini folders as we need those for pyui
-SPRUCE_DIR="/mnt/SDCARD/spruce"
+SPRUCE_DIR="$SPRUCE_ROOT/spruce"
 SPRUCE_DELETE_LIST="
 archives
 etc
@@ -166,7 +168,7 @@ spruce
 "
 
 # exclude RetroArch folder in order to keep user-added assets from getting nuked.
-SDCARD_PATH="/mnt/SDCARD"
+SDCARD_PATH="$SPRUCE_ROOT"
 SDCARD_DELETE_LIST="
 .github
 .tmp_update
@@ -193,7 +195,7 @@ echo "Beginning file cleanup"
 echo "----------------------"
 
 echo "SD card contents at beginning of cleanup:"
-ls -Al /mnt/SDCARD
+ls -Al $SPRUCE_ROOT
 
 echo "-------------------"
 echo "App folder deletion"
