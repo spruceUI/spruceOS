@@ -84,14 +84,16 @@
       "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
     },
     "L2": {
-      "code": "1 312",
+      "code": "3 2 9",
       "source": "pad",
-      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+      "from": "measured: ABS_Z 0..9, Button Reader run 2026-11-28",
+      "note": "analog trigger; the pad also sends key 312 part-way through the pull"
     },
     "R2": {
-      "code": "1 313",
+      "code": "3 5 9",
       "source": "pad",
-      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+      "from": "measured: ABS_RZ 0..9, Button Reader run 2026-11-28",
+      "note": "analog trigger; the pad also sends key 313 part-way through the pull"
     },
     "L3": {
       "code": "1 317",
@@ -127,7 +129,7 @@
       "from": "measured: capabilities 2026-11-28; tester 2026-11-28",
       "label": "Back",
       "prompt": "Press the Back key",
-      "note": "the leftmost Android-style key (KEY_FN); no spruce role yet"
+      "note": "the leftmost Android-style key (KEY_FN); PyUI takes it as B (back in the menus), the shell does not use it"
     },
     "VOL_UP": {
       "code": "1 115",
@@ -169,7 +171,7 @@
     "Button Reader tester run 2026-11-28"
   ],
   "notes": [
-    "The pad also reports ABS_Z and ABS_RZ (0..9): analog L2/R2 alongside their digital buttons (312/313).",
+    "L2/R2 are the analog axes ABS_Z and ABS_RZ (0..9). The pad also sends BTN_TL2/TR2 (312/313) part-way; 312 chatters down/up as the trigger moves, so spruce uses the axes.",
     "Volume and power keys are the cfg defaults on their measured nodes; a press-out has not confirmed which side of the rocker is up."
   ]
 }

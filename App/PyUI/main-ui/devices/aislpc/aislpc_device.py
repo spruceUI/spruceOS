@@ -146,8 +146,27 @@ class AislpcPanelCalibration:
             self.apply(name)
 
 
+class TriggerAxis:
+    """An analog trigger as a button: PRESS once it is pulled to the threshold, RELEASE once it falls to half
+    of it, so a trigger held near the threshold does not flutter."""
+
+    def __init__(self, control, threshold):
+        self.control = control
+        self.threshold = threshold
+        self.pressed = False
+
+    def get_mapped_events(self, value):
+        if value >= self.threshold and not self.pressed:
+            self.pressed = True
+            return [InputResult(self.control, KeyState.PRESS)]
+        if value <= self.threshold // 2 and self.pressed:
+            self.pressed = False
+            return [InputResult(self.control, KeyState.RELEASE)]
+        return None
+
+
 class AislpcKeyMappingProvider:
-    """Buttons from a plain dict, plus both analog sticks as d-pad input."""
+    """Buttons from a plain dict, plus both analog sticks as d-pad input and any analog triggers as L2/R2."""
 
     ABS_X = 0
     ABS_Y = 1
@@ -155,9 +174,11 @@ class AislpcKeyMappingProvider:
     ABS_RY = 4
     EV_ABS = 3
 
-    def __init__(self, key_mappings, deadzone):
+    def __init__(self, key_mappings, deadzone, trigger_axes):
         self.key_mappings = key_mappings
         self.deadzone = deadzone
+        self.trigger_axes = {code: TriggerAxis(control, threshold)
+                             for code, (control, threshold) in trigger_axes.items()}
         self.stick_axes = {
             self.ABS_X: HorizontalStickAxis(ControllerInput.LEFT_STICK_LEFT, ControllerInput.LEFT_STICK_RIGHT),
             self.ABS_Y: VerticalStickAxis(ControllerInput.LEFT_STICK_UP, ControllerInput.LEFT_STICK_DOWN),
@@ -168,6 +189,9 @@ class AislpcKeyMappingProvider:
     def get_mapped_events(self, key_event):
         if key_event.event_type != self.EV_ABS:
             return self.key_mappings.get(key_event)
+        trigger = self.trigger_axes.get(key_event.code)
+        if trigger is not None:
+            return trigger.get_mapped_events(key_event.value)
         axis = self.stick_axes.get(key_event.code)
         if axis is None:
             return None
@@ -186,6 +210,13 @@ class AislpcDevice(DeviceCommon):
     SELECT_KEY = 314
     START_KEY = 315
     MENU_KEY = None
+    L2_KEY = 312
+    R2_KEY = 313
+    # Analog triggers: abs code -> (ControllerInput, value that counts as pressed). A board that sets these
+    # clears L2_KEY/R2_KEY, or one pull would press twice.
+    TRIGGER_AXES = {}
+    # Keys beyond the standard pad: key code -> ControllerInput.
+    EXTRA_KEYS = {}
     STICK_DEADZONE = 900
 
     def __init__(self, device_name):
@@ -265,8 +296,10 @@ class AislpcDevice(DeviceCommon):
 
         bind(310, ControllerInput.L1)
         bind(311, ControllerInput.R1)
-        bind(312, ControllerInput.L2)
-        bind(313, ControllerInput.R2)
+        if self.L2_KEY is not None:
+            bind(self.L2_KEY, ControllerInput.L2)
+        if self.R2_KEY is not None:
+            bind(self.R2_KEY, ControllerInput.R2)
         bind(317, ControllerInput.L3)
         bind(318, ControllerInput.R3)
 
@@ -274,6 +307,9 @@ class AislpcDevice(DeviceCommon):
         bind(self.SELECT_KEY, ControllerInput.SELECT)
         if self.MENU_KEY is not None:
             bind(self.MENU_KEY, ControllerInput.MENU)
+
+        for code, control in self.EXTRA_KEYS.items():
+            bind(code, control)
 
         bind(544, ControllerInput.DPAD_UP)
         bind(545, ControllerInput.DPAD_DOWN)
@@ -287,7 +323,7 @@ class AislpcDevice(DeviceCommon):
             # Signed: the default unsigned format reads negative axis values as huge positives.
             event_format="llHHi",
             event_path=self._resolve_joypad(),
-            mapping_provider=AislpcKeyMappingProvider(self._button_mappings(), self.STICK_DEADZONE),
+            mapping_provider=AislpcKeyMappingProvider(self._button_mappings(), self.STICK_DEADZONE, self.TRIGGER_AXES),
         )
 
     def run_game(self, rom_info: RomInfo) -> subprocess.Popen:
