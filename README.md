@@ -157,7 +157,7 @@ spruceOS is a volunteer community effort, with a very fluid team structure. It w
   - Metallic77: Custom lightweight shaders for the A30, and Flycast tweaks.
   - Russ from RGC: His YouTube channel is an inspiration.
   - [Icons8.com](icons8.com) for the logo, icons and their genrosity in giving us expanded access to icons for this project.
-  - [Miyoo](https://lomiyoo.com/), [TrimUI](https://trimui.net/), and [Anbernic](https://anbernic.com/) for sending us development units.
+  - [Miyoo](https://lomiyoo.com/), [TrimUI](https://trimui.net/), [Anbernic](https://anbernic.com/), [MagicX](https://shop.magicx.team/), and [AISLPC](https://aislpc.com/) for sending us development units.
   - All past and present Team Members!
   - Our wonderful nightly testers, who have provided tons of helpful feedback, bug reports, and comeradery!
 
