@@ -46,6 +46,17 @@ backup_theme_configs() {
         cp -f "$config" "$backup_root/$theme_name/"
         log_message "Backed up $(basename "$config") for $theme_name"
     done
+
+    for selected in /mnt/SDCARD/Themes/*/options/selected.json; do
+        # an unmatched glob expands to the pattern itself
+        [ -f "$selected" ] || continue
+        theme_dir="$(dirname "$(dirname "$selected")")"
+        theme_name="$(basename "$theme_dir")"
+
+        mkdir -p "$backup_root/$theme_name/options"
+        cp -f "$selected" "$backup_root/$theme_name/options/"
+        log_message "Backed up options/selected.json for $theme_name"
+    done
 }
 
 

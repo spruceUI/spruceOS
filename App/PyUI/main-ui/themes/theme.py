@@ -11,6 +11,7 @@ from display.font_purpose import FontPurpose
 from display.resize_type import ResizeType
 from menus.games.utils.daijisho_theme_index import DaijishoThemeIndex
 from menus.language.language import Language
+from themes import theme_options
 from themes.theme_patcher import ThemePatcher
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
@@ -134,7 +135,12 @@ class Theme():
         resolution_converted = False
         if os.path.exists(config_path):
             #PyUiLogger.get_logger().info(f"Resolution specific config found, using {resolution_specific_config}")
-            pass #don't need to log
+            # Theme options keep config_WxH.json (it holds the user's settings) but delete the
+            # resized image folders on apply, so remake only those.
+            if (cls._needs_image_rescale(path, width, height)
+                    and ThemePatcher.patch_theme(path, width, height, images_only=True)
+                    and not cls._resized_image_folder_missing(path, width, height)):
+                resolution_converted = True
         elif ThemePatcher.patch_theme(path,width, height) and os.path.exists(config_path):
             resolution_converted = True
 
@@ -142,6 +148,20 @@ class Theme():
 
         if(resolution_converted): # or qoi_converted):
             Device.get_device().exit_pyui()
+
+    @classmethod
+    def _resized_image_folder_missing(cls, path, width, height):
+        return any(os.path.isdir(os.path.join(path, base))
+                   and not os.path.isdir(os.path.join(path, f"{base}_{width}x{height}"))
+                   for base in ("skin", "icons"))
+
+    @classmethod
+    def _needs_image_rescale(cls, path, width, height):
+        if not os.path.isdir(os.path.join(path, "skin")) or not cls._resized_image_folder_missing(path, width, height):
+            return False
+        if not os.path.isfile(os.path.join(path, "options", "manifest.json")):
+            return False
+        return f"{width}x{height}" not in theme_options.shipped_sizes(path)
 
     @classmethod
     def load_defaults_so_user_can_see_at_least(cls, path):
