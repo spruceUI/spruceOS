@@ -12,57 +12,34 @@ from menus.language.language import Language
 from option_select_ui import OptionSelectUI
 from utils.logger import PyUiLogger
 from utils.progress_bar_geometry import progress_bar_geometry
+from utils.progress_surface_renderer import (
+    ProgressReading,
+    render_progress,
+    render_percentage_bar as _render_percentage_bar_impl,
+    bar_colors as _bar_colors_impl,
+    _dim_track as _dim_track_impl,
+    _normalize_color as _normalize_color_impl,
+    _PROGRESS_BAR_FILL_FALLBACK,
+    _PROGRESS_BAR_TRACK_FALLBACK,
+    _TRACK_DIM_FACTOR,
+)
 
 
-# Segmented progress-bar fallback colors (white fill / grey track).
-# _bar_colors() tries the active Theme first and falls back to these.
-_PROGRESS_BAR_FILL_FALLBACK = (255, 255, 255)
-_PROGRESS_BAR_TRACK_FALLBACK = (128, 128, 128)
-
-# Track cells are the fill color dimmed by this factor: same hue as the
-# theme, always distinguishable from the fill.
-_TRACK_DIM_FACTOR = 0.35
-
-
+# The color/geometry details now live in the renderer seam. These wrappers
+# remain so existing direct callers keep working unchanged.
 def _dim_track(color):
-    """Dim a fill color into its track color (pure, no Theme needed)."""
-    return tuple(
-        max(0, min(255, int(round(c * _TRACK_DIM_FACTOR)))) for c in color
-    )
+    """Dim a fill color into its track color (thin delegate)."""
+    return _dim_track_impl(color)
 
 
 def _normalize_color(value):
-    """Coerce a Theme color to a 3-tuple of ints; raise if unparsable."""
-    seq = tuple(value)
-    if len(seq) != 3:
-        raise ValueError(f"expected 3 components, got {value!r}")
-    color = (int(seq[0]), int(seq[1]), int(seq[2]))
-    if any(not 0 <= c <= 255 for c in color):
-        raise ValueError(f"components out of range: {value!r}")
-    return color
+    """Coerce a Theme color to a 3-tuple of ints (thin delegate)."""
+    return _normalize_color_impl(value)
 
 
 def _bar_colors():
-    """Return (fill, track) colors for the segmented progress bar.
-
-    Fill comes from the theme's LIST selected (emphasis) color; track is
-    the fill dimmed to 35% so the two states stay distinguishable on any
-    theme. (The theme's own LIST text color can't serve as track: list
-    selection is shown via a background image, so selected and normal
-    text are often both white.) ANY failure (Theme unavailable /
-    uninitialized, unparsable value) falls back to white fill / grey
-    track.
-
-    Theme is imported lazily so this module still imports without a
-    display/theme initialized.
-    """
-    try:
-        from themes.theme import Theme
-
-        fill = _normalize_color(Theme.text_color_selected(FontPurpose.LIST))
-        return (fill, _dim_track(fill))
-    except Exception:
-        return (_PROGRESS_BAR_FILL_FALLBACK, _PROGRESS_BAR_TRACK_FALLBACK)
+    """Return (fill, track) colors for the segmented bar (thin delegate)."""
+    return _bar_colors_impl()
 
 
 class RealtimeMessageNetworkListener:
@@ -187,39 +164,8 @@ class RealtimeMessageNetworkListener:
 
     @staticmethod
     def _render_percentage_bar(percentage):
-        """Draw the segmented box bar plus a separate percent text line."""
-        device = Device.get_device()
-        screen_w = device.screen_width()
-        screen_h = device.screen_height()
-        bar_y = int(screen_h * 0.6)
-        try:
-            geo = progress_bar_geometry(
-                screen_w=screen_w,
-                percent=percentage,
-                cell_px=Display.get_line_height(FontPurpose.LIST),
-            )
-        except ValueError:
-            # e.g. LIST line height wider than the bar on tiny screens
-            geo = progress_bar_geometry(screen_w=screen_w, percent=percentage)
-        fill, track = _bar_colors()
-        cell = int(round(geo.cell_size))
-        for i in range(geo.cells):
-            x = int(round(geo.x + i * (geo.cell_size + geo.gap)))
-            Display.render_box(fill if i < geo.lit_cells else track, x, bar_y, cell, cell)
-        # Percent sits on the same row, right of the bar: the bar has a
-        # fixed geometry so nothing shifts as the number grows. Left edge
-        # one margin past the bar end, vertically centered on the bar.
-        bar_end = int(round(geo.x + geo.bar_width))
-        pct_x = bar_end + max(4, int(screen_w * 0.01))
-        pct_y = bar_y + cell // 2
-        Display.render_text(
-            f"{percentage}%",
-            pct_x,
-            pct_y,
-            fill,
-            FontPurpose.LIST,
-            RenderMode.MIDDLE_LEFT_ALIGNED,
-        )
+        """Draw the segmented box bar (thin delegate to the renderer seam)."""
+        return _render_percentage_bar_impl(percentage)
 
     def _handle_ui_message(self, raw_message: str):
         """Handle a JSON-formatted UI command."""
@@ -279,18 +225,15 @@ class RealtimeMessageNetworkListener:
                     text = Language.shell_message(args[0])
                     percentage = self._parse_percentage(args[1])
                     self.logger.info(f"Rendering text: {text} w/ percentage bar: {percentage}%")
-                    Display.clear("", render_bottom_bar_icons_and_images=False)
-                    Display.write_message_multiline(
-                        Display.split_message(text, FontPurpose.LIST, clip_to_device_width=True), 
-                        Device.get_device().screen_height()*0.35
+                    bottom_text = (
+                        Language.shell_message(args[2]) if len(args) > 2 else None
                     )
-                    self._render_percentage_bar(percentage)
-                    if(len(args) > 2):
-                        Display.write_message_multiline(
-                            Display.split_message(Language.shell_message(args[2]), FontPurpose.LIST, clip_to_device_width=True), 
-                            Device.get_device().screen_height()*0.7
-                        )
-                    Display.present()
+                    reading = ProgressReading(
+                        text=text,
+                        percent=percentage,
+                        bottom_text=bottom_text,
+                    )
+                    render_progress(reading)
                 else:
                     self.logger.error("TEXT_WITH_PERCENTAGE_BAR missing args")
 
