@@ -172,6 +172,13 @@ class Names:
             slot = PYUI_SLOT.get(pyui)
             if slot and control not in self.slot and slot not in self.slot.values():
                 self.slot[control] = slot
+        self.also = {}  # a second control the same press sends -> its slot
+        if manifest is not None:
+            for slot, _var, _pyui in SLOTS:
+                for raw in manifest.control(slot).get("also", []):
+                    control = spec_control(parse_spec(raw))
+                    if control is not None:
+                        self.also[control] = slot
         self.sticks = {}  # stick -> {"x": (axis, sign), "y": (axis, sign), "vars": (...)}
         for stick, var_x, var_y, _dx, _dy in STICKS:
             x = stick_axis(cfg_spec(var_x, env))
@@ -212,6 +219,8 @@ class Names:
             bits.append(f"PyUI {self.pyui[control]}")
         if control in self.cfg_var:
             bits.append(f"cfg {self.cfg_var[control]}")
+        if not bits and control in self.also:
+            bits.append(f"also sent by {self.also[control]}")
         return text + (" = " + ", ".join(bits) if bits else " (not in PyUI's table or the cfg)")
 
     def stick_role(self, code):
@@ -251,6 +260,10 @@ def pyui_tables(controller_interface=None, device=None):
                     controls.setdefault((EV_KEY, code, 1), pyui)
                 elif etype == EV_ABS and value:
                     controls.setdefault((EV_ABS, code, sign(value)), pyui)
+    for code, trigger in (getattr(provider, "trigger_axes", None) or {}).items():
+        pyui = getattr(getattr(trigger, "control", None), "name", None)
+        if pyui:
+            controls.setdefault((EV_ABS, code, 1), pyui)
     for code, pyui in (getattr(provider, "THUMB_FALLBACK", None) or {}).items():
         controls.setdefault((EV_KEY, code, 1), getattr(pyui, "name", str(pyui)))
     axes = getattr(provider, "stick_axes", None) or getattr(provider, "STICK_AXES", None) or {}

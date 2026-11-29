@@ -85,12 +85,18 @@
     },
     "L2": {
       "code": "3 2 9",
+      "also": [
+        "1 312"
+      ],
       "source": "pad",
       "from": "measured: ABS_Z 0..9, Button Reader run 2026-11-28",
       "note": "analog trigger; the pad also sends key 312 part-way through the pull"
     },
     "R2": {
       "code": "3 5 9",
+      "also": [
+        "1 313"
+      ],
       "source": "pad",
       "from": "measured: ABS_RZ 0..9, Button Reader run 2026-11-28",
       "note": "analog trigger; the pad also sends key 313 part-way through the pull"
