@@ -320,6 +320,51 @@ device_set_hostname() {
     hostname "$1" 2>/dev/null
 }
 
+aislpc_connman_connected() {
+    case "$(connmanctl state 2>/dev/null | sed -n 's/^ *State = //p')" in
+        ready|online) return 0 ;;
+    esac
+    return 1
+}
+
+# Wait up to $1 seconds for connman to be connected.
+aislpc_wait_connman() {
+    _w=0
+    while [ "$_w" -lt "$1" ]; do
+        aislpc_connman_connected && return 0
+        sleep 1
+        _w=$((_w + 1))
+    done
+    return 1
+}
+
+# AisOS loads the Wi-Fi driver and restarts connman within a couple of seconds at boot, and connman has been
+# seen left idle from there until Wi-Fi was toggled by hand (2026-11-29, cause not found: the driver's logging
+# pushes the boot out of the journal). So when a saved network is not joined a while after Wi-Fi is enabled,
+# ask for a scan, which lets auto-connect run, and failing that power-cycle the radio.
+device_extra_wifi_setup() {
+    (
+        mkdir /tmp/aislpc_wifi_nudge 2>/dev/null || exit 0
+        trap 'rmdir /tmp/aislpc_wifi_nudge 2>/dev/null' EXIT
+        ls -d /storage/.cache/connman/wifi_* >/dev/null 2>&1 || [ -f /storage/.cache/connman/wifi.config ] || exit 0
+        aislpc_wait_connman 15 && exit 0
+        wifi_setting_wanted || exit 0
+        log_message "$PLATFORM: connman still not connected; asking for a scan"
+        connmanctl scan wifi >/dev/null 2>&1
+        aislpc_wait_connman 15 && { log_message "$PLATFORM: connected after the scan"; exit 0; }
+        wifi_setting_wanted || exit 0
+        log_message "$PLATFORM: still not connected; power-cycling Wi-Fi"
+        connmanctl disable wifi >/dev/null 2>&1
+        sleep 2
+        connmanctl enable wifi >/dev/null 2>&1
+        if aislpc_wait_connman 30; then
+            log_message "$PLATFORM: connected after the power-cycle"
+        else
+            log_message "$PLATFORM: Wi-Fi did not connect"
+        fi
+    ) </dev/null >/dev/null 2>&1 &
+}
+
 # TODO: join through connman (it needs an agent for the passphrase, or a provisioning file in
 # /storage/.cache/connman). Until then the networks stock already knows are the ones there are.
 device_wifi_connect() {
