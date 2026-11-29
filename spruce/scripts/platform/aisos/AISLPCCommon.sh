@@ -228,8 +228,10 @@ device_headphones_connected() {
 
 # The BSP's pwm-fan driver runs the fan itself from the SoC temperature (the board's rockchip,temp-trips:
 # a step every 5 C from 50 to 70 C) and puts back any speed written while it does. pwm1_enable chooses:
-# 1 the driver's own curve, 0 the speed in pwm1 (0-255). System Settings > Fan Speed picks between them.
-# The factory test expects about 7000 rpm at 128 and 11000 at 255.
+# 1 the driver's own curve, 0 the speed in pwm1 (0-255). Spruce keeps it at 0 and sets the speed from
+# System Settings > Fan Speed. Measured: about 2000 rpm at 50; the factory test expects about 7000 at 128
+# and 11000 at 255.
+AISLPC_FAN_PID="/tmp/aislpc_fan.pid"
 AISLPC_FAN_LOW=100
 AISLPC_FAN_MEDIUM=160
 AISLPC_FAN_HIGH=255
@@ -252,22 +254,71 @@ aislpc_fan_pwm() {
     echo "$1" > "$_fan/pwm1" 2>/dev/null
 }
 
+# The SoC temperature in whole degrees C.
+aislpc_soc_temp() {
+    _zone=/sys/class/thermal/thermal_zone0
+    for _z in /sys/class/thermal/thermal_zone*; do
+        [ "$(cat "$_z/type" 2>/dev/null)" = "soc-thermal" ] && { _zone="$_z"; break; }
+    done
+    echo $(( $(cat "$_zone/temp" 2>/dev/null || echo 0) / 1000 ))
+}
+
+# Adaptive. The driver's curve switches at one temperature per step, so a game that sits on a step (Flycast
+# held 48-51 C against its 50 C one) starts and stops the fan every few seconds. This one steps up at 52, 60,
+# 68 and 73 C and only back down 5-6 C lower. The SoC starts throttling at 75 C.
+aislpc_fan_adaptive() {
+    _lvl=0
+    _set=""
+    while :; do
+        _t="$(aislpc_soc_temp)"
+        case "$_lvl" in
+            0) [ "$_t" -ge 52 ] && _lvl=1 ;;
+            1) if [ "$_t" -ge 60 ]; then _lvl=2; elif [ "$_t" -lt 46 ]; then _lvl=0; fi ;;
+            2) if [ "$_t" -ge 68 ]; then _lvl=3; elif [ "$_t" -lt 55 ]; then _lvl=1; fi ;;
+            3) if [ "$_t" -ge 73 ]; then _lvl=4; elif [ "$_t" -lt 63 ]; then _lvl=2; fi ;;
+            4) [ "$_t" -lt 68 ] && _lvl=3 ;;
+        esac
+        if [ "$_lvl" != "$_set" ]; then
+            case "$_lvl" in
+                0) aislpc_fan_pwm 0 ;;
+                1) aislpc_fan_pwm 50 ;;
+                2) aislpc_fan_pwm "$AISLPC_FAN_LOW" ;;
+                3) aislpc_fan_pwm "$AISLPC_FAN_MEDIUM" ;;
+                4) aislpc_fan_pwm "$AISLPC_FAN_HIGH" ;;
+            esac
+            _set="$_lvl"
+        fi
+        sleep 3
+    done
+}
+
+aislpc_fan_stop_adaptive() {
+    [ -f "$AISLPC_FAN_PID" ] || return 0
+    kill "$(cat "$AISLPC_FAN_PID")" 2>/dev/null
+    rm -f "$AISLPC_FAN_PID"
+}
+
 # Apply $1, or the Fan Speed setting without one.
 device_run_thermal_process() {
     has_fan || return 0
     _mode="${1:-$(get_config_value '.menuOptions."System Settings".fanSpeed.selected' "Adaptive")}"
+    aislpc_fan_stop_adaptive
     case "$_mode" in
         Off)    aislpc_fan_pwm 0 ;;
         Low)    aislpc_fan_pwm "$AISLPC_FAN_LOW" ;;
         Medium) aislpc_fan_pwm "$AISLPC_FAN_MEDIUM" ;;
         High)   aislpc_fan_pwm "$AISLPC_FAN_HIGH" ;;
-        *)      echo 1 > "$(aislpc_fan_dir)/pwm1_enable" 2>/dev/null ;;
+        *)
+            aislpc_fan_adaptive </dev/null >/dev/null 2>&1 &
+            echo $! > "$AISLPC_FAN_PID"
+            ;;
     esac
     log_message "$PLATFORM: fan $_mode"
 }
 
 device_stop_thermal_process() {
     has_fan || return 0
+    aislpc_fan_stop_adaptive
     aislpc_fan_pwm 0
 }
 
