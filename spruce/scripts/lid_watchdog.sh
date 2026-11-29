@@ -33,6 +33,9 @@ launch_sleep_helper_once() {
     close_handled=0
 }
 
+# Read once at startup so "False" slows polling before the first close.
+lid_sleep_enabled="$(get_config_value '.menuOptions."System Settings".enableLidSensor.selected' "True")"
+
 while true; do
     # Read current lid state (1 = open, 0 = closed)
     current_state=$(device_lid_open)
@@ -61,5 +64,7 @@ while true; do
 
     # An open lid arms the next close, whether or not this one was acted on.
     [ "$current_state" = "1" ] && close_handled=0
+    # Lid sleep off: poll the sensor less often, as before.
+    [ "$lid_sleep_enabled" = "False" ] && sleep 1
     sleep 0.5
 done
