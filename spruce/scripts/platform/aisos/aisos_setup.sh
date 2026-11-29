@@ -7,6 +7,8 @@
 #   - installs aisos_select.sh as /storage/.config/autostart/000-spruce-select.sh;
 #   - turns system.automount off and removes the empty system folders stock just created on the card, as the
 #     selector would on the next boot, so that boot does not scaffold the card again;
+#   - upgrades the eMMC's DDR init from stock's ddr-v1.07 (RAM at 798 MHz) to ddr-v1.10 (1056 MHz), when the
+#     loader is stock's, keeping a backup (aisos_ddr_upgrade.sh, ddr/README.md); its failure does not stop setup;
 #   - reboots. From then on the device boots spruce whenever a spruce card is in, and stock when not.
 #
 # Logs to /storage/spruce-setup.log.
@@ -48,6 +50,8 @@ log "installed $SELECTOR"
 
 automount_off
 clean_stock_dirs "$card"
+
+LOG="$LOG" bash "$here/aisos_ddr_upgrade.sh" "$card" || log "the DDR init upgrade failed (see above); setup goes on"
 
 sync
 log "done: rebooting into spruce"
