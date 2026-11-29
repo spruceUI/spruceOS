@@ -198,6 +198,18 @@ def art_is_usable(art):
     return bool(art.get("merged") or art.get("bg") or art.get("frames"))
 
 
+def has_complete_frame_set(art, prefix):
+    """True only when the full ``<prefix>_01..05.png`` set is present.
+
+    A lone background (or merged still) is not a loading *animation*: such a
+    theme keeps the legacy progress row instead of a half-themed screen.
+    """
+    if not prefix or not isinstance(art, dict):
+        return False
+    names = {os.path.basename(path) for path in (art.get("frames") or [])}
+    return all(f"{prefix}_{i:02d}.png" in names for i in range(1, 6))
+
+
 _FIVE_FRAME_THRESHOLDS = (0, 25, 50, 75, 90)
 
 
@@ -315,7 +327,8 @@ def _resolve_themed_draw(reading):
             if detected:
                 options["loadingPrefix"] = detected
                 art = scan_loading_art(detected, theme_obj=theme)
-        if not art_is_usable(art):
+                prefix = detected
+        if not has_complete_frame_set(art, prefix):
             return None
         return art, options
     except Exception:
@@ -325,10 +338,10 @@ def _resolve_themed_draw(reading):
 def select_progress_style(reading: ProgressReading) -> str:
     """Pick the style used to draw ``reading``.
 
-    A theme that declares no loading config (or no prefix, or opts out, or
-    has no resolvable art, or raises while its config is read) always selects
-    the legacy box row: no new behaviour leaks to themes that have not opted
-    in. The theme is imported lazily and every failure is swallowed.
+    A theme that declares no loading config, opts out, lacks the complete
+    ``<prefix>_01..05.png`` frame set, or raises while its config is read
+    selects the legacy box row. A lone background is not enough. The theme is
+    imported lazily and every failure is swallowed.
     """
     return THEMED_STYLE if _resolve_themed_draw(reading) else LEGACY_STYLE
 
