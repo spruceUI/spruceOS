@@ -34,10 +34,14 @@ SURFACE_RAPROXY_CACHE = "raproxyCache"
 SURFACE_CHEATS_DOWNLOAD = "cheatsDownload"
 SURFACE_UPDATER_EXTRACTION = "updaterExtraction"
 
-# Built-in percent placement, overridden by loadingScreens.percent and then by
-# loadingScreens.surfaces[<id>].percent. x/y (and an explicitly configured
-# fontSize) are fractions of the screen width/height.
-_DEFAULT_PERCENT = {"x": 0.5, "y": 0.7, "color": "#ffffff"}
+# Default loading-surface values. A theme that SHIPS matching art gets these
+# automatically; any loadingScreens key (including a per-surface override)
+# wins over them. x/y are fractions of the screen; the percent color comes
+# from the theme's LIST selected color (white only as a fallback).
+DEFAULT_LOADING_PREFIX = "app_loading"
+_DEFAULT_PERCENT = {"x": 0.5, "y": 0.6}
+_DEFAULT_PRIMARY_Y = 0.35
+_DEFAULT_AUX_Y = 0.8
 
 
 def read_loading_config(data=None):
@@ -88,10 +92,14 @@ def resolve_loading_options(loading, surface=None):
         if isinstance(source, dict):
             percent.update({k: v for k, v in source.items() if v is not None})
 
+    prefix_declared = "loadingPrefix" in loading or (
+        override is not None and "loadingPrefix" in override
+    )
     return {
-        "loadingPrefix": field("loadingPrefix"),
-        "useThemedArt": bool(field("useThemedArt", False)),
+        "loadingPrefix": field("loadingPrefix", DEFAULT_LOADING_PREFIX),
+        "useThemedArt": bool(field("useThemedArt", True)),
         "percent": percent,
+        "prefixDeclared": prefix_declared,
     }
 
 
@@ -209,24 +217,65 @@ class ProgressReading:
     surface: str | None = None
 
 
+def detect_loading_prefix(theme_obj=None, theme_path=None, width=None, height=None):
+    """Find a prefix that actually has art in the active theme's skin folder.
+
+    ``app_loading`` is the shipped convention and wins ties; otherwise the
+    ``<name>_(bg|merged|NN).png`` suffix pattern decides. Never raises.
+    """
+    try:
+        theme = _lazy_theme(theme_obj)
+        if theme_path is None and theme is not None:
+            theme_path = theme.get_theme_path()
+        if not theme_path or not os.path.isdir(theme_path):
+            return None
+        if width is None or height is None:
+            device = Device.get_device()
+            width = device.screen_width() if width is None else width
+            height = device.screen_height() if height is None else height
+        folder = _skin_folder(theme_path, width, height, theme)
+        if not folder:
+            return None
+        counts = {}
+        for name in os.listdir(folder):
+            match = re.match(r"^(.+)_(bg|merged|\d+)\.png$", name)
+            if not match or not _readable_file(os.path.join(folder, name)):
+                continue
+            prefix = match.group(1)
+            counts[prefix] = counts.get(prefix, 0) + 1
+        if not counts:
+            return None
+        if DEFAULT_LOADING_PREFIX in counts:
+            return DEFAULT_LOADING_PREFIX
+        return sorted(counts, key=lambda name: (-counts[name], name))[0]
+    except Exception:
+        return None
+
+
 def _resolve_themed_draw(reading):
     """Return ``(art, options)`` when a themed surface is available, else None.
 
-    Opt-in, resolvable art and every read are checked here so a theme that
-    has not declared the config keeps the legacy box row untouched.
+    Defaults apply to ANY theme that ships usable art; a theme's
+    ``loadingScreens`` config (including per-surface overrides) wins over
+    them. An explicit prefix that has no art, an explicit opt-out, or any
+    exception means legacy.
     """
     theme = _lazy_theme()
     if theme is None:
         return None
     try:
         loading = read_loading_config(getattr(theme, "_data", None) or {})
-        if not loading:
-            return None
         options = resolve_loading_options(loading, reading.surface)
-        prefix = options.get("loadingPrefix")
-        if not prefix or not options.get("useThemedArt"):
+        if not options.get("useThemedArt"):
             return None
-        art = scan_loading_art(prefix, theme_obj=theme)
+        prefix = options.get("loadingPrefix")
+        art = scan_loading_art(prefix, theme_obj=theme) if prefix else {}
+        if not art_is_usable(art) and not options.get("prefixDeclared"):
+            # No declared prefix: adopt whatever art the theme actually ships.
+            detected = detect_loading_prefix(theme_obj=theme)
+            if detected:
+                options["loadingPrefix"] = detected
+                art = scan_loading_art(detected, theme_obj=theme)
         if not art_is_usable(art):
             return None
         return art, options
@@ -249,7 +298,8 @@ def _percent_color(value):
     """Resolve a config color; bad/absent falls back to the legacy bar fill."""
     try:
         if value is None:
-            return _PROGRESS_BAR_FILL_FALLBACK
+            # Default percent color follows the theme, like the legacy bar.
+            return bar_colors()[0]
         if isinstance(value, str):
             from themes.theme import Theme
 
@@ -303,9 +353,11 @@ def _custom_percent_font(pixel_size):
 def render_themed_progress(reading: ProgressReading, art=None, options=None) -> None:
     """Full-screen loading art plus the percent text at config pixel coords.
 
-    Merged art is preferred; otherwise bg then the static frame are drawn as
-    two plain full-screen images (no ImageMagick). The themed path owns its
-    own clear/present and keeps bottom/aux text without the legacy box row.
+    Merged art is preferred. Otherwise the bg is drawn full-screen and the
+    frame at its NATIVE size, centred (a 100x480 indicator stretched to the
+    screen by ZOOM would be cropped to a sliver). The percent is centred at
+    the configured/default fraction, coloured from the theme, and the aux
+    line sits below it. Owns its clear/present; no legacy box row.
     """
     if art is None or options is None:
         resolved = _resolve_themed_draw(reading)
@@ -333,16 +385,25 @@ def render_themed_progress(reading: ProgressReading, art=None, options=None) -> 
                                  screen_w, screen_h, zoom)
         frame = choose_frame(art, reading.percent)
         if frame:
-            Display.render_image(frame, 0, 0, RenderMode.TOP_LEFT_ALIGNED,
-                                 screen_w, screen_h, zoom)
+            Display.render_image(frame, screen_w // 2, screen_h // 2,
+                                 RenderMode.MIDDLE_CENTER_ALIGNED)
+
+    # The primary line stays where the legacy text was; the aux line moves
+    # below the percent so the two never collide.
+    Display.write_message_multiline(
+        Display.split_message(reading.text, FontPurpose.LIST,
+                              clip_to_device_width=True),
+        screen_h * _DEFAULT_PRIMARY_Y,
+    )
 
     if reading.percent is not None:
         pct = (options or {}).get("percent") or {}
         try:
-            x = int(float(pct.get("x", 0.5)) * screen_w)
-            y = int(float(pct.get("y", 0.7)) * screen_h)
+            x = int(float(pct.get("x", _DEFAULT_PERCENT["x"])) * screen_w)
+            y = int(float(pct.get("y", _DEFAULT_PERCENT["y"])) * screen_h)
         except (TypeError, ValueError):
-            x, y = int(0.5 * screen_w), int(0.7 * screen_h)
+            x = int(_DEFAULT_PERCENT["x"] * screen_w)
+            y = int(_DEFAULT_PERCENT["y"] * screen_h)
         color = _percent_color(pct.get("color"))
         text = f"{reading.percent}%"
         font_size = pct.get("fontSize")
@@ -357,17 +418,17 @@ def render_themed_progress(reading: ProgressReading, art=None, options=None) -> 
             # font size), so a default-size texture cannot leak in here.
             Display.render_text_using_font(loaded, text, x, y, color,
                                            FontPurpose.LIST,
-                                           RenderMode.TOP_LEFT_ALIGNED,
+                                           RenderMode.MIDDLE_CENTER_ALIGNED,
                                            alpha=255)
         else:
             Display.render_text(text, x, y, color, FontPurpose.LIST,
-                                RenderMode.TOP_LEFT_ALIGNED)
+                                RenderMode.MIDDLE_CENTER_ALIGNED)
 
     if reading.bottom_text is not None:
         Display.write_message_multiline(
             Display.split_message(reading.bottom_text, FontPurpose.LIST,
                                   clip_to_device_width=True),
-            screen_h * 0.7,
+            screen_h * _DEFAULT_AUX_Y,
         )
     Display.present()
 
