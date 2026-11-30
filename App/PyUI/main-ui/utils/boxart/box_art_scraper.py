@@ -42,31 +42,30 @@ def build_boxart_scrape_legacy_message(count, total, found=None):
             .replace("{found}", str(found)))
 
 
-def build_boxart_scrape_title(count, total):
-    """The original top line, including its live ``(count/total)``."""
-    return (Language.label("scrapingBoxartProgress", "Scraping box art... ({count}/{total})")
-            .replace("{count}", str(count))
-            .replace("{total}", str(total)))
+def build_boxart_scrape_count_line(count, total, found=None):
+    """The bottom line: items checked first, then how many produced art."""
+    if found is None:
+        template = Language.label("scrapingBoxartCount",
+                                  "{count} / {total} checked")
+    else:
+        template = Language.label("scrapingBoxartCountFound",
+                                  "{count} / {total} checked \u00b7 {found} found")
+        template = template.replace("{found}", str(found))
+    return template.replace("{count}", str(count)).replace("{total}", str(total))
 
 
 def build_boxart_scrape_reading(count, total, found=None):
-    """Real count/total percent; "Found N so far" stays as bottom text."""
+    """Real count/total percent; the count and found total share one bottom line."""
+    bottom = build_boxart_scrape_count_line(count, total, found)
     return ProgressReading(
-        text=build_boxart_scrape_title(count, total),
+        text=Language.label("scrapingBoxartTitle", "Scraping box art..."),
         current=count,
         total=total,
-        bottom_text=(Language.label("boxartScrapeFound", "Found {found} so far")
-                     .replace("{found}", str(found)) if found is not None else None),
+        bottom_text=bottom,
         loading_screen=LoadingScreen.BOXART_SCRAPE,
         show_percent=False,
-        bottom_lines=(build_boxart_scrape_bottom_text(found),) if found is not None else None,
+        bottom_lines=(bottom,),
     )
-
-
-def build_boxart_scrape_bottom_text(found):
-    """The auxiliary "Found N so far" line on the themed screen."""
-    return (Language.label("boxartScrapeFound", "Found {found} so far")
-            .replace("{found}", str(found)))
 
 
 def boxart_scrape_update(count, total, themed, found=None):
