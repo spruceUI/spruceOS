@@ -12,7 +12,7 @@
   "arch": "aarch64",
   "identify": "helperFunctions.sh: /proc/cpuinfo part 0xd04 (RK3326) + /etc/os-release OS_NAME=DARKMOSS, SPRUCE_PLATFORM=XU10 (PyUI device MAGICX_XU10, confirmed in the Button Reader reports)",
   "cfg": "spruce/scripts/platform/darkmoss/XU10.cfg",
-  "spruce_ref": "09e79b56ef",
+  "spruce_ref": "d4d81258b2",
   "face_print": "xbox",
   "sources": {
     "pad": {
