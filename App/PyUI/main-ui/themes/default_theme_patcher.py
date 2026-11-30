@@ -77,7 +77,7 @@ class DefaultThemePatcher():
 
 
     @classmethod
-    def patch_theme(cls, path, target_width, target_height):
+    def patch_theme(cls, path, target_width, target_height, images_only=False):
         from display.display import Display
         try:
             background_image = os.path.join(path, "skin","background.png")
@@ -87,14 +87,14 @@ class DefaultThemePatcher():
             theme_width, theme_height = Display.get_source_image_dimensions(background_image)
             PyUiLogger.get_logger().debug(f"Theme background size: {theme_width}x{theme_height}, Target size: {target_width}x{target_height}")
             if(theme_width != 0 and theme_width != target_width):
-                cls.scale_theme(path, theme_width, theme_height, target_width, target_height)
+                cls.scale_theme(path, theme_width, theme_height, target_width, target_height, images_only)
             return True
         except Exception as e:
             PyUiLogger().get_logger().exception(f"Failed to process {path}: {e}")
             return False
 
     @classmethod
-    def scale_theme(cls, config_path, theme_width, theme_height, target_width, target_height):
+    def scale_theme(cls, config_path, theme_width, theme_height, target_width, target_height, images_only=False):
         from display.display import Display
         CachedExists.clear()
         scale_width = target_width / theme_width
@@ -141,6 +141,8 @@ class DefaultThemePatcher():
                         scale,
                         theme_width, theme_height, target_width, target_height)
     
+        if images_only:
+            return
         cls.scale_config_json(os.path.join(config_path,"config.json"),
                      os.path.join(config_path,f"config_{target_width}x{target_height}.json"),
                      scale,

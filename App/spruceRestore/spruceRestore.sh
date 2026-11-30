@@ -98,6 +98,15 @@ restore_theme_configs() {
                 cp -f "$f" "$dest_dir"/
             done
             log_message "Restored configs for theme $base_theme"
+
+            if [ -f "$theme_name/options/selected.json" ] && [ -f "$dest_dir/options/manifest.json" ]; then
+                cp -f "$theme_name/options/selected.json" "$dest_dir/options/"
+                log_message "Restored options/selected.json for theme $base_theme"
+            fi
+            # The restored configs may hold other colors: make the next boot re-apply the options.
+            if [ -f "$dest_dir/options/manifest.json" ]; then
+                rm -f "$dest_dir/options/applied.json"
+            fi
         else
             log_message "Skipping restore for missing theme: $base_theme"
         fi

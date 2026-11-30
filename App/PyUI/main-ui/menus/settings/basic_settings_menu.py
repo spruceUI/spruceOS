@@ -100,7 +100,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
             Display.init_fonts()   
             Device.get_device().get_system_config().set_theme(theme_folders[selected_index])
             Device.get_device().set_theme(os.path.join(PyUiConfig.get("themeDir"), theme_folders[selected_index]))
-            self.exit() # Restart
+            sys.exit() # Restart
 
     def launch_extra_settings(self,input):
         if(ControllerInput.A == input):

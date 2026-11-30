@@ -3,6 +3,7 @@ import copy
 from pathlib import Path
 
 from controller.controller_inputs import ControllerInput
+from menus.common.rgb_picker import RgbPicker
 from menus.language.language import Language
 from menus.settings import settings_menu
 from themes.theme import Theme
@@ -297,67 +298,7 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             return
 
     def _show_rgb_picker(self, current):
-        color = self._normalize_hex_color(current) or "#000000"
-        values = [int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)]
-        channel = 0
-        labels = ["R", "G", "B"]
-        from controller.controller import Controller
-        from display.display import Display
-        from display.font_purpose import FontPurpose
-        from display.render_mode import RenderMode
-        from devices.device import Device
-
-        while True:
-            hex_color = "#" + "".join(f"{v:02X}" for v in values)
-            Display.clear(Language.get("screensaverBgColor", "Background color"))
-            w = Device.get_device().screen_width()
-            h = Device.get_device().screen_height()
-            swatch_w = int(w * 0.55)
-            swatch_h = int(h * 0.28)
-            x = (w - swatch_w) // 2
-            y = int(h * 0.18)
-            import sdl2
-            rgb = tuple(values)
-            sdl2.SDL_SetRenderDrawColor(Display.renderer.sdlrenderer, rgb[0], rgb[1], rgb[2], 255)
-            sdl2.SDL_RenderFillRect(Display.renderer.sdlrenderer, sdl2.SDL_Rect(x, y, swatch_w, swatch_h))
-
-            start_y = y + swatch_h + 35
-            for index, label in enumerate(labels):
-                prefix = "> " if index == channel else "  "
-                bar_len = 18
-                filled = int(values[index] / 255 * bar_len)
-                bar = "[" + ("#" * filled).ljust(bar_len, "-") + "]"
-                text = f"{prefix}{label} {values[index]:03d} {bar}"
-                color_tuple = (255, 230, 109) if index == channel else (255, 255, 255)
-                Display.render_text(text, int(w * 0.22), start_y + index * 42, color_tuple, FontPurpose.LIST, RenderMode.TOP_LEFT_ALIGNED)
-
-            Display.render_text(hex_color, int(w * 0.5), start_y + 145, (102, 247, 255), FontPurpose.LIST, RenderMode.TOP_CENTER_ALIGNED)
-            Display.render_text(Language.get("screensaverColorPickerKeys", "Up/Down channel  Left/Right +/-1  L1/R1 +/-10  X reset  A save  B cancel"),
-                int(w * 0.5), h - 55, (170, 170, 170), FontPurpose.LIST, RenderMode.TOP_CENTER_ALIGNED)
-            Display.present()
-
-            if not Controller.get_input(timeout=0.1):
-                continue
-
-            pressed = Controller.last_input()
-            if pressed == ControllerInput.A:
-                return hex_color
-            if pressed == ControllerInput.B:
-                return None
-            if pressed == ControllerInput.X:
-                values = [0, 0, 0]
-            elif pressed == ControllerInput.DPAD_UP:
-                channel = (channel - 1) % 3
-            elif pressed == ControllerInput.DPAD_DOWN:
-                channel = (channel + 1) % 3
-            elif pressed == ControllerInput.DPAD_LEFT:
-                values[channel] = max(0, values[channel] - 1)
-            elif pressed == ControllerInput.DPAD_RIGHT:
-                values[channel] = min(255, values[channel] + 1)
-            elif pressed == ControllerInput.L1:
-                values[channel] = max(0, values[channel] - 10)
-            elif pressed == ControllerInput.R1:
-                values[channel] = min(255, values[channel] + 10)
+        return RgbPicker.show_rgb_picker(current, Language.get("screensaverBgColor", "Background color"))
 
     def cycle_bg_image(self, input):
         if ControllerInput.A != input:
@@ -415,17 +356,6 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
                 return selected.get_selection().get_value()
             if ControllerInput.B == selected.get_input():
                 return None
-
-    def _normalize_hex_color(self, color):
-        color = color.strip()
-        if not color.startswith("#"):
-            color = "#" + color
-        if len(color) != 7:
-            return None
-        hex_part = color[1:]
-        if any(c not in "0123456789abcdefABCDEF" for c in hex_part):
-            return None
-        return "#" + hex_part.upper()
 
     def _find_bg_images(self):
         user_dir = Path(__file__).resolve().parent.parent.parent.parent

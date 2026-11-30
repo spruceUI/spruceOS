@@ -251,7 +251,8 @@ def main():
             Display.present()
         
         #2nd init is just to allow scaling if needed
-        Theme.convert_theme_if_needed(selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height())
+        Theme.convert_theme_if_needed(selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height(),
+                                      apply_options=main_ui_mode)
         Controller.init()
         if main_ui_mode:
             shutdown.arm(Display.present_farewell, Controller.controller_interface.signal_wakeup_fd())
