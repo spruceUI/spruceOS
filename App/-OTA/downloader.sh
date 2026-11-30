@@ -682,7 +682,7 @@ while IFS='|' read -r QUEUE_VERSION QUEUE_CHECKSUM QUEUE_LINK QUEUE_SIZE QUEUE_I
 
     display_image_and_text "$IMAGE_PATH" 35 25 "Downloading update $QUEUE_NUMBER of $QUEUE_COUNT..." 75
 
-    if ! download_and_display_progress "$QUEUE_LINK" "$OUTPUT_FILE" "spruce v${QUEUE_VERSION}" "$((QUEUE_SIZE * 1024 * 1024))"; then
+    if ! download_and_display_progress "$QUEUE_LINK" "$OUTPUT_FILE" "spruce v${QUEUE_VERSION}" "$((QUEUE_SIZE * 1024 * 1024))" "otaDownload"; then
         log_message "OTA: Failed downloading $FILENAME"
         rm -rf "$TMP_DIR"
         exit 1

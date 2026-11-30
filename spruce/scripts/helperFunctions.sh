@@ -1093,8 +1093,11 @@ display_text_with_percentage_bar(){
     # $1 = Text e.g. "Hello"
     # $2 = The percentage complete e.g. 75
     # $3 = Optional bottom text
+    # $4 = Optional surface id (e.g. otaDownload) for per-surface theming
     log_message "Display text with percentage bar $1 $2"
-    if [ $# -eq 2 ]; then
+    if [ $# -ge 4 ] && [ -n "$4" ]; then
+        display_message "$(printf '{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["%s","%s","%s","%s"]}' "$(json_escape "$1")" "$2" "$(json_escape "$3")" "$(json_escape "$4")")"
+    elif [ $# -eq 2 ]; then
         display_message "$(printf '{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["%s","%s"]}' "$(json_escape "$1")" "$2")"
     else
         display_message "$(printf '{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["%s","%s","%s"]}' "$(json_escape "$1")" "$2" "$(json_escape "$3")")"
@@ -1186,6 +1189,10 @@ download_and_display_progress() {
     local_path="$2"
     display_name="$3"
     final_size_bytes="$4"
+    # Optional surface id for the themed loading surface (e.g. otaDownload).
+    # Empty for every existing 3/4-arg caller, which keeps their wire JSON the
+    # same three-argument shape as before.
+    surface="$5"
 
     if [ -z "$final_size_bytes" ]; then
         final_size_bytes="$(get_remote_filesize_bytes "$remote_url")"
@@ -1207,7 +1214,7 @@ download_and_display_progress() {
 			[ "$percent_complete" -gt 100 ] && percent_complete=100
             current_mb="$((current_size / 1024 / 1024))"
             final_mb="$((final_size_bytes / 1024 / 1024))"
-			display_text_with_percentage_bar "Now downloading $display_name!" "$percent_complete" "$current_mb MB / $final_mb MB"
+			display_text_with_percentage_bar "Now downloading $display_name!" "$percent_complete" "$current_mb MB / $final_mb MB" "$surface"
 			sleep 0.1
 		done 
 	} &
