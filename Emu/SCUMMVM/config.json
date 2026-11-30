@@ -107,7 +107,7 @@
   "brand": "modernengine",
   "type": "pc",
   "releaseYear": 2001,
-  "default_emulator": "scummvm",
+  "default_emulator": "scummvm-standalone",
   "scaling_min_freq": 816000,
   "alternativeFolderNames": []
 }
