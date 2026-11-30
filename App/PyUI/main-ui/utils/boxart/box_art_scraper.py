@@ -843,7 +843,6 @@ class BoxArtScraper:
                 done, pending = wait(pending, timeout=0.05, return_when=FIRST_COMPLETED)
                 for future in done:
                     count = count +1
-                    self._emit_boxart_scrape_progress(count, len(tasks), found=success_count)
                     try:
                         result = future.result()
                         if result: 
@@ -851,6 +850,8 @@ class BoxArtScraper:
                             downloaded_files.append(result)
                     except Exception as e:
                         PyUiLogger.get_logger().info(f"BoxartScraper: Error processing a ROM - {e}")
+                    # Emit after result(): "found" must include the ROM that just finished.
+                    self._emit_boxart_scrape_progress(count, len(tasks), found=success_count)
                 if not self.cancelled and self._cancel_pressed():
                     self.cancelled = True
                     PyUiLogger.get_logger().info("BoxartScraper: Scraping cancelled by user.")
