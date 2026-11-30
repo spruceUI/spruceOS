@@ -15,7 +15,7 @@ MAIN_UI = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.d
 if MAIN_UI not in sys.path:
     sys.path.insert(0, MAIN_UI)
 
-from themes import theme_options as to  # noqa: E402
+from themes.theme_options import ThemeOptions as to  # noqa: E402
 
 ROLES = ["text", "list", "selected", "accent", "dim", "bar"]
 GRUVBOX = {"text": "#EBDBB2", "list": "#A89984", "selected": "#FABD2F",
@@ -96,7 +96,7 @@ class ThemeFixture(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         # os.sync() flushes the whole machine; keep tests fast
-        patcher = mock.patch.object(to.os, "sync", create=True)
+        patcher = mock.patch.object(os, "sync", create=True)
         self.sync = patcher.start()
         self.addCleanup(patcher.stop)
         self.theme = os.path.join(self.tmp, "Example")
@@ -356,14 +356,14 @@ class PaletteSwatchMenuTests(ThemeFixture):
         self.menu.roles = to.roles(self.menu.manifest)
 
     def test_swatch_is_role_strip_at_list_image_width(self):
-        self.menu_mod._SWATCH_DIR = os.path.join(self.tmp, "swatches")
+        self.menu_mod.ThemeOptionsColorsMenu._SWATCH_DIR = os.path.join(self.tmp, "swatches")
         with open(self.menu._swatch("Gruvbox"), "rb") as fh:
             self.assertEqual(fh.read(), to.swatch_png([GRUVBOX[r] for r in ROLES], 60, 15))
 
     def test_unwritable_swatch_dir_shows_no_preview_and_isnt_retried(self):
         blocker = os.path.join(self.tmp, "not-a-dir")
         write(blocker, b"", True)
-        self.menu_mod._SWATCH_DIR = os.path.join(blocker, "swatches")
+        self.menu_mod.ThemeOptionsColorsMenu._SWATCH_DIR = os.path.join(blocker, "swatches")
         with mock.patch.object(to, "swatch_file", wraps=to.swatch_file) as swatch_file:
             self.assertIsNone(self.menu._swatch("Gruvbox"))
             self.assertIsNone(self.menu._swatch("Gruvbox"))
@@ -371,11 +371,11 @@ class PaletteSwatchMenuTests(ThemeFixture):
         self.assertEqual(self.menu_mod.PyUiLogger.get_logger().exception.call_count, 1)
 
     def test_image_area_narrower_than_roles_shows_no_preview(self):
-        self.menu_mod._SWATCH_DIR = os.path.join(self.tmp, "swatches")
+        self.menu_mod.ThemeOptionsColorsMenu._SWATCH_DIR = os.path.join(self.tmp, "swatches")
         for width in (0, len(ROLES) - 1):
             self.menu_mod.Theme.get_list_game_select_img_width.return_value = width
             self.assertIsNone(self.menu._swatch("Gruvbox"))
-        self.assertFalse(os.path.exists(self.menu_mod._SWATCH_DIR))
+        self.assertFalse(os.path.exists(self.menu_mod.ThemeOptionsColorsMenu._SWATCH_DIR))
 
 
 class OptionListViewTypeTests(unittest.TestCase):
@@ -518,13 +518,13 @@ class ApplyTests(ThemeFixture):
     def test_resized_delete_error_does_not_abort(self):
         self.resized_fixture()
         self.select()
-        real = to.shutil.rmtree
+        real = shutil.rmtree
 
         def locked(path, *a, **kw):
             if path.endswith("skin_800x600"):
                 raise PermissionError("read-only")
             return real(path, *a, **kw)
-        with mock.patch.object(to.shutil, "rmtree", side_effect=locked):
+        with mock.patch.object(shutil, "rmtree", side_effect=locked):
             count = to.apply(self.theme)
         self.assertTrue(os.path.isdir(os.path.join(self.theme, "skin_800x600")))
         self.assertFalse(os.path.exists(os.path.join(self.theme, "icons_800x600")))

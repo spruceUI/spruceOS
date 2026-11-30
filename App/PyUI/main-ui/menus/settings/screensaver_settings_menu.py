@@ -3,7 +3,7 @@ import copy
 from pathlib import Path
 
 from controller.controller_inputs import ControllerInput
-from menus.common.rgb_picker import show_rgb_picker
+from menus.common.rgb_picker import RgbPicker
 from menus.language.language import Language
 from menus.settings import settings_menu
 from themes.theme import Theme
@@ -298,7 +298,7 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             return
 
     def _show_rgb_picker(self, current):
-        return show_rgb_picker(current, Language.get("screensaverBgColor", "Background color"))
+        return RgbPicker.show_rgb_picker(current, Language.get("screensaverBgColor", "Background color"))
 
     def cycle_bg_image(self, input):
         if ControllerInput.A != input:

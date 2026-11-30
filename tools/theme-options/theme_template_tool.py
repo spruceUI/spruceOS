@@ -31,7 +31,7 @@ _MAIN_UI = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.
                         "App", "PyUI", "main-ui")
 if _MAIN_UI not in sys.path:
     sys.path.insert(0, _MAIN_UI)
-from themes import theme_options as to  # noqa: E402
+from themes.theme_options import ThemeOptions as to  # noqa: E402
 
 TARGETS = {"white": 1, "black": 2}
 _REMAKE = "re-save it as an 8-bit RGBA PNG (not interlaced)"

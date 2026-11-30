@@ -254,9 +254,9 @@ def main():
         # the saved choice. Apply it now, then reload what was loaded from the old files.
         if main_ui_mode and os.path.isfile(os.path.join(selected_theme, "options", "manifest.json")):
             try:
-                from menus.settings.theme.theme_options_apply import apply_with_progress
+                from menus.settings.theme.theme_options_apply import ThemeOptionsApply
                 with log_timing("Theme options apply", PyUiLogger.get_logger()):
-                    applied = apply_with_progress(selected_theme)
+                    applied = ThemeOptionsApply.apply_with_progress(selected_theme)
                 if applied:
                     Theme._asset_cache.clear()
                     Theme.set_theme_path(selected_theme, Device.get_device().screen_width(),

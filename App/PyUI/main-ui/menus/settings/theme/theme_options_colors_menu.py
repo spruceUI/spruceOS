@@ -5,11 +5,11 @@ from controller.controller_inputs import ControllerInput
 from display.display import Display
 from display.on_screen_keyboard import OnScreenKeyboard
 from menus.common.bottom_bar import BottomBarHint
-from menus.common.rgb_picker import normalize_hex_color, show_rgb_picker
+from menus.common.rgb_picker import RgbPicker
 from menus.language.language import Language
-from menus.settings.list_of_options_selection_menu import pick_or_cycle
-from menus.settings.theme.theme_options_apply import apply_if_pending
-from themes import theme_options
+from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
+from menus.settings.theme.theme_options_apply import ThemeOptionsApply
+from themes.theme_options import ThemeOptions
 from themes.theme import Theme
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
@@ -18,65 +18,62 @@ from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
 
-# The palette last picked this session, per theme dir, so "Revert to palette" keeps it
-# after leaving and reopening Colors.
-_last_palettes = {}
-
-_SWATCH_DIR = os.path.join(tempfile.gettempdir(), "pyui-swatches")
-# Set once a swatch can't be written, so no later row tries again this session.
-_swatch_failed = False
-
-
 class ThemeOptionsColorsMenu():
+    # The palette last picked this session, per theme dir, so "Revert to palette" keeps it
+    # after leaving and reopening Colors.
+    _last_palettes = {}
+    # Set once a swatch can't be written, so no later row tries again this session.
+    _swatch_failed = False
+    _SWATCH_DIR = os.path.join(tempfile.gettempdir(), "pyui-swatches")
+
     def __init__(self, theme_dir, manifest):
         self.theme_dir = theme_dir
         self.manifest = manifest
-        self.roles = theme_options.roles(manifest)
-        self.presets = sorted(theme_options.palette_names(manifest), key=str.casefold)
-        sel = theme_options.read_selected(theme_dir, manifest)
+        self.roles = ThemeOptions.roles(manifest)
+        self.presets = sorted(ThemeOptions.palette_names(manifest), key=str.casefold)
+        sel = ThemeOptions.read_selected(theme_dir, manifest)
         # The preset "Revert to palette" goes back to once the colors are custom
-        remembered = _last_palettes.get(theme_dir)
+        remembered = ThemeOptionsColorsMenu._last_palettes.get(theme_dir)
         self.last_palette = (sel["palette"] or (remembered if remembered in self.presets else None)
-                             or theme_options.closest_palette(manifest, sel["colors"])
-                             or theme_options.default_selection(manifest)["palette"])
+                             or ThemeOptions.closest_palette(manifest, sel["colors"])
+                             or ThemeOptions.default_selection(manifest)["palette"])
         self.role_entries = []
 
     def _selection(self):
-        return theme_options.read_selected(self.theme_dir, self.manifest)
+        return ThemeOptions.read_selected(self.theme_dir, self.manifest)
 
     def _save(self, sel):
-        theme_options.write_selected(self.theme_dir, self.manifest, sel)
+        ThemeOptions.write_selected(self.theme_dir, self.manifest, sel)
 
     def _set_palette(self, name):
         sel = self._selection()
         sel["palette"] = name
-        sel["colors"] = theme_options.palette_colors(self.manifest, name)
+        sel["colors"] = ThemeOptions.palette_colors(self.manifest, name)
         self.last_palette = name
-        _last_palettes[self.theme_dir] = name
+        ThemeOptionsColorsMenu._last_palettes[self.theme_dir] = name
         self._save(sel)
 
     def _swatch(self, name):
         """A strip of the palette's role colors, sized to the list's image area, or None for no
         preview (the image area is narrower than one pixel per role, or the strip can't be written)."""
-        global _swatch_failed
         width = Theme.get_list_game_select_img_width()
-        if _swatch_failed or width < len(self.roles):
+        if ThemeOptionsColorsMenu._swatch_failed or width < len(self.roles):
             return None
-        colors = theme_options.palette_colors(self.manifest, name)
+        colors = ThemeOptions.palette_colors(self.manifest, name)
         try:
-            return theme_options.swatch_file(
-                [theme_options.clean_hex(colors.get(r["id"])) or "#000000" for r in self.roles],
-                width, max(1, width // 4), _SWATCH_DIR)
+            return ThemeOptions.swatch_file(
+                [ThemeOptions.clean_hex(colors.get(r["id"])) or "#000000" for r in self.roles],
+                width, max(1, width // 4), ThemeOptionsColorsMenu._SWATCH_DIR)
         except OSError:
-            _swatch_failed = True
-            PyUiLogger.get_logger().exception("Can't write palette previews to %s" % _SWATCH_DIR)
+            ThemeOptionsColorsMenu._swatch_failed = True
+            PyUiLogger.get_logger().exception("Can't write palette previews to %s" % ThemeOptionsColorsMenu._SWATCH_DIR)
             return None
 
     def change_palette(self, input):
         current = self._selection()["palette"]
-        index = pick_or_cycle(input, self.presets, self.presets.index(current) if current in self.presets else None,
-                              Language.get("themeOptionsPalette", "Palette"),
-                              image_func=self._swatch if self.roles else None)
+        index = ListOfOptionsSelectionMenu.pick_or_cycle(input, self.presets, self.presets.index(current) if current in self.presets else None,
+                                                         Language.get("themeOptionsPalette", "Palette"),
+                                                         image_func=self._swatch if self.roles else None)
         if index is not None:
             self._set_palette(self.presets[index])
 
@@ -84,12 +81,12 @@ class ThemeOptionsColorsMenu():
         sel = self._selection()
         current = sel["colors"].get(role_id, "#000000")
         if ControllerInput.A == input:
-            new_color = show_rgb_picker(current, role_name)
+            new_color = RgbPicker.show_rgb_picker(current, role_name)
         elif ControllerInput.X == input:
             text = OnScreenKeyboard().get_input(role_name, current.lstrip("#"))
             if not text:
                 return
-            new_color = normalize_hex_color(text)
+            new_color = RgbPicker.normalize_hex_color(text)
             if new_color is None:
                 Display.display_message(Language.get("themeOptionsInvalidHex", "Invalid hex color"), 1500)
                 return
@@ -107,7 +104,7 @@ class ThemeOptionsColorsMenu():
 
     def apply(self, input):
         if ControllerInput.A == input:
-            apply_if_pending(self.theme_dir)
+            ThemeOptionsApply.apply_if_pending(self.theme_dir)
 
     def build_options_list(self):
         sel = self._selection()
@@ -129,7 +126,7 @@ class ThemeOptionsColorsMenu():
 
         for role in self.roles:
             role_id = role["id"]
-            role_name = theme_options.display_name(role)
+            role_name = ThemeOptions.display_name(role)
             entry = GridOrListEntry(
                 primary_text=role_name,
                 value_text=sel["colors"].get(role_id, ""),

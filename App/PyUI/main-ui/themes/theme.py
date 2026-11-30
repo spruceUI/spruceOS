@@ -11,7 +11,7 @@ from display.font_purpose import FontPurpose
 from display.resize_type import ResizeType
 from menus.games.utils.daijisho_theme_index import DaijishoThemeIndex
 from menus.language.language import Language
-from themes import theme_options
+from themes.theme_options import ThemeOptions
 from themes.theme_patcher import ThemePatcher
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
@@ -161,7 +161,7 @@ class Theme():
             return False
         if not os.path.isfile(os.path.join(path, "options", "manifest.json")):
             return False
-        return f"{width}x{height}" not in theme_options.shipped_sizes(path)
+        return f"{width}x{height}" not in ThemeOptions.shipped_sizes(path)
 
     @classmethod
     def load_defaults_so_user_can_see_at_least(cls, path):

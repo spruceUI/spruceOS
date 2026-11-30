@@ -22,7 +22,7 @@ for _p in (HERE, TOOL_DIR):
 from test_theme_options import GRUVBOX, NORD, decode_png, hex_rgb, write  # noqa: E402 (puts main-ui on sys.path)
 from test_theme_options import manifest_dict as shared_manifest  # noqa: E402
 
-from themes import theme_options as to  # noqa: E402
+from themes.theme_options import ThemeOptions as to  # noqa: E402
 import theme_template_tool as tool  # noqa: E402
 
 ROLES = ["text", "list", "selected", "accent", "dim", "bar"]

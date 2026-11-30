@@ -1,9 +1,9 @@
 
 
 from controller.controller_inputs import ControllerInput
-from menus.settings.list_of_options_selection_menu import pick_or_cycle
+from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from menus.settings.screensaver_settings_menu import ScreenSaverSettingsMenu
-from menus.settings.theme.theme_options_apply import prompt_pending_changes
+from menus.settings.theme.theme_options_apply import ThemeOptionsApply
 from menus.settings.theme.theme_options_colors_menu import ThemeOptionsColorsMenu
 from menus.settings.theme.theme_settings_fonts import ThemeSettingsFonts
 from menus.settings.theme.theme_settings_game_select_menu import ThemeSettingsGameSelectMenu
@@ -12,7 +12,7 @@ from menus.settings.theme.theme_settings_main_menu import ThemeSettingsMainMenu
 from menus.settings.theme.theme_settings_misc import ThemeSettingsMisc
 from menus.settings.theme.theme_settings_system_select_menu import ThemeSettingsSystemSelectMenu
 from menus.settings.theme.theme_settings_top_bar import ThemeSettingsTopAndBottomBar
-from themes import theme_options
+from themes.theme_options import ThemeOptions
 from themes.theme import Theme
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
@@ -59,13 +59,13 @@ class ThemeSettingsMenu():
             ScreenSaverSettingsMenu().show_menu()
 
     def change_variant(self, input, theme_dir, manifest, variants):
-        sel = theme_options.read_selected(theme_dir, manifest)
+        sel = ThemeOptions.read_selected(theme_dir, manifest)
         ids = [v["id"] for v in variants]
-        index = pick_or_cycle(input, variants, ids.index(sel["variant"]) if sel["variant"] in ids else None,
-                              Language.get("themeOptionsVariant", "Variant"), theme_options.display_name)
+        index = ListOfOptionsSelectionMenu.pick_or_cycle(input, variants, ids.index(sel["variant"]) if sel["variant"] in ids else None,
+                                                         Language.get("themeOptionsVariant", "Variant"), ThemeOptions.display_name)
         if index is not None:
             sel["variant"] = ids[index]
-            theme_options.write_selected(theme_dir, manifest, sel)
+            ThemeOptions.write_selected(theme_dir, manifest, sel)
 
     def launch_colors_menu(self, input, theme_dir, manifest):
         if ControllerInput.A == input:
@@ -73,15 +73,15 @@ class ThemeSettingsMenu():
 
     def build_theme_options_rows(self):
         theme_dir = Theme.get_theme_path()
-        manifest = theme_options.load_manifest(theme_dir) if theme_dir else None
+        manifest = ThemeOptions.load_manifest(theme_dir) if theme_dir else None
         if manifest is None:
             return []
         rows = []
-        pending = " *" if theme_options.needs_apply(theme_dir, manifest) else ""
-        variants = theme_options.variants(manifest)
+        pending = " *" if ThemeOptions.needs_apply(theme_dir, manifest) else ""
+        variants = ThemeOptions.variants(manifest)
         if len(variants) >= 2:
-            sel = theme_options.read_selected(theme_dir, manifest)
-            name = next((theme_options.display_name(v) for v in variants if v["id"] == sel["variant"]), "")
+            sel = ThemeOptions.read_selected(theme_dir, manifest)
+            name = next((ThemeOptions.display_name(v) for v in variants if v["id"] == sel["variant"]), "")
             rows.append(
                 GridOrListEntry(
                     primary_text=Language.get("themeOptionsVariant", "Variant"),
@@ -93,7 +93,7 @@ class ThemeSettingsMenu():
                     value=lambda input: self.change_variant(input, theme_dir, manifest, variants)
                 )
             )
-        if theme_options.roles(manifest) or theme_options.palette_names(manifest):
+        if ThemeOptions.roles(manifest) or ThemeOptions.palette_names(manifest):
             rows.append(
                 GridOrListEntry(
                     primary_text=Language.get("themeOptionsColors", "Colors"),
@@ -233,5 +233,5 @@ class ThemeSettingsMenu():
             if (selected.get_input() in control_options):
                 selected.get_selection().get_value()(selected.get_input())
             elif (ControllerInput.B == selected.get_input()):
-                prompt_pending_changes(Theme.get_theme_path())
+                ThemeOptionsApply.prompt_pending_changes(Theme.get_theme_path())
                 selected = None
