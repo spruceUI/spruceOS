@@ -19,8 +19,60 @@ from utils.boxart.ss_systems import SYSTEM_IDS
 from utils.cached_exists import CachedExists
 from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
+from utils.progress_renderer import (
+    ProgressReading,
+    LoadingScreen,
+    begin_progress_run,
+    emit_progress,
+    is_themed_loading_screen,
+)
 import re
 from typing import Optional
+
+
+def build_boxart_scrape_legacy_message(count, total, found=None):
+    """The exact pre-ticket message, byte-for-byte, for themes without art."""
+    if found is None:
+        return (Language.label("scrapingBoxartProgress", "Scraping box art... ({count}/{total})")
+                .replace("{count}", str(count))
+                .replace("{total}", str(total)))
+    return (Language.label("scrapingBoxartProgressFound", "Scraping box art... ({count}/{total}). Found {found} so far.")
+            .replace("{count}", str(count))
+            .replace("{total}", str(total))
+            .replace("{found}", str(found)))
+
+
+def build_boxart_scrape_reading(count, total, found=None):
+    """Real count/total percent; "Found N so far" stays as bottom text."""
+    return ProgressReading(
+        text=Language.label("scrapingBoxartTitle", "Scraping box art..."),
+        current=count,
+        total=total,
+        bottom_text=(Language.label("boxartScrapeFound", "Found {found} so far")
+                     .replace("{found}", str(found)) if found is not None else None),
+        loading_screen=LoadingScreen.BOXART_SCRAPE,
+        show_percent=False,
+        bottom_lines=(build_boxart_scrape_bottom_text(found),) if found is not None else None,
+    )
+
+
+def build_boxart_scrape_bottom_text(found):
+    """The auxiliary "Found N so far" line on the themed screen."""
+    return (Language.label("boxartScrapeFound", "Found {found} so far")
+            .replace("{found}", str(found)))
+
+
+def boxart_scrape_update(count, total, themed, found=None):
+    """Return ("legacy", exact message) or ("themed", reading).
+
+    An unknown total never becomes a fabricated 100%: it keeps the old text.
+    """
+    if themed:
+        reading = build_boxart_scrape_reading(count, total, found)
+        if reading.percent is not None:
+            return ("themed", reading)
+    return ("legacy", build_boxart_scrape_legacy_message(count, total, found))
+
 
 class BoxArtScraper:
     """
@@ -121,6 +173,12 @@ class BoxArtScraper:
     def log_and_display_message(self, msg: str):
         PyUiLogger.get_logger().info(msg)
         Display.display_message(msg)
+
+    def _emit_boxart_scrape_progress(self, count, total, found=None):
+        """One decision point for both scrape loops' progress messages."""
+        themed = is_themed_loading_screen(LoadingScreen.BOXART_SCRAPE)
+        kind, payload = boxart_scrape_update(count, total, themed, found)
+        emit_progress(kind, payload, self.log_and_display_message)
 
     def is_wifi_connected(self) -> bool:
         """Check network connectivity by pinging Cloudflare."""
@@ -718,6 +776,7 @@ class BoxArtScraper:
         """
         if(not self.check_wifi()):
             return
+        begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
         if len(roms_and_paths) > 1:
             self.start_screenscraper()
 
@@ -747,11 +806,7 @@ class BoxArtScraper:
 
             for future in as_completed(futures):
                 count = count +1
-                self.log_and_display_message(
-                    Language.label("scrapingBoxartProgress", "Scraping box art... ({count}/{total})")
-                    .replace("{count}", str(count))
-                    .replace("{total}", str(len(roms_and_paths)))
-                )
+                self._emit_boxart_scrape_progress(count, len(roms_and_paths))
                 try:
                     future.result()  # triggers exception if any occurred
                 except Exception as e:
@@ -769,6 +824,7 @@ class BoxArtScraper:
 
     def run_scraper_tasks(self, max_workers, tasks):
         downloaded_files = []
+        begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
         # Run tasks concurrently
         count = 0
         success_count = 0
@@ -781,12 +837,7 @@ class BoxArtScraper:
                 done, pending = wait(pending, timeout=0.05, return_when=FIRST_COMPLETED)
                 for future in done:
                     count = count +1
-                    self.log_and_display_message(
-                        Language.label("scrapingBoxartProgressFound", "Scraping box art... ({count}/{total}). Found {found} so far.")
-                        .replace("{count}", str(count))
-                        .replace("{total}", str(len(tasks)))
-                        .replace("{found}", str(success_count))
-                    )
+                    self._emit_boxart_scrape_progress(count, len(tasks), found=success_count)
                     try:
                         result = future.result()
                         if result: 

@@ -4,42 +4,18 @@ import sys
 import queue
 import json
 from pathlib import Path
-from devices.device import Device
 from display.display import Display
-from display.font_purpose import FontPurpose
-from display.render_mode import RenderMode
 from menus.language.language import Language
 from option_select_ui import OptionSelectUI
 from utils.logger import PyUiLogger
-from utils.progress_bar_geometry import progress_bar_geometry
-from utils.progress_surface_renderer import (
+from utils.progress_renderer import (
     ProgressReading,
     render_progress,
     render_percentage_bar as _render_percentage_bar_impl,
-    bar_colors as _bar_colors_impl,
-    _dim_track as _dim_track_impl,
-    _normalize_color as _normalize_color_impl,
-    _PROGRESS_BAR_FILL_FALLBACK,
-    _PROGRESS_BAR_TRACK_FALLBACK,
-    _TRACK_DIM_FACTOR,
+    bar_colors,
+    dim_track,
+    normalize_color,
 )
-
-
-# The color/geometry details now live in the renderer seam. These wrappers
-# remain so existing direct callers keep working unchanged.
-def _dim_track(color):
-    """Dim a fill color into its track color (thin delegate)."""
-    return _dim_track_impl(color)
-
-
-def _normalize_color(value):
-    """Coerce a Theme color to a 3-tuple of ints (thin delegate)."""
-    return _normalize_color_impl(value)
-
-
-def _bar_colors():
-    """Return (fill, track) colors for the segmented bar (thin delegate)."""
-    return _bar_colors_impl()
 
 
 class RealtimeMessageNetworkListener:
@@ -60,6 +36,7 @@ class RealtimeMessageNetworkListener:
         self.logger = PyUiLogger.get_logger()
         self.threads = []
         self.message_queue = queue.Queue()  # thread-safe message handoff
+        self._last_count_percent = {}  # per-screen % throttle for count wire
 
     def _write_to_file(self, result):
         """Write selection result to selection.txt next to package root (two levels up)."""
@@ -220,6 +197,32 @@ class RealtimeMessageNetworkListener:
                 else:
                     self.logger.error("IMAGE_AND_TEXT missing args")
 
+            elif cmd == "TEXT_WITH_COUNTS":
+                if len(args) < 2:
+                    self.logger.error("TEXT_WITH_COUNTS missing args")
+                else:
+                    bottom_text = (
+                        Language.shell_message(args[3])
+                        if len(args) > 3 and args[3] else None
+                    )
+                    loading_screen = args[4] if len(args) > 4 else None
+                    reading = ProgressReading(
+                        text=Language.shell_message(args[0]),
+                        current=args[1],
+                        total=args[2] if len(args) > 2 else None,
+                        bottom_text=bottom_text,
+                        loading_screen=loading_screen,
+                        show_percent=False,
+                        bottom_lines=(bottom_text,) if bottom_text else None,
+                    )
+                    # The seam has already converted counts -> percent. Keep
+                    # the old "draw only when % changes" behaviour here.
+                    key = loading_screen or ""
+                    last = self._last_count_percent.get(key)
+                    if reading.percent != last or reading.percent == 100:
+                        self._last_count_percent[key] = reading.percent
+                        render_progress(reading)
+
             elif cmd == "TEXT_WITH_PERCENTAGE_BAR":
                 if args:
                     text = Language.shell_message(args[0])
@@ -232,7 +235,7 @@ class RealtimeMessageNetworkListener:
                         text=text,
                         percent=percentage,
                         bottom_text=bottom_text,
-                        surface=args[3] if len(args) > 3 else None,
+                        loading_screen=args[3] if len(args) > 3 else None,
                     )
                     render_progress(reading)
                 else:

@@ -1,4 +1,4 @@
-"""Single seam for drawing progress surfaces.
+"""Progress renderer: one place that decides and draws a progress reading.
 
 A :class:`ProgressReading` is the neutral description of a progress update;
 :func:`render_progress` is the ONE decision point that picks a style and draws
@@ -6,9 +6,9 @@ it.  Ticket 01 moved the legacy segmented box row here verbatim from
 ``realtime_message_network_listener``; ticket 02 added the opt-in themed
 full-screen art style.  Emitters never draw art themselves.
 
-This module is SDL-free at import time: the theme is imported lazily and any
-theme config problem means "use legacy"; display helpers are imported through
-the same stubbable names the listener uses.
+The active theme and SDL-heavy helpers are imported lazily: a broken theme
+config means "use legacy", and tests can stub display modules. ``Display``
+itself IS imported at module load, so this module is not SDL-free at import.
 """
 
 import bisect
@@ -16,6 +16,7 @@ import math
 import os
 import re
 from dataclasses import dataclass
+from enum import Enum
 
 from devices.device import Device
 from display.display import Display
@@ -24,20 +25,29 @@ from display.render_mode import RenderMode
 from utils.progress_bar_geometry import progress_bar_geometry
 
 
-# Style identifiers.
-LEGACY_STYLE = "legacy"
-THEMED_STYLE = "themed"
+# Style identifiers. str-Enums keep the exact wire/dict strings while giving
+# the two kinds a named type instead of bare magic strings.
+class ProgressStyle(str, Enum):
+    LEGACY = "legacy"
+    THEMED = "themed"
 
-# Stable surface ids used by emitters for per-surface config overrides.
-SURFACE_OTA_DOWNLOAD = "otaDownload"
-SURFACE_OPTIMIZE_ART = "optimizeArt"
-SURFACE_BOXART_SCRAPE = "boxartScrape"
-SURFACE_RAPROXY_CACHE = "raproxyCache"
-SURFACE_CHEATS_DOWNLOAD = "cheatsDownload"
-SURFACE_UPDATER_EXTRACTION = "updaterExtraction"
 
-# Default loading-surface values. A theme that SHIPS matching art gets these
-# automatically; any loadingScreens key (including a per-surface override)
+
+
+# Loading screens that can report progress. Values are the theme JSON keys
+# and wire arguments and must never change.
+class LoadingScreen(str, Enum):
+    OTA_DOWNLOAD = "otaDownload"
+    OPTIMIZE_ART = "optimizeArt"
+    BOXART_SCRAPE = "boxartScrape"
+    RAPROXY_CACHE = "raproxyCache"
+    CHEATS_DOWNLOAD = "cheatsDownload"
+    UPDATER_EXTRACTION = "updaterExtraction"
+
+
+
+# Default loading-screen values. A theme that SHIPS matching art gets these
+# automatically; any loadingScreens key (including a per-screen override)
 # wins over them. x/y are fractions of the screen; the percent color comes
 # from the theme's LIST selected color (white only as a fallback).
 DEFAULT_LOADING_PREFIX = "app_loading"
@@ -55,9 +65,8 @@ def read_loading_config(data=None):
     """
     try:
         if data is None:
-            from themes.theme import Theme
-
-            data = getattr(Theme, "_data", None) or {}
+            theme = _lazy_theme()
+            data = getattr(theme, "_data", None) or {} if theme is not None else {}
         loading = (data or {}).get("loadingScreens")
         if not isinstance(loading, dict) or not loading:
             return {}
@@ -66,19 +75,19 @@ def read_loading_config(data=None):
         return {}
 
 
-def resolve_loading_options(loading, surface=None):
-    """Resolve effective options for one surface.
+def resolve_loading_options(loading, loading_screen=None):
+    """Resolve effective options for one loading screen.
 
     Order: built-in default -> top-level ``loadingScreens`` field -> the
-    per-surface override in ``surfaces[<surface>]``. The nested ``percent``
+    per-screen override in ``screens[<loadingScreen>]``. The nested ``percent``
     dict is merged field-by-field, so an override of just ``y`` keeps the
     top-level ``x``/``fontSize``/``color``.
     """
     loading = loading if isinstance(loading, dict) else {}
-    surfaces = loading.get("surfaces")
+    screens = loading.get("screens")
     override = None
-    if surface is not None and isinstance(surfaces, dict):
-        candidate = surfaces.get(surface)
+    if loading_screen is not None and isinstance(screens, dict):
+        candidate = screens.get(loading_screen)
         if isinstance(candidate, dict):
             override = candidate
 
@@ -228,6 +237,29 @@ def frame_thresholds(count):
     return _FIVE_FRAME_THRESHOLDS[:min(count, len(_FIVE_FRAME_THRESHOLDS))]
 
 
+def percent_from_counts(current, total):
+    """Convert ``current / total`` into an integer percent, 0..100.
+
+    Return ``None`` when the denominator is unknown or not positive (never
+    invent a fake 100%). A bad numerator is likewise unknown. Any coercion
+    failure returns ``None`` instead of raising: emitters call this on every
+    progress frame and must never break the operation they are reporting on.
+    """
+    try:
+        total = float(total)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(total) or total <= 0:
+        return None
+    try:
+        current = float(current)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(current):
+        return None
+    return int(round(max(0.0, min(100.0, current / total * 100.0))))
+
+
 def choose_frame(art, percent=None):
     """Pick the sorted frame whose threshold is the last one at/below percent.
 
@@ -258,14 +290,28 @@ def choose_frame(art, percent=None):
 class ProgressReading:
     """Neutral description of one progress update.
 
-    ``surface`` is an optional key for per-surface overrides (tickets 02+);
-    ``percent`` may be ``None`` when a surface has no known total.
+    Emitters pass raw ``current``/``total`` counts: the conversion to a
+    ``percent`` (0..100, or ``None`` with no usable total) happens HERE, below
+    the emitter. Callers that already know the percent may still pass it
+    directly, and ``loading_screen`` selects per-screen config overrides.
+    ``show_percent`` keeps the number for frame choice but hides it on
+    screen; ``bottom_lines`` carries the original count/detail lines.
     """
 
     text: str
-    percent: float | None
+    percent: float | None = None
     bottom_text: str | None = None
-    surface: str | None = None
+    loading_screen: str | None = None
+    current: float | None = None
+    total: float | None = None
+    show_percent: bool = True
+    bottom_lines: tuple[str, ...] | None = None
+
+    def __post_init__(self):
+        if self.percent is None and self.current is not None and self.total is not None:
+            object.__setattr__(
+                self, "percent", percent_from_counts(self.current, self.total)
+            )
 
 
 def detect_loading_prefix(theme_obj=None, theme_path=None, width=None, height=None):
@@ -304,10 +350,10 @@ def detect_loading_prefix(theme_obj=None, theme_path=None, width=None, height=No
 
 
 def _resolve_themed_draw(reading):
-    """Return ``(art, options)`` when a themed surface is available, else None.
+    """Return ``(art, options)`` when a themed screen is available, else None.
 
     Defaults apply to ANY theme that ships usable art; a theme's
-    ``loadingScreens`` config (including per-surface overrides) wins over
+    ``loadingScreens`` config (including per-screen overrides) wins over
     them. An explicit prefix that has no art, an explicit opt-out, or any
     exception means legacy.
     """
@@ -316,7 +362,7 @@ def _resolve_themed_draw(reading):
         return None
     try:
         loading = read_loading_config(getattr(theme, "_data", None) or {})
-        options = resolve_loading_options(loading, reading.surface)
+        options = resolve_loading_options(loading, reading.loading_screen)
         if not options.get("useThemedArt"):
             return None
         prefix = options.get("loadingPrefix")
@@ -343,7 +389,46 @@ def select_progress_style(reading: ProgressReading) -> str:
     selects the legacy box row. A lone background is not enough. The theme is
     imported lazily and every failure is swallowed.
     """
-    return THEMED_STYLE if _resolve_themed_draw(reading) else LEGACY_STYLE
+    return (ProgressStyle.THEMED if _resolve_themed_draw(reading)
+            else ProgressStyle.LEGACY)
+
+
+# Emitters of in-process loading screens (optimize art, boxart scrape, ...) ask this
+# gate once per scanned image. The theme config and art folder are fixed for a
+# run, so cache the verdict instead of re-scanning the skin folder per image.
+_SCREEN_GATE_CACHE = {}
+
+
+def reset_screen_gate_cache():
+    """Forget cached gate results (e.g. after a theme switch, or in tests)."""
+    _SCREEN_GATE_CACHE.clear()
+
+
+def is_themed_loading_screen(loading_screen):
+    """True only when the theme opts ``loading_screen`` into usable themed art.
+
+    This reuses the exact decision :func:`select_progress_style` makes for a
+    :class:`ProgressReading`, so there is no second config/art mechanism: a
+    theme without loading config, with ``useThemedArt: false`` (globally or
+    per-screen), or without readable art always gets ``False`` here.
+    """
+    if loading_screen not in _SCREEN_GATE_CACHE:
+        _SCREEN_GATE_CACHE[loading_screen] = (
+            select_progress_style(ProgressReading(
+                "", None, loading_screen=loading_screen))
+            == ProgressStyle.THEMED
+        )
+    return _SCREEN_GATE_CACHE[loading_screen]
+
+
+def begin_progress_run(loading_screen):
+    """Start one emitter run: forget the previous gate verdict and return it.
+
+    Gate results are cached for one run only (the theme cannot change mid
+    scan). Entry points call this once instead of each copying the reset call.
+    """
+    reset_screen_gate_cache()
+    return is_themed_loading_screen(loading_screen)
 
 
 def _percent_color(value):
@@ -357,10 +442,11 @@ def _percent_color(value):
         return screen_text_color() or _PROGRESS_BAR_FILL_FALLBACK
     try:
         if isinstance(value, str):
-            from themes.theme import Theme
-
-            return _normalize_color(Theme.hex_to_color(value))
-        return _normalize_color(value)
+            theme = _lazy_theme()
+            if theme is None:
+                return _PROGRESS_BAR_FILL_FALLBACK
+            return normalize_color(theme.hex_to_color(value))
+        return normalize_color(value)
     except Exception:
         return _PROGRESS_BAR_FILL_FALLBACK
 
@@ -384,14 +470,16 @@ def _custom_percent_font(pixel_size):
     """Open a LIST-font at an explicit pixel size for a config ``fontSize``.
 
     Returns ``None`` (→ plain ``render_text``) on any failure; SDL is only
-    touched inside this helper so importing the seam stays SDL-free.
+    touched inside this helper; the renderer itself does no SDL work here.
     """
     try:
         from display.loaded_font import LoadedFont
-        from themes.theme import Theme
         import sdl2.sdlttf as ttf
 
-        font_path = Theme.get_font(FontPurpose.LIST)
+        theme = _lazy_theme()
+        if theme is None:
+            return None
+        font_path = theme.get_font(FontPurpose.LIST)
         pixel_size = int(pixel_size)
         key = (str(font_path), pixel_size)
         if key in _CUSTOM_FONT_CACHE:
@@ -446,15 +534,15 @@ def render_themed_progress(reading: ProgressReading, art=None, options=None) -> 
         Display.render_image(still, 0, 0, RenderMode.TOP_LEFT_ALIGNED,
                              screen_w, screen_h, zoom)
 
-    # The primary line stays where the legacy text was; the aux line moves
-    # below the percent so the two never collide.
+    # The title stays above the frame; the percent is only an internal
+    # input to choose_frame() when this screen hides it.
     Display.write_message_multiline(
         Display.split_message(reading.text, FontPurpose.LIST,
                               clip_to_device_width=True),
         screen_h * _DEFAULT_PRIMARY_Y,
     )
 
-    if reading.percent is not None:
+    if reading.show_percent and reading.percent is not None:
         pct = (options or {}).get("percent") or {}
         try:
             x = int(float(pct.get("x", _DEFAULT_PERCENT["x"])) * screen_w)
@@ -482,7 +570,18 @@ def render_themed_progress(reading: ProgressReading, art=None, options=None) -> 
             Display.render_text(text, x, y, color, FontPurpose.LIST,
                                 RenderMode.MIDDLE_CENTER_ALIGNED)
 
-    if reading.bottom_text is not None:
+    if reading.bottom_lines:
+        step = max(1, int(screen_h * 0.045))
+        y = screen_h * _DEFAULT_AUX_Y
+        for line in reading.bottom_lines:
+            if not line:
+                continue
+            Display.write_message_multiline(
+                Display.split_message(line, FontPurpose.LIST,
+                                      clip_to_device_width=True),
+                y)
+            y += step
+    elif reading.bottom_text is not None:
         Display.write_message_multiline(
             Display.split_message(reading.bottom_text, FontPurpose.LIST,
                                   clip_to_device_width=True),
@@ -500,14 +599,19 @@ _PROGRESS_BAR_TRACK_FALLBACK = (128, 128, 128)
 _TRACK_DIM_FACTOR = 0.35
 
 
-def _dim_track(color):
+def fallback_bar_colors():
+    """The (fill, track) colors used when the theme has no usable color."""
+    return (_PROGRESS_BAR_FILL_FALLBACK, _PROGRESS_BAR_TRACK_FALLBACK)
+
+
+def dim_track(color):
     """Dim a fill color into its track color (pure, no Theme needed)."""
     return tuple(
         max(0, min(255, int(round(c * _TRACK_DIM_FACTOR)))) for c in color
     )
 
 
-def _normalize_color(value):
+def normalize_color(value):
     """Coerce a Theme color to a 3-tuple of ints; raise if unparsable."""
     seq = tuple(value)
     if len(seq) != 3:
@@ -518,6 +622,12 @@ def _normalize_color(value):
     return color
 
 
+# Private aliases kept for existing callers/tests; the public names above are
+# the supported seam API.
+_dim_track = dim_track
+_normalize_color = normalize_color
+
+
 def screen_text_color():
     """The colour of ordinary on-screen text (the "Now downloading" line).
 
@@ -525,9 +635,10 @@ def screen_text_color():
     on ANY failure (Theme unavailable / unparsable value).
     """
     try:
-        from themes.theme import Theme
-
-        return _normalize_color(Theme.text_color(FontPurpose.MESSAGE))
+        theme = _lazy_theme()
+        if theme is None:
+            return None
+        return normalize_color(theme.text_color(FontPurpose.MESSAGE))
     except Exception:
         return None
 
@@ -540,8 +651,8 @@ def bar_colors():
     """
     fill = screen_text_color()
     if fill is None:
-        return (_PROGRESS_BAR_FILL_FALLBACK, _PROGRESS_BAR_TRACK_FALLBACK)
-    return (fill, _dim_track(fill))
+        return fallback_bar_colors()
+    return (fill, dim_track(fill))
 
 
 def render_percentage_bar(percentage):
@@ -610,8 +721,8 @@ def render_legacy_progress(reading: ProgressReading) -> None:
 
 # Registered style drawers.
 _STYLE_DRAWERS = {
-    LEGACY_STYLE: render_legacy_progress,
-    THEMED_STYLE: render_themed_progress,
+    ProgressStyle.LEGACY: render_legacy_progress,
+    ProgressStyle.THEMED: render_themed_progress,
 }
 
 
@@ -620,3 +731,16 @@ def render_progress(reading: ProgressReading) -> None:
     style = select_progress_style(reading)
     drawer = _STYLE_DRAWERS.get(style, render_legacy_progress)
     drawer(reading)
+
+
+def emit_progress(kind, payload, legacy_display) -> None:
+    """Dispatch one emitter payload without repeating the themed switch.
+
+    ``legacy_display`` is the site's own legacy drawing callable; themed
+    payloads always go through :func:`render_progress`. Wire kind strings stay
+    exactly ``"legacy"`` / ``"themed"``.
+    """
+    if kind == ProgressStyle.THEMED:
+        render_progress(payload)
+    else:
+        legacy_display(payload)

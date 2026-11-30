@@ -141,6 +141,29 @@ log = setup_logging()
 # PyUI
 # ---------------------------------------------------------------------------
 
+# The updater is a separate process: it cannot import PyUI's SDL-bound seam,
+# so this id mirrors utils.progress_renderer.LoadingScreen.UPDATER_EXTRACTION
+# and travels as the optional 4th wire arg. The PyUI listener turns it into a
+# ProgressReading and renders it through the same renderer as every other loading screen.
+UPDATER_LOADING_SCREEN_ID = "updaterExtraction"
+
+
+def extraction_reading(name, count, total):
+    """Raw updater-extraction counts; the PyUI seam derives the percent.
+
+    No ``count * 100 // total`` here: the listener builds a ProgressReading and
+    the seam owns the hidden count -> percent conversion. The filename and the
+    count line are kept as the two auxiliary texts.
+    """
+    return {
+        "text": name,
+        "current": count,
+        "total": total,
+        "bottom": f"{count} / {total} files",
+        "loadingScreen": UPDATER_LOADING_SCREEN_ID,
+    }
+
+
 class PyUiMessenger:
 
     SOCKET_ADDR = b"\x0050980"
@@ -188,24 +211,21 @@ class PyUiMessenger:
     def progress_bar(
         self,
         text,
-        percent,
+        current,
+        total,
         bottom="",
-        surface=None
+        loading_screen=None
     ):
-        args = [
-            text,
-            str(percent)
-        ]
+        # Raw counts travel over the wire; PyUI's seam converts them to %.
+        # Keeping ``bottom`` positional makes the screen id index stable.
+        args = [text, str(current), str(total), bottom]
 
-        if bottom:
-            args.append(bottom)
-
-        if surface:
-            args.append(surface)
+        if loading_screen:
+            args.append(loading_screen)
 
         self.send(
             json.dumps({
-                "cmd": "TEXT_WITH_PERCENTAGE_BAR",
+                "cmd": "TEXT_WITH_COUNTS",
                 "args": args
             })
         )
@@ -1364,7 +1384,6 @@ def extract_with_progress(
     )
 
     count = 0
-    last_pct = -1
 
     with open(
         LOG_LOCATION,
@@ -1412,22 +1431,14 @@ def extract_with_progress(
 
             count += 1
 
-            pct = (
-                count * 100 // total
+            reading = extraction_reading(name, count, total)
+            ui.progress_bar(
+                reading["text"],
+                reading["current"],
+                reading["total"],
+                reading["bottom"],
+                loading_screen=reading["loadingScreen"]
             )
-
-            if (
-                pct != last_pct
-                or count == total
-            ):
-
-                ui.progress_bar(
-                    name,
-                    pct,
-                    f"{count} / {total} files"
-                )
-
-                last_pct = pct
 
         proc.wait()
 
