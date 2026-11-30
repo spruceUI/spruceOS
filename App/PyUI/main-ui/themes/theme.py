@@ -128,7 +128,18 @@ class Theme():
             Device.get_device().get_audio_system().audio_play_wav(cls._button_press_wav)
 
     @classmethod
-    def convert_theme_if_needed(cls, path, width, height):
+    def convert_theme_if_needed(cls, path, width, height, apply_options=False):
+        # A reinstall, a restore or an interrupted apply leaves the files out of step with the
+        # saved theme options. Apply them, then restart so everything loads from the new files.
+        if apply_options and os.path.isfile(os.path.join(path, "options", "manifest.json")):
+            try:
+                from menus.settings.theme.theme_options_apply import ThemeOptionsApply
+                if ThemeOptionsApply.apply_with_progress(path):
+                    Device.get_device().exit_pyui()
+                    return
+            except Exception:
+                PyUiLogger.get_logger().exception("Theme options apply at startup failed")
+
         resolution_specific_config = f"config_{width}x{height}.json"
         config_path = os.path.join(path, resolution_specific_config)
 

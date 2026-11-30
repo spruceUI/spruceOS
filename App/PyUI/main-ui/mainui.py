@@ -250,25 +250,9 @@ def main():
         with log_timing("Display Present", PyUiLogger.get_logger()):    
             Display.present()
         
-        # A reinstall, an external sync or an interrupted apply leaves the files out of step with
-        # the saved choice. Apply it now, then reload what was loaded from the old files.
-        if main_ui_mode and os.path.isfile(os.path.join(selected_theme, "options", "manifest.json")):
-            try:
-                from menus.settings.theme.theme_options_apply import ThemeOptionsApply
-                with log_timing("Theme options apply", PyUiLogger.get_logger()):
-                    applied = ThemeOptionsApply.apply_with_progress(selected_theme)
-                if applied:
-                    Theme._asset_cache.clear()
-                    Theme.set_theme_path(selected_theme, Device.get_device().screen_width(),
-                                         Device.get_device().screen_height(), setup_audio=False)
-                    Display.clear_cache()
-                    Display._unload_bg_texture()
-                    Display.restore_bg()
-            except Exception:
-                PyUiLogger.get_logger().exception("Theme options apply at startup failed")
-
         #2nd init is just to allow scaling if needed
-        Theme.convert_theme_if_needed(selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height())
+        Theme.convert_theme_if_needed(selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height(),
+                                      apply_options=main_ui_mode)
         Controller.init()
         if main_ui_mode:
             shutdown.arm(Display.present_farewell, Controller.controller_interface.signal_wakeup_fd())

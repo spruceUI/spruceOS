@@ -843,7 +843,7 @@ class ImageRescaleTests(unittest.TestCase):
         with open(self.cfg) as fh:
             self.assertEqual(json.load(fh)["userKey"], 7)
 
-    def convert(self, makes_folders=True):
+    def convert(self, makes_folders=True, apply_options=None, apply=None):
         from themes.theme import Theme
 
         def patch(path, w, h, images_only=False):
@@ -851,10 +851,43 @@ class ImageRescaleTests(unittest.TestCase):
                 for base in ("skin", "icons"):
                     os.makedirs(os.path.join(path, "%s_%dx%d" % (base, w, h)), exist_ok=True)
             return True
+        apply = apply or mock.MagicMock(return_value=False)
+        stub = mock.MagicMock()
+        stub.ThemeOptionsApply.apply_with_progress = apply
+        kwargs = {} if apply_options is None else {"apply_options": apply_options}
         with mock.patch("themes.theme.ThemePatcher.patch_theme", side_effect=patch) as pt, \
-                mock.patch("themes.theme.Device") as dev:
-            Theme.convert_theme_if_needed(self.theme, 800, 600)
+                mock.patch("themes.theme.Device") as dev, \
+                mock.patch("themes.theme.PyUiLogger") as logger, \
+                mock.patch.dict(sys.modules, {"menus.settings.theme.theme_options_apply": stub}):
+            Theme.convert_theme_if_needed(self.theme, 800, 600, **kwargs)
+        self.logger = logger
+        self.apply = apply
         return pt, dev.get_device.return_value.exit_pyui
+
+    def test_convert_applies_options_then_restarts(self):
+        pt, exit_pyui = self.convert(apply_options=True, apply=mock.MagicMock(return_value=True))
+        self.apply.assert_called_once_with(self.theme)
+        exit_pyui.assert_called_once_with()
+        pt.assert_not_called()
+
+    def test_convert_continues_when_options_not_applied(self):
+        pt, exit_pyui = self.convert(apply_options=True)
+        self.apply.assert_called_once_with(self.theme)
+        pt.assert_called_once_with(self.theme, 800, 600, images_only=True)
+
+    def test_convert_does_not_apply_options_by_default(self):
+        self.convert()
+        self.apply.assert_not_called()
+
+    def test_convert_does_not_apply_options_without_manifest(self):
+        os.remove(os.path.join(self.theme, "options", "manifest.json"))
+        self.convert(apply_options=True)
+        self.apply.assert_not_called()
+
+    def test_convert_logs_and_continues_when_apply_raises(self):
+        pt, exit_pyui = self.convert(apply_options=True, apply=mock.MagicMock(side_effect=RuntimeError("x")))
+        self.logger.get_logger.return_value.exception.assert_called_once()
+        pt.assert_called_once_with(self.theme, 800, 600, images_only=True)
 
     def test_convert_rescales_missing_images_only(self):
         pt, exit_pyui = self.convert()
