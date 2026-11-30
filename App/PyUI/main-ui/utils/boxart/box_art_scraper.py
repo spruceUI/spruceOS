@@ -42,10 +42,17 @@ def build_boxart_scrape_legacy_message(count, total, found=None):
             .replace("{found}", str(found)))
 
 
+def build_boxart_scrape_title(count, total):
+    """The original top line, including its live ``(count/total)``."""
+    return (Language.label("scrapingBoxartProgress", "Scraping box art... ({count}/{total})")
+            .replace("{count}", str(count))
+            .replace("{total}", str(total)))
+
+
 def build_boxart_scrape_reading(count, total, found=None):
     """Real count/total percent; "Found N so far" stays as bottom text."""
     return ProgressReading(
-        text=Language.label("scrapingBoxartTitle", "Scraping box art..."),
+        text=build_boxart_scrape_title(count, total),
         current=count,
         total=total,
         bottom_text=(Language.label("boxartScrapeFound", "Found {found} so far")
