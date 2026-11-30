@@ -293,6 +293,70 @@ migrate_yabasanshiro_data() {
     log_message "Yaba Sanshiro migration: copied .yabasanshiro into Saves"
 }
 
+# The generic Saturn core is now yabasanshiro_libretro.so and the PowerVR builds are
+# gone. A full update never cleans RetroArch/, so remove the old files here.
+remove_retired_saturn_cores() {
+    for _file in /mnt/SDCARD/RetroArch/.retroarch/cores64/yabasanshiro_generic_libretro.so \
+        /mnt/SDCARD/RetroArch/.retroarch/cores64/yabasanshiro_a133p_libretro.so; do
+        [ -e "$_file" ] || [ -L "$_file" ] || continue
+        if rm -f "$_file"; then
+            log_message "Removed retired Saturn core file: $_file"
+        else
+            log_message "Failed to remove retired Saturn core file: $_file"
+            _upgrade_warnings=1
+        fi
+    done
+}
+
+# A restore drops a saved pick or per-game override that is no longer an option,
+# so move the old core name to the new one in every Saturn emulator key.
+migrate_saturn_core_name() {
+    for _cfg in /mnt/SDCARD/Saves/spruce/emu_backups/SATURN.json /mnt/SDCARD/Emu/SATURN/config.json; do
+        [ -f "$_cfg" ] || continue
+
+        jq -e '
+            [.menuOptions | to_entries[] | select(.key | startswith("Emulator")) | .value |
+                (.selected == "yabasanshiro_generic_libretro") or
+                ((.overrides | type == "object") and any(.overrides[]; . == "yabasanshiro_generic_libretro"))
+            ] | any
+        ' "$_cfg" >/dev/null
+        _status=$?
+        case "$_status" in
+            1) continue ;;
+            0) ;;
+            *)
+                log_message "Failed to inspect Saturn core selections in $_cfg"
+                _upgrade_warnings=1
+                continue
+                ;;
+        esac
+
+        _tmp="$(mktemp "${_cfg}.tmp.XXXXXX")" || {
+            log_message "Failed to create temporary file for $_cfg"
+            _upgrade_warnings=1
+            continue
+        }
+        if cp -p "$_cfg" "$_tmp" && jq '
+            .menuOptions |= with_entries(
+                if (.key | startswith("Emulator")) then
+                    .value |= (
+                        if .selected == "yabasanshiro_generic_libretro" then .selected = "yabasanshiro_libretro" else . end |
+                        if (.overrides | type) == "object" then
+                            .overrides |= map_values(if . == "yabasanshiro_generic_libretro" then "yabasanshiro_libretro" else . end)
+                        else . end
+                    )
+                else . end
+            )
+        ' "$_cfg" > "$_tmp" && mv -f "$_tmp" "$_cfg"; then
+            log_message "SATURN: migrated yabasanshiro_generic_libretro selections to yabasanshiro_libretro in $_cfg"
+        else
+            rm -f "$_tmp"
+            log_message "Failed to migrate Saturn core selections in $_cfg"
+            _upgrade_warnings=1
+        fi
+    done
+}
+
 _upgrade_warnings=0
 enable_spruce_context_buttons
 if ! update_shader_presets; then
@@ -334,6 +398,8 @@ if ! migrate_yabasanshiro_data; then
     log_message "Failed to migrate Yaba Sanshiro data"
     _upgrade_warnings=1
 fi
+remove_retired_saturn_cores
+migrate_saturn_core_name
 
 # -------------------- UPGRADE COMPLETION --------------------
 if [ "$_upgrade_warnings" -eq 0 ]; then
