@@ -34,7 +34,17 @@ log() {
     echo "$(date '+%F %T') [$$] $*" >> "$LOG"
 }
 
+# The log is on the eMMC and takes all of spruce's output, so it is capped: once past LOG_MAX_BYTES at a launch it
+# becomes $LOG.old (the one before is dropped) and a fresh log starts. At most about twice the cap stays on disk.
+LOG_MAX_BYTES=262144
+rotate_log() {
+    [ -f "$LOG" ] || return 0
+    [ "$(wc -c < "$LOG")" -gt "$LOG_MAX_BYTES" ] || return 0
+    mv -f "$LOG" "$LOG.old"
+}
+
 if [ "$1" != "--session" ]; then
+    rotate_log
     if [ -e "$FALLBACK_FLAG" ]; then
         log "fallback flag set: running the stock frontend"
         exec "$STOCK_FRONTEND"
