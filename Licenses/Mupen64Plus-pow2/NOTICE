@@ -13,13 +13,14 @@ The executable links the components below into one program. Each keeps its own l
 |   parallel-rsp (beebono fork) | its ext/parallel-rsp | MIT or LGPL-3.0-or-later (taken under LGPL here) |
 |   GNU Lightning | inside parallel-rsp | LGPL-3.0-or-later |
 | mupen64plus-audio-altru (fork of audio-sdl) | ext/mupen64plus-audio-altru | GPL-2.0-or-later |
-| mupen64plus-input-suxty | ext/mupen64plus-input-suxty | GPL-2.0-or-later |
+| mupen64plus-input-suxty | ext/mupen64plus-input-suxty | GPL-2.0-or-later (own code), plus its English VRU word labels from gopher64: GPL-3.0-only |
+|   PocketSphinx (VRU speech recognition) | its ext/pocketsphinx | BSD-2-Clause (with BSD-3 / MIT parts); the shipped voice/en-us model BSD-2-Clause |
 
-Combined work: GPL-2.0-only cannot be combined with LGPL-3.0 or GPL-3.0, but every GPL component above is "or later", so the executable as a
-whole is distributed under GPL-3.0-or-later (GPLv3 section 5, LGPLv3 section 4). The complete corresponding source is this repository with its
+Combined work: GPL-2.0-only cannot be combined with LGPL-3.0 or GPL-3.0, but every GPL component above is "or later" except suxty's word
+labels, which are GPL-3.0-only, so the executable as a whole is distributed under GPL version 3 (GPLv3 section 5, LGPLv3 section 4). The complete corresponding source is this repository with its
 submodules (the LGPL relink right is met by it: build with bundle/build-bundle.sh). Statically linked system libraries: libpng, zlib
 (permissive licences); the C++ runtime (libstdc++, libgcc) is linked statically under the GCC Runtime Library Exception.
 SDL2 (zlib licence) is linked dynamically.
 
-Credits: see the NOTICE.md of arMLEt (rsp-hle, parallel-rsp, Lightning), foir's README (angrylion-rdp-plus as the accuracy oracle) and each
+Credits: see the NOTICE.md of arMLEt (rsp-hle, parallel-rsp, Lightning) and of suxty (gopher64's VRU word table), foir's README (angrylion-rdp-plus as the accuracy oracle) and each
 component's headers.

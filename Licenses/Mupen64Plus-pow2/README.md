@@ -6,49 +6,35 @@ are ignored with a warning. SDL2 stays dynamic (the device's own). Generic armv8
 
 ## What Is Inside
 
-- **Core (dento)**: `mupen64plus-core-dento`, our core fork; new arm64 dynarec on aarch64. Built with a built-in plugin table
-  (`M64P_STATIC_PLUGINS`), no OSD (suxty draws the menu). Core option of the fork: `Core[RspResumeDelay]` (cycles before a task the RSP plugin left unfinished, one that waits for the
-  CPU, is run again on the next SP status write; default 262144, upstream 1000). Gauntlet Legends resumed its task ~800 times per frame at
-  1000; with the default 4-6 times, 31.3 -> 20.5 us per primitive on the RK3566. Only a task left unfinished is affected: no other game of
-  the sets leaves one. `Core[RspGfxTaskDelay]` (the cycles between the end of a graphics task and its SP interrupt, default 0 = upstream's
-  1000) is experimental: it changes the game's pacing, not the cost per primitive, and above 32000 the Rare games (Conker, Jet Force Gemini)
-  stop rendering (their RSP watchdog). `Core[RdpFullSyncDelay]` (the cycles between the end of a graphics task and its DP interrupt, i.e.
-  the full sync; default 600000, upstream 4000) stands in for the RDP's drawing time: a game that starts its next frame when the last one
-  is drawn (Gauntlet Legends draws one per VI with an instant RDP, where the console managed about every second one) paces itself by it.
-  The Rare games are unaffected by it (their watchdog is on the SP interrupt). It must stay under one VI (811000): at 900000 every
-  60 fps game (Mischief Makers, Dr. Mario, Ridge Racer, Pilotwings, Smash ...) halves its frames; at 600000 none of the 66 games of the
-  rgdsplus changed its drawn frames in game, only a few boot sequences and Gauntlet (full speed on the RK3566, 26.8 -> 17.9 ms/VI on
-  the H700). `Core[RdpFullSyncDelayMax]` (default 900000) makes it adaptive: while the emulator is behind real time the delay rises
-  4000 a VI towards the maximum (the game then draws fewer frames, as it did on a console too slow for it, instead of slow motion) and
-  falls back 20000 a second of VIs with slack; a game that keeps up never leaves the minimum. Hot Wheels (race) and the Pokemon Snap
-  zoom go from 24-27 ms/VI to full speed at half the frames on both devices; Banjo-Tooie and Mario Tennis are VI-locked at 30 and
-  unchanged. A game marginally behind (Pilotwings' intro) hunts between 60 and 30 frames. Max <= Delay makes it fixed, which the
-  equivalence harness sets (the delay would otherwise depend on the wall clock).
-  With foir (its optional `RdpSyncClocks` export) the delay is no longer a constant: foir estimates the RDP clocks of the commands before
-  each full sync from the primitives' shapes (armN64's model: area by cycle type plus setup; foir docs/design.md) and the DP interrupt
-  comes `Core[RdpClockScale]` (default 250 %) of that later, rising towards `Core[RdpClockScaleMax]` (400 %) while behind, at the
-  same rates as above; `RdpFullSyncDelay(Max)` remain the fallback for plugins without the export and the fixed/adaptive switch.
-  Why: a game with two full syncs a frame paid the constant twice (Mario Party 2: 40 fps instead of 60 in its double-sync scenes, 60
-  with the estimate). At 250 % Gauntlet's ~325k-clock frames get about the old 600000; F-Zero X, Mario Tennis, Super Mario 64 and Hot
-  Wheels' race draw the same frames as with the constant (desktop, 90 s from boot).
-  Dynarec (arm64): a block exit through a conditional branch is linked through its stub (upstream left those unlinked because `b.cond`
-  reaches only 1 MB, so every taken one called the C linker: 6.7 % of Banjo-Tooie's emulation thread), and the indirect-jump lookup
-  reads a compact shadow of the block hash table (one cache line, no list entry to chase: 5.3 -> 2.6 %). Together 34.0 -> 32.2 ms per
-  drawn VI in Banjo-Tooie on the RK3566, 36.5 -> 34.7 on the H700; Mario Tennis 30.4 -> 29.4 on the H700. Bit-exact (same code runs).
+- **Core (dento)**: `mupen64plus-core-dento`, our core fork; new arm64 dynarec on aarch64, with conditional block exits linked and a
+  faster indirect-jump lookup. The DP interrupt is delayed by an estimate of the RDP's drawing time (from foir), so games that pace
+  themselves by it draw the frames the console did instead of running slow; while the emulator is behind, the delay grows and the game
+  drops frames instead of going into slow motion. Built with a built-in plugin table, no OSD. Options, reasons and measurements:
+  [docs/core.md](docs/core.md).
 - **Front-end (inn)**: `mupen64plus-ui-inn`, the console front-end; in bundle mode the core is the executable itself.
-- **Video (foir)**: `mupen64plus-rdp-foir`, LLE software RDP, hand-written NEON kernels, order-exact worker threads, no GPU rendering path.
-- **RSP (arMLEt)**: `mupen64plus-rsp-armlet`, rsp-hle audio/JPEG/video HLE, native C/NEON graphics for the known ucodes (probe + validated latch for
-  unknown ones), parallel-rsp's Lightning JIT as the reference and fallback for everything else, RDP list coalescing.
-- **Audio (altru)**: `mupen64plus-audio-altru`, audio-sdl fork: dynamic rate control instead of pause/delay sync, normal-pitch fast-forward,
-  automatic buffer size.
-- **Input (suxty)**: `mupen64plus-input-suxty`, gamepad-only in-game menu: states, reset, remapping, hotkeys, foir and altru options.
+- **Video (foir)**: `mupen64plus-rdp-foir`, LLE software RDP: hand-written NEON kernels with per-state specialised variants, order-exact
+  worker threads, no GPU rendering path. Frames finish behind the game instead of at the full sync; per-game speed / accuracy toggles
+  (mip-mapping off among them), widescreen, smoothing, frame skip.
+- **RSP (arMLEt)**: `mupen64plus-rsp-armlet`, rsp-hle's audio / JPEG / video HLE and native C / NEON graphics for the known ucodes: F3D
+  (with Sprite2D), F3DEX 1.x (with the Rej and L3DEX builds), F3DEX2 and its dialects, S2DEX 1.x / 2.x, and the studios' own ones: Rare
+  (Diddy Kong Racing, Jet Force Gemini), Factor 5 (Rogue Squadron, Indiana Jones, Battle for Naboo), ZSortp, T3DUX, Boss Game Studios
+  (World Driver Championship, Stunt Racer 64, whose ucode also mixes the audio) and SETA (Saint Andrews, Morita Shougi 64, Pachinko 365 Nichi, Tetris 64). An unknown ucode is derived from a known one, checked against the JIT on the game's own tasks and then switched on. parallel-rsp's
+  Lightning JIT is the reference and the fallback for everything else. Games still mostly on the fallback:
+  [docs/game-coverage.md](docs/game-coverage.md).
+- **Audio (altru)**: `mupen64plus-audio-altru`, audio-sdl fork: dynamic rate control instead of pause / delay sync, time-stretch
+  concealment when the core is late, normal-pitch fast-forward, automatic buffer size, own NEON resampler.
+- **Input (suxty)**: `mupen64plus-input-suxty`, gamepad-only in-game menu: save states (with auto-save on quit), reset, remapping,
+  hotkeys, per-game profiles, pak switching and rumble, foir and altru options.
+
+Each component's own README and `docs/` have the details.
 
 ## Layout
 
 | path | content |
 |---|---|
 | `ext/` | the six components as submodules (`devel` branches) |
-| `bundle/` | `build-bundle.sh`, `gen-rename.py`, `check-clashes.py`, generated rename headers and export lists, `stdcxx_compat.cpp` |
+| `docs/` | `core.md` (the core fork's options and changes), `netplay.md` (netplay: use, determinism, what was tested), `game-coverage.md` (games on the fast graphics path, and those not yet) |
+| `bundle/` | `build-bundle.sh`, `gen-rename.py`, `check-clashes.py`, generated rename headers and export lists (`rename-*.h`, `extra-*.txt`, `core_api.*`), `stdcxx_compat.cpp`, `device/` (on-device session scripts), `netplay/` (netplay test ROM and localhost runner) |
 | `LICENSES/`, `NOTICE` | licence texts and the per-component table |
 
 ## How It Is Linked
@@ -82,9 +68,14 @@ bundle/build-bundle.sh rg35xxsp                # (RG35_TOOLCHAIN overrides ../re
 ```
 
 - On spruce the process must be called `./mupen64plus`: rename (or copy) `mupen64plus-pow2` at deploy time.
+- `voice/` next to the binary (6.4 MB) is the VRU's speech recognition (Hey You, Pikachu!): deploy it with the binary, or
+  leave it out for the pad list alone.
+- Netplay ([docs/netplay.md](docs/netplay.md)): `--netplay-host` on player 1 (it runs the relay server),
+  `--netplay-join <host>` on the others; the same binary and ROM on every player.
 - No OSD from the core; the in-game menu is suxty's.
 
 ## Licence
 
-GPL-3.0-or-later as a whole (foir and the arMLEt/Lightning combination are GPL-3 / LGPL-3, the rest is GPL-2.0-or-later). Per-component table in
+GPL version 3 as a whole (foir and the arMLEt/Lightning combination are GPL-3 / LGPL-3, suxty's VRU word labels GPL-3.0-only, the rest
+GPL-2.0-or-later). Per-component table in
 [NOTICE](NOTICE), texts in [LICENSES/](LICENSES).
