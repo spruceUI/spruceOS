@@ -102,6 +102,12 @@ fall_back() {
 
 log "---- spruce-session starting"
 
+# No core dumps from anything spruce runs. AisOS's core_pattern writes them to /storage/.cache/cores on the eMMC,
+# whose STORAGE partition is about 1.2 GB, with no size cap: one PyUI crash loop left eleven ~130 MB dumps there in
+# 80 seconds. Every process of the session inherits this limit; stock's own frontend keeps its setting. For live
+# debugging, AisOS ships gdb and gdbserver.
+ulimit -c 0
+
 # The card: wherever the selector mounted it, else the first SD partition that holds spruce.
 card_dev="$(awk -v m="$SELECTOR_MOUNT" '$2 == m { print $1; exit }' /proc/mounts)"
 card_dir="$SELECTOR_MOUNT"
