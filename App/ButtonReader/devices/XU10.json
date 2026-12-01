@@ -23,8 +23,11 @@
     },
     "power": {
       "kind": "pmic",
-      "node": "rk8xx_pwrkey",
-      "from": "measured: button-reader-XU10-2.txt"
+      "node": "rk805 pwrkey",
+      "match": [
+        "rk8xx_pwrkey"
+      ],
+      "from": "measured: dArkMoss's 5.10 kernel names it rk805 pwrkey (2026-11-30); its 4.4 kernel, rk8xx_pwrkey"
     },
     "vol": {
       "kind": "gpio-keys",
