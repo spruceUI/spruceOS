@@ -53,6 +53,7 @@ clean_stock_dirs "$card"
 
 LOG="$LOG" bash "$here/aisos_ddr_upgrade.sh" "$card" || log "the DDR init upgrade failed (see above); setup goes on"
 
+drop_core_dumps
 sync
 log "done: rebooting into spruce"
 sleep 1

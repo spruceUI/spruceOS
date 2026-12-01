@@ -85,6 +85,18 @@ automount_restore() {
     log "system.automount restored to ${_was:-1}"
 }
 
+# RGBox dumps core (200-300 MB, to the eMMC) when one of its apps reboots the unit. Call before such a reboot:
+# no dumps until the reboot resets core_pattern, and the ones already there are removed. $1 stands in for / in tests.
+drop_core_dumps() {
+    [ -n "$1" ] || echo '|/usr/bin/true' > /proc/sys/kernel/core_pattern
+    _n=0
+    for _c in "$1"/storage/.cache/cores/core.*; do
+        [ -f "$_c" ] && rm -f "$_c" && _n=$((_n + 1))
+    done
+    [ "$_n" -gt 0 ] && log "removed $_n core dumps from /storage/.cache/cores"
+    return 0
+}
+
 # Sets card_dev and card_dir to the first SD partition holding spruce, mounting it read-only at CARD_MOUNT when
 # nothing has it mounted. Status 1 when there is none.
 find_spruce_card() {
