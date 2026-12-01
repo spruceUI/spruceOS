@@ -34,7 +34,7 @@ log() {
     echo "$(date '+%F %T') [$$] $*" >> "$LOG"
 }
 
-# The log is on the eMMC and takes all of spruce's output, so it is capped: once past LOG_MAX_BYTES at a launch it
+# The log is on the eMMC, so it is capped: once past LOG_MAX_BYTES at a launch it
 # becomes $LOG.old (the one before is dropped) and a fresh log starts. At most about twice the cap stays on disk.
 LOG_MAX_BYTES=262144
 rotate_log() {
@@ -117,6 +117,12 @@ log "---- spruce-session starting"
 # 80 seconds. Every process of the session inherits this limit; stock's own frontend keeps its setting. For live
 # debugging, AisOS ships gdb and gdbserver.
 ulimit -c 0
+# Dumps already there (stock's RGBox left one per Spruce Setup or Restore Stock run, 200-300 MB each) go.
+_n=0
+for _c in /storage/.cache/cores/core.*; do
+    [ -f "$_c" ] && rm -f "$_c" && _n=$((_n + 1))
+done
+[ "$_n" -gt 0 ] && log "removed $_n core dumps from /storage/.cache/cores"
 
 # The card: wherever the selector mounted it, else the first SD partition that holds spruce.
 card_dev="$(awk -v m="$SELECTOR_MOUNT" '$2 == m { print $1; exit }' /proc/mounts)"
@@ -312,11 +318,20 @@ fi
 # Leave nothing of Weston's session behind for SDL to find.
 unset WAYLAND_DISPLAY SDL_VIDEODRIVER SDL_AUDIODRIVER
 export SYSTEMD_IGNORE_CHROOT=1
-log "running the updater"
+# Spruce's own output goes to RAM, not the eMMC, in a tmpfs of its own: a writer that never stops fills
+# SESSION_LOG_SIZE and no more. Not the card either: a log held open there keeps the card from unmounting at
+# poweroff. The end of it is copied to $LOG when spruce exits other than by powering off.
+SESSION_LOG_DIR=/run/spruce-session-log
+SESSION_LOG_SIZE=8m
+SESSION_LOG="$SESSION_LOG_DIR/session.log"
+mkdir -p "$SESSION_LOG_DIR" &&
+    { mountpoint -q "$SESSION_LOG_DIR" || mount -t tmpfs -o "size=$SESSION_LOG_SIZE,mode=0700" tmpfs "$SESSION_LOG_DIR"; } ||
+    SESSION_LOG=/dev/null
+log "running the updater (its output: $SESSION_LOG)"
 if [ -n "$root" ]; then
-    chroot "$root" /bin/sh -c "cd '$SPRUCE_MOUNT' && exec '$SPRUCE_MOUNT/.tmp_update/updater'" >> "$LOG" 2>&1
+    chroot "$root" /bin/sh -c "cd '$SPRUCE_MOUNT' && exec '$SPRUCE_MOUNT/.tmp_update/updater'" >> "$SESSION_LOG" 2>&1
 else
-    (cd "$SPRUCE_MOUNT" && exec "$SPRUCE_MOUNT/.tmp_update/updater") >> "$LOG" 2>&1
+    (cd "$SPRUCE_MOUNT" && exec "$SPRUCE_MOUNT/.tmp_update/updater") >> "$SESSION_LOG" 2>&1
 fi
 rc=$?
 
@@ -331,5 +346,8 @@ if [ -e "$POWEROFF_FLAG" ]; then
     done
     rm -f "$POWEROFF_FLAG"
     fall_back "spruce began a poweroff 120 s ago and it has not happened"
+fi
+if [ -f "$SESSION_LOG" ]; then
+    { echo "--- the end of spruce's output"; tail -c 32768 "$SESSION_LOG"; } >> "$LOG"
 fi
 fall_back "spruce exited (status $rc)"
