@@ -66,7 +66,7 @@ fi
 # spruce ships, so Netplay carries no DSperate of its own. One older than
 # that (no DS_LAN_TIMEOUT_MS; Netplay's Cores screen shows it as present, not
 # ready) plays this game offline rather than a session it cannot hold.
-if ! grep -q DS_LAN_TIMEOUT_MS "$real" 2>/dev/null; then
+if ! tr '\0' '\n' < "$real" | LC_ALL=C grep -F 'DS_LAN_TIMEOUT_MS' 2>/dev/null; then
 	echo "netplay: spruce's DSperate predates v3.5.0; playing offline" >&2
 	exec "$real" "$@"
 fi
