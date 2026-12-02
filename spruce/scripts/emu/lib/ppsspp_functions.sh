@@ -106,6 +106,11 @@ run_ppsspp() {
 		"PocketAIS")
 			export_sdl_gamecontroller_map positional
 			;;
+		# On dArkMoss's 5.10 kernel the XU10's pad has the GO-Super GUID, which PPSSPP's own db maps
+		# with another pad's layout (d-pad on Select/Start); the positional map for the same reasons.
+		"XU10")
+			export_sdl_gamecontroller_map positional
+			;;
 	esac
 
 	# accommodate both relative and absolute paths for PPSSPP bin location

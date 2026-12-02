@@ -29,8 +29,10 @@
         "DARKMOSS"
       ],
       "options": [
-        "Flycast-standalone",
-        "Flycast-libretro"
+        "Flycast-libretro",
+        "Flycast2024-libretro",
+        "Flycast2021-libretro",
+        "Flycast-standalone"
       ],
       "selected": "Flycast-standalone",
       "overrides": {}

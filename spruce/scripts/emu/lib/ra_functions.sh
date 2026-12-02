@@ -360,6 +360,10 @@ run_retroarch() {
 			;;
 	esac
 
+	# A platform cfg may name RetroArch's stdin (RA_STDIN). With a terminal there, RetroArch's udev input driver
+	# takes SIGSEGV for itself and a core's own handler never runs again: the Flycast cores die at launch.
+	if [ -n "${RA_STDIN:-}" ] && [ -r "$RA_STDIN" ]; then exec < "$RA_STDIN"; fi
+
 	ra_preload="$(vk_display_preload)"
 	if [ "$VERBOSE_EMU" = "1" ]; then
 		log_message "Running CMD: HOME=\"$RA_DIR/\" LD_PRELOAD=\"$ra_preload\" \"$RA_DIR/$RA_BIN\" $RA_PARAMS --log-file /mnt/SDCARD/Saves/spruce/retroarch.log -L \"$CORE_PATH\" \"$ROM_FILE\""

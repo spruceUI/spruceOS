@@ -29,7 +29,7 @@ in the spruce wrapper checks these files against their cfgs.
 | `identify` | string | how `helperFunctions.sh` picks this PLATFORM (cpuinfo string, os-release field, marker file) |
 | `cfg` | string | the cfg path in spruceOS, e.g. `spruce/scripts/platform/tina-stock/A30.cfg` |
 | `spruce_ref` | string | the spruceOS commit the cfg was read at (10 hex) |
-| `face_print` | string | `"nintendo"` (B bottom, A right, X top, Y left) or `"xbox"` (A bottom, B right, X left, Y top) |
+| `face_print` | string | `"nintendo"` (B bottom, A right, X top, Y left) or `"xbox"` (A bottom, B right, X left, Y top); the step prompts name its letters, and on `"xbox"` the picture shows them |
 | `sources` | object | id -> source (below) |
 | `controls` | object | slot -> control (below): every control the device has |
 | `absent` | object | slot -> one-line reason the device lacks it |

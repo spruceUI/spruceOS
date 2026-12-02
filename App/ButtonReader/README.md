@@ -11,8 +11,9 @@ shows the kernel's own codes.
   L1 L2, the volume keys, R2 R1, R3 (no Power: pressing it puts the device to sleep). Every
   element is always drawn: what the device lacks (Home, Fn, a volume key, a stick, a stick click)
   is grayed out. Each control lights while it is held; the Fn box shows the Fn switch's position
-  where there is one. Labels are PyUI's names for the codes, so on a board whose print differs
-  from its position (the XU10), the bottom button can read "A". The first line under the picture
+  where there is one. Labels are PyUI's names for the codes. Where a manifest says the print is
+  Xbox-style (the XU10), the face buttons show the printed letters instead: A bottom, B right,
+  X left, Y top, whatever PyUI names them. The first line under the picture
   names the device, or says "Unknown".
 - press any button: the **full diagnostic**. Guided steps ask for each control the device has, by
   position (each step skips itself after 7 s), then the picture opens. A face step names the

@@ -12,7 +12,7 @@
   "arch": "aarch64",
   "identify": "helperFunctions.sh: /proc/cpuinfo part 0xd04 (RK3326) + /etc/os-release OS_NAME=DARKMOSS, SPRUCE_PLATFORM=XU10 (PyUI device MAGICX_XU10, confirmed in the Button Reader reports)",
   "cfg": "spruce/scripts/platform/darkmoss/XU10.cfg",
-  "spruce_ref": "e12204bf4",
+  "spruce_ref": "d4d81258b2",
   "face_print": "xbox",
   "sources": {
     "pad": {
@@ -23,8 +23,11 @@
     },
     "power": {
       "kind": "pmic",
-      "node": "rk8xx_pwrkey",
-      "from": "measured: button-reader-XU10-2.txt"
+      "node": "rk805 pwrkey",
+      "match": [
+        "rk8xx_pwrkey"
+      ],
+      "from": "measured: dArkMoss's 5.10 kernel names it rk805 pwrkey (2026-11-30); its 4.4 kernel, rk8xx_pwrkey"
     },
     "vol": {
       "kind": "gpio-keys",
@@ -163,7 +166,6 @@
     "button-reader-XU10-4.txt"
   ],
   "notes": [
-    "XU10.cfg exists only on the local branch at commit e12204bf4 (\"Add the MagicX XU10 (dArkMoss), beside the XU Mini M\"); it is not on origin/Development.",
     "Four Button Reader runs exist from the same session (2026-04-13, device clock). Runs 2 and 4 are complete and OK on every step (face buttons, d-pad, L1/R1/L2/R2, SELECT/START, L3/R3 stick clicks, MENU, VOL+/VOL-, both sticks full-range -1800..1800). Runs 1 and 3 show DIFFERENT presses early (e.g. pressing \"the BOTTOM face button\" reported DPAD_DOWN) and then stop after a handful of steps: almost certainly a tester mis-press/orientation slip on those two attempts, not a hardware fault, since runs 2 and 4 (same unit, same boot) are fully consistent with the cfg. Codes below follow the OK runs.",
     "Both analog sticks are confirmed present and move the full -1800..1800 range on ABS_X/ABS_Y and ABS_RX/ABS_RY (run 2), matching DEVICE_NUM_ANALOG_STICKS=2.",
     "face_print is \"xbox\" per the tester (2026-11-11): printed A bottom, B right, X left, Y top. Every other PLATFORM in this batch is \"nintendo\" by default; no evidence was found to override that for any of them."

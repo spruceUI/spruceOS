@@ -175,6 +175,7 @@ device_names() {
         A10Mini)          echo "A10MINI"; echo "DARKMOSS" ;;
         A10MiniV4)        echo "A10MINIV4"; echo "DARKMOSS" ;;
         XUMiniM)          echo "MAGICX_XU_MINI_M"; echo "DARKMOSS" ;;
+        XU10)             echo "MAGICX_XU10"; echo "DARKMOSS" ;;
         G350)             echo "G350";    echo "DARKMOSS" ;;
         V10)              echo "POWKIDDY_V10"; echo "DARKMOSS" ;;
         RG351P)           echo "ANBERNIC_RG351P"; echo "DARKMOSS" ;;
