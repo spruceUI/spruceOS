@@ -162,6 +162,12 @@ fi
 
 kill_network_services
 
+# A backup's own stamp says which upgrade scripts its data still needs, so the card's goes first. A backup
+# made without one (nightlies of late November 2026) keeps the card's.
+if 7zr l "$most_recent_backup" 2>/dev/null | grep -q '\.lastUpdate$'; then
+    rm -f /mnt/SDCARD/Saves/spruce/.lastUpdate /mnt/SDCARD/App/spruceRestore/.lastUpdate
+fi
+
 # Actual restore process
 log_message "Starting actual restore process..."
 cd /

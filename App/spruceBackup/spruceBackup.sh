@@ -131,6 +131,7 @@ folders="
 /mnt/SDCARD/Saves/spruce/backups/spruce-config.json
 /mnt/SDCARD/Saves/spruce/emu_backups
 /mnt/SDCARD/Saves/spruce/theme_backups
+/mnt/SDCARD/Saves/spruce/.lastUpdate
 "
 
 log_message "Folders to backup: $folders"
