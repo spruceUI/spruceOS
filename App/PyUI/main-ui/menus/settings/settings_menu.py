@@ -117,8 +117,12 @@ class SettingsMenu(ABC):
 
     def replace_dynamic_text_in_description(self, description):
         if(description):
-            # The name comes from a command; only run it where the text shows it.
-            hostname = Device.get_device().get_hostname_text() if "{hostname}" in description else ""
+            # The name comes from a command: run it once per list build, and only if some text shows it.
+            hostname = ""
+            if "{hostname}" in description:
+                if self._hostname_text is None:
+                    self._hostname_text = Device.get_device().get_hostname_text()
+                hostname = self._hostname_text
             description = description.format(ip_addr=Device.get_device().get_ip_addr_text(),
                                             hostname=hostname)
         return description
@@ -159,6 +163,7 @@ class SettingsMenu(ABC):
 
     def build_options_list_from_config_menu_options(self, category):
         option_list = []
+        self._hostname_text = None
         menu_options = CfwSystemConfig.get_menu_options(category=category)
 
         for name, option in menu_options.items():
