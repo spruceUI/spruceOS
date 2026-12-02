@@ -112,6 +112,7 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "snes9x": ["Snes9x"],
         "squirreljme": ["SquirrelJME"],
         "stella2014": ["Stella 2014"],
+        "stella2023": ["Stella 2023"],
         "superwhizkid": ["superwhizkid"],
         "swanstation": ["SwanStation"],
         "tgbdual": ["TGB Dual"],

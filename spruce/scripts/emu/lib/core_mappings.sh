@@ -105,6 +105,7 @@ get_core_folder() {
         "superwhizkid_libretro.so") echo "superwhizkid" ;;
         "squirreljme_libretro.so") echo "SquirrelJME" ;;
         "stella2014_libretro.so") echo "Stella 2014" ;;
+        "stella2023_libretro.so") echo "Stella 2023" ;;
         "swanstation_libretro.so") echo "SwanStation" ;;
         "tgbdual_libretro.so") echo "TGB Dual" ;;
         "theodore_libretro.so") echo "theodore" ;;
