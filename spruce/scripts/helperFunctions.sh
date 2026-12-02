@@ -877,6 +877,13 @@ read_only_check() {
 run_upgrade_scripts() {
     UPGRADE_SCRIPTS_DIR="/mnt/SDCARD/App/spruceRestore/UpgradeScripts"
     last_update_file="/mnt/SDCARD/Saves/spruce/.lastUpdate"
+    legacy_update_file="/mnt/SDCARD/App/spruceRestore/.lastUpdate"
+
+    # Up to 4.6.0 the stamp lived in the App tree and came back with the restored backup.
+    if [ ! -f "$last_update_file" ] && [ -f "$legacy_update_file" ]; then
+        mkdir -p "${last_update_file%/*}"
+        cp "$legacy_update_file" "$last_update_file"
+    fi
 
     if [ -f "$last_update_file" ]; then
         current_version=$(grep "spruce_version=" "$last_update_file" | cut -d'=' -f2 | tr -d '\r\n')
