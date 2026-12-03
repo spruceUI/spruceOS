@@ -175,20 +175,16 @@ class OnScreenKeyboard:
         return y + entry_bar_h
 
     def _render_key_grid(self, keys, start_y, key_w, key_h, key_w_offset):
-        screen_w = Device.get_device().screen_width()
-        grid_width = (len(keys[0]) - 1) * key_w_offset + key_w
-        grid_x_pad = max(self._GRID_X_PAD, (screen_w - grid_width) // 2)
-
         self.touch_key_width = key_w
         self.touch_key_height = key_h
         self.touch_key_x_offset = key_w_offset
-        self.touch_key_x_pad = grid_x_pad
+        self.touch_key_x_pad = self._GRID_X_PAD
         self.touch_key_y = start_y
 
         next_y = start_y
         for row_index, key_row in enumerate(keys):
             for key_index, key in enumerate(key_row):
-                x = grid_x_pad + key_w_offset * key_index
+                x = self._GRID_X_PAD + key_w_offset * key_index
                 if self._is_key_highlighted(row_index, key_index, key):
                     color = Theme.text_color_selected(FontPurpose.ON_SCREEN_KEYBOARD)
                     Display.render_image(
