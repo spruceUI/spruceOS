@@ -83,7 +83,7 @@ class ThemeOptionsColorsMenu():
         if ControllerInput.A == input:
             new_color = RgbPicker.show_rgb_picker(current, role_name)
         elif ControllerInput.X == input:
-            text = OnScreenKeyboard().get_input(role_name, current.lstrip("#"))
+            text = OnScreenKeyboard().get_input(role_name, current.lstrip("#"), mode="hex")
             if not text:
                 return
             new_color = RgbPicker.normalize_hex_color(text)
