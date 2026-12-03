@@ -435,5 +435,13 @@
     "noValidRoms": "Không có ROM hợp lệ để chạy.",
     "selectOptionPrompt": "Chọn {name}",
     "patchingThemeAssets": "Đang tối ưu theme sang asset nhanh hơn",
-    "noCoreFound": "Không tìm thấy core"
+    "noCoreFound": "Không tìm thấy core",
+    "keyboardHintSelect": "A Chọn",
+    "keyboardHintDelete": "B Xóa",
+    "keyboardHintShift": "L1 Shift",
+    "keyboardHintCaps": "R1 Caps",
+    "keyboardHintDone": "START Xong",
+    "keyboardHintCancel": "SELECT Hủy",
+    "keyboardHintShow": "Y Hiện",
+    "keyboardHintHide": "Y Ẩn"
 }

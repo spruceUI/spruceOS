@@ -36,7 +36,7 @@ class WifiMenu:
         # to inline.
         PyUiLogger.get_logger().info(f"Selected {net.ssid}!")
         if(net.requires_password()):
-            password = self.on_screen_keyboard.get_input(Language.label("wifiPassword", "WiFi Password"))
+            password = self.on_screen_keyboard.get_input(Language.label("wifiPassword", "WiFi Password"), mask=True)
             if(password is not None and 8 <= len(password) <= 63):
                 Display.display_message(
                     Language.label("updatingWifiConfig", "Updating config file for {ssid} with password {password}")
