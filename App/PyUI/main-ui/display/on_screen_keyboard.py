@@ -20,7 +20,8 @@ class OnScreenKeyboard:
     _CURSOR_IDLE_STOP_SECONDS = 30.0
     _ENTRY_TEXT_X_OFFSET = 10
     _GRID_X_PAD = 10
-    _HINT_KEY_COLOR = (255, 210, 80)
+    _HINT_KEY_COLOR_DARK_BG = (255, 210, 80)
+    _HINT_KEY_COLOR_LIGHT_BG = (20, 90, 180)
     _HINT_HORIZONTAL_MARGIN = 16
     _HINT_SEPARATOR = " \u00b7 "
     _HINT_ITEMS = (
@@ -174,16 +175,20 @@ class OnScreenKeyboard:
         return y + entry_bar_h
 
     def _render_key_grid(self, keys, start_y, key_w, key_h, key_w_offset):
+        screen_w = Device.get_device().screen_width()
+        grid_width = (len(keys[0]) - 1) * key_w_offset + key_w
+        grid_x_pad = max(self._GRID_X_PAD, (screen_w - grid_width) // 2)
+
         self.touch_key_width = key_w
         self.touch_key_height = key_h
         self.touch_key_x_offset = key_w_offset
-        self.touch_key_x_pad = self._GRID_X_PAD
+        self.touch_key_x_pad = grid_x_pad
         self.touch_key_y = start_y
 
         next_y = start_y
         for row_index, key_row in enumerate(keys):
             for key_index, key in enumerate(key_row):
-                x = self._GRID_X_PAD + key_w_offset * key_index
+                x = grid_x_pad + key_w_offset * key_index
                 if self._is_key_highlighted(row_index, key_index, key):
                     color = Theme.text_color_selected(FontPurpose.ON_SCREEN_KEYBOARD)
                     Display.render_image(
@@ -402,11 +407,19 @@ class OnScreenKeyboard:
             labels.append(y_hint)
         return [self._split_hint_pair(item) for item in labels]
 
+    @classmethod
+    def _hint_key_color(cls, label_color):
+        """Pick a high-contrast button color based on the theme's hint label brightness."""
+        r, g, b = label_color[:3]
+        luminance = 0.299 * r + 0.587 * g + 0.114 * b
+        return cls._HINT_KEY_COLOR_DARK_BG if luminance >= 128 else cls._HINT_KEY_COLOR_LIGHT_BG
+
     def _draw_hint_segment(self, text, x, y, color, purpose, scaled_font):
         if scaled_font is not None:
             return Display.render_text_using_font(
                 scaled_font, text, x, y, color, purpose,
-                render_mode=RenderMode.TOP_LEFT_ALIGNED, alpha=255,
+                render_mode=RenderMode.TOP_LEFT_ALIGNED,
+                cache_purpose=(purpose, scaled_font.line_height),
             )
         return Display.render_text(
             text=text, x=x, y=y, purpose=purpose,
@@ -437,6 +450,7 @@ class OnScreenKeyboard:
             pair_lines = [pairs]
 
         label_color = Theme.text_color(purpose)
+        key_color = self._hint_key_color(label_color)
         y = start_y + max(4, key_h // 4)
         for row_pairs in pair_lines:
             row_text = self._HINT_SEPARATOR.join(btn + lbl for btn, lbl in row_pairs)
@@ -444,7 +458,7 @@ class OnScreenKeyboard:
             cur_x = max(0, (screen_w - total_w) // 2)
             row_h = 0
             for idx, (btn_tok, lbl_tok) in enumerate(row_pairs):
-                btn_w, btn_h = self._draw_hint_segment(btn_tok, cur_x, y, self._HINT_KEY_COLOR, purpose, scaled_font)
+                btn_w, btn_h = self._draw_hint_segment(btn_tok, cur_x, y, key_color, purpose, scaled_font)
                 cur_x += btn_w
                 row_h = max(row_h, btn_h)
                 tail = lbl_tok + (self._HINT_SEPARATOR if idx < len(row_pairs) - 1 else "")
