@@ -37,7 +37,9 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
            Device.get_device().prompt_power_down()
     
     def lumination_adjust(self, input: ControllerInput):
-        if(ControllerInput.X == input and self.has_display_settings()):
+        if(ControllerInput.X == input
+                and not Device.get_device().get_system_config().simple_mode_enabled()
+                and self.has_display_settings()):
             DisplaySettingsMenu().show_menu()
         elif(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
             Device.get_device().lower_lumination()
@@ -142,6 +144,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
                 and not Device.get_device().get_system_config().simple_mode_enabled()):
             hints.append(BottomBarHint(ControllerInput.X, Language.theme_settings()))
         elif(selected_entry is not None and selected_entry.get_primary_text() == Language.backlight()
+                and not Device.get_device().get_system_config().simple_mode_enabled()
                 and self.has_display_settings()):
             hints.append(BottomBarHint(ControllerInput.X, Language.display_settings()))
         elif(selected_entry is not None and selected_entry.get_primary_text() == Language.wifi()
