@@ -802,7 +802,10 @@ class DeviceCommon(AbstractDevice):
         return []
 
     def lcd_frequency(self):
-        return getattr(self.system_config, "lcd_frequency", 0) or 0
+        try:
+            return int(getattr(self.system_config, "lcd_frequency", 0) or 0)
+        except (TypeError, ValueError):
+            return 0
 
     def set_lcd_frequency(self, hz):
         pass
