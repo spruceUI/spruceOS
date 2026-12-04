@@ -5,7 +5,8 @@ from utils.logger import PyUiLogger
 
 
 class LcdFrequency:
-    TABLE_PATH = os.path.join(os.path.dirname(__file__), "lcd_frequency.json")
+    # Shared with the shell helpers (miyoo_lcd_frequency.sh), which live beside it
+    TABLE_PATH = "/mnt/SDCARD/spruce/scripts/platform/utils/miyoo/miyoo_lcd_frequency.json"
     _table = None
 
     @staticmethod
