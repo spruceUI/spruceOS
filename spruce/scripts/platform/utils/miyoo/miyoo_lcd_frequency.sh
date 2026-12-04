@@ -1,12 +1,12 @@
 #!/bin/sh
 # shellcheck shell=dash  # busybox ash supports `local`
 # LCD backlight PWM frequency helpers. Source this file; it only defines functions.
-# Data lives in the table shared with PyUI (lcd_frequency.json): each model names a
+# Data lives in miyoo_lcd_frequency.json beside this file, also read by PyUI: each model names a
 # profile (node, unit, frequency floors) and its default Hz. LCD_FREQ_ENTRY merges them.
 
 LCD_FREQ_ENTRY='(.models[$m] // empty) as $e | (.profiles[$e.profile] // empty) + $e'
 
-LCD_FREQ_TABLE="${LCD_FREQ_TABLE:-/mnt/SDCARD/App/PyUI/main-ui/devices/miyoo/lcd_frequency.json}"
+LCD_FREQ_TABLE="${LCD_FREQ_TABLE:-/mnt/SDCARD/spruce/scripts/platform/utils/miyoo/miyoo_lcd_frequency.json}"
 
 # Echo the active Hz for <model>, or nothing for Default/unsupported.
 lcd_freq_hz() {
