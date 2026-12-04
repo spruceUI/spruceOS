@@ -19,7 +19,8 @@
       "available": "Netplay plays FC with the checked core.",
       "ready": "Shared screen: both devices see one console.",
       "present": "This FC.pak uses a core Netplay does not drive.",
-      "absent": "No FC.pak on this device."
+      "absent": "No FC.pak on this device.",
+      "nopak": "No FC or FDS pak on this device."
     },
     "GB": {
       "ready": "Link cable, a Game Boy each.",
@@ -30,7 +31,7 @@
     },
     "GBA": {
       "ready": "Link: Wireless Adapter, Pokemon, Advance Wars.",
-    "paired": "mGBA Dual: both consoles on each device.",
+      "paired": "mGBA Dual: both consoles on each device.",
       "available": "Netplay plays GBA with the checked core.",
       "present": "This GBA.pak uses a core Netplay does not drive.",
       "absent": "No GBA.pak on this device."
@@ -39,21 +40,24 @@
       "available": "Netplay plays MD with the checked core.",
       "ready": "Shared screen: both devices see one console.",
       "present": "This MD.pak uses a core Netplay does not drive.",
-      "absent": "No MD.pak on this device."
+      "absent": "No MD.pak on this device.",
+      "nopak": "No MD pak on this device."
     },
     "PS": {
       "available": "Netplay plays PS with the checked core.",
       "ready": "Shared screen, experimental.",
       "ready.my282": "Experimental. The A30 cannot pair with others.",
       "present": "This PS.pak uses a core Netplay does not drive.",
-      "absent": "No PS.pak on this device."
+      "absent": "No PS.pak on this device.",
+      "nopak": "No PS pak on this device."
     },
     "SFC": {
       "available": "Netplay plays SFC with the checked core.",
       "ready": "Shared screen: both devices see one console.",
       "ready.my282": "Shared screen; pairs with others via Supafaust.",
       "present": "This SFC.pak uses a core Netplay does not drive.",
-      "absent": "No SFC.pak on this device."
+      "absent": "No SFC.pak on this device.",
+      "nopak": "No SFC or SUPA pak on this device."
     },
     "32X": {
       "ready": "Shared screen, untested.",
@@ -79,7 +83,8 @@
       "available": "Netplay plays Game Gear with the checked core.",
       "ready": "Shared screen. Gear-to-Gear is not emulated.",
       "present": "This GG.pak uses a core Netplay does not drive.",
-      "absent": "Not installed. Add it from NextUI's extras."
+      "absent": "Not installed. Add it from NextUI's extras.",
+      "nopak": "No Game Gear pak. Add GG from NextUI's extras."
     },
     "MGBA": {
       "instanced": "Instanced link: both GBAs on each device.",
@@ -98,7 +103,8 @@
       "available": "Netplay plays SegaCD with the checked core.",
       "ready": "Shared screen, untested.",
       "present": "This pak uses a core Netplay does not drive.",
-      "absent": "Not installed. Add it from NextUI's extras."
+      "absent": "Not installed. Add it from NextUI's extras.",
+      "nopak": "No Sega CD or 32X pak. Add them from NextUI's extras."
     },
     "SG1000": {
       "ready": "Shared screen, untested.",
@@ -109,12 +115,37 @@
       "available": "Netplay plays Master System with the checked core.",
       "ready": "Shared screen, untested.",
       "present": "This SMS.pak uses a core Netplay does not drive.",
-      "absent": "Not installed. Add it from NextUI's extras."
+      "absent": "Not installed. Add it from NextUI's extras.",
+      "nopak": "No Master System pak. Add SMS from NextUI's extras."
     },
     "SUPA": {
       "ready": "Shared screen, untested.",
       "present": "This SUPA.pak uses a core Netplay does not drive.",
       "absent": "Not installed. Add it from NextUI's extras."
+    },
+    "NGP": {
+      "nopak": "No Neo Geo Pocket pak. Add NGP or NGPC from NextUI's extras.",
+      "ready": "Link cable: both Neo Geo Pockets on each device.",
+      "present": "Netplay's RACE link core is missing from this install."
+    },
+    "WS": {
+      "nopak": "No WonderSwan pak. Get WonderSwan Color (WSC) from the Pak Store.",
+      "nopak.my282": "WonderSwan link needs a 64-bit device.",
+      "ready": "Link: both WonderSwans on each device.",
+      "unavailable": "Needs a 64-bit device: too slow here.",
+      "present": "Netplay's WonderSwan link core is missing from this install."
+    },
+    "GAMATE": {
+      "nopak": "No Gamate pak. Get Gamate from the Pak Store.",
+      "ready": "Link cable between two Gamates.",
+      "unavailable": "Both Gamates on one device need a 64-bit device.",
+      "present": "Netplay's Gamate core is missing from this install."
+    },
+    "N64": {
+      "ready": "Shared screen, analog sticks synced. 64-bit devices only.",
+      "unavailable": "Needs a 64-bit device: too slow here.",
+      "present": "Netplay plays N64 with ParaLLEl N64, which this device lacks.",
+      "nopak": "Netplay plays N64 on spruce's 64-bit devices."
     }
   },
   "gambatte": {
@@ -178,7 +209,10 @@
     },
     "powersave": {
       "on": "Lower latency while armed; uses more battery.",
-      "off": "The radio saves power, at some latency."
+      "off": "The radio saves power, at some latency.",
+      "reset": "Set On, but a reboot turned power saving back on. A turns it off again.",
+      "stray": "Set Off, but power saving stays off until the next reboot.",
+      "unapplied": "On, but the radio is still saving power in this session."
     },
     "adhoc_switch": {
       "on": "Disconnects from connected Wi-Fi to create Ad Hoc Network on quieter channel.",

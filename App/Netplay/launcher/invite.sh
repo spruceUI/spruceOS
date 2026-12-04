@@ -22,10 +22,22 @@
 #                     one this device has, and end the menu: spruce reopens it
 #                     there (several seconds: PyUI's own start-up)
 
-. /mnt/SDCARD/App/Netplay/launcher/firmware.sh
+if [ -z "$NETPLAY_PAK" ] && [ -r /tmp/netplay/active-pak ]; then
+	_ap="$(cat /tmp/netplay/active-pak 2>/dev/null)"
+	[ -f "$_ap/launcher/firmware.sh" ] && NETPLAY_PAK="$_ap"
+fi
+: "${NETPLAY_PAK:=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}"
+[ -f "$NETPLAY_PAK/launcher/firmware.sh" ] || NETPLAY_PAK=/mnt/SDCARD/App/Netplay
+. "$NETPLAY_PAK/launcher/firmware.sh"
 
 ROMS=$SDCARD_PATH/Roms
-JQ=$SDCARD_PATH/spruce/bin64/jq
+if [ -x "$SDCARD_PATH/spruce/bin64/jq" ] && "$SDCARD_PATH/spruce/bin64/jq" --version >/dev/null 2>&1; then
+	JQ=$SDCARD_PATH/spruce/bin64/jq
+elif [ -x "$SDCARD_PATH/spruce/bin/jq" ]; then
+	JQ=$SDCARD_PATH/spruce/bin/jq
+else
+	JQ=$(command -v jq 2>/dev/null || echo "$SDCARD_PATH/spruce/bin64/jq")
+fi
 STATE_FILE=$SDCARD_PATH/Saves/pyui-state.json
 LOG=$NETPLAY_STATE/invite.log
 
@@ -87,13 +99,18 @@ answer_back() {
 
 receive() {
 	system=$1 rel=$2 core=$3 nick=$4 nonce=${5:-}
+	case "$system" in ''|*/*|*..*|*'\'*|*\"*|*\`*|*\$*) return 0 ;; esac
+	case "$rel" in "$system/"*) ;; *) return 0 ;; esac
+	case "$rel" in *..*|/*|*'\'*) return 0 ;; esac
 	menu=$(pidof MainUI | awk '{print $1}')
 	if [ -z "$menu" ]; then log "dropped $rel from $nick: not in spruce's menu"; answer_back busy; return 0; fi
 	case "$(tr '\0' ' ' < "/proc/$menu/cmdline")" in
 		*-optionListFile*|*-msgDisplay*) log "dropped $rel from $nick: an app's menu is up"; answer_back busy; return 0 ;;
 	esac
 	mkdir /tmp/netplay-invite.lock 2>/dev/null || { log "dropped $rel from $nick: already asking"; answer_back busy; return 0; }
-	trap 'rmdir /tmp/netplay-invite.lock 2>/dev/null' EXIT
+	menu_stopped=0
+	saved_screen=
+	trap '[ "$menu_stopped" = 1 ] && kill -CONT "$menu" 2>/dev/null; [ -n "$saved_screen" ] && rm -f "$saved_screen"; rmdir /tmp/netplay-invite.lock 2>/dev/null' EXIT
 
 	file=$(basename "$rel")
 	title=${file%.*}
@@ -113,6 +130,7 @@ receive() {
 	# Drawn by Netplay's PyUI front end in spruce's own theme; netplay.elf
 	# holds the pad meanwhile, so the paused menu never sees the answer.
 	kill -STOP "$menu"
+	menu_stopped=1
 	# The menu only repaints what changes when it resumes, so give it back
 	# the screen it left: every page of the framebuffer, since it may be
 	# showing any of them.
@@ -122,15 +140,23 @@ receive() {
 		${art:+--art "$art"} --accept "$accept" --decline "NOT NOW" --browse "BROWSE $label" \
 		--timeout 60) > /dev/null 2>> "$LOG"
 	answer=$?
-	trap 'rmdir /tmp/netplay-invite.lock 2>/dev/null; rm -f "$saved_screen"' EXIT
 	case $answer in
 	0)
 		log "accepted $rel from $nick"
 		answer_back accepted
 		point_menu_at "$label" "$rom"
-		launcher=$SDCARD_PATH/Emu/$system/$("$JQ" -r '.launch' "$SDCARD_PATH/Emu/$system/config.json")
+		launch_rel=$("$JQ" -r '.launch // empty' "$SDCARD_PATH/Emu/$system/config.json" 2>/dev/null)
+		if [ -z "$launch_rel" ] || [ ! -f "$SDCARD_PATH/Emu/$system/$launch_rel" ]; then
+			log "no valid launcher for $system"
+			kill -CONT "$menu" 2>/dev/null
+			menu_stopped=0
+			return 0
+		fi
+		launcher=$SDCARD_PATH/Emu/$system/$launch_rel
+		esc_launcher=$(printf '%s' "$launcher" | sed 's/\([$`"\\]\)/\\\1/g')
 		escaped=$(printf '%s' "$rom" | sed 's/\([$`"\\]\)/\\\1/g')
-		printf 'chmod a+x "%s";"%s" "%s"' "$launcher" "$launcher" "$escaped" > /tmp/cmd_to_run.sh
+		printf 'chmod a+x "%s";"%s" "%s"' "$esc_launcher" "$esc_launcher" "$escaped" > /tmp/cmd_to_run.sh
+		menu_stopped=0
 		kill -9 "$menu"
 		;;
 	3)
@@ -138,6 +164,7 @@ receive() {
 		log "browsing $label at ${near:-the start} for $rel from $nick"
 		if [ -f "$rom" ]; then answer_back accepted; else answer_back missing; fi
 		point_menu_at "$label" "${near:-$rom}"
+		menu_stopped=0
 		kill -9 "$menu"
 		;;
 	*)

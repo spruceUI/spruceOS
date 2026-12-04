@@ -36,6 +36,27 @@
       "description": "In case of any problems, the last three sessions' game saves are backed up for you in the Netplay saves folder."
     },
     {
+      "title": "What's new in v1.3.0",
+      "since": "v1.3.0",
+      "upgrade": true,
+      "description": "Three and four players, more link systems, Nintendo 64 on spruce, and an app for Onion."
+    },
+    {
+      "title": "Three and four players",
+      "since": "v1.3.0",
+      "description": "Up to three devices can join a host on Wi-Fi or ad hoc. Games seat as many as their console's adapter allows; everyone else watches."
+    },
+    {
+      "title": "More systems",
+      "since": "v1.3.0",
+      "description": "Link play for Neo Geo Pocket, WonderSwan and Gamate, and Nintendo 64 on 64-bit spruce devices. On NextUI a system needs its emulator pak; Cores says where to get it."
+    },
+    {
+      "title": "Playing with older versions",
+      "since": "v1.3.0",
+      "description": "You can still play with friends on v1.2.0 and v1.1.0. New features turn on only when every device has them."
+    },
+    {
       "title": "What's new in v1.2.0",
       "since": "v1.2.0",
       "upgrade": true,
@@ -61,11 +82,6 @@
           "value": 0
         }
       ]
-    },
-    {
-      "title": "Playing with older versions",
-      "since": "v1.2.0",
-      "description": "You can still play with friends on v1.1.0. New features turn on only when both devices have them."
     },
     {
       "title": "Ready to play!",

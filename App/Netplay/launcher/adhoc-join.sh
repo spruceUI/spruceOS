@@ -144,11 +144,15 @@ while [ $attempt -le 5 ]; do
 		fi
 		w=1
 		while [ $w -le 8 ]; do
-			np_has_ip && break
+			IP=$(np_ip)
+			if [ $SPRUCE = 1 ]; then
+				case "$IP" in 10.0.0.*) break ;; *) IP= ;; esac
+			elif [ -n "$IP" ]; then
+				break
+			fi
 			sleep 1
 			w=$((w + 1))
 		done
-		IP=$(np_ip)
 		if [ -n "$IP" ]; then
 			say "rejoined $SSID as $IP (attempt $attempt)"
 			# Guard the session we just re-entered. Self-terminating and
@@ -181,7 +185,9 @@ while [ $attempt -le 5 ]; do
 		say "  no association (attempt $attempt)"
 	fi
 
-	killall -q wpa_supplicant 2>/dev/null
+	if [ $SPRUCE = 0 ]; then
+		killall -q wpa_supplicant 2>/dev/null
+	fi
 	[ $attempt -lt 5 ] && sleep 3
 	attempt=$((attempt + 1))
 done
@@ -189,8 +195,10 @@ done
 # Leave the radio usable rather than stranded: the launch continues either way,
 # and the shim will report that it never reached its peer.
 say "could not rejoin $SSID - restoring previous network"
-killall -q wpa_supplicant 2>/dev/null
-ip addr flush dev wlan0 2>/dev/null
+if [ $SPRUCE = 0 ]; then
+	killall -q wpa_supplicant 2>/dev/null
+	ip addr flush dev wlan0 2>/dev/null
+fi
 # Replaying the captured command is the portable route and is tried first:
 # the platform script performs a full rfkill/service teardown on top of the
 # stack we have already stopped, which was measured costing the Brick 10.1s
