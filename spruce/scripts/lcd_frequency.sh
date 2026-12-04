@@ -1,7 +1,10 @@
 #!/bin/sh
 # shellcheck shell=dash  # busybox ash supports `local`
 # LCD backlight PWM frequency helpers. Source this file; it only defines functions.
-# Data lives in the per-model table shared with PyUI (lcd_frequency.json).
+# Data lives in the table shared with PyUI (lcd_frequency.json): each model names a
+# profile (node, unit, frequency floors) and its default Hz. LCD_FREQ_ENTRY merges them.
+
+LCD_FREQ_ENTRY='(.models[$m] // empty) as $e | (.profiles[$e.profile] // empty) + $e'
 
 LCD_FREQ_TABLE="${LCD_FREQ_TABLE:-/mnt/SDCARD/App/PyUI/main-ui/devices/miyoo/lcd_frequency.json}"
 
@@ -13,7 +16,7 @@ lcd_freq_hz() {
         ''|*[!0-9]*|0) return 0 ;;
     esac
     node="$(jq -r --arg m "$model" --arg hz "$hz" \
-        'if .[$m].frequencies[$hz] != null then .[$m].period_node else empty end' \
+        "$LCD_FREQ_ENTRY | if .frequencies[\$hz] != null then .period_node else empty end" \
         "$LCD_FREQ_TABLE" 2>/dev/null)"
     [ -n "$node" ] && [ -e "$node" ] && echo "$hz"
     return 0
@@ -23,7 +26,7 @@ lcd_freq_hz() {
 lcd_freq_raw() {
     local model="$1" hz="$2" level="$3" bounds min max
     bounds="$(jq -r --arg m "$model" --arg hz "$hz" \
-        '.[$m].frequencies[$hz] | select(. != null) | "\(.min) \(.max)"' \
+        "$LCD_FREQ_ENTRY | .frequencies[\$hz] | select(. != null) | \"\\(.min) \\(.max)\"" \
         "$LCD_FREQ_TABLE" 2>/dev/null)"
     [ -n "$bounds" ] || return 0
     min="${bounds% *}"
@@ -39,7 +42,7 @@ lcd_freq_raw() {
 lcd_freq_write_period() {
     local model="$1" hz="$2" info node unit default_hz
     info="$(jq -r --arg m "$model" \
-        '.[$m] | select(. != null) | "\(.period_node) \(.period_unit) \(.default_hz)"' \
+        "$LCD_FREQ_ENTRY | \"\\(.period_node) \\(.period_unit) \\(.default_hz)\"" \
         "$LCD_FREQ_TABLE" 2>/dev/null)"
     [ -n "$info" ] || return 0
     node="${info%% *}"

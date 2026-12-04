@@ -17,7 +17,13 @@ class LcdFrequency:
             except Exception as e:
                 PyUiLogger.get_logger().warning(f"Unable to read LCD frequency table: {e}")
                 return None
-        return LcdFrequency._table.get(model_key)
+        entry = LcdFrequency._table.get("models", {}).get(model_key)
+        if entry is None:
+            return None
+        profile = LcdFrequency._table.get("profiles", {}).get(entry.get("profile"))
+        if profile is None:
+            return None
+        return {**profile, **entry}
 
     @staticmethod
     def is_supported(model_key):
