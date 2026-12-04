@@ -8,6 +8,7 @@ from menus.language.language import Language
 from menus.settings import settings_menu
 from menus.settings.about_menu import AboutMenu
 from menus.settings.extra_settings_menu import ExtraSettingsMenu
+from menus.settings.display_settings_menu import DisplaySettingsMenu
 from menus.settings.bluetooth_menu import BluetoothMenu
 from menus.settings.sound_settings import SoundSettings
 from menus.settings.tasks_menu import TasksMenu
@@ -34,7 +35,9 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
            Device.get_device().prompt_power_down()
     
     def lumination_adjust(self, input: ControllerInput):
-        if(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
+        if(ControllerInput.X == input and self.has_display_settings()):
+            DisplaySettingsMenu().show_menu()
+        elif(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
             Device.get_device().lower_lumination()
         elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
             Device.get_device().raise_lumination()
@@ -137,7 +140,21 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
         if(selected_entry is not None and selected_entry.get_primary_text() == Language.theme()
                 and not Device.get_device().get_system_config().simple_mode_enabled()):
             hints.append(BottomBarHint(ControllerInput.X, Language.theme_settings()))
+        elif(selected_entry is not None and selected_entry.get_primary_text() == Language.backlight()
+                and self.has_display_settings()):
+            hints.append(BottomBarHint(ControllerInput.X, Language.display_settings()))
         return hints
+
+    @staticmethod
+    def has_display_settings():
+        device = Device.get_device()
+        return (
+            device.supports_brightness_calibration()
+            or device.supports_contrast_calibration()
+            or device.supports_saturation_calibration()
+            or device.supports_hue_calibration()
+            or device.supports_rgb_calibration()
+        )
 
     def build_options_list(self):
         option_list = []
