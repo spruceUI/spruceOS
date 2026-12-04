@@ -7,6 +7,7 @@
 
 . "/mnt/SDCARD/spruce/scripts/platform/common32bit.sh"
 . "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
+. "/mnt/SDCARD/spruce/scripts/lcd_frequency.sh"
 
 get_config_path() {
     echo "/mnt/SDCARD/Saves/miyoo-mini-system.json"
@@ -109,12 +110,19 @@ device_init() {
     if [ "${MINI_PRIME_PWM_BACKLIGHT:-}" = "true" ]; then
         # export brightness settings
         [ -d /sys/class/pwm/pwmchip0/pwm0 ] || echo 0 > /sys/class/pwm/pwmchip0/export
-        # Unsure what this value should be, 1k seems to work
-        echo 1000 >  /sys/class/pwm/pwmchip0/pwm0/period
+        # 1k (the default) seems to work; the LCD Frequency setting overrides it (the node exists now)
+        _lcd_hz=$(lcd_freq_hz "$MINI_MODEL")
+        echo "${_lcd_hz:-1000}" >  /sys/class/pwm/pwmchip0/pwm0/period
         backlight=$(jq -r '.backlight' "$SYSTEM_JSON")
-        duty_cycle=$((backlight * 10))
+        duty_cycle=
+        [ -n "$_lcd_hz" ] && duty_cycle=$(lcd_freq_raw "$MINI_MODEL" "$_lcd_hz" "$backlight")
+        [ -n "$duty_cycle" ] || duty_cycle=$((backlight * 10))
         echo "$duty_cycle" > /sys/class/pwm/pwmchip0/pwm0/duty_cycle
         echo 1 >  /sys/class/pwm/pwmchip0/pwm0/enable
+    else
+        # Mini Flip: its period node already exists; PyUI's startup_init writes the duty right after
+        _lcd_hz=$(lcd_freq_hz "$MINI_MODEL")
+        [ -n "$_lcd_hz" ] && lcd_freq_write_period "$MINI_MODEL" "$_lcd_hz"
     fi
     killall -9 main ### SUPER important in preventing .tmp_update suicide
     start_audioserver_after_startup_sound &
@@ -316,6 +324,12 @@ set_backlight() {
     jq ".backlight = $value" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
     # Should we get this from path or always from PyUI?
     /mnt/SDCARD/App/PyUI/main-ui/devices/miyoo/mini/set_shared_memory 1 "$value"
+    # keymon also reacts to the shared-memory write; at a non-default frequency spruce writes the re-ranged duty itself
+    _lcd_hz=$(lcd_freq_hz "$MINI_MODEL")
+    if [ -n "$_lcd_hz" ]; then
+        _lcd_raw=$(lcd_freq_raw "$MINI_MODEL" "$_lcd_hz" "$value")
+        [ -n "$_lcd_raw" ] && echo "$_lcd_raw" > /sys/class/pwm/pwmchip0/pwm0/duty_cycle 2>/dev/null
+    fi
 }
 
 device_backlight_down() {
@@ -382,6 +396,7 @@ device_exit_sleep() {
     /customer/app/keymon &
     killall -q -SIGCONT $(echo $EMU_LIST) 2>/dev/null
     echo "GUI_SHOW 0 on" > "$SCREEN_BLANK_FILE" 2>/dev/null     # unblank screen
+    # The saved raw duty is restored and the period is untouched (no real suspend on the Mini), so the LCD frequency carries through
     if [ -f /tmp/saved_brightness ]; then
         cat /tmp/saved_brightness > "$BRIGHTNESS_FILE" 2>/dev/null  # restore previous brightness
     else
