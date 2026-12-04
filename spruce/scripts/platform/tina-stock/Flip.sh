@@ -13,7 +13,7 @@
 . "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
 . "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
 . "/mnt/SDCARD/spruce/scripts/platform/utils/usb_wifi_dongle.sh"
-. "/mnt/SDCARD/spruce/scripts/lcd_frequency.sh"
+. "/mnt/SDCARD/spruce/scripts/platform/utils/miyoo/miyoo_lcd_frequency.sh"
 
 get_config_path() {
     echo "/mnt/SDCARD/Saves/flip-system.json"
