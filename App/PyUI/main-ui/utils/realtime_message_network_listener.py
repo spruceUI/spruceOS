@@ -10,11 +10,7 @@ from option_select_ui import OptionSelectUI
 from utils.logger import PyUiLogger
 from utils.progress_renderer import (
     ProgressReading,
-    render_progress,
-    render_percentage_bar as _render_percentage_bar_impl,
-    bar_colors,
-    dim_track,
-    normalize_color,
+    progress_renderer,
 )
 
 
@@ -142,7 +138,7 @@ class RealtimeMessageNetworkListener:
     @staticmethod
     def _render_percentage_bar(percentage):
         """Draw the segmented box bar (thin delegate to the renderer seam)."""
-        return _render_percentage_bar_impl(percentage)
+        return progress_renderer.render_percentage_bar(percentage)
 
     def _handle_ui_message(self, raw_message: str):
         """Handle a JSON-formatted UI command."""
@@ -221,7 +217,7 @@ class RealtimeMessageNetworkListener:
                     last = self._last_count_percent.get(key)
                     if reading.percent != last or reading.percent == 100:
                         self._last_count_percent[key] = reading.percent
-                        render_progress(reading)
+                        progress_renderer.render_progress(reading)
 
             elif cmd == "TEXT_WITH_PERCENTAGE_BAR":
                 if args:
@@ -237,7 +233,7 @@ class RealtimeMessageNetworkListener:
                         bottom_text=bottom_text,
                         loading_screen=args[3] if len(args) > 3 else None,
                     )
-                    render_progress(reading)
+                    progress_renderer.render_progress(reading)
                 else:
                     self.logger.error("TEXT_WITH_PERCENTAGE_BAR missing args")
 

@@ -10,9 +10,9 @@ from utils.py_ui_config import PyUiConfig
 
 def _loading_renderer():
     """Import the seam lazily, like Display: it loads SDL-bound modules."""
-    from utils import progress_renderer
+    from utils import progress_renderer as renderer_module
 
-    return progress_renderer
+    return renderer_module
 
 
 def build_raproxy_cache_legacy_message(current, total):
@@ -37,12 +37,13 @@ def build_raproxy_cache_reading(current, total, current_label=None):
 
 
 def raproxy_cache_update(current, total, themed, current_label=None):
-    """("legacy", exact message) or ("themed", reading); no fake 100%."""
+    """Return a ProgressStyle and the legacy message or themed reading; no fake 100%."""
+    seam = _loading_renderer()
     if themed:
         reading = build_raproxy_cache_reading(current, total, current_label)
         if reading.percent is not None:
-            return ("themed", reading)
-    return ("legacy", build_raproxy_cache_legacy_message(current, total))
+            return (seam.ProgressStyle.THEMED, reading)
+    return (seam.ProgressStyle.LEGACY, build_raproxy_cache_legacy_message(current, total))
 
 
 def enabled():
@@ -156,7 +157,7 @@ def run_smart_cache(title):
 
     cmd = PyUiConfig.get_raproxy_cli_cmd()
     seam = _loading_renderer()
-    themed = seam.begin_progress_run(seam.LoadingScreen.RAPROXY_CACHE)
+    themed = seam.progress_renderer.begin_progress_run(seam.LoadingScreen.RAPROXY_CACHE)
     result = {}
     last_line = "Failed"
     try:
@@ -174,7 +175,7 @@ def run_smart_cache(title):
                     event_total = event.get("total", total)
                     kind, payload = raproxy_cache_update(
                         current, event_total, themed, event.get("current_label"))
-                    seam.emit_progress(kind, payload, Display.display_message)
+                    seam.progress_renderer.emit_progress(kind, payload, Display.display_message)
                 elif event.get("type") == "result":
                     result = event
     except Exception as e:

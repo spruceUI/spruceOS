@@ -24,8 +24,8 @@ from utils.logger import PyUiLogger
 from utils.progress_renderer import (
     ProgressReading,
     LoadingScreen,
-    begin_progress_run,
-    emit_progress,
+    ProgressStyle,
+    progress_renderer,
 )
 
 CHEATS_URL = "https://buildbot.libretro.com/assets/frontend/cheats.zip"
@@ -88,12 +88,12 @@ def build_cheats_download_reading(done, total):
 
 
 def cheats_download_update(done, total, themed):
-    """("legacy", exact message) or ("themed", reading); no fake 100%."""
+    """Return a ProgressStyle and the legacy message or themed reading; no fake 100%."""
     if themed:
         reading = build_cheats_download_reading(done, total)
         if reading.percent is not None:
-            return ("themed", reading)
-    return ("legacy", build_cheats_download_legacy_message(
+            return (ProgressStyle.THEMED, reading)
+    return (ProgressStyle.LEGACY, build_cheats_download_legacy_message(
         done // (1024 * 1024), total))
 
 
@@ -178,7 +178,7 @@ class CheatDownloader:
         have = os.path.exists(ZIP_PATH)
         if not Device.get_device().is_wifi_enabled():
             return have
-        themed = begin_progress_run(LoadingScreen.CHEATS_DOWNLOAD)
+        themed = progress_renderer.begin_progress_run(LoadingScreen.CHEATS_DOWNLOAD)
         request = Request(CHEATS_URL)
         if have:
             request.add_header("If-Modified-Since",
@@ -203,7 +203,7 @@ class CheatDownloader:
                         if mb != shown:
                             shown = mb
                             kind, payload = cheats_download_update(done, total, themed)
-                            emit_progress(kind, payload, self._message)
+                            progress_renderer.emit_progress(kind, payload, self._message)
             if self.cancelled or (total and done != total):
                 os.remove(tmp)
                 return have and not self.cancelled
