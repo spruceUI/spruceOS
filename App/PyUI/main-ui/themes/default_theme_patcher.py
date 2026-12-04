@@ -230,7 +230,11 @@ class DefaultThemePatcher():
             with open(config_path, 'r') as f:
                 config = json.load(f)
 
+            # The screensaver scales its own sizes when it draws (Theme._default_multiplier), so its block is copied as is
+            screensaver = config.pop("screensaver", None)
             scaled_config = cls._scale_json_values(config, scale, width_multiplier, height_multiplier, aspect_ratio_reset)
+            if screensaver is not None:
+                scaled_config["screensaver"] = screensaver
 
             os.makedirs(os.path.dirname(output_config_path), exist_ok=True)
             with open(output_config_path, 'w') as f:
