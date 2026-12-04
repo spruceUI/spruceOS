@@ -15,6 +15,7 @@ from menus.language.language import Language
 from devices.abstract_device import AbstractDevice
 from devices.bluetooth.bluetooth_command import BluetoothCommand
 from devices.miyoo.device_user_config import DeviceUserConfig
+from devices.miyoo.lcd_frequency import LcdFrequency
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from devices.wifi.wifi_scanner import WiFiNetwork, WiFiScanner
 from devices.wifi.wifi_status import WifiStatus
@@ -795,11 +796,20 @@ class DeviceCommon(AbstractDevice):
     def supports_rgb_calibration(self):
         return False
 
+    # Model key in the LCD frequency table (miyoo_lcd_frequency.json); None hides the setting
+    LCD_FREQUENCY_MODEL = None
+
+    def lcd_frequency_model(self):
+        return self.LCD_FREQUENCY_MODEL
+
     def supports_lcd_frequency(self):
-        return False
+        model = self.lcd_frequency_model()
+        return model is not None and LcdFrequency.is_supported(model)
 
     def lcd_frequency_options(self):
-        return []
+        if not self.supports_lcd_frequency():
+            return []
+        return LcdFrequency.options(self.lcd_frequency_model())
 
     def lcd_frequency(self):
         try:
@@ -808,7 +818,13 @@ class DeviceCommon(AbstractDevice):
             return 0
 
     def set_lcd_frequency(self, hz):
-        pass
+        if not self.supports_lcd_frequency():
+            return
+        self.system_config.reload_config()
+        self.system_config.set_lcd_frequency(hz)
+        self.system_config.save_config()
+        LcdFrequency.write_period(self.lcd_frequency_model(), hz)
+        self._set_lumination_to_config()
     
     def _set_disp_red_to_config(self):
         pass

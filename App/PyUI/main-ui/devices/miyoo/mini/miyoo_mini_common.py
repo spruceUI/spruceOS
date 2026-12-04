@@ -435,8 +435,9 @@ class MiyooMiniCommon(MiyooDevice):
             return
 
         try:
-            hz = LcdFrequency.active_hz(self.device_name, self.system_config.lcd_frequency)
-            duty_cycle = LcdFrequency.raw_level(self.device_name, hz, backlight)
+            model = self.lcd_frequency_model()
+            hz = LcdFrequency.active_hz(model, self.system_config.lcd_frequency)
+            duty_cycle = LcdFrequency.raw_level(model, hz, backlight)
             if duty_cycle is None:
                 duty_cycle = max(0, min(10, int(backlight))) * 10
             with open(self.BACKLIGHT_PWM_DUTY_CYCLE, "w") as f:
@@ -444,18 +445,8 @@ class MiyooMiniCommon(MiyooDevice):
         except Exception as e:
             PyUiLogger.get_logger().warning(f"Could not set backlight pwm: {e}")
 
-    def supports_lcd_frequency(self):
-        return LcdFrequency.is_supported(self.device_name)
-
-    def lcd_frequency_options(self):
-        return LcdFrequency.options(self.device_name)
-
-    def set_lcd_frequency(self, hz):
-        self.system_config.reload_config()
-        self.system_config.set_lcd_frequency(hz)
-        self.system_config.save_config()
-        LcdFrequency.write_period(self.device_name, hz)
-        self._set_lumination_to_config()
+    def lcd_frequency_model(self):
+        return self.device_name
 
     DISPLAY_DEVICE = "/dev/mi_disp"
     DISPLAY_CONTROL_NODE = "/proc/mi_modules/mi_disp/mi_disp0"
