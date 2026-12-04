@@ -51,11 +51,3 @@ lcd_freq_write_period() {
     [ "$unit" = "ns" ] && hz=$((1000000000 / hz))
     echo "$hz" > "$node"
 }
-
-# Echo the raw backlight value for <model> <level> when a frequency is active; else nothing.
-lcd_freq_backlight_raw() {
-    local hz
-    hz="$(lcd_freq_hz "$1")"
-    [ -n "$hz" ] || return 0
-    lcd_freq_raw "$1" "$hz" "$2"
-}
