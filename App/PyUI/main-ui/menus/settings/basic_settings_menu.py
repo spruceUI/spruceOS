@@ -9,6 +9,7 @@ from menus.settings import settings_menu
 from menus.settings.about_menu import AboutMenu
 from menus.settings.extra_settings_menu import ExtraSettingsMenu
 from menus.settings.display_settings_menu import DisplaySettingsMenu
+from menus.settings.cfw_system_settings_menu_for_category import CfwSystemSettingsMenuForCategory
 from menus.settings.bluetooth_menu import BluetoothMenu
 from menus.settings.sound_settings import SoundSettings
 from menus.settings.tasks_menu import TasksMenu
@@ -16,6 +17,7 @@ from menus.settings.theme.theme_selection_menu import ThemeSelectionMenu
 from menus.settings.theme.theme_settings_menu import ThemeSettingsMenu
 from menus.common.bottom_bar import BottomBarHint
 from themes.theme import Theme
+from utils.cfw_system_config import CfwSystemConfig
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
@@ -62,6 +64,8 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
         if(ControllerInput.A == input):
             self.wifi_menu.show_wifi_menu()
+        elif(ControllerInput.X == input and self.has_network_settings()):
+            CfwSystemSettingsMenuForCategory("Network Settings").show_menu()
 
     def show_bt_menu(self, input):
         if(ControllerInput.DPAD_LEFT == input or ControllerInput.DPAD_RIGHT == input):
@@ -143,6 +147,9 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
         elif(selected_entry is not None and selected_entry.get_primary_text() == Language.backlight()
                 and self.has_display_settings()):
             hints.append(BottomBarHint(ControllerInput.X, Language.display_settings()))
+        elif(selected_entry is not None and selected_entry.get_primary_text() == Language.wifi()
+                and self.has_network_settings()):
+            hints.append(BottomBarHint(ControllerInput.X, Language.settings_category("Network Settings")))
         return hints
 
     @staticmethod
@@ -154,6 +161,14 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
             or device.supports_saturation_calibration()
             or device.supports_hue_calibration()
             or device.supports_rgb_calibration()
+        )
+
+    @staticmethod
+    def has_network_settings():
+        menu_options = CfwSystemConfig.get_menu_options("Network Settings")
+        return any(
+            Device.supports_device(option.get("devices"))
+            for option in menu_options.values()
         )
 
     def build_options_list(self):
