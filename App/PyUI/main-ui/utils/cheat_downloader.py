@@ -21,6 +21,12 @@ from utils.boxart import ss_regions
 from utils.boxart.box_art_scraper import BoxArtScraper
 from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
+from utils.progress_renderer import (
+    ProgressReading,
+    LoadingScreen,
+    begin_progress_run,
+    emit_progress,
+)
 
 CHEATS_URL = "https://buildbot.libretro.com/assets/frontend/cheats.zip"
 CHEATS_DIR = "/mnt/SDCARD/RetroArch/.retroarch/cheats"
@@ -46,6 +52,49 @@ PREFERRED_REGIONS = {
 _REGION_WORDS = {}
 for _word, _key in ss_regions.NAME_REGIONS.items():
     _REGION_WORDS.setdefault(_key, _word)
+
+
+def _cheats_total_text(total):
+    """The old denominator: MB when known, otherwise the literal "?"."""
+    return str(total // (1024 * 1024) or "?")
+
+
+def build_cheats_download_legacy_message(done_mb, total):
+    """Exact pre-ticket message, byte-for-byte, including the "? MB" case."""
+    return (Language.label("cheatsDownloading", "Downloading cheats... {done} / {total} MB")
+            .replace("{done}", str(done_mb))
+            .replace("{total}", _cheats_total_text(total)))
+
+
+def build_cheats_download_bottom_text(done_mb, total):
+    """Keep the MB counts on the themed loading screen as auxiliary information."""
+    return (Language.label("cheatsDownloadingCounts", "{done} / {total} MB")
+            .replace("{done}", str(done_mb))
+            .replace("{total}", _cheats_total_text(total)))
+
+
+def build_cheats_download_reading(done, total):
+    """Real bytes/total percent (None when Content-Length was absent)."""
+    done_mb = done // (1024 * 1024)
+    return ProgressReading(
+        text=Language.label("cheatsDownloadingTitle", "Downloading cheats..."),
+        current=done,
+        total=total,
+        bottom_text=build_cheats_download_bottom_text(done_mb, total),
+        loading_screen=LoadingScreen.CHEATS_DOWNLOAD,
+        show_percent=False,
+        bottom_lines=(build_cheats_download_bottom_text(done_mb, total),),
+    )
+
+
+def cheats_download_update(done, total, themed):
+    """("legacy", exact message) or ("themed", reading); no fake 100%."""
+    if themed:
+        reading = build_cheats_download_reading(done, total)
+        if reading.percent is not None:
+            return ("themed", reading)
+    return ("legacy", build_cheats_download_legacy_message(
+        done // (1024 * 1024), total))
 
 
 def title_key(name: str) -> str:
@@ -129,6 +178,7 @@ class CheatDownloader:
         have = os.path.exists(ZIP_PATH)
         if not Device.get_device().is_wifi_enabled():
             return have
+        themed = begin_progress_run(LoadingScreen.CHEATS_DOWNLOAD)
         request = Request(CHEATS_URL)
         if have:
             request.add_header("If-Modified-Since",
@@ -152,8 +202,8 @@ class CheatDownloader:
                         mb = done // (1024 * 1024)
                         if mb != shown:
                             shown = mb
-                            self._message(Language.label("cheatsDownloading", "Downloading cheats... {done} / {total} MB")
-                                          .replace("{done}", str(mb)).replace("{total}", str(total // (1024 * 1024) or "?")))
+                            kind, payload = cheats_download_update(done, total, themed)
+                            emit_progress(kind, payload, self._message)
             if self.cancelled or (total and done != total):
                 os.remove(tmp)
                 return have and not self.cancelled
