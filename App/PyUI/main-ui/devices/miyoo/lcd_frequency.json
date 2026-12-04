@@ -24,6 +24,7 @@
   "models": {
     "MIYOO_MINI": {"profile": "miyoo_mini", "default_hz": 1000},
     "MIYOO_MINI_PLUS": {"profile": "miyoo_mini", "default_hz": 1000},
+    "MIYOO_MINI_V4": {"profile": "miyoo_mini", "default_hz": 1000},
     "MIYOO_MINI_FLIP": {"profile": "miyoo_mini", "default_hz": 800},
     "MIYOO_FLIP": {"profile": "miyoo_flip", "default_hz": 800}
   }
