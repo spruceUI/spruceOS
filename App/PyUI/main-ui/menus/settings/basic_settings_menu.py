@@ -45,7 +45,9 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
             Device.get_device().raise_lumination()
         
     def volume_adjust(self, input: ControllerInput):
-        if(ControllerInput.DPAD_LEFT == input):
+        if(ControllerInput.X == input):
+            SoundSettings().show_menu()
+        elif(ControllerInput.DPAD_LEFT == input):
             Device.get_device().volume_down()
         elif(ControllerInput.L1 == input):
             Device.get_device().volume_down()
@@ -131,11 +133,6 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
             sys.exit()
 
             
-    def launch_sound_options(self, input):
-        if (input == ControllerInput.A):
-            SoundSettings().show_menu()
-
-
     def get_bottom_bar_hints(self, selected_entry):
         hints = [
             BottomBarHint(ControllerInput.A, Language.label("selectText", "Select")),
@@ -150,6 +147,8 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
         elif(selected_entry is not None and selected_entry.get_primary_text() == Language.wifi()
                 and self.has_network_settings()):
             hints.append(BottomBarHint(ControllerInput.X, Language.settings_category("Network Settings")))
+        elif(selected_entry is not None and selected_entry.get_primary_text() == Language.volume()):
+            hints.append(BottomBarHint(ControllerInput.X, Language.sound_settings()))
         return hints
 
     @staticmethod
@@ -261,18 +260,6 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
                                 icon=None,
                                 value=self.launch_theme_settings
                         )
-            )
-
-            option_list.append(
-                GridOrListEntry(
-                    primary_text=Language.sound_settings(),
-                    value_text="",
-                    image_path=None,
-                    image_path_selected=None,
-                    description=None,
-                    icon=None,
-                    value=self.launch_sound_options
-                )
             )
 
             option_list.append(
