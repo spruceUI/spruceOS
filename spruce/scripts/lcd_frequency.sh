@@ -32,7 +32,7 @@ lcd_freq_raw() {
     min="${bounds% *}"
     max="${bounds#* }"
     case "$level" in
-        ''|*[!0-9-]*|-*) level=0 ;;
+        ''|*[!0-9]*) level=0 ;;
     esac
     [ "$level" -gt 10 ] && level=10
     echo $((min + level * (max - min) / 10))

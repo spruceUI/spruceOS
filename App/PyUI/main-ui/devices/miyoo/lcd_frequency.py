@@ -16,6 +16,7 @@ class LcdFrequency:
                     LcdFrequency._table = json.load(f)
             except Exception as e:
                 PyUiLogger.get_logger().warning(f"Unable to read LCD frequency table: {e}")
+                LcdFrequency._table = {}
                 return None
         entry = LcdFrequency._table.get("models", {}).get(model_key)
         if entry is None:
@@ -60,6 +61,8 @@ class LcdFrequency:
     @staticmethod
     def period_value(model_key, hz):
         entry = LcdFrequency.model(model_key)
+        if entry is None:
+            return None
         if not hz:
             hz = entry["default_hz"]
         if entry["period_unit"] == "ns":
