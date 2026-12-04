@@ -229,13 +229,13 @@ device_enter_sleep() {
 
 device_exit_sleep() {
     fix_sleep_sound_bug
+    flip_apply_lcd_frequency
     echo 0 >"$WAKE_ALARM_PATH" 2>/dev/null
     # A dongle that was the radio gets a bounded wait to re-enumerate, then the
     # system json decides whether WiFi comes back (the boot path's rule).
     if usb_wifi_wait_after_resume; then
         wifi_request apply --wait
     fi
-    flip_apply_lcd_frequency
 }
 
 device_lid_sensor_ready() {
