@@ -794,6 +794,18 @@ class DeviceCommon(AbstractDevice):
 
     def supports_rgb_calibration(self):
         return False
+
+    def supports_lcd_frequency(self):
+        return False
+
+    def lcd_frequency_options(self):
+        return []
+
+    def lcd_frequency(self):
+        return getattr(self.system_config, "lcd_frequency", 0) or 0
+
+    def set_lcd_frequency(self, hz):
+        pass
     
     def _set_disp_red_to_config(self):
         pass
