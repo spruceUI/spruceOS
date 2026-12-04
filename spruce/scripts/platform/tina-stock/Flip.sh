@@ -711,6 +711,17 @@ flip_apply_lcd_frequency() {
     lcd_freq_write_period MIYOO_FLIP "$_lcd_hz"
 }
 
+# dim_screen hook: below the active frequency's floor the panel is dark, so fade from
+# level 4 to just under level 0 at that frequency, over the default fade's ~3 s (59 x 50 ms).
+# Echoes nothing at Default, which keeps the generic fade.
+device_dim_screen_range() {
+    _dim_hz=$(lcd_freq_hz MIYOO_FLIP)
+    [ -n "$_dim_hz" ] || return 0
+    _dim_start=$(lcd_freq_raw MIYOO_FLIP "$_dim_hz" 4)
+    _dim_end=$(($(lcd_freq_raw MIYOO_FLIP "$_dim_hz" 0) - 1))
+    echo "$_dim_start $_dim_end 0.$(printf '%03d' $((2950 / (_dim_start - _dim_end))))"
+}
+
 device_contrast_down() {
     _contrast_level=$(get_pyui_config_value ".contrast" 10)
     if [ "$_contrast_level" -ge 2 ]; then
