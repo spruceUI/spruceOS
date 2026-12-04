@@ -1,0 +1,35 @@
+{
+  "MIYOO_MINI": {
+    "period_node": "/sys/class/pwm/pwmchip0/pwm0/period",
+    "period_unit": "hz",
+    "default_hz": 1000,
+    "frequencies": {
+      "10000": {"min": 22, "max": 100},
+      "12500": {"min": 24, "max": 100},
+      "25000": {"min": 28, "max": 100},
+      "40000": {"min": 30, "max": 100}
+    }
+  },
+  "MIYOO_MINI_FLIP": {
+    "period_node": "/sys/class/pwm/pwmchip0/pwm0/period",
+    "period_unit": "hz",
+    "default_hz": 800,
+    "frequencies": {
+      "10000": {"min": 22, "max": 100},
+      "12500": {"min": 22, "max": 100},
+      "25000": {"min": 26, "max": 100},
+      "40000": {"min": 28, "max": 100}
+    }
+  },
+  "MIYOO_FLIP": {
+    "period_node": "/sys/devices/platform/backlight/backlight/backlight/period",
+    "period_unit": "ns",
+    "default_hz": 800,
+    "frequencies": {
+      "10000": {"min": 8, "max": 140},
+      "12500": {"min": 10, "max": 100},
+      "25000": {"min": 45, "max": 90},
+      "40000": {"min": 65, "max": 115}
+    }
+  }
+}
