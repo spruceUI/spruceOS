@@ -7,7 +7,7 @@
 
 . "/mnt/SDCARD/spruce/scripts/platform/common32bit.sh"
 . "/mnt/SDCARD/spruce/scripts/platform/utils/watchdog_launcher.sh"
-. "/mnt/SDCARD/spruce/scripts/lcd_frequency.sh"
+. "/mnt/SDCARD/spruce/scripts/platform/utils/miyoo/miyoo_lcd_frequency.sh"
 
 get_config_path() {
     echo "/mnt/SDCARD/Saves/miyoo-mini-system.json"
