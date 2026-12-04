@@ -9,6 +9,7 @@ import os
 from controller.key_watcher_controller import KeyWatcherController
 from devices.charge.charge_status import ChargeStatus
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
+from devices.miyoo.lcd_frequency import LcdFrequency
 from devices.miyoo.miyoo_device import MiyooDevice
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
@@ -32,6 +33,8 @@ class MiyooFlip(MiyooDevice):
     MIYOO_STOCK_CONFIG_LOCATION = "/userdata/system.json"
     # Same levels as the shell hotkeys (Flip.cfg SYSTEM_BACKLIGHT_LEVEL_0..10)
     BACKLIGHT_TABLE = [1, 20, 35, 45, 60, 80, 100, 120, 150, 180, 220]
+    # device_name may be SPRUCE_MIYOO_FLIP, so the LCD frequency table key is fixed
+    LCD_FREQUENCY_MODEL = "MIYOO_FLIP"
 
     def __init__(self, device_name, main_ui_mode):
         self.device_name = device_name
@@ -210,8 +213,28 @@ class MiyooFlip(MiyooDevice):
 
     def _set_lumination_to_config(self):
         level = max(0, min(10, int(self.system_config.backlight)))
+        hz = LcdFrequency.active_hz(self.LCD_FREQUENCY_MODEL, self.system_config.lcd_frequency)
+        raw = LcdFrequency.raw_level(self.LCD_FREQUENCY_MODEL, hz, level)
+        if raw is not None:
+            # Stock order: period, brightness, period
+            LcdFrequency.write_period(self.LCD_FREQUENCY_MODEL, hz)
         with open("/sys/class/backlight/backlight/brightness", "w") as f:
-            f.write(str(self.BACKLIGHT_TABLE[level]))
+            f.write(str(self.BACKLIGHT_TABLE[level] if raw is None else raw))
+        if raw is not None:
+            LcdFrequency.write_period(self.LCD_FREQUENCY_MODEL, hz)
+
+    def supports_lcd_frequency(self):
+        return LcdFrequency.is_supported(self.LCD_FREQUENCY_MODEL)
+
+    def lcd_frequency_options(self):
+        return LcdFrequency.options(self.LCD_FREQUENCY_MODEL)
+
+    def set_lcd_frequency(self, hz):
+        self.system_config.reload_config()
+        self.system_config.set_lcd_frequency(hz)
+        self.system_config.save_config()
+        LcdFrequency.write_period(self.LCD_FREQUENCY_MODEL, hz)
+        self._set_lumination_to_config()
     
     def _set_contrast_to_config(self):
         ProcessRunner.run(["modetest", "-M", "rockchip", "-a", "-w", 
