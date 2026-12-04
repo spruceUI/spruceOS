@@ -101,7 +101,7 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
                             value_text="<    " + LcdFrequency.label(current_lcd_frequency) + "    >",
                             image_path=None,
                             image_path_selected=None,
-                            description=Language.get("lcdFrequencyDesc", "Backlight PWM frequency. Higher values reduce flicker; brightness levels are rescaled to stay visible"),
+                            description=Language.get("lcdFrequencyDesc", "Higher reduces flicker; low levels are raised to stay visible"),
                             icon=None,
                             value=self.lcd_frequency_adjust
                         )
