@@ -175,145 +175,137 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
     def build_options_list(self):
         option_list = []
+
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.power_off(),
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.shutdown
-                    )
+            GridOrListEntry(
+                primary_text=Language.power_off(),
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.shutdown
             )
+        )
+
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.backlight(),
-                        value_text="<    " + str(Device.get_device().lumination()) + "    >",
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.lumination_adjust
-                    )
+            GridOrListEntry(
+                primary_text=Language.backlight(),
+                value_text="<    " + str(Device.get_device().lumination()) + "    >",
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.lumination_adjust
             )
+        )
 
         if(Device.get_device().supports_volume()):
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.volume(),
-                            value_text="<    " + str(Device.get_device().get_volume()//5) + "    >",
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.volume_adjust
-                        )
+                GridOrListEntry(
+                    primary_text=Language.volume(),
+                    value_text="<    " + str(Device.get_device().get_volume()//5) + "    >",
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.volume_adjust
                 )
-        
+            )
 
         if(not Device.get_device().get_system_config().simple_mode_enabled()):
-
             if(Device.get_device().supports_wifi() and self.wifi_menu is not None):
                 option_list.append(
-                        GridOrListEntry(
-                                primary_text=Language.wifi(),
-                                value_text="<    " + (Device.get_device().get_ip_addr_text()) + "    >",
-                                image_path=None,
-                                image_path_selected=None,
-                                description=None,
-                                icon=None,
-                                value=self.show_wifi_menu
-                            )
-                    )
-            
-            if(Device.get_device().get_bluetooth_scanner() is not None):
-                option_list.append(
-                        GridOrListEntry(
-                                primary_text=Language.bluetooth(),
-                                value_text="<    " + Language.on_off_label(Device.get_device().is_bluetooth_enabled()) + "    >",
-                                image_path=None,
-                                image_path_selected=None,
-                                description=None,
-                                icon=None,
-                                value=self.show_bt_menu
-                            )
-                    )
-                
-        option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.theme(),
-                        value_text=Device.get_device().get_system_config().get_theme(),
+                    GridOrListEntry(
+                        primary_text=Language.wifi(),
+                        value_text="<    " + (Device.get_device().get_ip_addr_text()) + "    >",
                         image_path=None,
                         image_path_selected=None,
                         description=None,
                         icon=None,
-                        value=self.change_theme
+                        value=self.show_wifi_menu
                     )
+                )
+            if(Device.get_device().get_bluetooth_scanner() is not None):
+                option_list.append(
+                    GridOrListEntry(
+                        primary_text=Language.bluetooth(),
+                        value_text="<    " + Language.on_off_label(Device.get_device().is_bluetooth_enabled()) + "    >",
+                        image_path=None,
+                        image_path_selected=None,
+                        description=None,
+                        icon=None,
+                        value=self.show_bt_menu
+                    )
+                )
+
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.theme(),
+                value_text=Device.get_device().get_system_config().get_theme(),
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.change_theme
+            )
         )
-            
 
         if(not Device.get_device().get_system_config().simple_mode_enabled()):
             option_list.append(
-                        GridOrListEntry(
-                                primary_text=Language.theme_settings(),
-                                value_text=None,
-                                image_path=None,
-                                image_path_selected=None,
-                                description=None,
-                                icon=None,
-                                value=self.launch_theme_settings
-                        )
+                GridOrListEntry(
+                    primary_text=Language.theme_settings(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_theme_settings
+                )
             )
-
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.additional_settings(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_extra_settings
-                        )
+                GridOrListEntry(
+                    primary_text=Language.additional_settings(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_extra_settings
                 )
-
+            )
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.tasks(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_tasks
-                        )
+                GridOrListEntry(
+                    primary_text=Language.tasks(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_tasks
                 )
-
+            )
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.aboutThisDevice(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_about
-                        )
+                GridOrListEntry(
+                    primary_text=Language.aboutThisDevice(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_about
                 )
-
+            )
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.exit_py_ui(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.exit
-                        )
+                GridOrListEntry(
+                    primary_text=Language.exit_py_ui(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.exit
                 )
-        
-
+            )
         return option_list
 
 
