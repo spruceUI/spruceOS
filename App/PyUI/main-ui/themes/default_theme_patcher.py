@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import time
 from devices.device import Device
@@ -10,6 +11,7 @@ from utils.logger import PyUiLogger
 
 class DefaultThemePatcher():
     _last_display_time = 0
+    DEFAULT_LOADING_PREFIX = "app_loading"
     # Add properties you want to scale (case-sensitive)
     SCALABLE_KEYS = {"grid1x4","grid3x4","FontSize","gameSelectImgWidth","gameSelectImgHeight","gridGameSelectImgWidth",
                      "gridGameSelectImgHeight","listGameSelectImgWidth","listGameSelectImgHeight","gridMultiRowSelBgResizePadWidth",
@@ -94,9 +96,32 @@ class DefaultThemePatcher():
             return False
 
     @classmethod
+    def loading_frame_prefixes(cls, path, width, height):
+        config = os.path.join(path, f"config_{width}x{height}.json")
+        if not os.path.exists(config):
+            config = os.path.join(path, "config.json")
+        prefixes = {cls.DEFAULT_LOADING_PREFIX}
+        try:
+            with open(config, "r", encoding="utf-8") as f:
+                loading = json.load(f).get("loadingScreens")
+            if isinstance(loading, dict):
+                screens = loading.get("screens")
+                sources = [loading]
+                if isinstance(screens, dict):
+                    sources.extend(value for value in screens.values() if isinstance(value, dict))
+                for source in sources:
+                    prefix = source.get("loadingPrefix")
+                    if isinstance(prefix, str) and prefix:
+                        prefixes.add(prefix)
+        except (OSError, ValueError, AttributeError):
+            pass
+        return tuple(sorted(prefixes))
+
+    @classmethod
     def scale_theme(cls, config_path, theme_width, theme_height, target_width, target_height, images_only=False):
         from display.display import Display
         CachedExists.clear()
+        loading_prefixes = cls.loading_frame_prefixes(config_path, target_width, target_height)
         scale_width = target_width / theme_width
         scale_height = target_height / theme_height
         scale = min(scale_width, scale_height)
@@ -125,7 +150,7 @@ class DefaultThemePatcher():
         cls.patch_folder(os.path.join(config_path,"skin"),
                      os.path.join(config_path,f"skin_{target_width}x{target_height}"),
                      scale,
-                     theme_width, theme_height, target_width, target_height)
+                     theme_width, theme_height, target_width, target_height, loading_prefixes)
         
         Display.clear(Language.label("themePatchTitle", "Theme Patch"))
         Display.display_message_multiline([
@@ -139,7 +164,7 @@ class DefaultThemePatcher():
             cls.patch_folder(os.path.join(config_path,"icons"),
                         os.path.join(config_path,f"icons_{target_width}x{target_height}"),
                         scale,
-                        theme_width, theme_height, target_width, target_height)
+                        theme_width, theme_height, target_width, target_height, loading_prefixes)
     
         if images_only:
             return
@@ -151,7 +176,7 @@ class DefaultThemePatcher():
                      aspect_ratio_reset)
 
     @classmethod
-    def patch_folder(cls, input_folder, output_folder, scale, theme_width, theme_height, target_width, target_height):
+    def patch_folder(cls, input_folder, output_folder, scale, theme_width, theme_height, target_width, target_height, loading_prefixes=()):
         from display.display import Display
         PyUiLogger().get_logger().info(f"Patching theme [{input_folder}] to [{input_folder}] with scale factor [{scale}]")
         # Ensure the output directory exists
@@ -163,7 +188,7 @@ class DefaultThemePatcher():
 
             if os.path.isdir(input_path):
                 # Recursively patch subfolders
-                cls.patch_folder(input_path, output_path, scale, theme_width, theme_height, target_width, target_height)
+                cls.patch_folder(input_path, output_path, scale, theme_width, theme_height, target_width, target_height, loading_prefixes)
             elif os.path.isfile(input_path):
                 now = time.time()
                 if now - cls._last_display_time >= 1.0:
@@ -173,10 +198,10 @@ class DefaultThemePatcher():
                     ])
                     cls._last_display_time = now
                 # Process image file
-                cls.scale_image(input_path, output_path, scale, theme_width, theme_height, target_width, target_height)
+                cls.scale_image(input_path, output_path, scale, theme_width, theme_height, target_width, target_height, loading_prefixes)
 
     @staticmethod
-    def scale_image(input_file, output_file, scale, theme_width, theme_height, target_width, target_height):
+    def scale_image(input_file, output_file, scale, theme_width, theme_height, target_width, target_height, loading_prefixes=()):
         if os.path.exists(output_file):
             PyUiLogger().get_logger().info(f"Scaled version of {output_file} already exists, skipping scaling.")
         else:
@@ -187,19 +212,29 @@ class DefaultThemePatcher():
                 new_height = int(img_height * scale)
                 preserve_aspect_ratio = True
                 is_icon = "icons" in input_file.lower()
+                is_loading_frame = any(
+                    re.fullmatch(rf"{re.escape(prefix)}_\d+\.png", os.path.basename(input_file), re.IGNORECASE)
+                    for prefix in loading_prefixes
+                )
+
+                if is_loading_frame and img_height and not is_icon:
+                    height_scale = target_height / img_height
+                    new_width = int(img_width * height_scale)
+                    new_height = target_height
+                    preserve_aspect_ratio = False
 
                 # Images which go from one left edge to right, but not full screen
-                if(img_width == theme_width and img_height != theme_height and not is_icon):
+                if(img_width == theme_width and img_height != theme_height and not is_icon and not is_loading_frame):
                     new_width = target_width
                     preserve_aspect_ratio = False
 
                 # Images which go from top to bottom, but not full screen
-                if(img_height == theme_height and img_width != theme_width and not is_icon):
+                if(img_height == theme_height and img_width != theme_width and not is_icon and not is_loading_frame):
                     new_height = target_height
                     preserve_aspect_ratio = False
 
                 # Fullscreen images
-                if(img_height == theme_height and img_width == theme_width and not is_icon):
+                if(img_height == theme_height and img_width == theme_width and not is_icon and not is_loading_frame):
                     new_width = target_width
                     new_height = target_height
                     preserve_aspect_ratio = False
