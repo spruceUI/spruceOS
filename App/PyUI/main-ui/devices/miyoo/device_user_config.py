@@ -481,6 +481,7 @@ class DeviceUserConfig:
         self.save_config()
 
     def themed_loading_screens(self):
+        # Default must match LoadingScreensMode.THEME_DEFAULT in utils/progress_renderer.py (not imported here: it pulls in Display/SDL).
         return self.config.get("themedLoadingScreens", "Theme Default")
 
     def set_themed_loading_screens(self, value):
