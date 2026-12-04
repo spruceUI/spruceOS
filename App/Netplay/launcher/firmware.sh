@@ -10,7 +10,11 @@
 
 : "${SDCARD_PATH:=/mnt/SDCARD}"
 NETPLAY_FIRMWARE=spruce
-NETPLAY_PAK="$SDCARD_PATH/App/Netplay"
+if [ -z "$NETPLAY_PAK" ] && [ -r /tmp/netplay/active-pak ]; then
+	_ap="$(cat /tmp/netplay/active-pak 2>/dev/null)"
+	[ -d "$_ap" ] && NETPLAY_PAK="$_ap"
+fi
+: "${NETPLAY_PAK:=$SDCARD_PATH/App/Netplay}"
 NETPLAY_STATE="$SDCARD_PATH/Saves/netplay"
 NETPLAY_LOGS="$NETPLAY_STATE/logs"
 export SDCARD_PATH NETPLAY_FIRMWARE NETPLAY_PAK NETPLAY_STATE NETPLAY_LOGS

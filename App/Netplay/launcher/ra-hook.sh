@@ -10,7 +10,9 @@
 # covers it, so the shadow can still run it. Mounts end at reboot, which is also
 # when a session ends; the app runs `up` again whenever it arms one.
 
-. /mnt/SDCARD/App/Netplay/launcher/firmware.sh
+: "${NETPLAY_PAK:=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}"
+[ -f "$NETPLAY_PAK/launcher/firmware.sh" ] || NETPLAY_PAK=/mnt/SDCARD/App/Netplay
+. "$NETPLAY_PAK/launcher/firmware.sh"
 NP="$NETPLAY_PAK"
 # Physical path: mountinfo records it, and on some devices /mnt/SDCARD is a
 # symlink to the real mount (/mnt/sdcard on the RG35XXH).
@@ -30,6 +32,7 @@ do_up() {
 	[ -f "$SHADOW" ] || { log "missing $SHADOW"; return 1; }
 	mkdir -p "$STASH"
 	echo "$PLATFORM" > "$STASH/platform"
+	echo "$NP" > /tmp/netplay/active-pak
 	n=0
 	for bin in $BINS; do
 		target="$RA_DIR/$bin"
@@ -41,7 +44,12 @@ do_up() {
 			# one here, so uncover and fall through to cover it with
 			# the current shadow. Safe at arm time: nothing launches
 			# between the two mounts.
-			umount "$target" 2>/dev/null || { log "cannot uncover $bin"; n=$((n + 1)); continue; }
+			# A launcher still running from the old file (a game in
+			# progress) keeps it busy: detach it lazily, so that game
+			# keeps the old file and every launch from now on gets the
+			# current one.
+			umount "$target" 2>/dev/null || umount -l "$target" 2>/dev/null ||
+				{ log "cannot uncover $bin"; n=$((n + 1)); continue; }
 		fi
 		[ -f "$STASH/$bin" ] || : > "$STASH/$bin"
 		if ! mounted "$STASH/$bin"; then
@@ -95,7 +103,7 @@ do_down() {
 		mounted "$STASH/$bin" && umount "$STASH/$bin"
 		rm -f "$STASH/$bin"
 	done
-	rm -f "$STASH/platform"
+	rm -f "$STASH/platform" /tmp/netplay/active-pak /tmp/netplay/allow-any-core /tmp/netplay/override-core
 	mini_down   # last: ra32.mini must be uncovered before it is bound back
 	return 0
 }

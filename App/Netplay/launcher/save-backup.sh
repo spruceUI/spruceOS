@@ -19,9 +19,23 @@ stem=${game%.*}
 backup=$NETPLAY_STATE/backup
 mkdir -p "$NETPLAY_STATE" || exit 1
 lock=/tmp/netplay-save-backup.lock
-mkdir "$lock" 2>/dev/null || exit 0
+if ! mkdir "$lock" 2>/dev/null; then
+	holder=$(cat "$lock/pid" 2>/dev/null)
+	case "$holder" in
+		''|*[!0-9]*) exit 0 ;;
+		*)
+			if ! kill -0 "$holder" 2>/dev/null; then
+				rm -rf "$lock"
+				mkdir "$lock" 2>/dev/null || exit 0
+			else
+				exit 0
+			fi
+			;;
+	esac
+fi
+printf '%s\n' "$$" > "$lock/pid"
 stage=$backup/.latest.$$
-trap 'rm -rf "$stage"; rmdir "$lock" 2>/dev/null' EXIT
+trap 'rm -rf "$stage" "$lock"' EXIT
 trap 'exit 1' HUP INT TERM
 # Move the legacy directory once; never merge it over newer durable backups.
 if [ ! -e "$backup" ] && [ -d "$NETPLAY_PAK/backup" ]; then

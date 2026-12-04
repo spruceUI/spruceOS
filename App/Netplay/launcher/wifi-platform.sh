@@ -52,10 +52,13 @@ NP_PROC="${NP_PROC:-/proc}"
 #   NP_INIT      path to the platform's wifi_init.sh, or empty
 #   NP_HOOK      1 if a `wpa_cli -a <script>` DHCP hook must be replayed with
 #                the supplicant (H700 drives DHCP entirely from that hook)
-#   NP_PS        nl80211 | rtw-reload | rtw-cycle    how radio power save is
-#                switched: at runtime through nl80211, only by reloading the
-#                driver (H700's 8821cs), or by power-cycling the radio with
-#                the driver's parameters changed (the Mini Flip's 8188fu)
+#   NP_PS        nl80211 | rtw-reload | rtw-cycle | rtw-onion    how radio
+#                power save is switched: at runtime through nl80211, only by
+#                reloading the driver (H700's 8821cs), by power-cycling the
+#                radio with the driver's parameters changed (the Mini Flip's
+#                8188fu on spruce), or by reloading the module with new
+#                parameters and starting Onion's client stack again (the
+#                Mini Flip and Mini Plus on RedOnion/Onion)
 #   NP_CTRL      default supplicant ctrl_interface when none is running
 ###########################################################################
 
@@ -98,14 +101,20 @@ np_platform_profile() {
 		NP_CTRL=/var/run/wpa_supplicant
 		;;
 	my285)
-		# The Miyoo Mini Flip, on spruce only (spruce's MiyooMini). spruce's
-		# network/wifi.sh owns the supplicant and udhcpc; its udhcpc needs
-		# the firmware's own lease script.
+		# The Miyoo Mini Flip (and on Onion the Mini Plus, the same SoC and
+		# radio). On spruce (spruce's MiyooMini) spruce's network/wifi.sh
+		# owns the supplicant and udhcpc; on Onion the boot scripts start
+		# them once and nothing restarts them, so a reload starts them again
+		# here. Either way udhcpc needs the firmware's own lease script.
 		NP_DHCP=udhcpc
 		NP_DHCP_ARGS="-s /etc/init.d/udhcpc.script"
 		NP_PS=rtw-cycle
 		NP_RTW_MODULE=8188fu
 		NP_RTW_PS_INFO=/proc/net/rtl8188fu/$NP_WIFI_IF/ps_info
+		if np_is_onion; then
+			NP_PS=rtw-onion
+			NP_RTW_KO=$SDCARD_PATH/8188fu.ko
+		fi
 		;;
 	h700)
 		# No iw. DHCP is driven entirely by a `wpa_cli -a` action script, so
@@ -151,11 +160,8 @@ np_is_proc() {
 # which is right on exactly one of the five platforms.
 ###########################################################################
 
-np_ctrl_dir() {
-	if [ -n "${NP_CTRL_CACHE:-}" ]; then
-		printf '%s\n' "$NP_CTRL_CACHE"
-		return 0
-	fi
+np_ctrl_dir_resolve() {
+	[ -n "${NP_CTRL_CACHE:-}" ] && return 0
 	np_platform_profile
 	_ctrl=""
 	_conf=""
@@ -196,7 +202,11 @@ np_ctrl_dir() {
 	[ -n "$_ctrl" ] || _ctrl="$NP_CTRL"
 	[ -n "$_ctrl" ] || _ctrl=/var/run/wpa_supplicant
 	NP_CTRL_CACHE="$_ctrl"
-	printf '%s\n' "$_ctrl"
+}
+
+np_ctrl_dir() {
+	np_ctrl_dir_resolve
+	printf '%s\n' "$NP_CTRL_CACHE"
 }
 
 ###########################################################################
@@ -230,7 +240,8 @@ np_assoc_ssid_iw() {
 
 np_assoc_ssid_wpa() {
 	np_have wpa_cli || return 0
-	_st=$(wpa_cli -p "$(np_ctrl_dir)" -i "$NP_WIFI_IF" status 2>/dev/null)
+	np_ctrl_dir_resolve
+	_st=$(wpa_cli -p "$NP_CTRL_CACHE" -i "$NP_WIFI_IF" status 2>/dev/null)
 	# COMPLETED only. wpa_cli reports ASSOCIATED before the 4-way handshake
 	# finishes, and a DHCP request sent in that gap is dropped - the same trap
 	# the iw path documents and works around with a sleep.
@@ -248,7 +259,8 @@ np_assoc_ssid_wpa() {
 np_supplicant_reconfigure() {
 	np_have wpa_cli || return 1
 	np_platform_profile
-	wpa_cli -p "$(np_ctrl_dir)" -i "$NP_WIFI_IF" reconfigure >/dev/null 2>&1
+	np_ctrl_dir_resolve
+	wpa_cli -p "$NP_CTRL_CACHE" -i "$NP_WIFI_IF" reconfigure >/dev/null 2>&1
 }
 
 # Which association probe this device will actually use: iw, wpa_cli, or none.
@@ -382,18 +394,28 @@ np_dhcp_start() {
 # own DHCP client stays and is told to start over.
 ###########################################################################
 
+# Onion and its forks (RedOnion): the app's launcher says so; a script run
+# without it can still tell from the card.
+np_is_onion() {
+	[ "${NETPLAY_FIRMWARE:-}" = onion ] || [ -d "$SDCARD_PATH/.tmp_update/onionVersion" ]
+}
+
 np_is_spruce() {
 	[ "${NETPLAY_FIRMWARE:-}" = spruce ] || [ -f "$SDCARD_PATH/spruce/scripts/wifi.sh" ]
 }
 
 np_spruce_cli() {
-	_sc_dir=$(np_ctrl_dir)
-	wpa_cli ${_sc_dir:+-p "$_sc_dir"} -i "$NP_WIFI_IF" "$@" 2>/dev/null
+	np_ctrl_dir_resolve
+	wpa_cli ${NP_CTRL_CACHE:+-p "$NP_CTRL_CACHE"} -i "$NP_WIFI_IF" "$@" 2>/dev/null
 }
 
-# Netplay's networks in the running supplicant, by id.
+# Netplay's networks in the running supplicant, by id. FS set in BEGIN, not
+# -F'\t': Onion's 2019 BusyBox awk takes -F'\t' literally, so this found
+# nothing there - a Mini Flip leaving a session never dropped the ad hoc
+# network, and select_network had disabled its house network, so it stayed
+# off every network (2026-12-04).
 np_spruce_adhoc_ids() {
-	np_spruce_cli list_networks | awk -F'\t' 'NR > 1 && $2 ~ /^netplay-/ { print $1 }'
+	np_spruce_cli list_networks | awk 'BEGIN { FS = "\t" } NR > 1 && $2 ~ /^netplay-/ { print $1 }'
 }
 
 # np_spruce_join SSID PSK - both already checked to be [A-Za-z0-9].
@@ -407,10 +429,35 @@ np_spruce_join() {
 	np_spruce_cli select_network "$_id" | grep -q OK
 }
 
+# The station's supplicant while this device hosts an ad hoc network on the
+# same radio (any firmware: np_spruce_cli is the plain wpa_cli on wlan0).
+#
+# np_station_pin FREQ: scans and roams held to the ad hoc network's frequency,
+# so the station can no longer pull the shared radio - and the network with
+# it - to another channel. If the router itself moves, the station loses it
+# and the session keeps its channel. np_station_pin "" lifts the hold.
+np_station_pin() { np_spruce_cli set freq_list "${1:-}" | grep -q OK; }
+
+# np_station_idle: the station supplicant kept running but disconnected - no
+# scans, no reconnects - until a reassociate. Killing it instead only made
+# spruce start a fresh one at its next wifi.sh apply (after every game), which
+# reconnected; spruce leaves a running supplicant with its own config alone.
+np_station_idle() { np_spruce_cli disconnect | grep -q OK; }
+np_station_state() { np_spruce_cli status | sed -n 's/^wpa_state=//p'; }
+
 # select_network disabled every other network; put them back.
 np_spruce_leave() {
-	for _id in $(np_spruce_adhoc_ids); do np_spruce_cli remove_network "$_id" >/dev/null; done
+	_removed=
+	for _id in $(np_spruce_adhoc_ids); do np_spruce_cli remove_network "$_id" >/dev/null && _removed=1; done
+	np_spruce_cli set freq_list "" >/dev/null
 	np_spruce_cli enable_network all >/dev/null
+	# Onion keeps its networks in /appconfigs/wpa_supplicant.conf
+	# (update_config=1), and its own hotspot scripts save ad hoc networks
+	# there: a Mini Flip held three old netplay- networks, one at priority 10,
+	# which a supplicant restarted from the file (the power save reload at
+	# the session's end) preferred to the house network. Save the cleaned
+	# list back. Onion only: spruce manages its own file.
+	[ -n "$_removed" ] && np_is_onion && np_spruce_cli save_config >/dev/null
 	np_spruce_cli reassociate >/dev/null
 }
 
@@ -623,6 +670,84 @@ np_rtw_load() {  # np_rtw_load <rtw_power_mgnt> <quarter-seconds to wait>
 	[ -d "$NP_SYS_NET/$NP_WIFI_IF" ]
 }
 
+# Onion's 8188fu (Mini Flip, Mini Plus): the module is loaded once at boot with
+# rtw_power_mgnt=2, and `iw ... power_save off` changes nothing the driver
+# acts on (ps_info keeps saying LPS MAX). The parameters only take when the
+# module loads, so: stop Onion's supplicant and DHCP client, unload, cut the
+# radio's rail, load with the new parameters, power it again and start the
+# same supplicant and udhcpc Onion's boot does. About 10 s on the Flip
+# (2026-11-22); a load that brings no address is retried once plain.
+: "${NP_ONION_SUPPLICANT:=$SDCARD_PATH/miyoo/app/wpa_supplicant}"
+: "${NP_ONION_WPA_CONF:=/appconfigs/wpa_supplicant.conf}"
+np_onion_8188_load() {  # np_onion_8188_load [module parameters...]
+	# Onion's apps run with LD_PRELOAD=libpadsp.so (the Netplay app too), and
+	# a supplicant or DHCP client that inherits it misbehaves: Onion's network
+	# checker kills and restarts any it finds ("Fixes lockups"). Started with
+	# it here, the reload got no address in time (2026-11-23), so: without.
+	# Only those two: this file is also sourced, by RetroArch's launch among
+	# others, which needs the preload.
+	killall -q udhcpc wpa_supplicant 2>/dev/null
+	ifconfig "$NP_WIFI_IF" down 2>/dev/null
+	_w=0
+	while grep -q "^$NP_RTW_MODULE " /proc/modules 2>/dev/null && [ "$_w" -lt 20 ]; do
+		rmmod "$NP_RTW_MODULE" 2>/dev/null || sleep 0.5
+		_w=$((_w + 1))
+	done
+	"$NP_AXP_TEST" wifioff >/dev/null 2>&1
+	sleep 1
+	insmod "$NP_RTW_KO" "$@" 2>/dev/null || np_rtw_log "insmod $NP_RTW_KO $* failed"
+	"$NP_AXP_TEST" wifion >/dev/null 2>&1
+	_w=0
+	while [ ! -d "$NP_SYS_NET/$NP_WIFI_IF" ] && [ "$_w" -lt 40 ]; do sleep 0.5; _w=$((_w + 1)); done
+	sleep 2
+	ifconfig "$NP_WIFI_IF" up 2>/dev/null
+	(unset LD_PRELOAD; exec "$NP_ONION_SUPPLICANT" -B -D nl80211 -i"$NP_WIFI_IF" -c "$NP_ONION_WPA_CONF") >/dev/null 2>&1
+	_w=0
+	while [ "$(cat "$NP_SYS_NET/$NP_WIFI_IF/operstate" 2>/dev/null)" != up ] && [ "$_w" -lt 60 ]; do
+		sleep 0.5; _w=$((_w + 1))
+	done
+	(unset LD_PRELOAD; exec udhcpc -i "$NP_WIFI_IF" -s /etc/init.d/udhcpc.script) >/dev/null 2>&1 &
+	_w=0
+	while ! np_has_ip && [ "$_w" -lt 30 ]; do sleep 1; _w=$((_w + 1)); done
+	np_has_ip
+}
+
+# The station back when no supplicant runs at all: spruce's own wifi.sh, or on
+# Onion (which has none) Onion's supplicant and DHCP client as its boot starts
+# them, without libpadsp (see np_onion_8188_load). Before this, an Onion guest
+# whose supplicant had gone ran spruce's missing wifi.sh and stayed off every
+# network.
+np_station_start() {
+	if np_is_onion; then
+		[ -x "$NP_ONION_SUPPLICANT" ] || { echo "[netplay-wifi] no $NP_ONION_SUPPLICANT" >&2; return 1; }
+		ifconfig "$NP_WIFI_IF" up 2>/dev/null
+		(unset LD_PRELOAD; exec "$NP_ONION_SUPPLICANT" -B -D nl80211 -i"$NP_WIFI_IF" -c "$NP_ONION_WPA_CONF") >/dev/null 2>&1
+		pidof udhcpc >/dev/null 2>&1 ||
+			(unset LD_PRELOAD; exec udhcpc -i "$NP_WIFI_IF" -s /etc/init.d/udhcpc.script) >/dev/null 2>&1 &
+		return 0
+	fi
+	_w=$(np_spruce_wifi_script)
+	[ -n "$_w" ] || return 1
+	sh "$_w" apply --wait >/dev/null 2>&1
+}
+
+np_onion_8188_reload() {  # np_onion_8188_reload on|off
+	case "$1" in
+	on)  set -- rtw_power_mgnt=2 rtw_ips_mode=1 ;;
+	off) set -- rtw_power_mgnt=0 rtw_ips_mode=0 rtw_lps_level=0 ;;
+	*) return 2 ;;
+	esac
+	[ -f "$NP_RTW_KO" ] || { np_rtw_log "no $NP_RTW_KO"; return 1; }
+	[ -x "$NP_AXP_TEST" ] || { np_rtw_log "no $NP_AXP_TEST to power the radio"; return 1; }
+	np_rtw_log "reloading $NP_RTW_MODULE with $*"
+	if ! np_onion_8188_load "$@"; then
+		np_rtw_log "no address after the reload; loading it plain"
+		np_onion_8188_load || { np_rtw_log "radio reloaded but no address yet"; return 3; }
+	fi
+	np_rtw_log "reloaded, power save $(np_powersave_get), address $(np_ip)"
+	return 0
+}
+
 # Reload the driver with power save on or off, then bring the platform's client
 # stack back. Several seconds by design: the radio is held powered off for as
 # long as BaseOS holds it at boot, longer on units it has marked slow to reset,
@@ -630,6 +755,7 @@ np_rtw_load() {  # np_rtw_load <rtw_power_mgnt> <quarter-seconds to wait>
 np_rtw_reload() {  # np_rtw_reload on|off
 	np_platform_profile
 	[ "$NP_PS" = rtw-cycle ] && { np_rtl8188_cycle "$1"; return; }
+	[ "$NP_PS" = rtw-onion ] && { np_onion_8188_reload "$1"; return; }
 	[ "$NP_PS" = rtw-reload ] || return 1
 	case "$1" in on) _mgnt=2 ;; off) _mgnt=0 ;; *) return 2 ;; esac
 	[ -f "$NP_RTW_KO" ] || { np_rtw_log "no $NP_RTW_KO"; return 1; }
@@ -676,7 +802,7 @@ np_powersave_get() {
 		np_rtw_powersave_get
 		return
 	fi
-	if [ "$NP_PS" = rtw-cycle ]; then
+	if [ "$NP_PS" = rtw-cycle ] || [ "$NP_PS" = rtw-onion ]; then
 		# The driver's own LPS mode when it reports one; else the latched
 		# parameter, which is what a power-cycle sets.
 		np_rtw_powersave_get && return 0
@@ -703,7 +829,7 @@ np_powersave() {
 		[ "$(np_rtw_powersave_get)" = "$1" ]
 		return
 	fi
-	if [ "$NP_PS" = rtw-cycle ]; then
+	if [ "$NP_PS" = rtw-cycle ] || [ "$NP_PS" = rtw-onion ]; then
 		# Cheap to repeat before every launch: an interface brought up again
 		# may have had nl80211 power save switched back on.
 		if [ "$1" = off ]; then
@@ -724,7 +850,7 @@ np_powersave() {
 # yes only on such a platform whose radio is currently in power save.
 np_powersave_needs_reload() {
 	np_platform_profile
-	case "$NP_PS" in rtw-reload|rtw-cycle) ;; *) return 1 ;; esac
+	case "$NP_PS" in rtw-reload|rtw-cycle|rtw-onion) ;; *) return 1 ;; esac
 	[ "$(np_powersave_get)" = on ]
 }
 
@@ -763,6 +889,11 @@ wifi-platform.sh)
 	spruce-join)    np_spruce_join "${2:-}" "${3:-}" ;;
 	spruce-leave)   np_spruce_leave ;;
 	spruce-renew)   np_spruce_renew ;;
+	station-pin)    np_station_pin "${2:-}" ;;
+	station-unpin)  np_station_pin "" ;;
+	station-idle)   np_station_idle ;;
+	station-state)  np_station_state ;;
+	station-start)  np_station_start ;;
 	"")             : ;;
 	*)              echo "usage: wifi-platform.sh <assoc|has-ip|dhcp-start|...>" >&2; exit 2 ;;
 	esac

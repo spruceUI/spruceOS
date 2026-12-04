@@ -5,6 +5,8 @@
 # are ours until then.
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+NETPLAY_PAK="$DIR"
+export NETPLAY_PAK
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
 SPRUCE_PLATFORM="$PLATFORM"
 . "$DIR/launcher/firmware.sh"

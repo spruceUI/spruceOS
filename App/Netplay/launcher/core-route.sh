@@ -13,14 +13,10 @@
 # then calls np_route_core <requested core path>, np_stage_shim, and
 # np_run_session <rom path> <args...>, whose status it exits with.
 
-# The core the session agreed for a ROM's system (app/engines.c decides; the
-# app writes engine_core.<SYS>=<path> for this device into the session), or
-# nothing: no agreement, or a peer that predates engines, leaves the
-# firmware's own core. The system comes from the ROM's folder: spruce names
-# it Roms/<TAG>, NextUI Roms/<Name> (<TAG>).
-np_engine_core() {
-	[ -n "$NETPLAY_SESSION" ] || return 0
-	case "$1" in */Roms/*) ;; *) return 0 ;; esac
+# The session's system for a ROM (sets _sys), from its folder: spruce names it
+# Roms/<TAG>, NextUI Roms/<Name> (<TAG>). Returns 1 for a ROM outside Roms.
+np_rom_system() {
+	case "$1" in */Roms/*) ;; *) return 1 ;; esac
 	_folder=${1#*/Roms/}
 	_folder=${_folder%%/*}
 	_sys=$(printf '%s\n' "$_folder" | sed -n 's/.*(\([^()]*\))[^()]*$/\1/p')
@@ -33,13 +29,36 @@ np_engine_core() {
 	# its own: the system is the folder's name in front of the tag. Without
 	# this the device keeps the pak's core while the peer runs the engine
 	# agreed for that system, and the shim refuses the mismatched pair.
-	if ! grep -q "^engine_core\.$_sys=" "$NETPLAY_SESSION" 2>/dev/null; then
+	if ! grep -q "^engine_core\.$_sys=\|^engine_none\.$_sys=" "$NETPLAY_SESSION" 2>/dev/null; then
 		case "${_folder% (*}" in
 			"Game Boy Advance") _sys=GBA ;;
 			"Game Boy Color") _sys=GBC ;;
 			"Game Boy") _sys=GB ;;
 		esac
 	fi
+	return 0
+}
+
+# Whether the session found no core every device can run for this ROM's
+# system (engine_none.<SYS>, written by the app when the host decided): each
+# device's own core would only desync, so the game plays offline. Not with a
+# test override core, which is how a system without an engine gets tried.
+np_engine_offline() {
+	[ -n "$NETPLAY_SESSION" ] || return 1
+	[ -r /tmp/netplay/override-core ] && return 1
+	np_rom_system "$1" || return 1
+	grep -q "^engine_none\.$_sys=1" "$NETPLAY_SESSION" 2>/dev/null || return 1
+	echo "[netplay] no core every device in the session can run for $_sys: playing offline" >&2
+	return 0
+}
+
+# The core the session agreed for a ROM's system (app/engines.c decides; the
+# app writes engine_core.<SYS>=<path> for this device into the session), or
+# nothing: no agreement, or a peer that predates engines, leaves the
+# firmware's own core.
+np_engine_core() {
+	[ -n "$NETPLAY_SESSION" ] || return 0
+	np_rom_system "$1" || return 0
 	_core=$(sed -n "s/^engine_core\.$_sys=//p" "$NETPLAY_SESSION" 2>/dev/null | head -n 1)
 	[ -n "$_core" ] && [ -f "$_core" ] && echo "$_core"
 	return 0
@@ -243,8 +262,11 @@ np_run_frontend() {
 			ARCHIVE_LOG="$LOG_BASENAME-$LOG_SEQUENCE.log"
 			LOG_SEQUENCE=$((LOG_SEQUENCE + 1))
 		done
-		STATUS_FILE="/tmp/netplay-frontend-status-$$"
-		if mkdir -p "$LOG_DIR" 2>/dev/null; then
+		FIFO="/tmp/netplay-frontend-log-$$"
+		rm -f "$FIFO"
+		if mkdir -p "$LOG_DIR" 2>/dev/null && mkfifo "$FIFO" 2>/dev/null; then
+			tee "$ARCHIVE_LOG" < "$FIFO" &
+			tee_pid=$!
 			{
 				echo "=== Netplay game process ==="
 				echo "time=$STAMP platform=$PLATFORM role=$ROLE session=$SESSION_ID pid=$$"
@@ -254,16 +276,12 @@ np_run_frontend() {
 				np_frontend "$@"
 				rc=$?
 				echo "=== process exited status=$rc ==="
-				printf '%s\n' "$rc" > "$STATUS_FILE"
-			} 2>&1 | tee "$ARCHIVE_LOG"
-			if [ -f "$STATUS_FILE" ]; then
-				read rc < "$STATUS_FILE"
-				rm -f "$STATUS_FILE"
-			else
-				rc=1
-			fi
+			} > "$FIFO" 2>&1
+			wait "$tee_pid" 2>/dev/null
+			rm -f "$FIFO"
 			return "$rc"
 		fi
+		rm -f "$FIFO"
 	fi
 	np_frontend "$@"
 }

@@ -49,6 +49,12 @@ if [ -f "$NETPLAY_STATE/session" ]; then
 	if [ -x "$NETPLAY_PAK/launcher/adhoc-join.sh" ]; then
 		"$NETPLAY_PAK/launcher/adhoc-join.sh" "$NETPLAY_STATE/session"
 	fi
+
+	# A guest of a session that can grow to 3-4 players: what the host has
+	# decided since this device joined (guest-sync.sh).
+	if [ -x "$NETPLAY_PAK/launcher/guest-sync.sh" ]; then
+		"$NETPLAY_PAK/launcher/guest-sync.sh"
+	fi
 fi
 
 # Put our minarch.elf shadow ahead of the real one. This is the entire

@@ -27,7 +27,13 @@
 # SDCARD_PATH/PLATFORM alone was fragile - the stub does not export them.
 if [ -n "$1" ] && [ -d "$1" ]; then
 	NP="$1"
-else
+elif [ -n "$NETPLAY_PAK" ] && [ -d "$NETPLAY_PAK" ]; then
+	NP="$NETPLAY_PAK"
+elif [ -r /tmp/netplay/active-pak ]; then
+	_ap="$(cat /tmp/netplay/active-pak 2>/dev/null)"
+	[ -d "$_ap" ] && NP="$_ap"
+fi
+if [ -z "$NP" ]; then
 	: "${SDCARD_PATH:=/mnt/SDCARD}"
 	: "${PLATFORM:=tg5040}"
 	NP="$SDCARD_PATH/Tools/$PLATFORM/Netplay.pak"
@@ -239,12 +245,16 @@ while :; do
 	# which is precisely the case this watchdog exists for. Treating that as
 	# "home" would delete the recovery record and leave the device stranded
 	# with no breadcrumb left to recover from.
-	if link_up; then
-		if ! on_adhoc; then
-			log "associated to another network - clearing record and exiting"
-			rm -f "$RESTORE"
-			exit 0
-		fi
+	_cur_ssid="$(np_assoc_ssid)"
+	if [ -n "$_cur_ssid" ]; then
+		case "$_cur_ssid" in
+			${PREFIX}-*) ;;
+			*)
+				log "associated to another network - clearing record and exiting"
+				rm -f "$RESTORE"
+				exit 0
+				;;
+		esac
 		if ping -c2 -W2 "$HOST" >/dev/null 2>&1; then
 			[ $fails -gt 0 ] && log "host answered again after $fails failure(s)"
 			fails=0
