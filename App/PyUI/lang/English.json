@@ -78,7 +78,7 @@
     "Saturation": "Saturation",
     "Hue": "Hue",
     "lcdFrequency": "LCD Frequency",
-    "lcdFrequencyDesc": "Backlight PWM frequency. Higher values reduce flicker; brightness levels are rescaled to stay visible",
+    "lcdFrequencyDesc": "Higher reduces flicker; low levels are raised to stay visible",
     "lcdFrequencyDefault": "Default",
     "Red": "Red",
     "Blue": "Blue",
