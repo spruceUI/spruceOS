@@ -1,6 +1,6 @@
-# armGBA LCD Lite: the Game Boy Light, backlit.
+# armGBA LCD Fast: the Game Boy Light, backlit.
 shaders = 2
-shader0 = shaders/armgba-lcd-fade-fast.slang
+shader0 = shaders/armgba-lcd-fade.slang
 filter_linear0 = false
 scale_type0 = source
 scale0 = 1.0
@@ -10,7 +10,7 @@ shader1 = shaders/armgba-lcd-fast.slang
 filter_linear1 = true
 scale_type1 = viewport
 
-parameters = "GHOSTING;INTERLACED;GHOST_DARKEN;GHOST_LIGHTEN;DRIVEN_SHARE;PIXEL_GAPS;GAP_SHARE;GAP_ACROSS;GAP_DOWN;GAP_RED;GAP_GREEN;GAP_BLUE;KEEP_BRIGHTNESS"
+parameters = "GHOSTING;INTERLACED;GHOST_DARKEN;GHOST_LIGHTEN;DRIVEN_SHARE;PIXEL_GAPS;GAP_SHARE;GAP_ACROSS;GAP_DOWN;GAP_RED;GAP_GREEN;GAP_BLUE;KEEP_BRIGHTNESS;UNLIT_RED;UNLIT_GREEN;UNLIT_BLUE"
 GHOSTING = 1
 INTERLACED = 0
 GHOST_DARKEN = 25
@@ -24,3 +24,6 @@ GAP_RED = 93
 GAP_GREEN = 235
 GAP_BLUE = 235
 KEEP_BRIGHTNESS = 1
+UNLIT_RED = 96
+UNLIT_GREEN = 241
+UNLIT_BLUE = 241
