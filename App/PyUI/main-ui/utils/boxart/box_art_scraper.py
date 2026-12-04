@@ -22,9 +22,8 @@ from utils.logger import PyUiLogger
 from utils.progress_renderer import (
     ProgressReading,
     LoadingScreen,
-    begin_progress_run,
-    emit_progress,
-    is_themed_loading_screen,
+    ProgressStyle,
+    progress_renderer,
 )
 import re
 from typing import Optional
@@ -69,15 +68,15 @@ def build_boxart_scrape_reading(count, total, found=None):
 
 
 def boxart_scrape_update(count, total, themed, found=None):
-    """Return ("legacy", exact message) or ("themed", reading).
+    """Return a ProgressStyle and the exact legacy message or themed reading.
 
     An unknown total never becomes a fabricated 100%: it keeps the old text.
     """
     if themed:
         reading = build_boxart_scrape_reading(count, total, found)
         if reading.percent is not None:
-            return ("themed", reading)
-    return ("legacy", build_boxart_scrape_legacy_message(count, total, found))
+            return (ProgressStyle.THEMED, reading)
+    return (ProgressStyle.LEGACY, build_boxart_scrape_legacy_message(count, total, found))
 
 
 class BoxArtScraper:
@@ -182,9 +181,9 @@ class BoxArtScraper:
 
     def _emit_boxart_scrape_progress(self, count, total, found=None):
         """One decision point for both scrape loops' progress messages."""
-        themed = is_themed_loading_screen(LoadingScreen.BOXART_SCRAPE)
+        themed = progress_renderer.is_themed_loading_screen(LoadingScreen.BOXART_SCRAPE)
         kind, payload = boxart_scrape_update(count, total, themed, found)
-        emit_progress(kind, payload, self.log_and_display_message)
+        progress_renderer.emit_progress(kind, payload, self.log_and_display_message)
 
     def is_wifi_connected(self) -> bool:
         """Check network connectivity by pinging Cloudflare."""
@@ -782,7 +781,7 @@ class BoxArtScraper:
         """
         if(not self.check_wifi()):
             return
-        begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
+        progress_renderer.begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
         if len(roms_and_paths) > 1:
             self.start_screenscraper()
 
@@ -830,7 +829,7 @@ class BoxArtScraper:
 
     def run_scraper_tasks(self, max_workers, tasks):
         downloaded_files = []
-        begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
+        progress_renderer.begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
         # Run tasks concurrently
         count = 0
         success_count = 0

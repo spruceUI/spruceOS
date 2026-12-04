@@ -141,32 +141,22 @@ log = setup_logging()
 # PyUI
 # ---------------------------------------------------------------------------
 
-# The updater is a separate process: it cannot import PyUI's SDL-bound seam,
-# so this id mirrors utils.progress_renderer.LoadingScreen.UPDATER_EXTRACTION
-# and travels as the optional 4th wire arg. The PyUI listener turns it into a
-# ProgressReading and renders it through the same renderer as every other loading screen.
-UPDATER_LOADING_SCREEN_ID = "updaterExtraction"
-
-
-def extraction_reading(name, count, total):
-    """Raw updater-extraction counts; the PyUI seam derives the percent.
-
-    No ``count * 100 // total`` here: the listener builds a ProgressReading and
-    the seam owns the hidden count -> percent conversion. The filename and the
-    count line are kept as the two auxiliary texts.
-    """
-    return {
-        "text": name,
-        "current": count,
-        "total": total,
-        "bottom": f"{count} / {total} files",
-        "loadingScreen": UPDATER_LOADING_SCREEN_ID,
-    }
-
-
 class PyUiMessenger:
 
     SOCKET_ADDR = b"\x0050980"
+    # This separate process cannot import PyUI's SDL-bound seam. Keep the
+    # loading-screen id beside the wire-message builder that sends it.
+    UPDATER_LOADING_SCREEN_ID = "updaterExtraction"
+
+    def extraction_reading(self, name, count, total):
+        """Build raw updater counts; PyUI derives the percent from them."""
+        return {
+            "text": name,
+            "current": count,
+            "total": total,
+            "bottom": f"{count} / {total} files",
+            "loadingScreen": self.UPDATER_LOADING_SCREEN_ID,
+        }
 
     def send(self, msg):
         try:
@@ -1431,7 +1421,7 @@ def extract_with_progress(
 
             count += 1
 
-            reading = extraction_reading(name, count, total)
+            reading = ui.extraction_reading(name, count, total)
             ui.progress_bar(
                 reading["text"],
                 reading["current"],
