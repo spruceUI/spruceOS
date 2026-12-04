@@ -480,6 +480,13 @@ class DeviceUserConfig:
         self.config["animationsEnabled"] = value
         self.save_config()
 
+    def themed_loading_screens(self):
+        return self.config.get("themedLoadingScreens", "Theme Default")
+
+    def set_themed_loading_screens(self, value):
+        self.config["themedLoadingScreens"] = value
+        self.save_config()
+
     def animation_speed(self, default_value):
         return self.config.get("animationSpeed", default_value)
 

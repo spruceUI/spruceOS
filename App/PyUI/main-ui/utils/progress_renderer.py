@@ -32,6 +32,13 @@ class ProgressStyle(str, Enum):
     THEMED = "themed"
 
 
+# The themedLoadingScreens system setting. Declaration order is menu order.
+class LoadingScreensMode(str, Enum):
+    OFF = "Off"
+    THEME_DEFAULT = "Theme Default"
+    ALWAYS = "Always"
+
+
 
 
 # Loading screens that can report progress. Values are the theme JSON keys
@@ -46,10 +53,11 @@ class LoadingScreen(str, Enum):
 
 
 
-# Default loading-screen values. A theme that SHIPS matching art gets these
-# automatically; any loadingScreens key (including a per-screen override)
-# wins over them. x/y are fractions of the screen; the percent color comes
-# from the theme's LIST selected color (white only as a fallback).
+# Default loading-screen values. A theme that declares loadingScreens (or any
+# theme when the themedLoadingScreens setting is Always) and SHIPS matching art
+# gets these automatically; any loadingScreens key (including a per-screen
+# override) wins over them. x/y are fractions of the screen; the percent color
+# comes from the theme's MESSAGE text color (white only as a fallback).
 DEFAULT_LOADING_PREFIX = "app_loading"
 _DEFAULT_PERCENT = {"x": 0.5, "y": 0.62}
 _DEFAULT_PRIMARY_Y = 0.25
@@ -90,6 +98,18 @@ class ProgressRenderer:
     def __init__(self):
         self._SCREEN_GATE_CACHE = {}
         self._CUSTOM_FONT_CACHE = {}
+
+    def loading_mode(self) -> LoadingScreensMode:
+        """The themedLoadingScreens setting; anything unreadable is Theme Default."""
+        try:
+            value = Device.get_device().get_system_config().themed_loading_screens()
+            return LoadingScreensMode(value)
+        except Exception:
+            return LoadingScreensMode.THEME_DEFAULT
+
+    def theme_declares_loading(self, data) -> bool:
+        """True iff the theme config has a ``loadingScreens`` object (even empty)."""
+        return isinstance(data, dict) and isinstance(data.get("loadingScreens"), dict)
 
     def read_loading_config(self, data=None):
         """Return the active theme's ``loadingScreens`` group, or ``{}``.
@@ -359,16 +379,25 @@ class ProgressRenderer:
     def _resolve_themed_draw(self, reading):
         """Return ``(art, options)`` when a themed screen is available, else None.
 
-        Defaults apply to ANY theme that ships usable art; a theme's
-        ``loadingScreens`` config (including per-screen overrides) wins over
-        them. An explicit prefix that has no art, an explicit opt-out, or any
-        exception means legacy.
+        Gated by the themedLoadingScreens setting: Off is always legacy; Theme
+        Default requires the theme to declare ``loadingScreens``; Always
+        auto-detects shipped art. Defaults then apply to any theme that ships
+        usable art; the theme's ``loadingScreens`` config (including per-screen
+        overrides) wins over them. An explicit prefix that has no art, an
+        explicit opt-out, or any exception means legacy.
         """
         theme = self._lazy_theme()
         if theme is None:
             return None
         try:
-            loading = self.read_loading_config(getattr(theme, "_data", None) or {})
+            mode = self.loading_mode()
+            if mode == LoadingScreensMode.OFF:
+                return None
+            data = getattr(theme, "_data", None) or {}
+            if (mode == LoadingScreensMode.THEME_DEFAULT
+                    and not self.theme_declares_loading(data)):
+                return None
+            loading = self.read_loading_config(data)
             options = self.resolve_loading_options(loading, reading.loading_screen)
             if not options.get("useThemedArt"):
                 return None
@@ -391,7 +420,8 @@ class ProgressRenderer:
     def select_progress_style(self, reading: ProgressReading) -> str:
         """Pick the style used to draw ``reading``.
 
-        A theme that declares no loading config, opts out, lacks the complete
+        The setting is Off, the theme (under Theme Default) declares no
+        ``loadingScreens`` config, the theme opts out, lacks the complete
         ``<prefix>_01..05.png`` frame set, or raises while its config is read
         selects the legacy box row. A lone background is not enough. The theme is
         imported lazily and every failure is swallowed.
@@ -413,9 +443,10 @@ class ProgressRenderer:
         """True only when the theme opts ``loading_screen`` into usable themed art.
 
         This reuses the exact decision :func:`select_progress_style` makes for a
-        :class:`ProgressReading`, so there is no second config/art mechanism: a
-        theme without loading config, with ``useThemedArt: false`` (globally or
-        per-screen), or without readable art always gets ``False`` here.
+        :class:`ProgressReading`, so there is no second config/art mechanism: the
+        setting being Off, a theme without loading config (under Theme
+        Default), with ``useThemedArt: false`` (globally or per-screen), or
+        without readable art always gets ``False`` here.
         """
         if loading_screen not in self._SCREEN_GATE_CACHE:
             self._SCREEN_GATE_CACHE[loading_screen] = (
