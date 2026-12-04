@@ -223,18 +223,6 @@ class MiyooFlip(MiyooDevice):
         if raw is not None:
             LcdFrequency.write_period(self.LCD_FREQUENCY_MODEL, hz)
 
-    def supports_lcd_frequency(self):
-        return LcdFrequency.is_supported(self.LCD_FREQUENCY_MODEL)
-
-    def lcd_frequency_options(self):
-        return LcdFrequency.options(self.LCD_FREQUENCY_MODEL)
-
-    def set_lcd_frequency(self, hz):
-        self.system_config.reload_config()
-        self.system_config.set_lcd_frequency(hz)
-        self.system_config.save_config()
-        LcdFrequency.write_period(self.LCD_FREQUENCY_MODEL, hz)
-        self._set_lumination_to_config()
     
     def _set_contrast_to_config(self):
         ProcessRunner.run(["modetest", "-M", "rockchip", "-a", "-w", 
