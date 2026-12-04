@@ -17,6 +17,7 @@ from controller.key_watcher import KeyWatcher
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.miyoo.mini.miyoo_mini_flip_shared_memory_writer import MiyooMiniFlipSharedMemoryWriter
 from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MiyooMiniSpecificModelVariables
+from devices.miyoo.lcd_frequency import LcdFrequency
 from devices.miyoo.miyoo_device import MiyooDevice
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
@@ -427,17 +428,25 @@ class MiyooMiniCommon(MiyooDevice):
         the OG Mini and the V4 that never reached the panel, so the backlight
         setting did nothing at all. Writing the pwm channel is what the sprig
         build does on this same hardware. Duty cycle matches what device_init
-        sets at boot, against the same period of 1000.
+        sets at boot, against the same period of 1000 (or the period of the
+        selected LCD frequency, with the duty cycle rescaled to match).
         """
         if not os.path.exists(self.BACKLIGHT_PWM_DUTY_CYCLE):
             return
 
         try:
-            duty_cycle = max(0, min(10, int(backlight))) * 10
+            model = self.lcd_frequency_model()
+            hz = LcdFrequency.active_hz(model, self.system_config.lcd_frequency)
+            duty_cycle = LcdFrequency.raw_level(model, hz, backlight)
+            if duty_cycle is None:
+                duty_cycle = max(0, min(10, int(backlight))) * 10
             with open(self.BACKLIGHT_PWM_DUTY_CYCLE, "w") as f:
                 f.write(str(duty_cycle))
         except Exception as e:
             PyUiLogger.get_logger().warning(f"Could not set backlight pwm: {e}")
+
+    def lcd_frequency_model(self):
+        return self.device_name
 
     DISPLAY_DEVICE = "/dev/mi_disp"
     DISPLAY_CONTROL_NODE = "/proc/mi_modules/mi_disp/mi_disp0"
