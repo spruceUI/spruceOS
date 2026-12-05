@@ -188,6 +188,7 @@ migrate_retroarch_core_settings() {
 
     [ -d "$_ra_config" ] || return 0
     move_core_data_dir "$_ra_config/$_old_dir" "$_ra_config/$_new_dir"
+    move_core_data_dir "$_ra_config/remaps/$_old_dir" "$_ra_config/remaps/$_new_dir"
 
     _settings_dir="$_ra_config/$_new_dir"
     [ -d "$_settings_dir" ] || return 0
