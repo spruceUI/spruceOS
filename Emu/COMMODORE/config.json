@@ -4,7 +4,7 @@
   "iconsel": "c64_sel.png",
   "themecolor": "002684",
   "launch": "../../spruce/scripts/emu/standard_launch.sh",
-  "extlist": "d64|zip|7z|t64|crt|prg|nib|m3u|tap",
+  "extlist": "d64|d71|d80|d81|d82|g64|g41|x64|t64|tap|prg|p00|crt|bin|zip|gz|d6z|d7z|d8z|g6z|g4z|x6z|cmd|m3u|vfl|vsf|nib|nbz|d2m|d4m|lnx|lyx|7z",
   "launchlist": [
     {
       "name": "Generate M3U playlists for multi-disc games",
@@ -21,6 +21,15 @@
         "Overclock"
       ],
       "selected": "Smart",
+      "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "vice_x64",
+        "frodo"
+      ],
+      "selected": "vice_x64",
       "overrides": {}
     }
   },
