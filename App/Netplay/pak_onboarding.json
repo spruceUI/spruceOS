@@ -14,7 +14,7 @@
     },
     {
       "title": "Two is better than one.",
-      "description": "Gambatte, Gearsystem, mGBA and armGBA all support dual instances: emulating both devices on each device helps performance. Enabled if your device supports it."
+      "description": "Gambatte, Gearsystem, mGBA and arqGBA all support dual instances: emulating both devices on each device helps performance. Enabled if your device supports it."
     },
     {
       "title": "Compatibility cores",

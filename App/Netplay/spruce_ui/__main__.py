@@ -935,7 +935,7 @@ def core_options(tag: str, title: str, output: str, engine: str | None = None) -
     sections = CORE_OPTIONS.get(tag, ())
     if engine is not None:
         sections = tuple((name, options) for name, options in sections if name.lower() == engine)
-    # Which core, paired or not, and armGBA's link settings are Netplay's
+    # Which core, paired or not, and arqGBA's link settings are Netplay's
     # call (app/engines.c): a core with only those has nothing here.
     if not sections:
         return False
@@ -1112,8 +1112,9 @@ def configuration() -> None:
 ENGINE_LABELS = {
     "fceumm": "FCEUmm", "supafaust": "Supafaust", "snes9x": "Snes9x", "picodrive": "PicoDrive",
     "genesis_plus_gx": "Genesis Plus GX", "gearsystem": "Gearsystem", "gearsystem-link": "Gearsystem Link",
-    "gambatte-dual": "Gambatte Dual", "gambatte-link": "Gambatte Link", "armgba-together": "armGBA",
-    "armgba-separate": "armGBA (Separate)", "mgba-dual": "mGBA Dual", "gpsp-plus": "gpSP Plus", "gpsp-link": "gpSP",
+    "gambatte-dual": "Gambatte Dual", "gambatte-link": "Gambatte Link", "armgba-together": "arqGBA",
+    "armgba-separate": "arqGBA (Separate)", "arq-gba-together": "arqGBA", "arq-gba-separate": "arqGBA (Separate)",
+    "mgba-dual": "mGBA Dual", "gpsp-plus": "gpSP Plus", "gpsp-link": "gpSP",
     "race-dual": "RACE", "wswan-dual": "WonderSwan Dual", "pcsx_rearmed": "PCSX reARMed",
     "superwhizkid": "superwhizkid", "superwhizkid-dual": "superwhizkid Dual",
     "parallel_n64": "ParaLLEl N64",
@@ -1129,13 +1130,13 @@ def gba_link(status: dict[str, str]) -> tuple[bool, bool]:
     """(wireless, changeable): the session's GBA link, and whether its engine
     and every device in it let the host change it."""
     engine = status.get("engine.GBA", "")
-    adapter_core = engine.startswith("armgba") or engine.startswith("gpsp-")
+    adapter_core = engine.startswith(("armgba", "arq_gba", "arq-gba")) or engine.startswith("gpsp-")
     port = status.get("option.gba_link_port")
     if not adapter_core:
         return False, False
     if port is not None:
         return port == "wireless", True
-    return status.get("option.armgba_link_port") == "wireless", False
+    return (status.get("option.arq_gba_link_port") or status.get("option.armgba_link_port")) == "wireless", False
 
 
 def view_cores() -> None:
