@@ -69,9 +69,9 @@ player, P1 the host; **SELECT** shows the cores the session agreed on.
   fewer players is watched by the rest: a third device may spectate a
   two-player game it also has open.
 - A device that joins while a game is running spectates until the next game.
-- GBA links up to four consoles (armGBA Together for three on 64-bit devices,
+- GBA links up to four consoles (arqGBA Together for three on 64-bit devices,
   gpSP Plus otherwise). Two GB/GBC players run Gambatte Dual; three or four
-  run armGBA where every device has it.
+  run arqGBA where every device has it.
 - Nintendo DS local wireless has raced three consoles (Mario Kart DS,
   DraStic); four is not supported.
 
@@ -118,8 +118,8 @@ choose cores. Every device and firmware pairing is worked out in
 | SFC/SNES | Supafaust, then Snes9x | Shared screen |
 | MD/Genesis, Sega CD, 32X, Master System | PicoDrive | Shared screen |
 | Game Gear | Gearsystem with Gear-to-Gear (Netplay's build, every device), then Gearsystem, PicoDrive for older peers | Link cable (each player their own Game Gear), else shared screen |
-| GB/GBC | Gambatte Dual, then Gambatte; armGBA for 3-4 players | Dual: both consoles on each device. Otherwise a link cable over the network |
-| GBA | armGBA Together (A30 and up), mGBA Dual (64-bit), gpSP Plus, then gpSP | See below |
+| GB/GBC | Gambatte Dual, then Gambatte; arqGBA for 3-4 players | Dual: both consoles on each device. Otherwise a link cable over the network |
+| GBA | arqGBA Together (A30 and up), mGBA Dual (64-bit), gpSP Plus, then gpSP | See below |
 | Neo Geo Pocket / Color | RACE Dual (Netplay's build) | Link cable, both consoles on each device; not between a 32-bit and a 64-bit device |
 | WonderSwan / Color | WonderSwan Dual (Netplay's build) | Link cable, both consoles on each device; every device |
 | Gamate | superwhizkid Dual (64-bit), then superwhizkid (Netplay's builds) | Link cable: both consoles on each device, or one each |
@@ -133,9 +133,9 @@ playing out of step.
 
 GBA modes:
 
-- **armGBA Together** runs every console on both devices with shared inputs;
-  each player sees their own. **armGBA Separate** links one console per
-  device over the cable or Wireless Adapter. armGBA is spruce's core.
+- **arqGBA Together** runs every console on both devices with shared inputs;
+  each player sees their own. **arqGBA Separate** links one console per
+  device over the cable or Wireless Adapter. arqGBA is spruce's core.
 - **mGBA Dual** emulates both linked consoles on each device. On NextUI it
   comes from Netplay's bundled MGBA.pak, installed under **Extras > MGBA**.
 - **gpSP Plus** (Netplay's build, every device) runs every player's GBA on

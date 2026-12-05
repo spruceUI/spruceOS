@@ -22,6 +22,12 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": ["picodrive", "arq_gen"],
+      "selected": "picodrive",
+      "overrides": {}
     }
   },
   "sortOrder": 5700,

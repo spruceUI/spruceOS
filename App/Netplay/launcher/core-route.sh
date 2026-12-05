@@ -24,8 +24,8 @@ np_rom_system() {
 	case "$_sys" in
 		SMS) _sys=MS ;; THIRTYTWOX) _sys=32X ;; SUPA) _sys=SFC ;; MGBA) _sys=GBA ;;
 	esac
-	# A NextUI tag that names a pak rather than a system (armGBA.pak plays
-	# GB, GBC and GBA from "Game Boy (armGBA)" and so on) agrees nothing on
+	# A NextUI tag that names a pak rather than a system (arqGBA.pak plays
+	# GB, GBC and GBA from "Game Boy (arqGBA)" and so on) agrees nothing on
 	# its own: the system is the folder's name in front of the tag. Without
 	# this the device keeps the pak's core while the peer runs the engine
 	# agreed for that system, and the shim refuses the mismatched pair.
@@ -161,18 +161,19 @@ np_route_core() {
 				CORE_NOTICE=paired
 			fi
 			;;
-		armgba)
-			# armGBA's own Link Mode option picks the shim's path:
+		armgba|arq_gba)
+			# arqGBA's own Link Mode option picks the shim's path:
 			# Separate carries its cable over netpacket, Together
 			# shares inputs. The frontend's option file is settled
 			# before the core loads, so read it here; the shim falls
 			# back to the frontend variable, then to Separate.
 			if [ -z "$NETPLAY_ARMGBA_LINK_MODE" ]; then
 				for _opt in \
+					"$SDCARD_PATH/RetroArch/.retroarch/config/arqGBA/arqGBA.opt" \
 					"$SDCARD_PATH/RetroArch/.retroarch/config/armGBA/armGBA.opt" \
 					"$SDCARD_PATH/RetroArch/.retroarch/retroarch-core-options.cfg"; do
 					[ -f "$_opt" ] || continue
-					NETPLAY_ARMGBA_LINK_MODE="$(sed -n 's/^armgba_link_mode *= *"\(.*\)".*/\1/p' "$_opt" | head -n 1)"
+					NETPLAY_ARMGBA_LINK_MODE="$(sed -n 's/^arq_gba_link_mode *= *"\(.*\)".*/\1/p; s/^armgba_link_mode *= *"\(.*\)".*/\1/p' "$_opt" | head -n 1)"
 					[ -n "$NETPLAY_ARMGBA_LINK_MODE" ] && break
 				done
 				[ -n "$NETPLAY_ARMGBA_LINK_MODE" ] && export NETPLAY_ARMGBA_LINK_MODE

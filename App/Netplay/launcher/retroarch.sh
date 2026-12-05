@@ -177,7 +177,7 @@ if [ "${NETPLAY_ALLOW_ANY_CORE:-0}" != "1" ] && [ ! -f /tmp/netplay/allow-any-co
 	case "$(basename "$CORE")" in
 		fceumm_libretro.so|snes9x_libretro.so|snes9x2005_libretro.so|\
 		mednafen_supafaust_libretro.so|picodrive_libretro.so|pcsx_rearmed_libretro.so|\
-		gpsp_libretro.so|gpsp_plus_libretro.so|gambatte_libretro.so|mgba_libretro.so|armgba_libretro.so|\
+		gpsp_libretro.so|gpsp_plus_libretro.so|gambatte_libretro.so|mgba_libretro.so|arq_gba_libretro.so|\
 		genesis_plus_gx_libretro.so|gearsystem_libretro.so|\
 		gearsystem_link_libretro.so|race_dual_libretro.so|\
 		mednafen_wswan_dual_libretro.so|tgbdual_libretro.so|superwhizkid_libretro.so|\

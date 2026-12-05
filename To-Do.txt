@@ -24,12 +24,13 @@ RA build with Google cloud sync stuff?
 --- Ry ------------------------------------------------------------------------
 
 - fake08 patches from TL
+- add msu support to arqGEN if not present
 - cores not exposed that we ship today
 | Core | System or platform it emulates |
 |---|---|
 | `2048` | 2048 puzzle game |
 | `81` | Sinclair ZX81 |
-| `armnes_arcade` | VS. System and PlayChoice-10 arcade games |
+| `arq_nes_arcade` | VS. System and PlayChoice-10 arcade games |
 | `bk` | Elektronika BK-0010/BK-0011 computers; also Terak 8510/a |
 | `daphne` | Classic arcade laserdisc games |
 | `ffmpeg` | Media playback core for common video and audio formats ([Libretro core list](https://github.com/libretro/libretro.github.com/blob/master/docs/guides/core-list.md)) |
@@ -42,8 +43,6 @@ RA build with Google cloud sync stuff?
 | `quasi88` | NEC PC-8000/PC-8800 computers |
 | `reminiscence` | Flashback game engine |
 | `retro8` | PICO-8 fantasy console |
-| `snes9x2002` | SNES/Super Famicom, Sufami Turbo, and Satellaview |
-| `snes9x2005` | SNES/Super Famicom, Sufami Turbo, and Satellaview |
 | `snes9x2005_plus` | SNES/Super Famicom, Sufami Turbo, and Satellaview |
 | `squirreljme` | Java ME / J2ME software |
 | `theodore` | Thomson MO/TO computers, including TO7, TO8, MO5, and MO6 |

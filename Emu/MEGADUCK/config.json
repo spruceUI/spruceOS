@@ -22,7 +22,7 @@
   "brand": "Welback",
   "type": "handheld",
   "releaseYear": 1993,
-  "default_emulator": "armgba",
+  "default_emulator": "arq_gba",
   "scaling_min_freq": 480000,
   "alternativeFolderNames": ["cougarboy","sameduck"]
 }

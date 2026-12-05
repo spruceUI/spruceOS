@@ -45,6 +45,7 @@
       ],
       "options": [
         "yabasanshiro_libretro",
+        "arq_sat",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
@@ -61,6 +62,7 @@
       ],
       "options": [
         "yabasanshiro_libretro",
+        "arq_sat",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
@@ -74,6 +76,7 @@
       "display": "Emulator",
       "options": [
         "yabasanshiro_libretro",
+        "arq_sat",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
@@ -91,6 +94,7 @@
       "display": "Emulator",
       "options": [
         "yabasanshiro_libretro",
+        "arq_sat",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
@@ -104,6 +108,7 @@
       "display": "Emulator",
       "options": [
         "yabasanshiro_libretro",
+        "arq_sat",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
@@ -117,6 +122,7 @@
       "display": "Emulator",
       "options": [
         "yabasanshiro_libretro",
+        "arq_sat",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
@@ -130,6 +136,7 @@
       "display": "Emulator",
       "options": [
         "yabasanshiro_libretro",
+        "arq_sat",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
@@ -142,7 +149,8 @@
     "Emulator_32": {
       "display": "Emulator",
       "options": [
-        "yabadabadoo"
+        "yabadabadoo",
+        "arq_sat"
       ],
       "devices": [
         "MIYOO_MINI_FAMILY",
