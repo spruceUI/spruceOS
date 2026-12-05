@@ -178,6 +178,24 @@ migrate_core_data() {
     done
 }
 
+# DSperate has its own per-device profiles with an explicit GBA save path.
+# Update both shipped templates and installed copies so they follow the moved
+# save directory after the core rename.
+migrate_dsperate_gba_save_path() {
+    for _cfg in /mnt/SDCARD/Emu/NDS/dsperate-configs/*.ini /mnt/SDCARD/Saves/dsperate/*.ini; do
+        [ -f "$_cfg" ] || continue
+        if ! grep -q 'gba_saves = /mnt/SDCARD/Saves/saves/armGBA' "$_cfg"; then
+            continue
+        fi
+        if sed -i 's|gba_saves = /mnt/SDCARD/Saves/saves/armGBA|gba_saves = /mnt/SDCARD/Saves/saves/arqGBA|g' "$_cfg"; then
+            log_message "4.7.1: updated DSperate GBA save path in $_cfg"
+        else
+            log_message "4.7.1: failed to update DSperate GBA save path in $_cfg"
+            _upgrade_warnings=1
+        fi
+    done
+}
+
 migrate_core_name armgba arq_gba
 migrate_core_name armnes arq_nes
 migrate_core_name armsnes arq_snes
@@ -187,6 +205,7 @@ migrate_core_data armGBA arqGBA
 migrate_core_data armNES arqNES
 migrate_core_data armSNES arqSNES
 migrate_core_data armN64 arqN64
+migrate_dsperate_gba_save_path
 
 # A normal file overlay does not delete files removed from the package.
 # Remove the retired core binaries and info files that survive file overlays.
