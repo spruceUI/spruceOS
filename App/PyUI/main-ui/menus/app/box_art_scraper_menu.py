@@ -3,8 +3,8 @@ from display.display import Display
 from display.on_screen_keyboard import OnScreenKeyboard
 from menus.language.language import Language
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
-from utils.boxart.box_art_scraper import BoxArtScraper
-from utils.boxart.screenscraper import LOGIN, ScreenScraper, ScreenScraperError
+from utils.scrapers.box_art_scraper import BoxArtScraper
+from utils.scrapers.screenscraper import LOGIN, ScreenScraper, ScreenScraperError
 from utils.user_prompt import UserPrompt
 
 

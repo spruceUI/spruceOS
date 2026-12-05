@@ -19,7 +19,7 @@ from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from themes.theme import Theme
-from utils.boxart.box_art_scraper import BoxArtScraper
+from utils.scrapers.box_art_scraper import BoxArtScraper
 from utils.cfw_system_config import CfwSystemConfig
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig

@@ -174,7 +174,7 @@ jobs:
           SS_DEVID: ${{ secrets.SCREENSCRAPER_DEVID }}
           SS_DEVPASSWORD: ${{ secrets.SCREENSCRAPER_DEVPASSWORD }}
         run: |
-          DEV_FILE="App/PyUI/main-ui/utils/boxart/ss.bin"
+          DEV_FILE="App/PyUI/main-ui/utils/scrapers/ss.bin"
           if [ -z "$SS_DEVID" ] || [ -z "$SS_DEVPASSWORD" ]; then
             echo "No ScreenScraper developer credentials; box art stays on libretro."
             exit 0

@@ -21,7 +21,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from utils.boxart import ss_regions
+from utils.scrapers import ss_regions
 from utils.logger import PyUiLogger
 
 API = "https://api.screenscraper.fr/api2/"
