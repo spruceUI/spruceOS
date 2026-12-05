@@ -1,5 +1,4 @@
 
-from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
 from menus.settings.theme.theme_settings_menu_common import ThemeSettingsMenuCommon
@@ -50,7 +49,7 @@ class ThemeSettingsMisc(ThemeSettingsMenuCommon):
                 primary_text=Language.themed_loading_screens(),
                 all_options=[m.value for m in LoadingScreensMode],
                 get_value_func=lambda: progress_renderer.loading_mode().value,
-                set_value_func=Device.get_device().get_system_config().set_themed_loading_screens,
+                set_value_func=Theme.set_themed_loading_screens,
             )
         )
 

@@ -32,7 +32,7 @@ class ProgressStyle(str, Enum):
     THEMED = "themed"
 
 
-# The themedLoadingScreens system setting. Declaration order is menu order.
+# The themedLoadingScreens theme setting. Declaration order is menu order.
 class LoadingScreensMode(str, Enum):
     OFF = "Off"
     THEME_DEFAULT = "Theme Default"
@@ -100,10 +100,9 @@ class ProgressRenderer:
         self._CUSTOM_FONT_CACHE = {}
 
     def loading_mode(self) -> LoadingScreensMode:
-        """The themedLoadingScreens setting; anything unreadable is Theme Default."""
+        """The theme's themedLoadingScreens setting; anything unreadable is Theme Default."""
         try:
-            value = Device.get_device().get_system_config().themed_loading_screens()
-            return LoadingScreensMode(value)
+            return LoadingScreensMode(self._lazy_theme().get_themed_loading_screens())
         except Exception:
             return LoadingScreensMode.THEME_DEFAULT
 
