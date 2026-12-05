@@ -89,18 +89,30 @@ def initialize_device(device, main_ui_mode):
     elif "MAGICX_XU_MINI_M" == device:
         from devices.darkmoss.xumini import XuMiniM
         Device.init(XuMiniM(device))
+    elif "MAGICX_XU10" == device:
+        from devices.darkmoss.xu10 import Xu10
+        Device.init(Xu10(device))
     elif "G350" == device:
         from devices.darkmoss.g350 import G350
         Device.init(G350(device))
     elif "POWKIDDY_V10" == device:
         from devices.darkmoss.v10 import V10
         Device.init(V10(device))
+    elif "ANBERNIC_RG351P" == device:
+        from devices.darkmoss.rg351p import RG351P
+        Device.init(RG351P(device))
+    elif "AISLPC_POCKET_AIS" == device:
+        from devices.aislpc.pocket_ais import PocketAIS
+        Device.init(PocketAIS(device))
+    elif "GKD_PIXEL2_DARKMOSS" == device:
+        from devices.darkmoss.pixel2 import Pixel2DarkMoss
+        Device.init(Pixel2DarkMoss(device))
     elif "GKD_PIXEL2" == device:
         from devices.gkd.gkd_pixel2 import GKDPixel2
         Device.init(GKDPixel2(device, main_ui_mode))
-    elif "SPRUCE" == device:
-        from devices.env.spruce.spruce_device import SpruceDevice
-        Device.init(SpruceDevice(main_ui_mode))
+    elif "ENV_VAR" == device:
+        from devices.env.env_var_device import EnvVarDevice
+        Device.init(EnvVarDevice(main_ui_mode))
     elif "DESKTOP" == device:
         # A window on a Mac or PC, for development: see App/PyUI/docs/desktop_readme.txt
         from devices.desktop.desktop_device import DesktopDevice

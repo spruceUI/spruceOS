@@ -1,6 +1,7 @@
 
 
 import os
+import socket
 import subprocess
 import sys
 import threading
@@ -40,7 +41,7 @@ class DeviceCommon(AbstractDevice):
         from controller.controller import Controller
         while(True):
             PyUiLogger.get_logger().info("Prompting for shutdown")
-            Display.clear("Power")
+            Display.clear(Language.label("powerTitle", "Power"))
             Display.render_text_centered(Language.label("powerDownPrompt", "Would you like to power down?"),self.screen_width()//2, self.screen_height()//2,Theme.text_color(FontPurpose.LIST), purpose=FontPurpose.LIST)
             if(self.reboot_cmd() is not None):
                 Display.render_text_centered(Language.label("powerDownOptionsWithReboot", "A = Power Down, X = Reboot, B = Cancel"),self.screen_width() //2, self.screen_height()//2+100,Theme.text_color(FontPurpose.LIST), purpose=FontPurpose.LIST)
@@ -555,6 +556,19 @@ class DeviceCommon(AbstractDevice):
             return Language.label("wifiStatusNoNetwork", "No network selected")
         return Language.label("wifiStatusConnecting", "Connecting")
 
+    def get_hostname_text(self) -> str:
+        cmd = PyUiConfig.get_hostname_cmd()
+        if cmd:
+            try:
+                result = subprocess.run([cmd], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                        stdin=subprocess.DEVNULL, text=True, timeout=5)
+                lines = result.stdout.splitlines()
+                if result.returncode == 0 and lines and lines[-1].strip():
+                    return lines[-1].strip()
+            except Exception as e:
+                PyUiLogger.get_logger().warning(f"Hostname check failed: {e}")
+        return socket.gethostname()
+
     def get_ip_addr_text(self):
         if not self.is_wifi_enabled():
             return Language.label("wifiStatusOff", "Off")
@@ -859,6 +873,29 @@ class DeviceCommon(AbstractDevice):
             PyUiLogger.get_logger().warning(f"USB audio support check failed: {e}")
             return False
 
+    def defer_startup_audio(self):
+        return self._audio_option("defer-startup")
+
+    def apply_audio_idle_release(self):
+        # The shell's device_idle_release_audio opts a device in. Only the SDL2 back
+        # end keeps a device open, so only it takes the setting.
+        if self._audio_option("idle-release"):
+            set_idle_release = getattr(self.get_audio_system(), "set_idle_release", None)
+            if set_idle_release:
+                set_idle_release(True)
+                PyUiLogger.get_logger().info("Idle audio device release on")
+
+    def _audio_option(self, option):
+        cmd = PyUiConfig.get_audio_option_cmd()
+        if not cmd:
+            return False
+        try:
+            return subprocess.run([cmd, option], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                  timeout=10).returncode == 0
+        except Exception as e:
+            PyUiLogger.get_logger().warning(f"Audio option {option} check failed: {e}")
+            return False
+
     def refresh_audio_route(self):
         threading.Thread(target=self._refresh_audio_route, name="AudioRoute", daemon=True).start()
 
@@ -913,6 +950,7 @@ class DeviceCommon(AbstractDevice):
     def get_about_info_entries(self):
         about_info_entries = []
         about_info_entries.append( (Language.label("aboutIpAddress", "IP Address"), self.get_ip_addr_text()) )
+        about_info_entries.append( (Language.label("aboutDeviceName", "Device name"), self.get_hostname_text()) )
         about_info_entries.append( (Language.label("aboutMacAddress", "Mac Address"), self.get_mac_address()) )
         about_info_entries.append( (Language.label("aboutFwVersion", "FW Version"),self.get_fw_version()) )
         about_info_entries.extend(self.get_device_specific_about_info_entries())
@@ -1072,6 +1110,9 @@ class DeviceCommon(AbstractDevice):
         """
         return [self.get_device_name()]
 
+    # TODO this and the below are NOT device common. This is spruce specific
+    # And does not apply to ROCKNIX or MUOS -- need to remove but that
+    # Will break some things on spruce so might take some time
     def get_emulator_arch(self, menu_options: dict, rom_file_path=None):
         """The Emulator_64/Emulator_32 key matching the RA build, or None if this device lacks that key."""
         ra_build = menu_options.get("raBuild")

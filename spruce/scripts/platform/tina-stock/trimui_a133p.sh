@@ -85,6 +85,20 @@ device_bluetooth_supported() {
     return 0
 }
 
+# Attach again only after sleep powered the XR829's Bluetooth off.
+device_bluetooth_radio_up() {
+    [ -d /sys/class/bluetooth/hci0 ] && return 0
+    echo 1 > /sys/class/rfkill/rfkill0/state
+    echo 1 > /proc/bluetooth/sleep/btwrite
+    bt_spawn /usr/bin/hciattach -n ttyS1 xradio
+}
+
+device_bluetooth_power_off() {
+    killall hciattach 2>/dev/null
+    echo 0 > /proc/bluetooth/sleep/btwrite
+    echo 0 > /sys/class/rfkill/rfkill0/state
+}
+
 prepare_for_pyui_launch(){
     rm -f /tmp/trimui_inputd/input_no_dpad
     rm -f /tmp/trimui_inputd/input_dpad_to_joystick
@@ -114,7 +128,22 @@ runtime_mounts_a133p() {
 # Use a separate session to survive launcher exit.
 device_start_dhcp_client() {
     pgrep -f "udhcpc.*wlan0" >/dev/null && return 0
-    setsid udhcpc -i wlan0 -f -t 5 -T 3 </dev/null >/tmp/spruce-dhcp.log 2>&1 &
+    if [ -n "${SPRUCE_HOSTNAME:-}" ]; then
+        # -f never returns on success, so a function can't do the retry; exit 1 means -x was rejected
+        setsid sh -c '
+            name=$1; shift
+            udhcpc "$@" -x "hostname:$name"
+            rc=$?
+            if [ "$rc" -eq 1 ]; then
+                echo "udhcpc rejected -x hostname:$name; retrying without it"
+                udhcpc "$@"
+                rc=$?
+            fi
+            exit "$rc"
+        ' sh "$SPRUCE_HOSTNAME" -i wlan0 -f -t 5 -T 3 </dev/null >/tmp/spruce-dhcp.log 2>&1 &
+    else
+        setsid udhcpc -i wlan0 -f -t 5 -T 3 </dev/null >/tmp/spruce-dhcp.log 2>&1 &
+    fi
     return 0
 }
 

@@ -11,6 +11,9 @@ get_core_folder() {
         "a5200_libretro.so") echo "a5200" ;;
         "ardens_libretro.so") echo "Ardens" ;;
         "armgba_libretro.so") echo "armGBA" ;;
+        "armn64_libretro.so") echo "armN64" ;;
+        "armnes_libretro.so") echo "armNES" ;;
+        "armsnes_libretro.so") echo "armSNES" ;;
         "arduous_libretro.so") echo "Arduous" ;;
         "atari800_libretro.so") echo "Atari800" ;;
         "bk_libretro.so") echo "bk" ;;
@@ -38,6 +41,7 @@ get_core_folder() {
         "fuse_libretro.so") echo "Fuse" ;;
         "gambatte_libretro.so") echo "Gambatte" ;;
         "gametank_libretro.so") echo "GameTank" ;;
+        "gamate_libretro.so") echo "Gamate" ;;
         "gearboy_libretro.so") echo "Gearboy" ;;
         "gearcoleco_libretro.so") echo "Gearcoleco" ;;
         "gearsystem_libretro.so") echo "Gearsystem" ;;
@@ -77,7 +81,8 @@ get_core_folder() {
         "parallel_n64_libretro.so") echo "ParaLLEl N64" ;;
         "pcsx_rearmed_libretro.so") echo "PCSX-ReARMed-$(arch_suffix)" ;;
         "picodrive_libretro.so") echo "PicoDrive" ;;
-        "pokedaisy_libretro.so") echo "PokeDaisy" ;;
+        "pokedaisy_gba_libretro.so"|"pokedaisy_gbc_libretro.so") echo "PokeDaisy" ;;
+        "pokedaisy_ds_libretro.so") echo "PokeDaisy DS" ;;
         "pokemini_libretro.so") echo "PokeMini" ;;
         "potator_libretro.so") echo "Potator" ;;
         "ppsspp_libretro.so") echo "PPSSPP" ;;
@@ -91,15 +96,16 @@ get_core_folder() {
         "race_libretro.so") echo "RACE-$(arch_suffix)" ;;
         "reminiscence_libretro.so") echo "REminiscence" ;;
         "retro8_libretro.so") echo "Retro8" ;;
-        "sameduck_libretro.so") echo "SameDuck" ;;
         "scummvm_libretro.so") echo "ScummVM" ;;
         "snes9x2002_libretro.so") echo "Snes9x 2002" ;;
         "snes9x2005_libretro.so") echo "Snes9x 2005" ;;
         "snes9x2005_plus_libretro.so") echo "Snes9x 2005 Plus" ;;
         "snes9x2010_libretro.so") echo "Snes9x 2010" ;;
         "snes9x_libretro.so") echo "Snes9x" ;;
+        "superwhizkid_libretro.so") echo "superwhizkid" ;;
         "squirreljme_libretro.so") echo "SquirrelJME" ;;
         "stella2014_libretro.so") echo "Stella 2014" ;;
+        "stella2023_libretro.so") echo "Stella 2023" ;;
         "swanstation_libretro.so") echo "SwanStation" ;;
         "tgbdual_libretro.so") echo "TGB Dual" ;;
         "theodore_libretro.so") echo "theodore" ;;
@@ -114,9 +120,6 @@ get_core_folder() {
         "vice_xvic_libretro.so") echo "VICE xvic" ;;
         "x1_libretro.so") echo "x1" ;;
         "yabasanshiro_libretro.so") echo "YabaSanshiro" ;;
-        "yabasanshiro_generic_libretro.so") echo "YabaSanshiro" ;;
-        "yabasanshiro_a133p_libretro.so") echo "YabaSanshiro" ;;
-        "yabasanshiro_smartpros_libretro.so") echo "YabaSanshiro" ;;
         *) echo "UNKNOWN" ;;
     esac
 }

@@ -11,6 +11,7 @@ from display.font_purpose import FontPurpose
 from display.resize_type import ResizeType
 from menus.games.utils.daijisho_theme_index import DaijishoThemeIndex
 from menus.language.language import Language
+from themes.theme_options import ThemeOptions
 from themes.theme_patcher import ThemePatcher
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
@@ -32,11 +33,11 @@ class Theme():
     _grid_game_default_size = 140
 
     @classmethod
-    def init(cls, path, width, height):
-        cls.set_theme_path(path, width, height)
+    def init(cls, path, width, height, *, setup_audio=True):
+        cls.set_theme_path(path, width, height, setup_audio=setup_audio)
 
     @classmethod
-    def set_theme_path(cls,path, width = 0, height = 0):
+    def set_theme_path(cls, path, width=0, height=0, *, setup_audio=True):
         #Uneeded due to moving where we convert?
         #cls.load_defaults_so_user_can_see_at_least(path)
         cls._path = path
@@ -81,7 +82,12 @@ class Theme():
 
         cls._default_multiplier = min(scale_width, scale_height)
 
-        cls.button_press_sounds_changed()
+        if setup_audio:
+            cls.init_audio()
+
+    @classmethod
+    def init_audio(cls, *, queue_click=False):
+        cls.button_press_sounds_changed(queue_click=queue_click)
         cls.bgm_setting_changed()
 
     @classmethod
@@ -105,12 +111,16 @@ class Theme():
                 Device.get_device().get_audio_system().audio_loop_mp3(bgm_mp3)
 
     @classmethod
-    def button_press_sounds_changed(cls):
+    def button_press_sounds_changed(cls, *, queue_click=False):
         cls._play_button_press_sounds = Device.get_device().get_system_config().play_button_press_sound()
         button_press_wav = os.path.join(cls._path, "sound", "change.wav")
         if(os.path.exists(button_press_wav)) and os.path.getsize(button_press_wav) > 0:
             cls._button_press_wav = button_press_wav
-            Device.get_device().get_audio_system().load_wav(button_press_wav)
+            audio = Device.get_device().get_audio_system()
+            load_wav = audio.load_wav
+            if queue_click:
+                load_wav = getattr(audio, "queue_wav", load_wav)
+            load_wav(button_press_wav)
 
     @classmethod
     def controller_button_pressed(cls, input):
@@ -118,14 +128,30 @@ class Theme():
             Device.get_device().get_audio_system().audio_play_wav(cls._button_press_wav)
 
     @classmethod
-    def convert_theme_if_needed(cls, path, width, height):
+    def convert_theme_if_needed(cls, path, width, height, apply_options=False):
+        # A reinstall, a restore or an interrupted apply leaves the files out of step with the
+        # saved theme options. Apply them, then restart so everything loads from the new files.
+        if apply_options and os.path.isfile(os.path.join(path, "options", "manifest.json")):
+            try:
+                from menus.settings.theme.theme_options_apply import ThemeOptionsApply
+                if ThemeOptionsApply.apply_with_progress(path):
+                    Device.get_device().exit_pyui()
+                    return
+            except Exception:
+                PyUiLogger.get_logger().exception("Theme options apply at startup failed")
+
         resolution_specific_config = f"config_{width}x{height}.json"
         config_path = os.path.join(path, resolution_specific_config)
 
         resolution_converted = False
         if os.path.exists(config_path):
             #PyUiLogger.get_logger().info(f"Resolution specific config found, using {resolution_specific_config}")
-            pass #don't need to log
+            # Theme options keep config_WxH.json (it holds the user's settings) but delete the
+            # resized image folders on apply, so remake only those.
+            if (cls._needs_image_rescale(path, width, height)
+                    and ThemePatcher.patch_theme(path, width, height, images_only=True)
+                    and not cls._resized_image_folder_missing(path, width, height)):
+                resolution_converted = True
         elif ThemePatcher.patch_theme(path,width, height) and os.path.exists(config_path):
             resolution_converted = True
 
@@ -133,6 +159,20 @@ class Theme():
 
         if(resolution_converted): # or qoi_converted):
             Device.get_device().exit_pyui()
+
+    @classmethod
+    def _resized_image_folder_missing(cls, path, width, height):
+        return any(os.path.isdir(os.path.join(path, base))
+                   and not os.path.isdir(os.path.join(path, f"{base}_{width}x{height}"))
+                   for base in ("skin", "icons"))
+
+    @classmethod
+    def _needs_image_rescale(cls, path, width, height):
+        if not os.path.isdir(os.path.join(path, "skin")) or not cls._resized_image_folder_missing(path, width, height):
+            return False
+        if not os.path.isfile(os.path.join(path, "options", "manifest.json")):
+            return False
+        return f"{width}x{height}" not in ThemeOptions.shipped_sizes(path)
 
     @classmethod
     def load_defaults_so_user_can_see_at_least(cls, path):
@@ -382,7 +422,12 @@ class Theme():
         return cls._asset("bg-grid-s.qoi")
     
     @classmethod
-    def keyboard_entry_bg(cls): return cls._asset("bg-list-l.qoi")
+    def keyboard_entry_bg(cls):
+        # The on-screen keyboard input bar is scaled to key height, while the
+        # descriptive-list selected row is stretched to its row height. Let
+        # themes ship a differently shaped asset for each; existing themes
+        # without the new file keep the old shared highlight.
+        return cls._asset("bg-keyboard-entry.qoi") or cls._asset("bg-list-l.qoi")
     
     @classmethod
     def key_bg(cls): return cls._asset("bg-btn-01-n.qoi")
@@ -538,6 +583,9 @@ class Theme():
                     font = os.path.join(cls._path,cls._data["list"]["font"]) 
                 case FontPurpose.ON_SCREEN_KEYBOARD:
                     font = os.path.join(cls._path,cls._data["list"]["font"]) 
+                case FontPurpose.BOTTOM_BAR_HINT:
+                    hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
+                    font = os.path.join(cls._path, hint.get("font", cls._data["list"]["font"]))
                 case FontPurpose.GRID_ONE_ROW:
                     font = os.path.join(cls._path,cls._data["grid"]["font"]) 
                 case FontPurpose.GRID_MULTI_ROW:
@@ -587,6 +635,9 @@ class Theme():
                     return cls._data.get("batteryPercentFontSize", cls._data["list"].get("size", int(24*cls._default_multiplier)))
                 case FontPurpose.ON_SCREEN_KEYBOARD:
                     return cls._data["list"].get("size", int(24*cls._default_multiplier))
+                case FontPurpose.BOTTOM_BAR_HINT:
+                    hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
+                    return hint.get("size", cls._data["list"].get("size", int(24*cls._default_multiplier)))
                 case FontPurpose.GRID_ONE_ROW:
                     return cls._data.get("gridSingleRowFontSize", cls._data["grid"].get("grid1x4", cls._data["grid"].get("size",int(25*cls._default_multiplier))))
                 case FontPurpose.GRID_MULTI_ROW:
@@ -645,6 +696,8 @@ class Theme():
                     cls._data["batteryPercentFontSize"] = size
                 case FontPurpose.ON_SCREEN_KEYBOARD:
                     pass
+                case FontPurpose.BOTTOM_BAR_HINT:
+                    cls._data.setdefault("hint", {})["size"] = size
                 case FontPurpose.GRID_ONE_ROW:
                     cls._data["gridSingleRowFontSize"] = size
                 case FontPurpose.GRID_MULTI_ROW:
@@ -693,6 +746,11 @@ class Theme():
                     else:
                         return cls.text_color(FontPurpose.TOP_BAR_TEXT)
                 case FontPurpose.ON_SCREEN_KEYBOARD:
+                    return cls.hex_to_color(cls._data["grid"]["color"])
+                case FontPurpose.BOTTOM_BAR_HINT:
+                    hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
+                    if hint.get("color"):
+                        return cls.hex_to_color(hint["color"])
                     return cls.hex_to_color(cls._data["grid"]["color"])
                 case FontPurpose.GRID_ONE_ROW:
                     return cls.hex_to_color(cls._data["grid"]["color"])
@@ -1650,8 +1708,40 @@ class Theme():
 
     @classmethod
     def show_bottom_bar_buttons(cls):
-        return cls._data.get("showBottomBarButtons", True)
-        
+        return cls.bottom_bar_buttons_mode() != "Off"
+
+    @classmethod
+    def bottom_bar_buttons_mode(cls):
+        value = cls._data.get("showBottomBarButtons", True)
+        # Keep existing boolean theme preferences compatible with the three modes.
+        if value is False:
+            return "Off"
+        if isinstance(value, str) and value.lower() in ("off", "on", "contextual"):
+            return value.capitalize()
+        # Unset or true: themes that ship context buttons default to them
+        return "Contextual" if cls._theme_has_context_buttons() else "On"
+
+    @classmethod
+    def _theme_has_context_buttons(cls):
+        hint = cls._data.get("hint")
+        return isinstance(hint, dict) and hint.get("contextbuttons") is True
+
+    @classmethod
+    def context_buttons_enabled(cls):
+        return cls.bottom_bar_buttons_mode() == "Contextual"
+
+    @classmethod
+    def context_icon(cls, button):
+        if not cls.context_buttons_enabled():
+            return None
+        name = getattr(button, "name", str(button)).lower()
+        # A theme without its own button images borrows the stock theme's
+        for find in (cls._asset, cls._stock_asset):
+            icon = find(f"context-{name}.png") or find(f"context-{name}.qoi")
+            if icon:
+                return icon
+        return None
+
     @classmethod
     def set_show_bottom_bar_buttons(cls, value):
         cls._data["showBottomBarButtons"] = value
@@ -1831,4 +1921,14 @@ class Theme():
     @classmethod
     def set_use_text_for_line_height(cls, value):
         cls._data["useTextForLineHeight"] = value
+        cls.save_changes()
+
+    @classmethod
+    def get_themed_loading_screens(cls):
+        # Default must match LoadingScreensMode.THEME_DEFAULT in utils/progress_renderer.py
+        return cls._data.get("themedLoadingScreens", "Theme Default")
+
+    @classmethod
+    def set_themed_loading_screens(cls, value):
+        cls._data["themedLoadingScreens"] = value
         cls.save_changes()

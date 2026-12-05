@@ -1,0 +1,183 @@
+{
+  "schema": "spruce-button-reader-device/1",
+  "platform": "PocketAIS",
+  "name": "AISLPC Pocket AIS",
+  "brand": "AISLPC",
+  "models": [
+    "AISLPC Pocket AIS"
+  ],
+  "family": "aisos",
+  "base": "stock (AISLPC AisOS, a ROCKNIX fork)",
+  "soc": "Rockchip RK3562",
+  "arch": "aarch64",
+  "identify": "helperFunctions.sh: /etc/os-release HW_DEVICE=RK3562, checked before /proc/cpuinfo (the RK3562's Cortex-A53 reports the H700's part 0xd03)",
+  "cfg": "spruce/scripts/platform/aisos/PocketAIS.cfg",
+  "spruce_ref": "10a0bdb723",
+  "face_print": "nintendo",
+  "sources": {
+    "pad": {
+      "kind": "joypad",
+      "node": "play_joystick",
+      "from": "measured: /sys/class/input/event0 2026-11-28",
+      "note": "also declares BTN_MODE (316) and KEY_ESC (1), which no key sends (tester 2026-11-28)"
+    },
+    "power": {
+      "kind": "pmic",
+      "node": "rk805 pwrkey",
+      "from": "measured: /sys/class/input/event1 2026-11-28"
+    },
+    "vol": {
+      "kind": "adc-keys",
+      "node": "adc-keys",
+      "from": "measured: /sys/class/input/event4 2026-11-28 (declares 114 and 115)"
+    }
+  },
+  "controls": {
+    "BOTTOM": {
+      "code": "1 304",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "RIGHT": {
+      "code": "1 305",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "TOP": {
+      "code": "1 307",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "LEFT": {
+      "code": "1 308",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "DPAD_UP": {
+      "code": "1 544",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "DPAD_DOWN": {
+      "code": "1 545",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "DPAD_LEFT": {
+      "code": "1 546",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "DPAD_RIGHT": {
+      "code": "1 547",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "L1": {
+      "code": "1 310",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "R1": {
+      "code": "1 311",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "L2": {
+      "code": "3 2 9",
+      "also": [
+        "1 312"
+      ],
+      "source": "pad",
+      "from": "measured: ABS_Z 0..9, Button Reader run 2026-11-28",
+      "note": "analog trigger; the pad also sends key 312 part-way through the pull"
+    },
+    "R2": {
+      "code": "3 5 9",
+      "also": [
+        "1 313"
+      ],
+      "source": "pad",
+      "from": "measured: ABS_RZ 0..9, Button Reader run 2026-11-28",
+      "note": "analog trigger; the pad also sends key 313 part-way through the pull"
+    },
+    "L3": {
+      "code": "1 317",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "R3": {
+      "code": "1 318",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "SELECT": {
+      "code": "1 314",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "START": {
+      "code": "1 315",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28"
+    },
+    "MENU": {
+      "code": "1 102",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28",
+      "label": "Home",
+      "prompt": "Press the Home key",
+      "note": "the Home key (KEY_HOME), right of Back; PocketAIS.cfg makes it spruce's MENU (B_MENU)"
+    },
+    "FN_LEFT": {
+      "code": "1 464",
+      "source": "pad",
+      "from": "measured: capabilities 2026-11-28; tester 2026-11-28",
+      "label": "Back",
+      "prompt": "Press the Back key",
+      "note": "the leftmost Android-style key (KEY_FN); PyUI takes it as B (back in the menus), the shell does not use it"
+    },
+    "VOL_UP": {
+      "code": "1 115",
+      "source": "vol",
+      "from": "cfg (AISLPCCommon.cfg default); not pressed out yet"
+    },
+    "VOL_DOWN": {
+      "code": "1 114",
+      "source": "vol",
+      "from": "cfg (AISLPCCommon.cfg default); not pressed out yet"
+    },
+    "POWER": {
+      "code": "1 116",
+      "source": "power",
+      "from": "cfg (AISLPCCommon.cfg B_POWER); rk805 pwrkey"
+    },
+    "LEFT_STICK": {
+      "x": "3 0",
+      "y": "3 1",
+      "source": "pad",
+      "from": "measured: ABS_X/ABS_Y -9..9, 2026-11-28"
+    },
+    "RIGHT_STICK": {
+      "x": "3 3",
+      "y": "3 4",
+      "source": "pad",
+      "from": "measured: ABS_RX/ABS_RY -9..9, 2026-11-28"
+    }
+  },
+  "absent": {
+    "HOME": "B_HOME=DOESNT_EXIST: the Home key is spruce's MENU here (see MENU)",
+    "FN_SWITCH": "none",
+    "FN_RIGHT": "none: Back is the only extra key besides Home",
+    "LID": "none"
+  },
+  "evidence": [
+    "spruce/scripts/platform/aisos/PocketAIS.cfg",
+    "on-device capabilities/absinfo read 2026-11-28",
+    "Button Reader tester run 2026-11-28"
+  ],
+  "notes": [
+    "L2/R2 are the analog axes ABS_Z and ABS_RZ (0..9). The pad also sends BTN_TL2/TR2 (312/313) part-way; 312 chatters down/up as the trigger moves, so spruce uses the axes.",
+    "Volume and power keys are the cfg defaults on their measured nodes; a press-out has not confirmed which side of the rocker is up."
+  ]
+}

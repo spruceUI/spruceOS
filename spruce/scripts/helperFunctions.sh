@@ -10,6 +10,7 @@
 [ "${SPRUCE_HELPERS_LOADED:-}" = "$$" ] && return 0
 
 # constants used in multiple different helperFunctions:
+WIFI_LOCK="/tmp/spruce_wifi.lock"
 export FLAGS_DIR="/mnt/SDCARD/spruce/flags"
 export WPA_SUPPLICANT_FILE="/mnt/SDCARD/Saves/spruce/wpa_supplicant.conf"
 export WPA_LEGACY_CONFS="/userdata/cfg/wpa_supplicant.conf /appconfigs/wpa_supplicant.conf /config/wpa_supplicant.conf"     # Where PyUI wrote saved networks before they became card-global
@@ -39,6 +40,11 @@ if [ -e /usr/magicx ]; then
         *)      export PLATFORM="Zero28" ;;
     esac
     export PLATFORM_FAMILY="oakmoss"
+# AisOS, the AISLPC Pocket AIS's stock OS (a ROCKNIX fork), decided by its os-release before cpuinfo: the
+# RK3562's Cortex-A53 reports the H700's part id (0xd03) and would fall into the Anbernic XX arm.
+elif grep -qs '^HW_DEVICE="\{0,1\}RK3562' /etc/os-release; then
+    export PLATFORM="PocketAIS"
+    export PLATFORM_FAMILY="aisos"
 else
     INFO=$(cat /proc/cpuinfo 2> /dev/null)
     case $INFO in
@@ -108,6 +114,12 @@ if [ -z "$PLATFORM_FAMILY" ] || [ ! -f "$platform_config" ]; then
 fi
 [ ! -f "$platform_config" ] || . "$platform_config"
 
+EMU_PROCESSES="ra32.a30 ra32.mini ra32.universal ra64.universal ra64.pixel2 \
+ra64.h700 ra32.h700 ra64.a133p \
+retroarch drastic drastic32 drastic64 pico8_dyn pico8_64 \
+flycast flycast2024 yabasanshiro yabasanshiro.trimui dsperate dsperate.a30 \
+mupen64plus PPSSPPSDL PPSSPPSDL_TrimUI PPSSPPSDL_$PLATFORM $PSP_BIN"
+
 # Ensure all methods are defined, and just logged if missing
 . "/mnt/SDCARD/spruce/scripts/platform/device.sh"
 
@@ -163,8 +175,12 @@ device_names() {
         A10Mini)          echo "A10MINI"; echo "DARKMOSS" ;;
         A10MiniV4)        echo "A10MINIV4"; echo "DARKMOSS" ;;
         XUMiniM)          echo "MAGICX_XU_MINI_M"; echo "DARKMOSS" ;;
+        XU10)             echo "MAGICX_XU10"; echo "DARKMOSS" ;;
         G350)             echo "G350";    echo "DARKMOSS" ;;
         V10)              echo "POWKIDDY_V10"; echo "DARKMOSS" ;;
+        RG351P)           echo "ANBERNIC_RG351P"; echo "DARKMOSS" ;;
+        Pixel2DarkMoss)   echo "GKD_PIXEL2_DARKMOSS"; echo "DARKMOSS" ;;
+        PocketAIS)        echo "AISLPC_POCKET_AIS"; echo "AISLPC" ;;
         Zero28)           echo "MAGICX_ZERO28"; echo "OAKMOSS_A133P" ;;
         Zero40)           echo "MAGICX_ZERO40"; echo "OAKMOSS_A133P" ;;
         XU20)             echo "MAGICX_XU20";   echo "OAKMOSS_A133P" ;;
@@ -254,10 +270,82 @@ auto_regen_tmp_update() {
     fi
 }
 
+# The B_* "type code [value]" (or Miyoo Mini key name) of a ControllerInput number (PyUI's enum order).
+controller_input_key() {
+    case "$1" in
+        1) echo "$B_A" ;;      2) echo "$B_B" ;;       3) echo "$B_X" ;;      4) echo "$B_Y" ;;
+        5) echo "$B_MENU" ;;   6) echo "$B_HOME" ;;
+        7) echo "$B_UP" ;;     8) echo "$B_DOWN" ;;    9) echo "$B_LEFT" ;;   10) echo "$B_RIGHT" ;;
+        11) echo "$B_L1" ;;    12) echo "$B_L2" ;;     13) echo "$B_L3" ;;
+        14) echo "$B_R1" ;;    15) echo "$B_R2" ;;     16) echo "$B_R3" ;;
+        17) echo "$B_START" ;; 18) echo "$B_SELECT" ;;
+    esac
+}
+
+# The physical buttons that act as ControllerInput $1, one per line. PyUI's Button
+# Remapper saves SYSTEM_JSON .button_mapping as physical -> virtual numbers; a button
+# missing from it keeps its own role. With no usable button left in that role, the factory one.
+buttons_acting_as() {
+    _role="$1"
+    _physicals="$(jq -r --argjson role "$_role" '
+        (.button_mapping // {}) as $m
+        | range(1; 19)
+        | select(($m[tostring] // .) == $role)' "$SYSTEM_JSON" 2>/dev/null)" || _physicals="$_role"
+    [ -n "$_physicals" ] || _physicals="$_role"
+    _found=""
+    for _physical in $_physicals; do
+        _key="$(controller_input_key "$_physical")"
+        # Skip buttons a board lacks; keep key codes and Miyoo Mini key names alike.
+        case "$_key" in
+            ""|DOESNT_EXIST) ;;
+            *) echo "$_key"; _found=1 ;;
+        esac
+    done
+    if [ -z "$_found" ]; then
+        _key="$(controller_input_key "$_role")"
+        case "$_key" in
+            ""|DOESNT_EXIST) ;;
+            *) echo "$_key" ;;
+        esac
+    fi
+    unset _role _physicals _physical _key _found
+}
+
+# 0 when the getevent line $1 is from one of the keys listed in $2.
+line_from_keys() {
+    while IFS= read -r _key; do
+        [ -n "$_key" ] || continue
+        case "$1" in
+            *"key $_key "*|*"key $_key") return 0 ;;
+        esac
+    done <<EOF
+$2
+EOF
+    return 1
+}
+
+# The last line of getevent output file $1 from any key listed in $2.
+last_line_from_keys() {
+    _file="$1"
+    _keys="$2"
+    set --
+    while IFS= read -r _key; do
+        [ -n "$_key" ] && set -- "$@" -e "key $_key"
+    done <<EOF
+$_keys
+EOF
+    [ $# -gt 0 ] || return 0
+    grep -F "$@" "$_file" 2>/dev/null | tail -n 1
+}
+
 confirm() {
     timeout=${1:-0}         # Default to 0 (no timeout)
     timeout_return=${2:-1}  # Default to 1 (usually 'No' or 'Cancel')
     start_time=$(date +%s)
+    confirm_keys="$(buttons_acting_as 1)"
+    cancel_keys="$(buttons_acting_as 2)"
+    [ -n "$confirm_keys" ] && [ -n "$cancel_keys" ] ||
+        log_message "confirm: no usable A or B key (B_A='$B_A' B_B='$B_B'); only the timeout ends this prompt"
 
     rm -f /tmp/ge_out 2>/dev/null
     
@@ -268,15 +356,12 @@ confirm() {
     RET_VAL=2
     while [ "$RET_VAL" -eq 2 ]; do
         # 1. Check for User Input
-        if line=$(last_key_line /tmp/ge_out "$B_A" "$B_B"); then
-            case "$line" in
-                *"key $B_A"*) 
-                    RET_VAL=0 
-                ;;
-                *"key $B_B"*) 
-                    RET_VAL=1 
-                ;;
-            esac
+        line="$(last_line_from_keys /tmp/ge_out "$confirm_keys
+$cancel_keys")"
+        if line_from_keys "$line" "$confirm_keys"; then
+            RET_VAL=0
+        elif line_from_keys "$line" "$cancel_keys"; then
+            RET_VAL=1
         fi
 
         # 2. Check for Timeout (only if timeout > 0)
@@ -548,10 +633,19 @@ version_older_than() {
       "$(printf '%s' "$2" | awk -F. '{printf "%d%03d%03d", $1, $2, $3}')" ] 2>/dev/null
 }
 
-# The GitHub project this device's BaseOS build comes from, by its BASEOS_TARGET.
+# BASEOS_$1 from BaseOS, or FLIPBASE_$1 from FlipBase, BaseOS-my355's successor.
+baseos_field() {
+    if [ -f /etc/flipbase-release ]; then
+        sed -n "s/^FLIPBASE_$1=//p" /etc/flipbase-release
+    else
+        sed -n "s/^BASEOS_$1=//p" /etc/baseos-release 2>/dev/null
+    fi | tr -d '"'
+}
+
+# The GitHub project this device's BaseOS build comes from, by its target.
 baseos_repo() {
-    case "$(sed -n 's/^BASEOS_TARGET=//p' /etc/baseos-release 2>/dev/null | tr -d '"')" in
-        my355) echo "apommel/baseos-my355" ;;
+    case "$(baseos_field TARGET)" in
+        my355) echo "apommel/FlipBase" ;;
         *) echo "pvaibhav/BaseOS" ;;
     esac
 }
@@ -559,15 +653,16 @@ baseos_repo() {
 # "true" when the installed BaseOS is older than the latest release of its project
 # (TARGET_BASEOS_VERSION from the platform cfg offline). Unreadable: "false".
 baseos_fw_needs_update() {
-    _have="$(sed -n 's/^BASEOS_VERSION=//p' /etc/baseos-release 2>/dev/null | tr -d '"')"
+    _have="$(baseos_field VERSION)"
     _want="$(github_latest_version "$(baseos_repo)")" || _want="$TARGET_BASEOS_VERSION"
     baseos_version_older "$_have" "$_want" && echo "true" || echo "false"
 }
 
 # A .bosupd for this model put at the root of the card by hand.
 baseos_local_update_file() {
-    _target="$(sed -n 's/^BASEOS_TARGET=//p' /etc/baseos-release 2>/dev/null | tr -d '"')"
-    [ -n "$_target" ] && ls /mnt/SDCARD/baseos-"$_target"-*.bosupd 2>/dev/null | sort | tail -n 1
+    _target="$(baseos_field TARGET)"
+    [ -n "$_target" ] && ls /mnt/SDCARD/baseos-"$_target"-*.bosupd \
+        /mnt/SDCARD/flipbase-"$_target"-*.bosupd 2>/dev/null | sort | tail -n 1
 }
 
 # True when BaseOS version $1 is older than $2: by x.y.z, and a pre-release (1.2.0-beta.1)
@@ -782,7 +877,14 @@ read_only_check() {
 
 run_upgrade_scripts() {
     UPGRADE_SCRIPTS_DIR="/mnt/SDCARD/App/spruceRestore/UpgradeScripts"
-    last_update_file="/mnt/SDCARD/App/spruceRestore/.lastUpdate"
+    last_update_file="/mnt/SDCARD/Saves/spruce/.lastUpdate"
+    legacy_update_file="/mnt/SDCARD/App/spruceRestore/.lastUpdate"
+
+    # Up to 4.6.0 the stamp lived in the App tree and came back with the restored backup.
+    if [ ! -f "$last_update_file" ] && [ -f "$legacy_update_file" ]; then
+        mkdir -p "${last_update_file%/*}"
+        cp "$legacy_update_file" "$last_update_file"
+    fi
 
     if [ -f "$last_update_file" ]; then
         current_version=$(grep "spruce_version=" "$last_update_file" | cut -d'=' -f2 | tr -d '\r\n')
@@ -937,6 +1039,14 @@ stop_pyui_message_writer() {
     freemma >/dev/null 2>&1 # where a device has it (the Miyoo Mini)
 }
 
+# Ask the PyUI menu to reopen its audio output (a new route, or after sleep). SIGWINCH is
+# ignored by default, so PyUI's helper modes and a menu still starting don't notice.
+pyui_audio_reopen() {
+    for _pyui_pid in $(pgrep -f '/App/PyUI/main-ui/[m]ainui[.]py'); do
+        kill -s WINCH "$_pyui_pid" 2>/dev/null
+    done
+}
+
 display_message() {
     local message="$1"
     [ -z "$message" ] && return 0
@@ -991,8 +1101,11 @@ display_text_with_percentage_bar(){
     # $1 = Text e.g. "Hello"
     # $2 = The percentage complete e.g. 75
     # $3 = Optional bottom text
+    # $4 = Optional surface id (e.g. otaDownload) for per-surface theming
     log_message "Display text with percentage bar $1 $2"
-    if [ $# -eq 2 ]; then
+    if [ $# -ge 4 ] && [ -n "$4" ]; then
+        display_message "$(printf '{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["%s","%s","%s","%s"]}' "$(json_escape "$1")" "$2" "$(json_escape "$3")" "$(json_escape "$4")")"
+    elif [ $# -eq 2 ]; then
         display_message "$(printf '{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["%s","%s"]}' "$(json_escape "$1")" "$2")"
     else
         display_message "$(printf '{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["%s","%s","%s"]}' "$(json_escape "$1")" "$2" "$(json_escape "$3")")"
@@ -1019,16 +1132,42 @@ download_url_to_file() {
         # what wget did and what every caller here assumes. curl's own message
         # goes to the log rather than to stderr, where it would paint over the
         # UI the calling app is drawing.
-        curl_error="$(curl -sSL -f --connect-timeout 15 -o "$2" "$1" 2>&1)"
-        curl_result=$?
-        case "$curl_result" in
-            35|51|58|59|60|77)
-                log_message "download_url_to_file: TLS verification failed for $1 (curl $curl_result: $curl_error); retrying without certificate verification"
-                curl_error="$(curl -sSLk -f --connect-timeout 15 -o "$2" "$1" 2>&1)"
-                curl_result=$?
-                ;;
-        esac
-        [ "$curl_result" -ne 0 ] && log_message "download_url_to_file: curl failed for $1 - $curl_error"
+        #
+        # Large downloads (firmware images) used to die when a connection
+        # dropped or stalled part-way, losing everything. A transfer slower than
+        # 1 KB/s for 30s is now aborted, and transient failures resume from the
+        # bytes already on disk (-C -) for up to 5 attempts.
+        rm -f "$2"
+        curl_k=""
+        curl_resume=""
+        curl_attempt=1
+        while :; do
+            # shellcheck disable=SC2086
+            curl_error="$(curl -sSL -f $curl_k $curl_resume --connect-timeout 15 --speed-limit 1024 --speed-time 30 -o "$2" "$1" 2>&1)"
+            curl_result=$?
+            case "$curl_result" in
+                0) return 0 ;;
+                35|51|58|59|60|77)
+                    if [ -z "$curl_k" ]; then
+                        log_message "download_url_to_file: TLS verification failed for $1 (curl $curl_result: $curl_error); retrying without certificate verification"
+                        curl_k="-k"
+                        continue
+                    fi
+                    break
+                    ;;
+                6|7|18|28|52|55|56)
+                    if [ "$curl_attempt" -lt 5 ]; then
+                        log_message "download_url_to_file: curl $curl_result on attempt $curl_attempt for $1 ($curl_error); resuming"
+                        curl_attempt=$((curl_attempt + 1))
+                        curl_resume="-C -"
+                        sleep 3
+                        continue
+                    fi
+                    ;;
+            esac
+            break
+        done
+        log_message "download_url_to_file: curl failed for $1 - $curl_error"
         return "$curl_result"
     else
         wget -q -O "$2" "$1"
@@ -1058,6 +1197,10 @@ download_and_display_progress() {
     local_path="$2"
     display_name="$3"
     final_size_bytes="$4"
+    # Optional surface id for the themed loading surface (e.g. otaDownload).
+    # Empty for every existing 3/4-arg caller, which keeps their wire JSON the
+    # same three-argument shape as before.
+    surface="$5"
 
     if [ -z "$final_size_bytes" ]; then
         final_size_bytes="$(get_remote_filesize_bytes "$remote_url")"
@@ -1079,7 +1222,7 @@ download_and_display_progress() {
 			[ "$percent_complete" -gt 100 ] && percent_complete=100
             current_mb="$((current_size / 1024 / 1024))"
             final_mb="$((final_size_bytes / 1024 / 1024))"
-			display_text_with_percentage_bar "Now downloading $display_name!" "$percent_complete" "$current_mb MB / $final_mb MB"
+			display_text_with_percentage_bar "Now downloading $display_name!" "$percent_complete" "$current_mb MB / $final_mb MB" "$surface"
 			sleep 0.1
 		done 
 	} &
@@ -1470,6 +1613,16 @@ wifi_request() {
     sh /mnt/SDCARD/spruce/scripts/network/wifi.sh "$@"
 }
 
+wifi_sh_is_running() {
+    case "$1" in ''|*[!0-9]*) return 1 ;; esac
+    grep -q 'wifi[.]sh' "/proc/$1/cmdline" 2>/dev/null
+}
+
+wifi_change_in_progress() {
+    local pid
+    { IFS= read -r pid < "$WIFI_LOCK/pid"; } 2>/dev/null && wifi_sh_is_running "$pid"
+}
+
 # Is the saved WiFi setting on? PyUI writes SYSTEM_JSON from its shipped default,
 # and on a first boot it may not exist yet, so read that default instead. With
 # neither readable it means off.
@@ -1750,6 +1903,7 @@ network_is_connected() {
 # --cancellable also offers B on the wait screen, which returns 2: a game launch
 # uses it to go back to the menu, so a player out of range can pick another network.
 check_and_connect_wifi() {
+    local uptime start_time elapsed recovery_requested=0
     # Shutdown's Syncthing check calls this whatever the setting says; never turn WiFi on against it
     if ! wifi_setting_wanted; then
         log_message "WiFi is off in settings, not connecting"
@@ -1767,17 +1921,15 @@ check_and_connect_wifi() {
         return 1
     fi
 
-    timeout=60
-    start_time=$(date +%s)
-
-    # Check if device has wifi available
+    # Some platforms report unavailable until the radio worker brings up the interface.
     if ! device_wifi_is_available; then
-        return 1
+        wifi_available_on_device && wifi_change_in_progress || return 1
     fi
 
+    read -r uptime _ < /proc/uptime
+    start_time="${uptime%%.*}"
     log_message "Attempting to connect to WiFi"
     start_pyui_message_writer 1
-    wifi_request restart
 
     cancel_key=""
     wait_text="Waiting to connect....\nPress START to continue anyway."
@@ -1817,7 +1969,7 @@ check_and_connect_wifi() {
         fi
 
         # 2. Check for successful connection
-        if network_is_connected; then
+        if network_is_connected true; then
             log_message "Successfully connected to WiFi"
             kill "$GE_PID" 2>/dev/null
             stop_pyui_message_writer
@@ -1825,14 +1977,22 @@ check_and_connect_wifi() {
         fi
 
         # 3. Check for timeout
-        current_time=$(date +%s)
-        if [ $((current_time - start_time)) -ge $timeout ]; then
-            log_message "WiFi connection timed out after $timeout seconds"
+        # Use uptime because the network can correct the wall clock during this wait.
+        read -r uptime _ < /proc/uptime
+        elapsed=$(( ${uptime%%.*} - start_time ))
+        if [ "$elapsed" -ge 60 ]; then
+            log_message "WiFi connection timed out after 60 seconds"
             kill "$GE_PID" 2>/dev/null
             stop_pyui_message_writer
             return 1
         fi
 
+        # Recovery restarts only a radio that stopped answering. It backs off while a change
+        # holds the lock, so ask once none runs.
+        if [ "$recovery_requested" = 0 ] && ! wifi_change_in_progress; then
+            wifi_request recover
+            recovery_requested=1
+        fi
         sleep 0.1
     done
     stop_pyui_message_writer

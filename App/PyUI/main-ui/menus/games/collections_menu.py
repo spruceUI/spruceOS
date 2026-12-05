@@ -5,6 +5,7 @@ from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from themes.theme import Theme
 from utils.consts import COLLECTIONS
 from utils.logger import PyUiLogger
 from utils.py_ui_state import PyUiState
@@ -22,11 +23,20 @@ class CollectionsMenu(RomsMenuCommon):
         if(self.current_collection is None):
             rom_list = []
             collections = CollectionsManager.get_collection_names()
+            collections_path = Device.get_device().get_collections_path()
+            theme_name = os.path.basename(os.path.normpath(Theme.get_theme_path()))
+            theme_imgs_dir = os.path.join(collections_path,theme_name,"Imgs")
+            if not os.path.isdir(theme_imgs_dir):
+                theme_imgs_dir = None
             for collection in collections:
                 # Should not use muos game system config to get around this but it works for now
                 rom_info = get_rom_select_options_builder().build_fake_game_system(collection, collection, is_collection=True)
                 # Get the base filename without extension
-                img_path = os.path.join(Device.get_device().get_collections_path(),"Imgs",collection+".png")
+                img_path = os.path.join(collections_path,"Imgs",collection+".png")
+                if theme_imgs_dir:
+                    theme_img_path = os.path.join(theme_imgs_dir,collection+".png")
+                    if os.path.isfile(theme_img_path):
+                        img_path = theme_img_path
 
                 rom_list.append(
                     GridOrListEntry(
@@ -57,7 +67,7 @@ class CollectionsMenu(RomsMenuCommon):
         else:
             super()._menu_pressed(selection,rom_list)
 
-    def _check_for_last_subfolder_existance(self, last_subfolder, rom_list):
+    def _check_for_last_subfolder_existance(self, page_name, folder, last_subfolder, rom_list):
         if(last_subfolder == ''):
             return None
         elif(getattr(self, 'subfolder', '') == last_subfolder):
@@ -68,10 +78,12 @@ class CollectionsMenu(RomsMenuCommon):
                 PyUiLogger.get_logger().info(f"collection: {collection}")
                 if collection == last_subfolder:
                     self._load_collection_menu(RomInfo(None, collection, is_collection=True))
+                    # Backed out of the reopened collection, so highlight it
                     PyUiState.set_last_game_selection(
-                        "Collections",
-                        '',
-                        getattr(self, 'subfolder', '') or ''
+                        page_name,
+                        collection,
+                        getattr(self, 'subfolder', '') or '',
+                        folder=folder
                     )
             return None
         

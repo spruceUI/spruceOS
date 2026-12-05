@@ -39,7 +39,8 @@
         "GKD_PIXEL2",
         "ANBERNIC_RGXX",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     },
     "Emulator_MiyooMini": {
@@ -47,8 +48,7 @@
       "options": [
         "uae4arm",
         "puae2021",
-        "puae",
-        "km_puae_xtreme_amped"
+        "puae"
       ],
       "selected": "uae4arm",
       "overrides": {},
@@ -64,9 +64,7 @@
   "default_emulator": "uae4arm",
   "scaling_min_freq": 816000,
   "alternativeFolderNames": [
-    "amiga",
     "amiga500",
-    "Amiga",
     "amiga1200"
   ]
 }

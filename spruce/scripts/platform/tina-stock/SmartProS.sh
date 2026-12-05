@@ -142,6 +142,16 @@ volume_up() {
     fi
 }
 
+# A listen test heard no pop when PyUI closed its audio device and opened it again.
+device_idle_release_audio() {
+    return 0
+}
+
+# PyUI's settings-file watchers wait on inotify instead of a 0.2 s timer.
+device_pyui_file_events() {
+    return 0
+}
+
 send_virtual_key_L3() {
     {
         echo $B_MENU 0 # MENU up
@@ -150,10 +160,6 @@ send_virtual_key_L3() {
         echo $B_L3 0 # L3 up
         echo 0 0 0   # tell sendevent to exit
     } | sendevent $EVENT_PATH_SEND_TO_RA_AND_PPSSPP
-}
-
-prepare_for_pyui_launch(){
-    log_message "prepare_for_pyui_launch not needed for Trim UI Smart Pro S " -v
 }
 
 post_pyui_exit(){
@@ -297,6 +303,9 @@ device_init() {
 
     #syslogd -S
 
+    # PyUI reads .asoundrc once; the bluetooth.sh boot below writes it too late.
+    /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" >/dev/null 2>&1
+
     # load wifi and low power bluetooth modules
     (
         hwclock -s -u
@@ -343,8 +352,17 @@ device_init() {
             echo 0 0 0   # tell sendevent to exit
         } | sendevent $EVENT_PATH_VOLUME 
         sleep 3
-        echo 0 > /sys/class/speaker/mute
+        unmute_speaker_in_stream
     ) &
+}
+
+# Writing 0 to the mute file turns the amp on at once; with no stream open, the next
+# stream to close pops. Unmuting while a silent stream plays is quiet.
+unmute_speaker_in_stream() {
+    aplay -q -D Playback -t raw -f S16_LE -r 48000 -c 2 -s 144000 /dev/zero >/dev/null 2>&1 &
+    sleep 0.3
+    echo 0 > /sys/class/speaker/mute
+    wait $!
 }
 
 set_event_arg_for_idlemon() {
@@ -417,6 +435,7 @@ device_exit_sleep(){
         done
     fi
     wifi_request apply --wait
+    ( ( /mnt/SDCARD/spruce/scripts/bluetooth.sh apply ) & ) </dev/null >/dev/null 2>&1
     device_run_tsps_blobs
     device_run_thermal_process
     (
@@ -435,6 +454,7 @@ device_enter_sleep() {
     IDLE_TIMEOUT="$1"
     log_message "Entering sleep w/ IDLE_TIMEOUT of $IDLE_TIMEOUT"
     wifi_request suspend --wait
+    /mnt/SDCARD/spruce/scripts/bluetooth.sh sleep
 
     save_cores_online
     cores_online 0

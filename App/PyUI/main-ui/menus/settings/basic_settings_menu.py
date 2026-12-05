@@ -8,12 +8,16 @@ from menus.language.language import Language
 from menus.settings import settings_menu
 from menus.settings.about_menu import AboutMenu
 from menus.settings.extra_settings_menu import ExtraSettingsMenu
+from menus.settings.display_settings_menu import DisplaySettingsMenu
+from menus.settings.cfw_system_settings_menu_for_category import CfwSystemSettingsMenuForCategory
 from menus.settings.bluetooth_menu import BluetoothMenu
 from menus.settings.sound_settings import SoundSettings
 from menus.settings.tasks_menu import TasksMenu
 from menus.settings.theme.theme_selection_menu import ThemeSelectionMenu
 from menus.settings.theme.theme_settings_menu import ThemeSettingsMenu
+from menus.common.bottom_bar import BottomBarHint
 from themes.theme import Theme
+from utils.cfw_system_config import CfwSystemConfig
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
@@ -33,13 +37,19 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
            Device.get_device().prompt_power_down()
     
     def lumination_adjust(self, input: ControllerInput):
-        if(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
+        if(ControllerInput.X == input
+                and not Device.get_device().get_system_config().simple_mode_enabled()
+                and self.has_display_settings()):
+            DisplaySettingsMenu().show_menu()
+        elif(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
             Device.get_device().lower_lumination()
         elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
             Device.get_device().raise_lumination()
         
     def volume_adjust(self, input: ControllerInput):
-        if(ControllerInput.DPAD_LEFT == input):
+        if(ControllerInput.X == input):
+            SoundSettings().show_menu()
+        elif(ControllerInput.DPAD_LEFT == input):
             Device.get_device().volume_down()
         elif(ControllerInput.L1 == input):
             Device.get_device().volume_down()
@@ -58,6 +68,8 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
         if(ControllerInput.A == input):
             self.wifi_menu.show_wifi_menu()
+        elif(ControllerInput.X == input and self.has_network_settings()):
+            CfwSystemSettingsMenuForCategory("Network Settings").show_menu()
 
     def show_bt_menu(self, input):
         if(ControllerInput.DPAD_LEFT == input or ControllerInput.DPAD_RIGHT == input):
@@ -99,7 +111,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
             Display.init_fonts()   
             Device.get_device().get_system_config().set_theme(theme_folders[selected_index])
             Device.get_device().set_theme(os.path.join(PyUiConfig.get("themeDir"), theme_folders[selected_index]))
-            self.exit() # Restart
+            sys.exit() # Restart
 
     def launch_extra_settings(self,input):
         if(ControllerInput.A == input):
@@ -114,173 +126,171 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
         if(ControllerInput.A == input):
             AboutMenu().show_menu()
 
-    def launch_theme_settings(self,input):
-        if(ControllerInput.A == input):
-            ThemeSettingsMenu().show_theme_options_menu()
-
     def exit(self,input):
         if(ControllerInput.A == input):
             sys.exit()
 
             
-    def launch_sound_options(self, input):
-        if (input == ControllerInput.A):
-            SoundSettings().show_menu()
+    def get_bottom_bar_hints(self, selected_entry):
+        hints = [
+            BottomBarHint(ControllerInput.A, Language.label("selectText", "Select")),
+            BottomBarHint(ControllerInput.B, Language.label("backText", "Back")),
+        ]
+        if(selected_entry is not None and selected_entry.get_primary_text() == Language.theme()
+                and not Device.get_device().get_system_config().simple_mode_enabled()):
+            hints.append(BottomBarHint(ControllerInput.X, Language.theme_settings()))
+        elif(selected_entry is not None and selected_entry.get_primary_text() == Language.backlight()
+                and not Device.get_device().get_system_config().simple_mode_enabled()
+                and self.has_display_settings()):
+            hints.append(BottomBarHint(ControllerInput.X, Language.display_settings()))
+        elif(selected_entry is not None and selected_entry.get_primary_text() == Language.wifi()
+                and self.has_network_settings()):
+            hints.append(BottomBarHint(ControllerInput.X, Language.settings_category("Network Settings")))
+        elif(selected_entry is not None and selected_entry.get_primary_text() == Language.volume()):
+            hints.append(BottomBarHint(ControllerInput.X, Language.sound_settings()))
+        return hints
 
+    @staticmethod
+    def has_display_settings():
+        device = Device.get_device()
+        return (
+            device.supports_brightness_calibration()
+            or device.supports_contrast_calibration()
+            or device.supports_saturation_calibration()
+            or device.supports_hue_calibration()
+            or device.supports_rgb_calibration()
+        )
+
+    @staticmethod
+    def has_network_settings():
+        menu_options = CfwSystemConfig.get_menu_options("Network Settings")
+        return any(
+            Device.supports_device(option.get("devices"))
+            for option in menu_options.values()
+        )
 
     def build_options_list(self):
         option_list = []
+
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.power_off(),
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.shutdown
-                    )
+            GridOrListEntry(
+                primary_text=Language.power_off(),
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.shutdown
             )
+        )
+
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.backlight(),
-                        value_text="<    " + str(Device.get_device().lumination()) + "    >",
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.lumination_adjust
-                    )
+            GridOrListEntry(
+                primary_text=Language.backlight(),
+                value_text="<    " + str(Device.get_device().lumination()) + "    >",
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.lumination_adjust
             )
+        )
 
         if(Device.get_device().supports_volume()):
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.volume(),
-                            value_text="<    " + str(Device.get_device().get_volume()//5) + "    >",
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.volume_adjust
-                        )
-                )
-        
-
-        if(not Device.get_device().get_system_config().simple_mode_enabled()):
-
-            if(Device.get_device().supports_wifi() and self.wifi_menu is not None):
-                option_list.append(
-                        GridOrListEntry(
-                                primary_text=Language.wifi(),
-                                value_text="<    " + (Device.get_device().get_ip_addr_text()) + "    >",
-                                image_path=None,
-                                image_path_selected=None,
-                                description=None,
-                                icon=None,
-                                value=self.show_wifi_menu
-                            )
-                    )
-            
-            if(Device.get_device().get_bluetooth_scanner() is not None):
-                option_list.append(
-                        GridOrListEntry(
-                                primary_text=Language.bluetooth(),
-                                value_text="<    " + ("On" if Device.get_device().is_bluetooth_enabled() else "Off") + "    >",
-                                image_path=None,
-                                image_path_selected=None,
-                                description=None,
-                                icon=None,
-                                value=self.show_bt_menu
-                            )
-                    )
-                
-        option_list.append(
                 GridOrListEntry(
-                        primary_text=Language.theme(),
-                        value_text=Device.get_device().get_system_config().get_theme(),
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.change_theme
-                    )
-        )
-            
-
-        if(not Device.get_device().get_system_config().simple_mode_enabled()):
-            option_list.append(
-                        GridOrListEntry(
-                                primary_text=Language.theme_settings(),
-                                value_text=None,
-                                image_path=None,
-                                image_path_selected=None,
-                                description=None,
-                                icon=None,
-                                value=self.launch_theme_settings
-                        )
-            )
-
-            option_list.append(
-                GridOrListEntry(
-                    primary_text=Language.sound_settings(),
-                    value_text="",
+                    primary_text=Language.volume(),
+                    value_text="<    " + str(Device.get_device().get_volume()//5) + "    >",
                     image_path=None,
                     image_path_selected=None,
                     description=None,
                     icon=None,
-                    value=self.launch_sound_options
+                    value=self.volume_adjust
                 )
             )
 
-            option_list.append(
+        if(not Device.get_device().get_system_config().simple_mode_enabled()):
+            if(Device.get_device().supports_wifi() and self.wifi_menu is not None):
+                option_list.append(
                     GridOrListEntry(
-                            primary_text=Language.additional_settings(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_extra_settings
-                        )
+                        primary_text=Language.wifi(),
+                        value_text="<    " + (Device.get_device().get_ip_addr_text()) + "    >",
+                        image_path=None,
+                        image_path_selected=None,
+                        description=None,
+                        icon=None,
+                        value=self.show_wifi_menu
+                    )
+                )
+            if(Device.get_device().get_bluetooth_scanner() is not None):
+                option_list.append(
+                    GridOrListEntry(
+                        primary_text=Language.bluetooth(),
+                        value_text="<    " + Language.on_off_label(Device.get_device().is_bluetooth_enabled()) + "    >",
+                        image_path=None,
+                        image_path_selected=None,
+                        description=None,
+                        icon=None,
+                        value=self.show_bt_menu
+                    )
                 )
 
-            option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.tasks(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_tasks
-                        )
-                )
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.theme(),
+                value_text=Device.get_device().get_system_config().get_theme(),
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.change_theme
+            )
+        )
 
+        if(not Device.get_device().get_system_config().simple_mode_enabled()):
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.aboutThisDevice(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_about
-                        )
+                GridOrListEntry(
+                    primary_text=Language.additional_settings(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_extra_settings
                 )
-
+            )
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.exit_py_ui(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.exit
-                        )
+                GridOrListEntry(
+                    primary_text=Language.tasks(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_tasks
                 )
-        
-
+            )
+            option_list.append(
+                GridOrListEntry(
+                    primary_text=Language.aboutThisDevice(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_about
+                )
+            )
+            option_list.append(
+                GridOrListEntry(
+                    primary_text=Language.exit_py_ui(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.exit
+                )
+            )
         return option_list
 
 
@@ -301,6 +311,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
                     top_bar_text=Language.settings(), 
                     options=option_list,
                     selected_index=selected.get_index())
+                list_view.set_bottom_bar_hints_provider(self.get_bottom_bar_hints)
                     
                 self.theme_changed = False
             else:

@@ -1,14 +1,17 @@
+import os
 import sys
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.on_screen_keyboard import OnScreenKeyboard
 from menus.language.language import Language
+from themes.theme import Theme
 from utils.cfw_system_config import CfwSystemConfig
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType, get_next_view_type
+from menus.common.bottom_bar import BottomBarHint
 from abc import ABC, abstractmethod
 
 
@@ -19,6 +22,12 @@ class SettingsMenu(ABC):
     @abstractmethod
     def build_options_list(self):
         pass
+
+    def get_bottom_bar_hints(self, selected_entry):
+        return [
+            BottomBarHint(ControllerInput.A, Language.label("selectText", "Select")),
+            BottomBarHint(ControllerInput.B, Language.label("backText", "Back")),
+        ]
 
     def reload_options(self):
         # Figure out in sub settings menus when this actually needs to change 
@@ -43,6 +52,7 @@ class SettingsMenu(ABC):
                     top_bar_text=Language.settings(), 
                     options=option_list,
                     selected_index=selected.get_index())
+                list_view.set_bottom_bar_hints_provider(self.get_bottom_bar_hints)
                 self.theme_changed = False
             else:
                 list_view.set_options(option_list)
@@ -73,7 +83,9 @@ class SettingsMenu(ABC):
                 title_text=display_name or entry_name,
                 starting_text=str(current_value)
             )
-            PyUiLogger.get_logger().info(f"Updating {entry_name} to {new_value}")
+            if new_value is None:  # cancelled: keep the current value
+                return
+            PyUiLogger.get_logger().info(f"Updating {entry_name}")
             update_value(category, entry_name, new_value)
 
 
@@ -105,7 +117,14 @@ class SettingsMenu(ABC):
 
     def replace_dynamic_text_in_description(self, description):
         if(description):
-            description = description.format(ip_addr=Device.get_device().get_ip_addr_text())
+            # The name comes from a command: run it once per list build, and only if some text shows it.
+            hostname = ""
+            if "{hostname}" in description:
+                if self._hostname_text is None:
+                    self._hostname_text = Device.get_device().get_hostname_text()
+                hostname = self._hostname_text
+            description = description.format(ip_addr=Device.get_device().get_ip_addr_text(),
+                                            hostname=hostname)
         return description
 
 
@@ -144,6 +163,7 @@ class SettingsMenu(ABC):
 
     def build_options_list_from_config_menu_options(self, category):
         option_list = []
+        self._hostname_text = None
         menu_options = CfwSystemConfig.get_menu_options(category=category)
 
         for name, option in menu_options.items():
@@ -157,10 +177,12 @@ class SettingsMenu(ABC):
                 selected_value = CfwSystemConfig.get_selected_value(category,name)
                 type = option.get('type')
                 if "freeText" == type:
+                    # Older PyUI saved a cancelled keyboard as null: show it as blank, not "None".
+                    text_value = "" if selected_value is None else str(selected_value)
                     option_list.append(
                         GridOrListEntry(
                             primary_text=display_name,
-                            value_text=str(selected_value),
+                            value_text=text_value,
                             image_path=None,
                             image_path_selected=None,
                             description=description,
@@ -169,10 +191,25 @@ class SettingsMenu(ABC):
                                 input_value, 
                                 entry_name=name, 
                                 category=category,
-                                current_value=selected_value,
+                                current_value=text_value,
                                 update_value=CfwSystemConfig.set_menu_option,
                                 display_name=display_name
                                 : self.onscreen_keyboard_option(category, entry_name, input_value, current_value, update_value, display_name)
+                        )
+                    )
+                elif self.theme_overrides(option.get('themeOverrideFile')):
+                    option_list.append(
+                        GridOrListEntry(
+                            primary_text=display_name,
+                            value_text=Language.label("setByTheme", "Set by theme"),
+                            image_path=None,
+                            image_path_selected=None,
+                            description=Language.label(
+                                "setByThemeDescription",
+                                "Your current theme controls this setting."
+                            ),
+                            icon=None,
+                            value=lambda input_value: None
                         )
                     )
                 else:
@@ -195,6 +232,10 @@ class SettingsMenu(ABC):
                             )
                         )
         return option_list
+
+    def theme_overrides(self, file_name):
+        theme_path = Theme.get_theme_path()
+        return bool(file_name and theme_path and os.path.isfile(os.path.join(theme_path, file_name)))
 
     @classmethod
     def related_config_categories(cls, settings_name):

@@ -1,0 +1,16 @@
+shaders = 2
+
+shader0 = shaders/sharp-shimmerless-2-linearize.glsl
+filter_linear0 = false
+scale_type0 = source
+scale0 = 1.0
+float_framebuffer0 = true
+
+shader1 = shaders/sharp-shimmerless-2-core.glsl
+filter_linear1 = true
+
+parameters = "GAMMA_MODE;FILTER_MODE;GAMMA_OUT;SNAP_INT_AXES"
+GAMMA_MODE = "0.000000"
+FILTER_MODE = "1.000000"
+GAMMA_OUT = "1.000000"
+SNAP_INT_AXES = "1.000000"

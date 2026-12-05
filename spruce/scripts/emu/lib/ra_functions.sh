@@ -103,8 +103,8 @@ prepare_ra_config() {
 			;;
 	esac
 
-	# The proxy cannot validate a hardcore run. Enabling it already drops the
-	# mode to Casual (networkServiceToggle.sh); this covers Hardcore chosen after.
+	# The proxy cannot validate a hardcore run, so Hardcore runs casual while it is
+	# on. The saved mode is left alone, so turning the proxy off restores Hardcore.
 	if [ "$rac_mode" = "Hardcore" ] &&
 		[ "$(get_config_value '.menuOptions."RetroAchievements Settings".enableOfflineProxy.selected' "False")" = "True" ]; then
 		log_message "Offline proxy on; casual for this launch"
@@ -266,10 +266,12 @@ export_spruce_theme_dir() {
 
 run_retroarch() {
 	prepare_ra_config 2>/dev/null
-	if [ "$CORE" = "pokedaisy" ]; then
-		seed_pokedaisy_ini 2>/dev/null
-		set_pokedaisy_panel
-	fi
+	case "$CORE" in
+		"pokedaisy_gba"|"pokedaisy_gbc")
+			seed_pokedaisy_ini 2>/dev/null
+			set_pokedaisy_panel
+			;;
+	esac
 
 	# Apply per-game or system-wide RA build selection. The binary names are
 	# device-overridable because "64-bit" is not always the universal build -
@@ -334,6 +336,21 @@ run_retroarch() {
 
 	apply_baseos_ra_overlay
 
+	# RetroArch takes one --appendconfig, joined with "|"
+	case "$RA_PARAMS" in
+		*--appendconfig*) RA_PARAMS="${RA_PARAMS}|$RA_DIR/spruce-cheats.cfg" ;;
+		*) RA_PARAMS="${RA_PARAMS} --appendconfig $RA_DIR/spruce-cheats.cfg" ;;
+	esac
+
+	case "$RA_BIN" in
+		ra64.*)
+			if [ "$RA_VULKAN" = 1 ] && command -v device_vulkan_env >/dev/null 2>&1 \
+					&& device_vulkan_env; then
+				RA_PARAMS="${RA_PARAMS}|$RA_DIR/vulkan.cfg"
+			fi
+			;;
+	esac
+
 	# Prevent SDL2 from applying Xbox 360 gamecontroller mapping to the
 	# MIYOO Pad1 virtual joypad (shares vendor:product 045e:028e with Xbox).
 	# Without this, SDL2 remaps buttons incorrectly (e.g. X→L1, Y→R1).
@@ -342,6 +359,10 @@ run_retroarch() {
 			export SDL_GAMECONTROLLER_IGNORE_DEVICES=0x045E/0x028E
 			;;
 	esac
+
+	# A platform cfg may name RetroArch's stdin (RA_STDIN). With a terminal there, RetroArch's udev input driver
+	# takes SIGSEGV for itself and a core's own handler never runs again: the Flycast cores die at launch.
+	if [ -n "${RA_STDIN:-}" ] && [ -r "$RA_STDIN" ]; then exec < "$RA_STDIN"; fi
 
 	ra_preload="$(vk_display_preload)"
 	if [ "$VERBOSE_EMU" = "1" ]; then
@@ -411,6 +432,8 @@ get_cached_core_path() {
 transfer_save(){
 	cached_core_folder="$1"
 	current_core_folder="$2"
+	# Ensure if its first time swapping to this emu that the folder exists
+	mkdir -p "/mnt/SDCARD/Saves/saves/$current_core_folder"
 
 	KEEP_SAVES_BETWEEN_CORES="$(get_config_value '.menuOptions."Emulator Settings".keepSavesBetweenCores.selected' "Prompt")"
 	if [ "$KEEP_SAVES_BETWEEN_CORES" = "Always" ]; then
@@ -570,18 +593,27 @@ backup_rac_creds_to_spruce_cfg() {
 
 load_n64_controller_profile() {
 	profile="$(jq -r '.menuOptions.controlMode.selected' "$EMU_JSON_PATH")"
+	remap_source=""
 	case "$profile" in
 		*"Spruce"*) profile_name="$(basename "$(platform_path "/mnt/SDCARD/Emu/N64/remaps/Spruce-%s.rmp")" .rmp)" ;;	# the board's own layout
 		*"Classic"*) profile_name="Classic" ;;
 		*"Action"*) profile_name="Action" ;;
-		*"Custom"*) return 0 ;;	# don't overwrite the remap if Custom is selected
+		*"Custom"*)
+			remap_source="/mnt/SDCARD/Saves/n64/Custom.rmp"
+			remap_seed="/mnt/SDCARD/Emu/N64/remaps/Custom.rmp"
+			if [ ! -f "$remap_source" ] && [ -f "$remap_seed" ]; then
+				mkdir -p "$(dirname "$remap_source")"
+				cp "$remap_seed" "$remap_source"
+			fi
+			;;
 		*) return 0 ;; # exit early if jq fails or config is broken
 	esac
 
 	SRC="/mnt/SDCARD/Emu/N64/remaps"
 	DST="/mnt/SDCARD/RetroArch/.retroarch/config/remaps"
-	if [ ! -f "${SRC}/${profile_name}.rmp" ]; then
-		log_message "N64 controls: no ${profile_name}.rmp, core remaps left as they are"
+	[ -n "$remap_source" ] || remap_source="${SRC}/${profile_name}.rmp"
+	if [ ! -f "$remap_source" ]; then
+		log_message "N64 controls: no $remap_source, core remaps left as they are"
 		return 0
 	fi
 
@@ -590,7 +622,7 @@ load_n64_controller_profile() {
 		dirname="$(basename "$dir")"
 		case "$dirname" in
 			*"n64"*|*"N64"*)
-				cp -f "${SRC}/${profile_name}.rmp" "${dir}/${dirname}.rmp"
+				cp -f "$remap_source" "${dir}/${dirname}.rmp"
 				case "$profile_name" in Spruce-*) n64_override_deadzone "$dirname" ;; esac
 			;;
 			*) ;; # if core display name doesn't have N64 in it, do nothing.
@@ -615,7 +647,7 @@ save_custom_n64_controller_profile() {
 		* ) return 0 ;; # exit function early; no need to back up remap
 	esac
 
-	REMAP_BACKUP="/mnt/SDCARD/Emu/N64/remaps/Custom.rmp"
+	REMAP_LIVE="/mnt/SDCARD/Saves/n64/Custom.rmp"
 	REMAP_DIR="/mnt/SDCARD/RetroArch/.retroarch/config/remaps"
 
 	case "$CORE" in
@@ -624,10 +656,12 @@ save_custom_n64_controller_profile() {
 		"mupen64plus") 							core_name="Mupen64Plus GLES2" ;;
 		"parallel_n64") 						core_name="ParaLLEl N64" ;;
 		"mupen64plus_next") 					core_name="Mupen64Plus-Next" ;;
+		"armn64") 							core_name="armN64" ;;
 		*) return 0 ;; # if not a known N64 core, do nothing
 	esac
 
-	cp -f "${REMAP_DIR}/${core_name}/${core_name}.rmp" "$REMAP_BACKUP"
+	mkdir -p "$(dirname "$REMAP_LIVE")"
+	cp -f "${REMAP_DIR}/${core_name}/${core_name}.rmp" "$REMAP_LIVE"
 }
 
 seed_pokedaisy_ini() {
@@ -667,4 +701,31 @@ set_pokedaisy_panel() {
 		log_message "Failed to set PokeDaisy panel in $opt_file"
 		return 1
 	fi
+}
+
+# Sets or adds `key = "value"` in Azahar's core config. The match is anchored so that
+# e.g. video_rotation never touches a longer key that ends in the same text.
+set_azahar_cfg_value() {
+	cfg="/mnt/SDCARD/RetroArch/.retroarch/config/Azahar/Azahar.cfg"
+	key="$1"
+	value="$2"
+	mkdir -p "$(dirname "$cfg")"
+	touch "$cfg"
+	if grep -q "^${key}[[:space:]]*=" "$cfg"; then
+		sed -i "s|^${key}[[:space:]]*=.*|${key} = \"${value}\"|" "$cfg"
+	else
+		[ -s "$cfg" ] && [ -n "$(tail -c 1 "$cfg")" ] && echo >> "$cfg"
+		echo "${key} = \"${value}\"" >> "$cfg"
+	fi
+}
+
+set_rotation_for_miniloong_vulkan() {
+	[ "$PLATFORM" = "Miniloong" ] || return 0
+	set_azahar_cfg_value video_rotation 1
+	set_azahar_cfg_value aspect_ratio_index 10
+}
+
+reset_rotation_for_miniloong_vulkan() {
+	set_azahar_cfg_value video_rotation 0
+	set_azahar_cfg_value aspect_ratio_index 22
 }

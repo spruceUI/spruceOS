@@ -50,6 +50,7 @@
         "GKD_PIXEL2",
         "ANBERNIC_RGXX",
         "DARKMOSS",
+        "AISLPC",
         "OAKMOSS_A133P"
       ],
       "options": [
@@ -67,9 +68,7 @@
   "default_emulator": "virtualjaguar",
   "scaling_min_freq": 1008000,
   "alternativeFolderNames": [
-    "jaguar",
     "Atari Jaguar",
-    "jag",
-    "JAG"
+    "jag"
   ]
 }

@@ -16,6 +16,15 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "stella2014",
+        "stella2023"
+      ],
+      "selected": "stella2014",
+      "overrides": {}
     }
   },
   "sortOrder": 500,
@@ -24,5 +33,5 @@
   "releaseYear": 1977,
   "default_emulator": "stella2014",
   "scaling_min_freq": 408000,
-  "alternativeFolderNames": ["TWENTYSIXHUNDRED", "ATARI2600", "Atari2600", "A2600", "atari", "atari2600", "a2600", "2600"]
+  "alternativeFolderNames": ["TWENTYSIXHUNDRED", "ATARI2600", "A2600", "2600", "STELLA"]
 }

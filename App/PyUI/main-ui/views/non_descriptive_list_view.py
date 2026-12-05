@@ -36,8 +36,9 @@ class NonDescriptiveListView(ListView):
         return self.base_y_offset, self.line_height
 
     def set_options(self, options):
-        self.options = options
-        self.options_are_sorted = self.is_alphabetized(options)
+        # Filter out entries without primary_text
+        self.options = [op for op in options if op.get_primary_text() is not None]
+        self.options_are_sorted = self.is_alphabetized(self.options)
 
     def options_are_alphabetized(self):
         return self.options_are_sorted

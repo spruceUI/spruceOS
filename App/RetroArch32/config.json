@@ -8,6 +8,7 @@
   "devices": [
     "MIYOO_FLIP",
     "ANBERNIC_RGXX",
-    "DARKMOSS"
+    "DARKMOSS",
+    "AISLPC"
   ]
 }

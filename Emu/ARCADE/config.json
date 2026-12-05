@@ -29,7 +29,8 @@
       "devices": [
         "MIYOO_A30",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     },
     "raBuild": {
@@ -37,7 +38,8 @@
       "devices": [
         "MIYOO_FLIP",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "options": [
         "64-bit",
@@ -69,7 +71,6 @@
       "options": [
         "fbneo",
         "mame2003_plus",
-        "km_mame2003_xtreme",
         "fbalpha2012"
       ],
       "selected": "fbneo",
@@ -85,10 +86,7 @@
   "releaseYear": 1971,
   "default_emulator": "fbneo",
   "scaling_min_freq": 816000,
-  "alternativeFolderNames": [
-    "arcade",
-    "Arcade"
-  ],
+  "alternativeFolderNames": [],
   "ignoreList": [
     "neogeo.zip",
     "neocdz.zip",

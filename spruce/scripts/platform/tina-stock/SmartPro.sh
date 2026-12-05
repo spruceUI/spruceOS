@@ -52,7 +52,7 @@ device_init() {
 }
 
 send_menu_button_to_retroarch() {
-    if pgrep "ra64.universal" >/dev/null; then
+    if pgrep "$RA_BIN_64" >/dev/null; then
         send_virtual_key_L3R3
     fi
 }
@@ -119,4 +119,9 @@ vibrate() {
             return 1
             ;;
     esac
+}
+
+# This inputd has no cal_update; it only reads joypad*.config at startup.
+apply_stick_calibration() {
+    restart_trimui_inputd
 }

@@ -55,10 +55,6 @@ class AbstractDevice(ABC):
     @abstractmethod
     def get_wifi_status(self):
         pass
-    
-    @abstractmethod
-    def get_wifi_status(self):
-        pass
 
     @abstractmethod
     def is_wifi_enabled(self):

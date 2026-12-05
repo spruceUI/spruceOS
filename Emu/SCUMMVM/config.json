@@ -18,7 +18,8 @@
         "ANBERNIC_RGXX",
         "MIYOO_MINI_FAMILY",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     },
     {
@@ -33,7 +34,8 @@
         "ANBERNIC_RGXX",
         "MIYOO_MINI_FAMILY",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ]
     }
   ],
@@ -82,7 +84,8 @@
         "GKD_PIXEL2",
         "ANBERNIC_RGXX",
         "OAKMOSS_A133P",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "selected": "scummvm-standalone",
       "overrides": {}
@@ -95,17 +98,16 @@
     "MIYOO_A30",
     "GKD_PIXEL2",
     "ANBERNIC_RGXX",
-    "MIYOO_MINI_",
+    "MIYOO_MINI_FAMILY",
     "DARKMOSS",
+    "AISLPC",
     "OAKMOSS_A133P"
   ],
   "sortOrder": 5600,
   "brand": "modernengine",
   "type": "pc",
   "releaseYear": 2001,
-  "default_emulator": "scummvm",
+  "default_emulator": "scummvm-standalone",
   "scaling_min_freq": 816000,
-  "alternativeFolderNames": [
-    "scummvm"
-  ]
+  "alternativeFolderNames": []
 }

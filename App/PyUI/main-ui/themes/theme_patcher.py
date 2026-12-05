@@ -11,7 +11,7 @@ class ThemePatcher():
     }
 
     @classmethod
-    def patch_theme(cls, path, target_width, target_height):
+    def patch_theme(cls, path, target_width, target_height, images_only=False):
         original_width = target_width
         original_height = target_height
 
@@ -25,4 +25,4 @@ class ThemePatcher():
 
         PyUiLogger.get_logger().info(f"Using {patcher.__name__} patcher")
 
-        return patcher.patch_theme(path, original_width, original_height)
+        return patcher.patch_theme(path, original_width, original_height, images_only=images_only)

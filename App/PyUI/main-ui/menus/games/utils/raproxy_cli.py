@@ -8,6 +8,44 @@ from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
 
+def _loading_renderer():
+    """Import the seam lazily, like Display: it loads SDL-bound modules."""
+    from utils import progress_renderer as renderer_module
+
+    return renderer_module
+
+
+def build_raproxy_cache_legacy_message(current, total):
+    """The exact pre-ticket progress message, byte-for-byte."""
+    return (Language.label("cachingCheevosProgress", "Caching {current} of {total}...")
+            .replace("{current}", str(current))
+            .replace("{total}", str(total)))
+
+
+def build_raproxy_cache_reading(current, total, current_label=None):
+    """Real scanned/total percent; keep the current item label if provided."""
+    seam = _loading_renderer()
+    return seam.ProgressReading(
+        text=Language.label("cachingCheevosTitle", "Caching cheats..."),
+        current=current,
+        total=total,
+        bottom_text=current_label or None,
+        loading_screen=seam.LoadingScreen.RAPROXY_CACHE,
+        show_percent=False,
+        bottom_lines=(build_raproxy_cache_legacy_message(current, total),),
+    )
+
+
+def raproxy_cache_update(current, total, themed, current_label=None):
+    """Return a ProgressStyle and the legacy message or themed reading; no fake 100%."""
+    seam = _loading_renderer()
+    if themed:
+        reading = build_raproxy_cache_reading(current, total, current_label)
+        if reading.percent is not None:
+            return (seam.ProgressStyle.THEMED, reading)
+    return (seam.ProgressStyle.LEGACY, build_raproxy_cache_legacy_message(current, total))
+
+
 def enabled():
     return (PyUiConfig.get_raproxy_cli_cmd() is not None
             and "True" == CfwSystemConfig.get_selected_value(
@@ -118,6 +156,8 @@ def run_smart_cache(title):
         return None
 
     cmd = PyUiConfig.get_raproxy_cli_cmd()
+    seam = _loading_renderer()
+    themed = seam.progress_renderer.begin_progress_run(seam.LoadingScreen.RAPROXY_CACHE)
     result = {}
     last_line = "Failed"
     try:
@@ -131,10 +171,11 @@ def run_smart_cache(title):
                         last_line = line.strip()
                     continue
                 if event.get("type") == "progress":
-                    Display.display_message(
-                        Language.label("cachingCheevosProgress", "Caching {current} of {total}...")
-                            .replace("{current}", str(event.get("scanned", 0)))
-                            .replace("{total}", str(event.get("total", total))))
+                    current = event.get("scanned", 0)
+                    event_total = event.get("total", total)
+                    kind, payload = raproxy_cache_update(
+                        current, event_total, themed, event.get("current_label"))
+                    seam.progress_renderer.emit_progress(kind, payload, Display.display_message)
                 elif event.get("type") == "result":
                     result = event
     except Exception as e:

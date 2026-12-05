@@ -24,6 +24,7 @@ from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from menus.language.language import Language
 
 class MiyooFlip(MiyooDevice):
     OUTPUT_MIXER = 2
@@ -66,7 +67,7 @@ class MiyooFlip(MiyooDevice):
         }
         
         os.environ["SDL_VIDEODRIVER"] = "KMSDRM"
-        os.environ["SDL_RENDER_DRIVER"] = "kmsdrm"
+        os.environ["SDL_RENDER_DRIVER"] = "opengles2"
         os.environ["KMSDRM_DEVICE"] = "/dev/dri/card0"
         sdl2.SDL_SetHint(sdl2.SDL_HINT_RENDER_DRIVER, b"opengles2")
         sdl2.SDL_SetHint(sdl2.SDL_HINT_RENDER_OPENGL_SHADERS, b"1")
@@ -326,7 +327,7 @@ class MiyooFlip(MiyooDevice):
         shutil.copyfile(zoneinfo_path, localtime_path)
         shutil.copyfile(localtime_path, timezone_path)
 
-        Display.display_message("Timezone updated",2_000)
+        Display.display_message(Language.label("timezoneUpdated", "Timezone updated"),2_000)
         return True
 
     def set_theme(self, theme_path: str):

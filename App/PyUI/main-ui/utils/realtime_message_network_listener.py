@@ -4,64 +4,14 @@ import sys
 import queue
 import json
 from pathlib import Path
-from devices.device import Device
 from display.display import Display
-from display.font_purpose import FontPurpose
-from display.render_mode import RenderMode
+from menus.language.language import Language
 from option_select_ui import OptionSelectUI
 from utils.logger import PyUiLogger
-from utils.progress_bar_geometry import progress_bar_geometry
-
-
-# Segmented progress-bar fallback colors (white fill / grey track).
-# _bar_colors() tries the active Theme first and falls back to these.
-_PROGRESS_BAR_FILL_FALLBACK = (255, 255, 255)
-_PROGRESS_BAR_TRACK_FALLBACK = (128, 128, 128)
-
-# Track cells are the fill color dimmed by this factor: same hue as the
-# theme, always distinguishable from the fill.
-_TRACK_DIM_FACTOR = 0.35
-
-
-def _dim_track(color):
-    """Dim a fill color into its track color (pure, no Theme needed)."""
-    return tuple(
-        max(0, min(255, int(round(c * _TRACK_DIM_FACTOR)))) for c in color
-    )
-
-
-def _normalize_color(value):
-    """Coerce a Theme color to a 3-tuple of ints; raise if unparsable."""
-    seq = tuple(value)
-    if len(seq) != 3:
-        raise ValueError(f"expected 3 components, got {value!r}")
-    color = (int(seq[0]), int(seq[1]), int(seq[2]))
-    if any(not 0 <= c <= 255 for c in color):
-        raise ValueError(f"components out of range: {value!r}")
-    return color
-
-
-def _bar_colors():
-    """Return (fill, track) colors for the segmented progress bar.
-
-    Fill comes from the theme's LIST selected (emphasis) color; track is
-    the fill dimmed to 35% so the two states stay distinguishable on any
-    theme. (The theme's own LIST text color can't serve as track: list
-    selection is shown via a background image, so selected and normal
-    text are often both white.) ANY failure (Theme unavailable /
-    uninitialized, unparsable value) falls back to white fill / grey
-    track.
-
-    Theme is imported lazily so this module still imports without a
-    display/theme initialized.
-    """
-    try:
-        from themes.theme import Theme
-
-        fill = _normalize_color(Theme.text_color_selected(FontPurpose.LIST))
-        return (fill, _dim_track(fill))
-    except Exception:
-        return (_PROGRESS_BAR_FILL_FALLBACK, _PROGRESS_BAR_TRACK_FALLBACK)
+from utils.progress_renderer import (
+    ProgressReading,
+    progress_renderer,
+)
 
 
 class RealtimeMessageNetworkListener:
@@ -82,6 +32,7 @@ class RealtimeMessageNetworkListener:
         self.logger = PyUiLogger.get_logger()
         self.threads = []
         self.message_queue = queue.Queue()  # thread-safe message handoff
+        self._last_count_percent = {}  # per-screen % throttle for count wire
 
     def _write_to_file(self, result):
         """Write selection result to selection.txt next to package root (two levels up)."""
@@ -186,39 +137,8 @@ class RealtimeMessageNetworkListener:
 
     @staticmethod
     def _render_percentage_bar(percentage):
-        """Draw the segmented box bar plus a separate percent text line."""
-        device = Device.get_device()
-        screen_w = device.screen_width()
-        screen_h = device.screen_height()
-        bar_y = int(screen_h * 0.6)
-        try:
-            geo = progress_bar_geometry(
-                screen_w=screen_w,
-                percent=percentage,
-                cell_px=Display.get_line_height(FontPurpose.LIST),
-            )
-        except ValueError:
-            # e.g. LIST line height wider than the bar on tiny screens
-            geo = progress_bar_geometry(screen_w=screen_w, percent=percentage)
-        fill, track = _bar_colors()
-        cell = int(round(geo.cell_size))
-        for i in range(geo.cells):
-            x = int(round(geo.x + i * (geo.cell_size + geo.gap)))
-            Display.render_box(fill if i < geo.lit_cells else track, x, bar_y, cell, cell)
-        # Percent sits on the same row, right of the bar: the bar has a
-        # fixed geometry so nothing shifts as the number grows. Left edge
-        # one margin past the bar end, vertically centered on the bar.
-        bar_end = int(round(geo.x + geo.bar_width))
-        pct_x = bar_end + max(4, int(screen_w * 0.01))
-        pct_y = bar_y + cell // 2
-        Display.render_text(
-            f"{percentage}%",
-            pct_x,
-            pct_y,
-            fill,
-            FontPurpose.LIST,
-            RenderMode.MIDDLE_LEFT_ALIGNED,
-        )
+        """Draw the segmented box bar (thin delegate to the renderer seam)."""
+        return progress_renderer.render_percentage_bar(percentage)
 
     def _handle_ui_message(self, raw_message: str):
         """Handle a JSON-formatted UI command."""
@@ -233,7 +153,10 @@ class RealtimeMessageNetworkListener:
 
         except Exception:
             self.logger.error(f"Invalid JSON received: {raw_message}", exc_info=True)
-            Display.display_message(raw_message)
+            Display.display_message(
+                Language.shell_message(raw_message),
+                render_bottom_bar_icons_and_images=False,
+            )
             return
 
         try:
@@ -249,16 +172,16 @@ class RealtimeMessageNetworkListener:
                 if args:
                     image_path = args[0]
                     self.logger.info(f"Rendering image from path: {image_path}")
-                    Display.display_image(image_path)
+                    Display.display_image(image_path, render_bottom_bar_icons_and_images=False)
                 else:
                     self.logger.error("RENDER_IMAGE missing args")
 
             elif cmd == "IMAGE_AND_TEXT":
                 if args:
                     image_path = args[0]
-                    text = args[1]
+                    text = Language.shell_message(args[1])
                     self.logger.info(f"Rendering image: {image_path} with text: {text}")
-                    Display.clear("")
+                    Display.clear("", render_bottom_bar_icons_and_images=False)
                     Display.render_image_and_text(
                         image_path=image_path,
                         text=text,
@@ -270,23 +193,47 @@ class RealtimeMessageNetworkListener:
                 else:
                     self.logger.error("IMAGE_AND_TEXT missing args")
 
+            elif cmd == "TEXT_WITH_COUNTS":
+                if len(args) < 2:
+                    self.logger.error("TEXT_WITH_COUNTS missing args")
+                else:
+                    bottom_text = (
+                        Language.shell_message(args[3])
+                        if len(args) > 3 and args[3] else None
+                    )
+                    loading_screen = args[4] if len(args) > 4 else None
+                    reading = ProgressReading(
+                        text=Language.shell_message(args[0]),
+                        current=args[1],
+                        total=args[2] if len(args) > 2 else None,
+                        bottom_text=bottom_text,
+                        loading_screen=loading_screen,
+                        show_percent=False,
+                        bottom_lines=(bottom_text,) if bottom_text else None,
+                    )
+                    # The seam has already converted counts -> percent. Keep
+                    # the old "draw only when % changes" behaviour here.
+                    key = loading_screen or ""
+                    last = self._last_count_percent.get(key)
+                    if reading.percent != last or reading.percent == 100:
+                        self._last_count_percent[key] = reading.percent
+                        progress_renderer.render_progress(reading)
+
             elif cmd == "TEXT_WITH_PERCENTAGE_BAR":
                 if args:
-                    text = args[0]
+                    text = Language.shell_message(args[0])
                     percentage = self._parse_percentage(args[1])
                     self.logger.info(f"Rendering text: {text} w/ percentage bar: {percentage}%")
-                    Display.clear("")
-                    Display.write_message_multiline(
-                        Display.split_message(text, FontPurpose.LIST, clip_to_device_width=True), 
-                        Device.get_device().screen_height()*0.35
+                    bottom_text = (
+                        Language.shell_message(args[2]) if len(args) > 2 else None
                     )
-                    self._render_percentage_bar(percentage)
-                    if(len(args) > 2):
-                        Display.write_message_multiline(
-                            Display.split_message(args[2], FontPurpose.LIST, clip_to_device_width=True), 
-                            Device.get_device().screen_height()*0.7
-                        )
-                    Display.present()
+                    reading = ProgressReading(
+                        text=text,
+                        percent=percentage,
+                        bottom_text=bottom_text,
+                        loading_screen=args[3] if len(args) > 3 else None,
+                    )
+                    progress_renderer.render_progress(reading)
                 else:
                     self.logger.error("TEXT_WITH_PERCENTAGE_BAR missing args")
 
@@ -300,16 +247,16 @@ class RealtimeMessageNetworkListener:
 
             elif cmd == "MESSAGE":
                 if args:
-                    msg = " ".join(str(a) for a in args)
+                    msg = Language.shell_message(" ".join(str(a) for a in args))
                     self.logger.info(f"Displaying message: {msg}")
-                    Display.display_message(msg)
+                    Display.display_message(msg, render_bottom_bar_icons_and_images=False)
                 else:
                     self.logger.error("MESSAGE missing args")
 
             else:
-                msg = " ".join(str(a) for a in args) if args else cmd
+                msg = Language.shell_message(" ".join(str(a) for a in args) if args else cmd)
                 self.logger.info(f"Displaying message: {msg}")
-                Display.display_message(msg)
+                Display.display_message(msg, render_bottom_bar_icons_and_images=False)
 
         except Exception:
             self.logger.error(f"Error processing command: {cmd} with args: {args}", exc_info=True)

@@ -26,7 +26,8 @@
       "options": [
         "DraStic-Steward",
         "DSperate",
-        "DSperate-Tate"
+        "DSperate-Tate",
+        "pokedaisy_ds"
       ],
       "selected": "DraStic-Steward",
       "overrides": {}
@@ -43,7 +44,8 @@
         "DraStic-original",
         "DraStic-trngaje",
         "DSperate",
-        "DSperate-Tate"
+        "DSperate-Tate",
+        "pokedaisy_ds"
       ],
       "selected": "DSperate",
       "overrides": {}
@@ -56,12 +58,13 @@
       "options": [
         "DraStic-trngaje",
         "DSperate",
-        "DSperate-Tate"
+        "DSperate-Tate",
+        "pokedaisy_ds"
       ],
       "selected": "DraStic-trngaje",
       "overrides": {}
     },
-    "Emulator_RGB30": {
+    "Emulator_DARKMOSS": {
       "display": "Emulator",
       "devices": [
         "DARKMOSS",
@@ -70,7 +73,22 @@
       "options": [
         "DSperate",
         "DSperate-Tate",
-        "DraStic-original"
+        "DraStic-original",
+        "pokedaisy_ds"
+      ],
+      "selected": "DSperate",
+      "overrides": {}
+    },
+    "Emulator_AISLPC": {
+      "display": "Emulator",
+      "devices": [
+        "AISLPC"
+      ],
+      "options": [
+        "DSperate",
+        "DSperate-Tate",
+        "DraStic-original",
+        "pokedaisy_ds"
       ],
       "selected": "DSperate",
       "overrides": {}
@@ -84,6 +102,7 @@
         "ANBERNIC_RGXX",
         "GKD_PIXEL2",
         "DARKMOSS",
+        "AISLPC",
         "MIYOO_A30",
         "OAKMOSS_A133P"
       ],
@@ -106,10 +125,7 @@
   "default_emulator": "DSperate",
   "scaling_min_freq": 816000,
   "alternativeFolderNames": [
-    "nds",
     "DS",
-    "ds",
-    "nintendods",
-    "NINTENDODS"
+    "nintendods"
   ]
 }

@@ -57,8 +57,9 @@ class DescriptiveListView(ListView):
         return Display.get_top_bar_height(force_include_top_bar = True) + 5, self.each_entry_height
 
     def set_options(self, options):
-        self.options = options
-        self.options_are_sorted = self.is_alphabetized(options)
+        # Filter out entries without primary_text
+        self.options = [op for op in options if op.get_primary_text() is not None]
+        self.options_are_sorted = self.is_alphabetized(self.options)
 
     def options_are_alphabetized(self):
         return self.options_are_sorted

@@ -38,6 +38,7 @@
         "GKD_PIXEL2",
         "ANBERNIC_RGXX",
         "DARKMOSS",
+        "AISLPC",
         "OAKMOSS_A133P"
       ],
       "options": [
@@ -54,5 +55,5 @@
   "releaseYear": 2023,
   "default_emulator": "gametank",
   "scaling_min_freq": 1008000,
-  "alternativeFolderNames": ["gametank","libgametank","gt"]
+  "alternativeFolderNames": ["libgametank","gt"]
 }

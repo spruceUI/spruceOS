@@ -16,7 +16,7 @@ FW_DIR="/mnt/SDCARD/spruce/FIRMWARE_UPDATE"
 FREE_SPACE="$(df -m /mnt/SDCARD | awk '{print $4}' | tail -n 1)"
 
 # BaseOS (Anbernic XX, Miyoo Flip) updates itself from a .bosupd file at the root of the card.
-[ -f /etc/baseos-release ] && exec /mnt/SDCARD/App/-FirmwareUpdate-/baseosUpdate.sh
+{ [ -f /etc/baseos-release ] || [ -f /etc/flipbase-release ]; } && exec /mnt/SDCARD/App/-FirmwareUpdate-/baseosUpdate.sh
 
 unsupported_device() {
 	log_and_display_message "The firmware updater app does not currently support the ${BRAND} ${SPRUCE_DEVICE_NAME:-$PLATFORM}."
@@ -25,18 +25,18 @@ unsupported_device() {
 }
 
 NEEDS_UPDATE=true
-case "$PLATFORM" in
-	"A30"|"Flip"|"Brick"|"BrickPro"|"SmartPro"|"SmartProS")
+case "$PLATFORM_FAMILY" in
+	"tina-stock")
 		NEEDS_UPDATE="$(check_if_fw_needs_update)"
 		;;
-	"MiyooMini")
+	"miyoomini")
 		[ -n "$FW_FILE" ] || unsupported_device
 		NEEDS_UPDATE="$(check_if_fw_needs_update)"
 		;;
-	"RGB30"|"RGB20SX"|"Miniloong"|"A10Mini"|"A10MiniV4"|"G350"|"V10"|"XUMiniM")
+	"darkmoss")
 		exec /mnt/SDCARD/App/-FirmwareUpdate-/darkmossUpdate.sh
 		;;
-	"Zero28"|"Zero40"|"XU20")
+	"oakmoss")
 		exec /mnt/SDCARD/App/-FirmwareUpdate-/oakmossUpdate.sh
 		;;
 	*)

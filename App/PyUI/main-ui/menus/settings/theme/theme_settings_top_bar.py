@@ -44,9 +44,10 @@ class ThemeSettingsTopAndBottomBar(ThemeSettingsMenuCommon):
         )
 
         option_list.append(
-            self.build_enabled_disabled_entry(Language.label("showBottomBarButtons", "Show Bottom Bar Buttons"),
-                                              Theme.show_bottom_bar_buttons,
-                                              Theme.set_show_bottom_bar_buttons)
+            self.build_defined_list_entry(Language.label("showBottomBarButtons", "Show Bottom Bar Buttons"),
+                                          ["Off", "On", "Contextual"],
+                                          Theme.bottom_bar_buttons_mode,
+                                          Theme.set_show_bottom_bar_buttons)
         )
 
         option_list.append(
@@ -56,7 +57,7 @@ class ThemeSettingsTopAndBottomBar(ThemeSettingsMenuCommon):
         )
 
         option_list.append(
-            self.build_enabled_disabled_entry("Render Top Bar Last",
+            self.build_enabled_disabled_entry(Language.label("renderTopBarLast", "Render Top Bar Last"),
                                               Theme.render_top_and_bottom_bar_last,
                                               Theme.set_render_top_and_bottom_bar_last)
         )

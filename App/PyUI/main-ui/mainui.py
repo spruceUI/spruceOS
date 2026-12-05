@@ -3,6 +3,7 @@ import logging
 import os
 from pathlib import Path
 import signal
+import subprocess
 import sys
 import threading
 from devices.device import Device
@@ -26,7 +27,7 @@ from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from utils.py_ui_state import PyUiState
 from utils.time_logger import log_timing
-from utils import shutdown
+from utils import audio_reopen_signal, shutdown
 
 
 
@@ -87,9 +88,29 @@ def start_background_threads():
     audio_route_thread = threading.Thread(target=Device.get_device().watch_audio_route, name="AudioRoute", daemon=True)
     audio_route_thread.start()
 
+    # Asking the device scripts whether to close idle audio runs a script, so not here
+    threading.Thread(target=Device.get_device().apply_audio_idle_release, name="AudioIdle", daemon=True).start()
+
+    # spruce asks for a reopen of the audio output with SIGWINCH (a new route, the A30 waking)
+    audio_reopen_signal.listen(Device.get_device().get_audio_system().audio_reopen)
+
+def run_first_frame_cmd():
+    """Let the CFW start work it held back so it would not compete with PyUI's startup."""
+    cmd = PyUiConfig.get_first_frame_cmd()
+    if not cmd or not os.path.exists(cmd):
+        return
+    try:
+        # Its own session, so it outlives this PyUI when a game launch follows at once
+        subprocess.Popen([cmd], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError as e:
+        PyUiLogger.get_logger().warning(f"Could not run the first frame command {cmd}: {e}")
+
+
 def finish_startup():
     """Release the startup clock and warm optional data after the first frame."""
     threading.Thread(target=Device.get_device().set_cpu_normal, daemon=True).start()
+    threading.Thread(target=run_first_frame_cmd, name="FirstFrameCmd", daemon=True).start()
     from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
     CheevosCacheManager.initialize()
 
@@ -111,7 +132,7 @@ def check_for_msg_display(args):
                 PyUiLogger.get_logger().error(f"Error parsing message duration: ", exc_info=True)
 
         try:
-            Display.display_message(args.msgDisplay, duration)
+            Display.display_message(Language.shell_message(args.msgDisplay), duration)
         except Exception as e:
             PyUiLogger.get_logger().error(f"Error displaying message: ", exc_info=True)
 
@@ -142,7 +163,7 @@ def check_for_msg_display_realtime(args):
                     from option_select_ui import OptionSelectUI
                     OptionSelectUI.display_option_list("",option_list_file, False)
                 else:
-                    Display.display_message(message)
+                    Display.display_message(Language.shell_message(message))
                     
         except Exception as e:
             PyUiLogger.get_logger().error("Error processing messages: ", exc_info=True)
@@ -214,16 +235,24 @@ def main():
             Device.get_device().get_game_system_utils().prefetch_active_systems()
             warm_wifi_status()
 
+        defer_audio = main_ui_mode and Device.get_device().defer_startup_audio()
         with log_timing("Theme initialization", PyUiLogger.get_logger()):    
-            Theme.init(selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height())
+            Theme.init(
+                selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height(),
+                setup_audio=not defer_audio,
+            )
 
         with log_timing("Display initialization", PyUiLogger.get_logger()):    
             Display.init()
+        if defer_audio:
+            # Let the worker open audio while the menu draws, after SDL video is ready.
+            Theme.init_audio(queue_click=True)
         with log_timing("Display Present", PyUiLogger.get_logger()):    
             Display.present()
         
         #2nd init is just to allow scaling if needed
-        Theme.convert_theme_if_needed(selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height())
+        Theme.convert_theme_if_needed(selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height(),
+                                      apply_options=main_ui_mode)
         Controller.init()
         if main_ui_mode:
             shutdown.arm(Display.present_farewell, Controller.controller_interface.signal_wakeup_fd())

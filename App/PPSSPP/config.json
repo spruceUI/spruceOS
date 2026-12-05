@@ -10,7 +10,8 @@
     "MIYOO_FLIP",
     "GKD_PIXEL2",
     "OAKMOSS_A133P",
-    "DARKMOSS"
+    "DARKMOSS",
+    "AISLPC"
   ],
   "hide": false,
   "hideInSimpleMode": true

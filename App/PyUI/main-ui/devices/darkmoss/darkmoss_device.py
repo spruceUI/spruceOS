@@ -37,12 +37,14 @@ class DarkmossDevice(DeviceCommon):
     VOLUME_BACKLIGHT_CMDS = False
     BACKLIGHT_TABLE = None
     PANEL_CALIBRATION = True
+    # Where SYSTEM_JSON_NAME's shipped default lives: a subclass outside this folder points at its own.
+    DEFAULT_JSON_DIR = Path(__file__).resolve().parent / "json"
 
     def __init__(self, device_name):
         self.device_name = device_name
         self.audio_player = AudioPlayerDelegateSdl2()
         self.system_json = os.path.join(self.get_saves_dir(), self.SYSTEM_JSON_NAME)
-        self._load_system_config(self.system_json, Path(__file__).resolve().parent / "json" / self.SYSTEM_JSON_NAME)
+        self._load_system_config(self.system_json, self.DEFAULT_JSON_DIR / self.SYSTEM_JSON_NAME)
         self.panel_calibration = DarkmossPanelCalibration(self.system_config)
         self.button_remapper = ButtonRemapper(self.system_config)
         self.game_utils = MiyooTrimGameSystemUtils()

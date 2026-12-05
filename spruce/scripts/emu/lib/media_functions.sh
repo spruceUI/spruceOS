@@ -18,6 +18,7 @@
 run_gvu() {
 	export HOME="$EMU_DIR"
 	cd "$EMU_DIR"
+	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
 
 	# GVU uses its own isolated lib dirs to avoid conflicts with ffplay
 	if [ "$PLATFORM" = "A30" ]; then
@@ -47,7 +48,8 @@ run_gvu() {
 	# Miyoo Mini family: display is physically upside-down (spruceOS reports rot=0)
 	# Miniloong: DRM hands GVU the 720x960 portrait mode; its Brick backend
 	# transposes the landscape canvas when told 90 or 270.
-	if [ "$PLATFORM" = "Miniloong" ]; then
+	# RG351P: same portrait panel (320x480 fb0, fbcon rotate:3).
+	if [ "$PLATFORM" = "Miniloong" ] || [ "$PLATFORM" = "RG351P" ]; then
 		export GVU_DISPLAY_ROTATION=270
 	fi
 
@@ -128,6 +130,7 @@ run_mpv() {
 	# pixel 2 only
 	export HOME=$EMU_DIR
 	cd $EMU_DIR
+	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME"
 
 	VO=$(set_hw_vo "$ROM_FILE")
 	log_message "run_mpv: Using $VO"

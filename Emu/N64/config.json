@@ -17,18 +17,41 @@
       "selected": "Performance",
       "overrides": {}
     },
-    "Emulator_RGB30": {
+    "Emulator_DARKMOSS": {
       "display": "Emulator",
       "devices": [
         "DARKMOSS"
       ],
       "options": [
         "mupen64plus-standalone",
+        "mupen64plus-pow2",
         "km_ludicrousn64_2k22_xtreme_amped",
-        "mupen64plus_next"
+        "mupen64plus_next",
+        "armn64"
       ],
       "selected": "mupen64plus-standalone",
-      "overrides": {}
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "64-bit"
+      }
+    },
+    "Emulator_AISLPC": {
+      "display": "Emulator",
+      "devices": [
+        "AISLPC"
+      ],
+      "options": [
+        "mupen64plus-standalone",
+        "mupen64plus-pow2",
+        "km_ludicrousn64_2k22_xtreme_amped",
+        "mupen64plus_next",
+        "armn64"
+      ],
+      "selected": "mupen64plus-standalone",
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "64-bit"
+      }
     },
     "Emulator_A30": {
       "display": "Emulator",
@@ -49,7 +72,8 @@
       "devices": [
         "MIYOO_FLIP",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "options": [
         "64-bit",
@@ -72,17 +96,23 @@
         "km_ludicrousn64_2k22_xtreme_amped",
         "parallel_n64",
         "mupen64plus_next",
-        "mupen64plus-standalone"
+        "mupen64plus-standalone",
+        "mupen64plus-pow2",
+        "armn64"
       ],
       "selected": "km_ludicrousn64_2k22_xtreme_amped",
-      "overrides": {}
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "64-bit"
+      }
     },
     "Emulator_32": {
       "display": "Emulator32",
       "devices": [
         "MIYOO_FLIP",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "options": [
         "km_ludicrousn64_2k22_xtreme_amped",
@@ -90,7 +120,10 @@
         "mupen64plus"
       ],
       "selected": "km_ludicrousn64_2k22_xtreme_amped",
-      "overrides": {}
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "32-bit"
+      }
     },
     "controlMode": {
       "display": "RA: C-button Mode",
@@ -118,11 +151,10 @@
     "GKD_PIXEL2",
     "ANBERNIC_RGXX",
     "DARKMOSS",
+    "AISLPC",
     "OAKMOSS_A133P"
   ],
   "alternativeFolderNames": [
-    "NINTENDO64",
-    "nintendo64",
-    "n64"
+    "NINTENDO64"
   ]
 }

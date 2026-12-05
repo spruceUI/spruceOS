@@ -23,10 +23,22 @@
       "selected": "Smart",
       "overrides": {}
     },
-    "Emulator_RGB30": {
+    "Emulator_DARKMOSS": {
       "display": "Emulator",
       "devices": [
         "DARKMOSS"
+      ],
+      "options": [
+        "pcsx_rearmed",
+        "swanstation"
+      ],
+      "selected": "pcsx_rearmed",
+      "overrides": {}
+    },
+    "Emulator_AISLPC": {
+      "display": "Emulator",
+      "devices": [
+        "AISLPC"
       ],
       "options": [
         "pcsx_rearmed",
@@ -52,7 +64,8 @@
       "devices": [
         "MIYOO_FLIP",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "options": [
         "64-bit",
@@ -99,10 +112,6 @@
   "alternativeFolderNames": [
     "PSX",
     "PSONE",
-    "PLAYSTATION",
-    "psx",
-    "ps",
-    "psone",
-    "playstation"
+    "PLAYSTATION"
   ]
 }

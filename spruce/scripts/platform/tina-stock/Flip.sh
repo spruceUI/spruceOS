@@ -201,6 +201,7 @@ volume_up() {
 
 
 WAKE_ALARM_PATH="/sys/class/rtc/rtc0/wakealarm"
+SLEEP_CHARGER_SETTLE_SECONDS=3
 
 trigger_device_sleep() {
     echo deep >/sys/power/mem_sleep
@@ -281,19 +282,6 @@ send_virtual_key_L3() {
         echo $B_L3 0 # L3 up
         echo 0 0 0   # tell sendevent to exit
     } | sendevent $EVENT_PATH_READ_INPUTS_SPRUCE
-}
-
-prepare_for_pyui_launch(){
-    set_performance
-    echo "performance" > /sys/class/devfreq/dmc/governor
-    (
-        # SDL2 takes forever, let it initialize before going to powersave
-        sleep 5
-        if flag_check "in_menu"; then
-            set_smart
-        fi
-        unlock_governor 2>/dev/null
-    ) &
 }
 
 launch_startup_watchdogs(){
@@ -419,6 +407,18 @@ perform_fw_update_Flip() {
 # shield, and starts all three vendor services.
 flip_shield_session() {
     :
+}
+
+# XDG_CONFIG_DIRS, not XDG_CONFIG_HOME: PPSSPP keeps its own config under XDG_CONFIG_HOME
+device_vulkan_env() {
+    _vk=/mnt/SDCARD/spruce/flip/vulkan
+    [ -f "$_vk/lib/libMaliVulkan.so.1" ] || return 1
+    export VK_ICD_FILENAMES="$_vk/vulkan/icd.d/mali.json"
+    export XDG_CONFIG_DIRS="$_vk/xdg${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}"
+    export LD_LIBRARY_PATH="$_vk/loader:$_vk/lib:${LD_LIBRARY_PATH:-/usr/lib:/lib}"
+    export SDL_VIDEODRIVER=KMSDRM
+    export SDL_AUDIODRIVER=alsa
+    unset DISPLAY WAYLAND_DISPLAY
 }
 
 flip_start_vendor_services() {

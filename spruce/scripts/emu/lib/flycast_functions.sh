@@ -15,6 +15,7 @@
 #   migrate_standalone_data
 #   share_vmus
 #   install_flycast_pad_mapping
+#   configure_flycast_cheevos
 
 # The standalone's own data dir (states, console settings, NAOMI/Atomiswave saves), kept apart from the libretro
 # core's files. Its VMU cards are not here: both modules use one card set (share_vmus).
@@ -22,12 +23,13 @@ FLYCAST_SA_DATA="${FLYCAST_SA_DATA:-/mnt/SDCARD/Saves/saves/Flycast-standalone}"
 FLYCAST_BIOS_SRC="${FLYCAST_BIOS_SRC:-/mnt/SDCARD/BIOS/dc}"
 FLYCAST_BIOS_VIEW="${FLYCAST_BIOS_VIEW:-/tmp/flycast-bios}"
 FLYCAST_DEFAULTS="${FLYCAST_DEFAULTS:-/mnt/SDCARD/Emu/DC/default_configs}"
+FLYCAST_CONFIG_HOME="${FLYCAST_CONFIG_HOME:-/mnt/SDCARD/Saves}"
 # The one card set: the libretro core's cards in BIOS/dc, the only place it keeps them with shared VMUs.
 FLYCAST_VMU_DIR="${FLYCAST_VMU_DIR:-/mnt/SDCARD/BIOS/dc}"
 
 set_ui_scale() {
 
-	CFG=/mnt/SDCARD/Emu/DC/config/flycast/emu.cfg
+	CFG="$FLYCAST_CONFIG_HOME/flycast/emu.cfg"
 
 	case "$PLATFORM" in
 		"Flip") SCALING=70 ;;
@@ -37,6 +39,50 @@ set_ui_scale() {
 	esac
 
 	sed "s/^UIScaling[[:space:]]*=[[:space:]]*.*/UIScaling = $SCALING/" "$CFG" > "$CFG.tmp" && mv "$CFG.tmp" "$CFG"
+}
+
+# spruce's RetroAchievements sign-in into emu.cfg; Manual leaves Flycast's own alone.
+# FLYCAST_CHEEVOS_ARGS gets the RAOfflineProxy host as -config settings, which are not
+# saved, so emu.cfg never keeps a proxy address. The proxy only serves softcore.
+configure_flycast_cheevos() {
+	CFG="$FLYCAST_CONFIG_HOME/flycast/emu.cfg"
+	FLYCAST_CHEEVOS_ARGS=""
+	rac_mode="$(get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual")"
+	rac_user="$(get_config_value '.menuOptions."RetroAchievements Settings".username.selected' "")"
+
+	case "$rac_mode" in
+		Disabled) _enabled=no; _hardcore= ;;
+		Casual|Softcore) _enabled=yes; _hardcore=no ;;
+		Hardcore) _enabled=yes; _hardcore=yes ;;
+		*) return 0 ;;
+	esac
+	[ -n "$rac_user" ] || _enabled=no
+
+	_section='/^\[achievements\]/,/^\[/'
+	_edits="$_section s|^Enabled[[:space:]]*=.*|Enabled = $_enabled|"
+	[ -n "$_hardcore" ] && _edits="$_edits;$_section s|^HardcoreMode[[:space:]]*=.*|HardcoreMode = $_hardcore|"
+
+	if [ "$_enabled" = yes ]; then
+		. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+		_cfg_user="$(sed -n "$_section s|^UserName[[:space:]]*=[[:space:]]*||p" "$CFG")"
+		_cfg_token="$(sed -n "$_section s|^Token[[:space:]]*=[[:space:]]*||p" "$CFG")"
+		if [ "$_cfg_user" != "$rac_user" ] || [ -z "$_cfg_token" ]; then
+			rac_pass="$(get_config_value '.menuOptions."RetroAchievements Settings".password.selected' "")"
+			_token="$(rac_login_token "$rac_user" "$rac_pass" Flycast)"
+			if [ -n "$_token" ]; then
+				_edits="$_edits;$_section s|^UserName[[:space:]]*=.*|UserName = $rac_user|;$_section s|^Token[[:space:]]*=.*|Token = $_token|"
+				log_message "Flycast: fetched a RetroAchievements token for $rac_user"
+			else
+				log_message "Flycast: RetroAchievements login failed for $rac_user"
+			fi
+		fi
+		if _host="$(raproxy_address)"; then
+			FLYCAST_CHEEVOS_ARGS="-config achievements:HostUrl=$_host -config achievements:HardcoreMode=no"
+			log_message "Flycast: achievements through RAOfflineProxy at $_host" -v
+		fi
+	fi
+
+	sed "$_edits" "$CFG" > "$CFG.tmp" && mv "$CFG.tmp" "$CFG"
 }
 
 move_screenshots() {
@@ -108,22 +154,35 @@ migrate_standalone_data() {
 
 # A board's pad map (UNVERIFIED, generated from its platform cfg's SDL map for the DC controls audit): Flycast v2.7
 # drops triggers SDL maps to buttons. Copied only when absent, so a map saved in Flycast's own menu stays.
+# FLYCAST_PAD_REFRESH=1 (a board's opt-in) also replaces an untouched seed that differs from the table: Flycast's
+# own save drops comment lines, so only a file still headed "; UNVERIFIED pad map for " is spruce's.
 install_flycast_pad_mapping() {
 	for f in "$FLYCAST_DEFAULTS/flycast/pads/$FLYCAST_PAD_MAP"/SDL_*.cfg; do
 		[ -f "$f" ] || continue
-		dst="${XDG_CONFIG_HOME:-/mnt/SDCARD/Emu/DC/config}/flycast/mappings/${f##*/}"
-		[ -e "$dst" ] || { mkdir -p "${dst%/*}" && cp "$f" "$dst"; }
+		dst="${XDG_CONFIG_HOME:-$FLYCAST_CONFIG_HOME}/flycast/mappings/${f##*/}"
+		if [ ! -e "$dst" ]; then mkdir -p "${dst%/*}" && cp "$f" "$dst"
+		elif [ "$FLYCAST_PAD_REFRESH" = 1 ] && head -n1 "$dst" | grep -q '^; UNVERIFIED pad map for ' && ! cmp -s "$f" "$dst"; then cp -f "$f" "$dst"; fi
 	done
+}
+
+seed_flycast_config() {
+	local seed="$FLYCAST_DEFAULTS/flycast"
+	local live="$FLYCAST_CONFIG_HOME/flycast"
+
+	if [ ! -d "$live" ] && [ -d "$seed" ]; then
+		mkdir -p "$FLYCAST_CONFIG_HOME" && cp -a "$seed" "$FLYCAST_CONFIG_HOME/"
+	fi
 }
 
 run_flycast_standalone() {
 
+	seed_flycast_config
 	set_ui_scale
 
 	export HOME="/mnt/SDCARD/Emu/DC"
 	export XDG_DATA_HOME="$FLYCAST_SA_DATA"
 	export FLYCAST_BIOS_PATH="$FLYCAST_BIOS_VIEW"
-	export XDG_CONFIG_HOME="/mnt/SDCARD/Emu/DC/config"
+	export XDG_CONFIG_HOME="$FLYCAST_CONFIG_HOME"
 	export LD_LIBRARY_PATH="$HOME/lib64:$LD_LIBRARY_PATH"
 
 	mkdir -p "$HOME/bios"
@@ -138,6 +197,7 @@ run_flycast_standalone() {
 	share_vmus
 	migrate_standalone_data
 	build_bios_view
+	configure_flycast_cheevos
 
 	cd "$HOME"
 	/mnt/SDCARD/spruce/scripts/asound-setup.sh
@@ -152,9 +212,9 @@ run_flycast_standalone() {
 	# One card set with the libretro core: its folder and no per-game A1 card, as transient settings (-config is
 	# not saved to emu.cfg), so an updated card's own emu.cfg can't split the set again.
 	if [ "$CORE" = "Flycast2024-standalone" ]; then
-		./flycast2024 -config config:Dreamcast.VMUPath="$FLYCAST_VMU_DIR" -config config:PerGameVmu=no "$ROM_FILE" > $(emu_log_file) 2>&1
+		./flycast2024 -config config:Dreamcast.VMUPath="$FLYCAST_VMU_DIR" -config config:PerGameVmu=no $FLYCAST_CHEEVOS_ARGS "$ROM_FILE" > $(emu_log_file) 2>&1
 	else
-		./flycast -config config:Dreamcast.VMUPath="$FLYCAST_VMU_DIR" -config config:PerGameVmu=no "$ROM_FILE" > $(emu_log_file) 2>&1
+		./flycast -config config:Dreamcast.VMUPath="$FLYCAST_VMU_DIR" -config config:PerGameVmu=no $FLYCAST_CHEEVOS_ARGS "$ROM_FILE" > $(emu_log_file) 2>&1
 	fi
 
 	umount $HOME/bios

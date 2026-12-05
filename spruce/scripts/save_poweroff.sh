@@ -9,12 +9,6 @@ FLAGS_DIR="/mnt/SDCARD/spruce/flags"
 BG_TREE="/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png"
 SAVE_IMG="/mnt/SDCARD/spruce/imgs/save.png"
 
-EMU_PROCESSES="ra32.a30 ra32.mini ra32.universal ra64.universal ra64.pixel2 \
-ra64.h700 ra32.h700 \
-retroarch drastic drastic32 drastic64 pico8_dyn pico8_64 \
-flycast flycast2024 yabasanshiro yabasanshiro.trimui dsperate dsperate.a30 \
-mupen64plus PPSSPPSDL PPSSPPSDL_TrimUI PPSSPPSDL_$PLATFORM $PSP_BIN"
-
 STAGE_2_SD_PATH=/mnt/SDCARD/spruce/scripts/save_poweroff_stage2.sh
 STAGE_2_TMP_PATH=/tmp/save_poweroff_stage2.sh
 PYUI_FAREWELL=0 # 1 once the PyUI menu was asked for its farewell frame
@@ -158,14 +152,14 @@ attempt_to_close_emu_gracefully() {
 close_gracefully_ppsspp() {
     {
         # send autosave hot key
-        echo 1 314 1 # SELECT down
-        echo 1 311 1 # R1 down
-        echo 1 311 0 # R1 up
-        echo 1 314 0 # SELECT up
+        echo 1 ${PPSSPP_AUTOSAVE_SELECT:-314} 1 # SELECT down
+        echo 1 ${PPSSPP_AUTOSAVE_R1:-311} 1     # R1 down
+        echo 1 ${PPSSPP_AUTOSAVE_R1:-311} 0     # R1 up
+        echo 1 ${PPSSPP_AUTOSAVE_SELECT:-314} 0 # SELECT up
         echo 0 0 0   # tell sendevent to exit
     } | sendevent $EVENT_PATH_SEND_TO_RA_AND_PPSSPP || \
     log_message "Warning: sendevent failed during PPSSPP autosave"
-    sleep 1
+    sleep "${PPSSPP_AUTOSAVE_WAIT:-1}"
     killall -q -15 PPSSPPSDL_TrimUI 2>/dev/null
     killall -q -15 PPSSPPSDL_$PLATFORM $PSP_BIN 2>/dev/null
 }

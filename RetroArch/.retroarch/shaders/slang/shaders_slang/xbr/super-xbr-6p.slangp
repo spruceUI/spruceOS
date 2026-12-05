@@ -1,0 +1,44 @@
+shaders = "6"
+
+shader0 = "../edge-smoothing/xbr/shaders/support/luma.slang"
+filter_linear0 = false
+scale_type0 = "source"
+scale0 = "1.000000"
+alias0 = XbrSource
+
+shader1 = "../edge-smoothing/xbr/shaders/super-xbr/super-xbr-pass0.slang"
+filter_linear1 = false
+wrap_mode1 = clamp_to_edge
+srgb_framebuffer1 = true
+scale_type1 = "source"
+scale1 = "1.000000"
+
+shader2 = "../edge-smoothing/xbr/shaders/super-xbr/super-xbr-pass1.slang"
+filter_linear2 = false
+wrap_mode2 = clamp_to_edge
+srgb_framebuffer2 = true
+scale_type2 = "source"
+scale2 = "2.000000"
+
+shader3 = "../edge-smoothing/xbr/shaders/super-xbr/super-xbr-pass2.slang"
+filter_linear3 = false
+wrap_mode3 = clamp_to_edge
+srgb_framebuffer3 = true
+scale_type3 = "source"
+scale3 = "1.000000"
+
+shader4 = "../edge-smoothing/xbr/shaders/super-xbr/custom-jinc2-sharper.slang"
+filter_linear4 = false
+wrap_mode4 = clamp_to_edge
+srgb_framebuffer4 = true
+scale_type4 = "viewport"
+scale4 = "1.000000"
+
+shader5 = "../edge-smoothing/xbr/shaders/support/deblur-fast.slang"
+filter_linear5 = true
+wrap_mode5 = clamp_to_edge
+
+XBR_EDGE_STR_P0 = "3.000000"
+XBR_EDGE_STR_P1 = "3.000000"
+XBR_EDGE_STR_P2 = "3.000000"
+

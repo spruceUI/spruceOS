@@ -7,7 +7,7 @@ from utils import throttle
 
 class AxpTestMehthods():
         
-    @throttle.limit_refresh(5)
+    @throttle.limit_refresh(5, background=True)
     @staticmethod
     def get_charge_status():
         try:
@@ -29,7 +29,7 @@ class AxpTestMehthods():
         except Exception:
             return ChargeStatus.DISCONNECTED
 
-    @throttle.limit_refresh(15)
+    @throttle.limit_refresh(15, background=True)
     @staticmethod
     def get_battery_percent():
         try:

@@ -115,12 +115,13 @@ class Display:
     background_texture = None
     top_bar_text = None
     bottom_bar_text = None
+    bottom_bar_hints = None
     _add_index_last_args = None
     is_custom_theme_background = None
     _glyph_cache = {}
     _glyph_is_provided = None
     _glyph_supports_32bit = False
-    _glyph_advances = {} # font purpose -> GlyphAdvances of its font
+    _glyph_advances = {} # (font purpose, uses fallback font) -> GlyphAdvances of that font
     
     _last_frame_time = 0
     _after_present = []
@@ -519,7 +520,8 @@ class Display:
               hide_top_bar_icons = False,
               bottom_bar_text = None,
               render_bottom_bar_icons_and_images = True,
-              force_top_and_bottom_bar = False):
+              force_top_and_bottom_bar = False,
+              bottom_bar_hints = None):
         cls.top_bar_text = top_bar_text
         cls._frame_draws.append(("clear", cls.bg_path, cls.is_custom_theme_background,
                                  cls.bg_canvas, cls.background_texture))
@@ -537,8 +539,9 @@ class Display:
 
         if not Theme.render_top_and_bottom_bar_last() or force_top_and_bottom_bar:
             cls.top_bar.render_top_bar(cls.top_bar_text,hide_top_bar_icons)
-            cls.bottom_bar.render_bottom_bar(bottom_bar_text, render_bottom_bar_icons_and_images=render_bottom_bar_icons_and_images)
+            cls.bottom_bar.render_bottom_bar(bottom_bar_text, render_bottom_bar_icons_and_images=render_bottom_bar_icons_and_images, bottom_bar_hints=bottom_bar_hints)
         cls.bottom_bar_text = bottom_bar_text
+        cls.bottom_bar_hints = bottom_bar_hints
 
     @classmethod
     def _log(cls, msg):
@@ -717,6 +720,8 @@ class Display:
 
     @classmethod
     def requires_fallback_font(cls, text, purpose):
+        if not text or text.isascii():
+            return False
         primary_font = cls.fonts[purpose]
         if all(
             cls._font_has_glyph(primary_font.font, char)
@@ -729,7 +734,7 @@ class Display:
     @classmethod
     def render_text(cls, text, x, y, color, purpose: FontPurpose,
                     render_mode=RenderMode.TOP_LEFT_ALIGNED,
-                    crop_w=None, crop_h=None, alpha=None, allow_fallback_font_for_missing_glyphs=False):
+                    crop_w=None, crop_h=None, alpha=None, allow_fallback_font_for_missing_glyphs=True):
         #with log_timing("Display.render_text", PyUiLogger.get_logger()):    
             cls._frame_draws.append(("text", text, x, y, color, purpose, render_mode,
                                      crop_w, crop_h, alpha, allow_fallback_font_for_missing_glyphs))
@@ -834,6 +839,53 @@ class Display:
     def image_load(cls, image_path):
         #PyUiLogger.get_logger().info(f"Loading {image_path}")
         return sdl2.sdlimage.IMG_Load(image_path.encode("utf-8"))
+
+    @classmethod
+    def get_source_image_dimensions(cls, img):
+        if img is None:
+            return 0, 0
+
+        surface = cls.image_load(img)
+        if not surface:
+            return 0, 0
+
+        width, height = surface.contents.w, surface.contents.h
+        sdl2.SDL_FreeSurface(surface)
+        return width, height
+
+    @classmethod
+    def _fit_to_max_texture_size(cls, width, height):
+        device = Device.get_device()
+        return min(width, device.max_texture_width()), min(height, device.max_texture_height())
+
+    @classmethod
+    def crop_surface_to_max_texture_size(cls, surface, image_path):
+        """Center-crop a surface to the device's max texture size. Frees the surface passed in."""
+        width, height = surface.contents.w, surface.contents.h
+        crop_w, crop_h = cls._fit_to_max_texture_size(width, height)
+        if crop_w == width and crop_h == height:
+            return surface
+
+        pixel_format = surface.contents.format.contents
+        cropped = sdl2.SDL_CreateRGBSurfaceWithFormat(0, crop_w, crop_h, pixel_format.BitsPerPixel, pixel_format.format)
+        if cropped:
+            # Blending would mix the source pixels with the new surface's contents; copy them as they are
+            sdl2.SDL_SetSurfaceBlendMode(surface, sdl2.SDL_BLENDMODE_NONE)
+            src_rect = sdl2.SDL_Rect((width - crop_w) // 2, (height - crop_h) // 2, crop_w, crop_h)
+            sdl2.SDL_BlitSurface(surface, src_rect, cropped, None)
+            PyUiLogger.get_logger().info(f"Cropped {image_path} from {width} x {height} to {crop_w} x {crop_h} to fit the texture limit")
+        else:
+            PyUiLogger.get_logger().error(f"Could not create a cropped surface for {image_path}: {sdl2.SDL_GetError().decode()}")
+
+        sdl2.SDL_FreeSurface(surface)
+        return cropped
+
+    @classmethod
+    def _load_render_surface(cls, image_path):
+        surface = cls.convert_surface_to_safe_format(cls.image_load(image_path))
+        if not surface:
+            return None
+        return cls.crop_surface_to_max_texture_size(surface, image_path)
     
     @classmethod
     def convert_surface_to_safe_format(cls, surface):
@@ -867,15 +919,13 @@ class Display:
                 texture_w = cache.width
                 texture_h = cache.height
             else:
-                surface = Display.image_load(image_path)
-                surface = cls.convert_surface_to_safe_format(surface)
+                surface = cls._load_render_surface(image_path)
                 if not surface:
                     if not cls.log_sdl_error_and_clear_cache_image(image_path):
                         elapsed_ms = (time.perf_counter() - start) * 1000
                         cls.image_render_timer+= elapsed_ms
                         return 0,0
-                    surface = Display.image_load(image_path)
-                    surface = cls.convert_surface_to_safe_format(surface)
+                    surface = cls._load_render_surface(image_path)
                     if not surface:
                         PyUiLogger.get_logger().error(f"Failed to load image: {image_path}")
                         elapsed_ms = (time.perf_counter() - start) * 1000
@@ -888,17 +938,6 @@ class Display:
 
                 surface_width = surface.contents.w
                 surface_height = surface.contents.h
-
-                if(surface_width > Device.get_device().max_texture_width() or surface_height > Device.get_device().max_texture_height()):
-                    sdl2.SDL_FreeSurface(surface)
-                    PyUiLogger.get_logger().warning(
-                        f"Image is too large to render ({surface_width} x {surface_height} with max of {Device.get_device().max_texture_width()} x {Device.get_device().max_texture_height()}). Skipping {image_path}\n"
-                    ) 
-                    cls._problematic_images.add(image_path)
-                    elapsed_ms = (time.perf_counter() - start) * 1000
-                    cls.image_render_timer+= elapsed_ms
-                    return 0, 0
-
 
                 if not texture:
                     if not cls.log_sdl_error_and_clear_cache_image(image_path):
@@ -1167,11 +1206,12 @@ class Display:
 
             if Theme.render_top_and_bottom_bar_last():
                 cls.top_bar.render_top_bar(cls.top_bar_text)
-                cls.bottom_bar.render_bottom_bar(cls.bottom_bar_text)
+                cls.bottom_bar.render_bottom_bar(cls.bottom_bar_text, bottom_bar_hints=cls.bottom_bar_hints)
                 if cls._add_index_last_args is not None:
                     cls.add_index_text(*cls._add_index_last_args)
                     cls._add_index_last_args = None
                 cls.bottom_bar_text = None
+                cls.bottom_bar_hints = None
 
             cls._copy_canvas_to_window(fade)
             cls.pace_frame()
@@ -1243,18 +1283,29 @@ class Display:
         image_height = int(usable_height * (height_percent / 100))
         image_y = int(image_y_percent / 100 * usable_height) + padding
         text_y = int(text_y_percent / 100 * usable_height) + padding
-        cls.render_image(
-            image_path,
-            Device.get_device().screen_width() // 2,
-            image_y,
-            RenderMode.TOP_CENTER_ALIGNED,
-            Device.get_device().screen_width(),
-            image_height
-        )
-        cls.write_message_multiline_starting_height_specified(
-            cls.split_message(text, FontPurpose.LIST, clip_to_device_width=True),
-            text_y
-        )
+        lines = cls.split_message(text, FontPurpose.LIST, clip_to_device_width=True)
+
+        # A message too long for the space under text_y would run into the bottom bar:
+        # start it higher, and shrink the image if the text then reaches it.
+        _, line_h = Display.get_text_dimensions(FontPurpose.LIST, "W")
+        line_step = line_h + int(5 * Device.get_device().screen_height() / 480)
+        text_h = (len(lines) - 1) * line_step + line_h if lines else 0
+        text_bottom = min(padding + usable_height, Device.get_device().screen_height())
+        if text_y + text_h > text_bottom:
+            text_y = max(padding, text_bottom - text_h)
+            gap = int(10 * Device.get_device().screen_height() / 480)
+            image_height = min(image_height, text_y - gap - image_y)
+
+        if image_height > 0:
+            cls.render_image(
+                image_path,
+                Device.get_device().screen_width() // 2,
+                image_y,
+                RenderMode.TOP_CENTER_ALIGNED,
+                Device.get_device().screen_width(),
+                image_height
+            )
+        cls.write_message_multiline_starting_height_specified(lines, text_y)
 
     @classmethod
     def after_next_present(cls, callback):
@@ -1387,15 +1438,9 @@ class Display:
         if cached is not None:
             return cached.width, cached.height
 
-        # Fall back to loading the image if it isn't cached
-        surface = cls.image_load(img)
-        if not surface:
-            return 0, 0
-
-        width, height = surface.contents.w, surface.contents.h
-        sdl2.SDL_FreeSurface(surface)
-
-        return width, height
+        # Fall back to loading the image if it isn't cached; report the size it will be drawn at
+        width, height = cls.get_source_image_dimensions(img)
+        return cls._fit_to_max_texture_size(width, height)
 
     _cached_space_dimensions = None  # class-level cache
     @classmethod
@@ -1409,7 +1454,7 @@ class Display:
         return cls._cached_space_dimensions
     
     @classmethod
-    def get_text_dimensions(cls, purpose, text="A", allow_fallback_font_for_missing_glyphs=False):
+    def get_text_dimensions(cls, purpose, text="A", allow_fallback_font_for_missing_glyphs=True):
         if allow_fallback_font_for_missing_glyphs and cls.requires_fallback_font(text, purpose):
             return cls.get_text_dimensions_using_font(cls.fallback_fonts[purpose].font, text)
         else:
@@ -1431,12 +1476,12 @@ class Display:
     # widths matter.
     @classmethod
     def get_text_width_from_glyphs(cls, purpose, text):
-        width = sum(map(cls._get_glyph_advances(purpose).__getitem__, text))
+        width = sum(map(cls._get_glyph_advances(purpose, text).__getitem__, text))
         return int(width * Device.get_device().get_text_width_measurement_multiplier())
 
     @classmethod
     def count_chars_that_fit(cls, purpose, text, max_width):
-        advances = cls._get_glyph_advances(purpose)
+        advances = cls._get_glyph_advances(purpose, text)
         max_width /= Device.get_device().get_text_width_measurement_multiplier()
         width = 0
         for index, char in enumerate(text):
@@ -1446,11 +1491,13 @@ class Display:
         return len(text)
 
     @classmethod
-    def _get_glyph_advances(cls, purpose):
-        font = cls.fonts[purpose].font
-        advances = cls._glyph_advances.get(purpose)
+    def _get_glyph_advances(cls, purpose, text=""):
+        fallback = bool(text) and cls.requires_fallback_font(text, purpose)
+        font = (cls.fallback_fonts if fallback else cls.fonts)[purpose].font
+        key = (purpose, fallback)
+        advances = cls._glyph_advances.get(key)
         if advances is None or advances.font is not font:
-            advances = cls._glyph_advances[purpose] = GlyphAdvances(font)
+            advances = cls._glyph_advances[key] = GlyphAdvances(font)
         return advances
 
     @classmethod
@@ -1513,6 +1560,17 @@ class Display:
                     RenderMode.BOTTOM_RIGHT_ALIGNED
                 )
 
+
+    @classmethod
+    def get_font_baseline_offset(cls, purpose):
+        # Pixels from a text texture's bottom up to its baseline, where the
+        # bottoms of capital glyphs sit. (TTF_FontDescent is not this: it is
+        # signed, and includes how far descenders reach below the baseline.)
+        try:
+            font = cls.fonts[purpose].font
+            return int(sdl2.sdlttf.TTF_FontHeight(font) - sdl2.sdlttf.TTF_FontAscent(font))
+        except Exception:
+            return 0
 
     @classmethod
     def get_current_top_bar_title(cls):
@@ -1590,8 +1648,9 @@ class Display:
 
 
     @classmethod
-    def display_message_multiline(cls,split_message, duration_ms=0):
-        Display.clear("")        
+    def display_message_multiline(cls, split_message, duration_ms=0,
+                                  render_bottom_bar_icons_and_images=True):
+        Display.clear("", render_bottom_bar_icons_and_images=render_bottom_bar_icons_and_images)
         cls.write_message_multiline(split_message, Device.get_device().screen_height()//2)
         Display.present()
         # Sleep for the specified duration in milliseconds
@@ -1623,13 +1682,19 @@ class Display:
 
 
     @classmethod
-    def display_message(cls,message, duration_ms=0):
+    def display_message(cls, message, duration_ms=0,
+                        render_bottom_bar_icons_and_images=True):
         split_message = Display.split_message(message, FontPurpose.LIST,clip_to_device_width=True)
-        cls.display_message_multiline(split_message,duration_ms)
+        cls.display_message_multiline(
+            split_message,
+            duration_ms,
+            render_bottom_bar_icons_and_images=render_bottom_bar_icons_and_images,
+        )
         
     @classmethod
-    def display_image(cls,image_path, duration_ms=0):
-        Display.clear("")
+    def display_image(cls, image_path, duration_ms=0,
+                      render_bottom_bar_icons_and_images=True):
+        Display.clear("", render_bottom_bar_icons_and_images=render_bottom_bar_icons_and_images)
         Display.render_image(image_path,Device.get_device().screen_width()//2,Device.get_device().screen_height()//2,RenderMode.MIDDLE_CENTER_ALIGNED)
         Display.present()
         # Sleep for the specified duration in milliseconds

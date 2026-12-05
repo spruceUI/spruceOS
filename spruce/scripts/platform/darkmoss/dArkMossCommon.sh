@@ -32,7 +32,7 @@ device_init() {
     set_backlight "$(get_backlight_level)"
     darkmoss_wifi_up
     /mnt/SDCARD/spruce/scripts/bluetooth.sh boot &
-    darkmoss_debug_dump
+    darkmoss_debug_dump &
     clear_stale_pmic_power_en &
 }
 
@@ -239,13 +239,70 @@ local_fw_update_file() {
     ls /mnt/SDCARD/dArkMoss_"$(darkmoss_unit)"_*.dmupd 2>/dev/null | sort | tail -n 1
 }
 
+# Where updates come from. A platform cfg may set DARKMOSS_UPDATE_REPO (default
+# spruceUI/dArkMoss) and DARKMOSS_UPDATE_TAG (default empty: /releases/latest),
+# for a unit whose image is released from another repo or under a fixed tag.
+darkmoss_update_repo() {
+    echo "${DARKMOSS_UPDATE_REPO:-spruceUI/dArkMoss}"
+}
+
+darkmoss_release_api() {
+    if [ -n "$DARKMOSS_UPDATE_TAG" ]; then
+        echo "https://api.github.com/repos/$(darkmoss_update_repo)/releases/tags/$DARKMOSS_UPDATE_TAG"
+    else
+        echo "https://api.github.com/repos/$(darkmoss_update_repo)/releases/latest"
+    fi
+}
+
+# x.y.z of the release in GitHub release JSON file $1: its tag when that is a
+# version, else the version in this unit's dArkMoss_<UNIT>_<ver>.dmupd asset
+# name (a fixed tag such as "rg351p" is not one). Status 1 when neither is.
+darkmoss_release_version() {
+    _dmu_v="$(jq -r '.tag_name // empty' "$1" 2>/dev/null | sed 's/^[vV]//')"
+    if printf '%s\n' "$_dmu_v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+        echo "$_dmu_v"
+        return 0
+    fi
+    _dmu_unit="$(darkmoss_unit)"
+    _dmu_v="$(jq -r --arg t "dArkMoss_${_dmu_unit}_" '.assets[]? | select(.name | startswith($t) and endswith(".dmupd")) | .name' "$1" 2>/dev/null \
+        | head -n 1 | sed "s/^dArkMoss_${_dmu_unit}_//; s/\\.dmupd\$//; s/^[vV]//")"
+    if printf '%s\n' "$_dmu_v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+        echo "$_dmu_v"
+        return 0
+    fi
+    return 1
+}
+
+# Latest release version from DARKMOSS_UPDATE_REPO/DARKMOSS_UPDATE_TAG, or
+# status 1 when offline, unreachable or unparseable. Only for a fixed tag.
+darkmoss_latest_version() {
+    [ -n "$DARKMOSS_UPDATE_TAG" ] || return 1
+    wifi_available_on_device || return 1
+    [ "$(jq -r '.wifi' "$SYSTEM_JSON" 2>/dev/null)" = "1" ] || return 1
+    # Same 3 tries as github_latest_version: this runs at boot, often before
+    # WiFi (a slow USB dongle on some units) has associated.
+    for _dmu_try in 1 2 3; do
+        if curl -sf -m 20 -o /tmp/darkmoss_latest.json "$(darkmoss_release_api)" &&
+            darkmoss_release_version /tmp/darkmoss_latest.json; then
+            return 0
+        fi
+        [ "$_dmu_try" -lt 3 ] && sleep 20
+    done
+    return 1
+}
+
 check_if_fw_needs_update() {
     _have="$(darkmoss_installed_version)"
     if [ -z "$_have" ]; then
         echo "true"
         return
     fi
-    _want="$(github_latest_version spruceUI/dArkMoss)" || _want="$TARGET_DARKMOSS_VERSION"
+    if [ -n "$DARKMOSS_UPDATE_TAG" ]; then
+        _want="$(darkmoss_latest_version)" || _want="$TARGET_DARKMOSS_VERSION"
+    else
+        _want="$(github_latest_version spruceUI/dArkMoss)" || _want="$TARGET_DARKMOSS_VERSION"
+    fi
+    [ -n "$_want" ] || { echo "false"; return; }
     version_older_than "$_have" "$_want" && echo "true" || echo "false"
 }
 
@@ -288,12 +345,25 @@ device_enter_sleep() {
     log_message "Entering sleep w/ IDLE_TIMEOUT of $IDLE_TIMEOUT"
     save_sleep_info "$IDLE_TIMEOUT" || return 1
     set_wake_alarm "$IDLE_TIMEOUT" "$WAKE_ALARM_PATH" || return 1
+    # The base's sleep hook restores the brightness it saw before suspend, and
+    # resume thaws the game: a timed wake would light the panel and run the game
+    # until save_poweroff closes it. Only a manual wake restores both.
+    signal_emulators STOP
+    echo 0 > "$DEVICE_BACKLIGHT_PATH"
     trigger_device_sleep
 }
 
 darkmoss_exit_sleep() {
     set_volume "$(get_volume_level)" false
     echo 0 >"$WAKE_ALARM_PATH" 2>/dev/null
+    apply_backlight "$(get_backlight_level)"
+    signal_emulators CONT
+}
+
+signal_emulators() {
+    for process in $EMU_PROCESSES; do
+        killall -q -"$1" "$process" 2>/dev/null
+    done
 }
 
 device_exit_sleep() {
@@ -330,6 +400,12 @@ device_start_dhcp_client() {
 
 device_stop_dhcp_client() {
     return 0
+}
+
+# Not hostnamectl --transient: the image's static /etc/hostname outranks a
+# transient name, so the kernel name would not change.
+device_set_hostname() {
+    hostname "$1" 2>/dev/null
 }
 
 # nmcli's error output echoes the password back, so none of it is kept. The
@@ -533,19 +609,6 @@ ASOUND
 #####   MENU LOOP HOOKS   #####
   #############################
 
-# Full clock for SDL2 startup, then back to smart once the menu is up. Not the
-# Flip's version, which also pins the memory controller and never releases it.
-prepare_for_pyui_launch() {
-    set_performance
-    (
-        sleep 5
-        if flag_check "in_menu"; then
-            set_smart
-        fi
-        unlock_governor 2>/dev/null
-    ) &
-}
-
 post_pyui_exit() {
     log_message "post_pyui_exit not needed on this device" -v
 }
@@ -652,7 +715,7 @@ take_screenshot() {
 
     if timeout 15 "$_ff" -hide_banner -loglevel error \
         -f kmsgrab -i - \
-        -vf "hwdownload,format=bgr0,format=rgba" \
+        -vf "hwdownload,format=bgr0,format=rgba${SCREENSHOT_FILTER:+,$SCREENSHOT_FILTER}" \
         -frames:v 1 -update 1 -y "$screenshot_path" >/dev/null 2>&1; then
         return 0
     fi
@@ -768,17 +831,13 @@ darkmoss_shutdown_logo() {
   #####################
 
 darkmoss_drm_holders() {
-    for _fd in /proc/[0-9]*/fd/*; do
+    find /proc/[0-9]*/fd -lname '/dev/dri/*' 2>/dev/null | while read -r _fd; do
         _tgt="$(readlink "$_fd" 2>/dev/null)" || continue
-        case "$_tgt" in
-            /dev/dri/*)
-                _pid="${_fd#/proc/}"
-                _pid="${_pid%%/*}"
-                _cmd="$(tr '\0' ' ' < "/proc/$_pid/cmdline" 2>/dev/null)"
-                [ -z "$_cmd" ] && _cmd="[$(cat "/proc/$_pid/comm" 2>/dev/null)]"
-                echo "  pid $_pid ($_cmd) -> $_tgt"
-                ;;
-        esac
+        _pid="${_fd#/proc/}"
+        _pid="${_pid%%/*}"
+        _cmd="$(tr '\0' ' ' < "/proc/$_pid/cmdline" 2>/dev/null)"
+        [ -z "$_cmd" ] && _cmd="[$(cat "/proc/$_pid/comm" 2>/dev/null)]"
+        echo "  pid $_pid ($_cmd) -> $_tgt"
     done
 }
 

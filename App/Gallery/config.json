@@ -1,16 +1,7 @@
 {
   "label": "Gallery",
   "icon": "gallery.png",
-  "launch": "launch.sh",
+  "pyuiEntry": "gallery:main",
   "description": "Screenshots viewer",
-  "devices": [
-    "TRIMUI_A133P",
-    "TRIMUI_SMART_PRO_S",
-    "MIYOO_FLIP",
-    "GKD_PIXEL2",
-    "ANBERNIC_RGXX",
-    "OAKMOSS_A133P",
-    "DARKMOSS"
-  ],
   "hideInSimpleMode": false
 }

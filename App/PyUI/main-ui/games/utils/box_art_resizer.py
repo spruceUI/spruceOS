@@ -11,6 +11,13 @@ from display.display import Display
 from utils.cached_exists import CachedExists
 from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
+from menus.language.language import Language
+from utils.progress_renderer import (
+    ProgressReading,
+    LoadingScreen,
+    ProgressStyle,
+    progress_renderer,
+)
 
 
 class BoxArtResizer():
@@ -18,6 +25,95 @@ class BoxArtResizer():
     _aborted = False
     _monitoring = False
     _to_delete = []
+    total_count = 0  # stable denominator for the current run
+    _IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
+
+    @classmethod
+    def _needs_optimization(cls, path):
+        """True when no optimized ``.qoi`` sibling exists yet for this image."""
+        return not os.path.exists(os.path.splitext(path)[0] + ".qoi")
+
+    @classmethod
+    def _optimizing_file_text(cls, file_name):
+        return Language.label("optimizingBoxartFile", "Optimizing boxart {name}").replace(
+            "{name}", file_name)
+
+    @classmethod
+    def build_optimize_art_count_text(cls, scanned, patched):
+        """The auxiliary count line, byte-for-byte the pre-ticket message."""
+        return (Language.label("boxartScannedPatched", "Scanned {scanned}, Patched {patched}")
+                .replace("{scanned}", str(scanned))
+                .replace("{patched}", str(patched)))
+
+    @classmethod
+    def build_optimize_art_reading(cls, file_name, scanned, patched, total):
+        """Build the real progress reading for the themed optimize-art loading screen."""
+        return ProgressReading(
+            text=cls._optimizing_file_text(file_name),
+            current=patched,
+            total=total,
+            bottom_text=cls.build_optimize_art_count_text(scanned, patched),
+            loading_screen=LoadingScreen.OPTIMIZE_ART,
+            show_percent=False,
+            bottom_lines=(
+                cls.build_optimize_art_count_text(scanned, patched),
+                Language.label("pressBToAbort", "Press B to Abort"),
+            ),
+        )
+
+    @classmethod
+    def build_optimize_art_legacy_lines(cls, file_name, scanned, patched):
+        """Exact legacy count message used when the theme did not opt in."""
+        return [
+            cls._optimizing_file_text(file_name),
+            cls.build_optimize_art_count_text(scanned, patched),
+            "",
+            Language.label("pressBToAbort", "Press B to Abort"),
+        ]
+
+    @classmethod
+    def optimize_art_update(cls, full_path, themed):
+        """Return the payload for one throttled progress update.
+
+        ``ProgressStyle.LEGACY`` keeps the old count message unchanged for themes
+        without loading config; ``ProgressStyle.THEMED`` carries a real percent
+        through the ticket-02 seam instead of drawing art here.
+        """
+        file_name = os.path.basename(full_path)
+        if themed:
+            reading = cls.build_optimize_art_reading(
+                file_name, cls.scan_count, cls.patched_count, cls.total_count)
+            if reading.percent is not None:
+                return (ProgressStyle.THEMED, reading)
+        return (ProgressStyle.LEGACY, cls.build_optimize_art_legacy_lines(
+            file_name, cls.scan_count, cls.patched_count))
+
+    @classmethod
+    def _candidate_images_in(cls, base_path):
+        """Pre-scan one ROM root so the optimize-art percent has a real total.
+
+        The old loop discovered images one base path at a time and incremented
+        ``scan_count`` as it went, so no honest denominator existed. Counting
+        the candidate files first makes the total stable for the whole run.
+        """
+        total = 0
+        try:
+            for folder_name in os.listdir(base_path):
+                folder_path = os.path.join(base_path, folder_name)
+                if not os.path.isdir(folder_path):
+                    continue
+                imgs_path = os.path.join(folder_path, "Imgs")
+                if not os.path.isdir(imgs_path):
+                    continue
+                for root, _, files in os.walk(imgs_path):
+                    for file in files:
+                        if file.lower().endswith(cls._IMAGE_EXTENSIONS):
+                            if cls._needs_optimization(os.path.join(root, file)):
+                                total += 1
+        except Exception as e:
+            PyUiLogger.get_logger().warning(
+                f"Unable to count boxart candidates in {base_path}: {e}")
+        return total
 
     @classmethod
     def patch_boxart(cls):
@@ -46,8 +142,9 @@ class BoxArtResizer():
 
         now = time.time()
         if now - cls._last_display_time >= 1.0:
-            Display.display_message_multiline(
-                [f"Optimizing boxart {os.path.basename(full_path)}", f"Scanned {cls.scan_count}, Patched {cls.patched_count}", "", "Press B to Abort"])
+            themed = progress_renderer.is_themed_loading_screen(LoadingScreen.OPTIMIZE_ART)
+            kind, payload = cls.optimize_art_update(full_path, themed)
+            progress_renderer.emit_progress(kind, payload, Display.display_message_multiline)
             cls._last_display_time = now
 
         try:
@@ -165,6 +262,8 @@ class BoxArtResizer():
     def patch_boxart_list(cls, image_list):
         cls.scan_count = len(image_list)
         cls.patched_count = 0
+        cls.total_count = sum(1 for path in image_list if cls._needs_optimization(path))
+        progress_renderer.begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
         # Like process_rom_folders: without these the monitor thread exits at once (B can't abort)
         # and an earlier abort would stop this run at the first image. A single image (game menu)
         # is quick, so it is not watched and no key press can be taken from the menu.
@@ -185,16 +284,20 @@ class BoxArtResizer():
 
         cls._monitoring = False
         if (cls._aborted):
-            Display.display_message(f"Aborting boxart patching", 2000)
+            Display.display_message(Language.label("abortingBoxartPatching", "Aborting boxart patching"), 2000)
         else:
-            Display.display_message(f"All boxart is optimized", 2000)
+            Display.display_message(Language.label("allBoxartOptimized", "All boxart is optimized"), 2000)
 
     @classmethod
     @pauses_idle_shutdown
     def process_rom_folders(cls):
         """Search through ROM directories and scale images inside Imgs folders."""
-        Display.display_message(f"Starting boxart patching", 500)
+        Display.display_message(Language.label("startingBoxartPatching", "Starting boxart patching"), 500)
         rom_paths = ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"]
+        # Pre-scan once up front: the old loop only knew each base path's
+        # running count, which cannot produce an honest increasing percent.
+        cls.total_count = sum(cls._candidate_images_in(p) for p in rom_paths)
+        progress_renderer.begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
         cls._aborted = False
         cls._monitoring = True
         cls.scan_count = 0
@@ -205,8 +308,6 @@ class BoxArtResizer():
             if not os.path.exists(base_path):
                 continue
 
-            cls.scan_count = 0
-            cls.patched_count = 0
             for folder_name in os.listdir(base_path):
                 folder_path = os.path.join(base_path, folder_name)
                 if not os.path.isdir(folder_path):
@@ -218,12 +319,12 @@ class BoxArtResizer():
                 cls.create_interim_folders(imgs_path)
                 for root, _, files in os.walk(imgs_path):
                     for file in files:
-                        if file.lower().endswith((".png", ".jpg", ".jpeg", ".bmp", ".webp")):
+                        if file.lower().endswith(cls._IMAGE_EXTENSIONS):
                             cls.scan_count = cls.scan_count + 1
                             cls._to_delete = []
                             if (cls._aborted):
                                 cls.clear_interim_folders_in(folder_path)
-                                Display.display_message(f"Aborting boxart patching", 2000)
+                                Display.display_message(Language.label("abortingBoxartPatching", "Aborting boxart patching"), 2000)
                                 cls._monitoring = False
                                 return
 
@@ -233,7 +334,7 @@ class BoxArtResizer():
                 cls.clear_interim_folders_in(folder_path)
 
         cls._monitoring = False
-        Display.display_message(f"All boxart is optimized", 2000)
+        Display.display_message(Language.label("allBoxartOptimized", "All boxart is optimized"), 2000)
 
     # Don't want to clean this up but be aware resize_png_path will be deleted
 

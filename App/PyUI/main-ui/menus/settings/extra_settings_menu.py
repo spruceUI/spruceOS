@@ -10,12 +10,15 @@ from menus.settings.animation_settings_menu import AnimationSettingsMenu
 from menus.settings.cfw_system_settings_menu_for_category import CfwSystemSettingsMenuForCategory
 from menus.settings.controller_settings_menu import ControllerSettingsMenu
 from menus.settings.display_settings_menu import DisplaySettingsMenu
+from menus.settings.sound_settings import SoundSettings
 from menus.settings.game_art_display_settings_menu import GameArtDisplaySettingsMenu
 from menus.settings.game_select_settings_menu import GameSelectSettingsMenu
 from menus.settings.game_switcher_settings_menu import GameSwitcherSettingsMenu
 from menus.settings.language_menu import LanguageMenu
+from menus.settings.modes_menu import ModesMenu
 from menus.settings.game_system_select_settings_menu import GameSystemSelectSettingsMenu
 from menus.settings.time_settings_menu import TimeSettingsMenu
+from menus.settings.theme.theme_settings_menu import ThemeSettingsMenu
 from utils.cfw_system_config import CfwSystemConfig
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
@@ -29,6 +32,14 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
     def launch_display_settings(self,input):
         if(ControllerInput.A == input):
             DisplaySettingsMenu().show_menu()
+
+    def launch_sound_settings(self, input):
+        if(ControllerInput.A == input):
+            SoundSettings().show_menu()
+
+    def launch_theme_settings(self, input):
+        if(ControllerInput.A == input):
+            ThemeSettingsMenu().show_theme_options_menu()
 
     def launch_time_settings(self,input):
         if(ControllerInput.A == input):
@@ -54,6 +65,10 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
         if(ControllerInput.A == input):
             ControllerSettingsMenu().show_menu()
 
+    def launch_modes_menu(self,input):
+        if(ControllerInput.A == input):
+            ModesMenu().show_menu()
+
     def launch_animation_settings(self,input):
         if(ControllerInput.A == input):
             AnimationSettingsMenu().show_menu()
@@ -69,6 +84,9 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
                 PyUiConfig.set_language(lang)
                 Language.load()
                 Display.clear_text_cache()
+                # Rebuild this screen and the one before it: their titles were
+                # set in the old language when they were first drawn.
+                self.theme_changed = True
 
     def launch_game_art_display_settings(self,input):
         if(ControllerInput.A == input):
@@ -86,7 +104,7 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
 
     def is_excluded_setting(self,category):
         merged_settings_names = (
-            Language.controller_settings(),
+            ControllerSettingsMenu.SETTINGS_NAME,
             GameSwitcherSettingsMenu.SETTINGS_NAME,
         )
         return any(
@@ -97,6 +115,30 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
 
     def build_options_list(self):
         option_list = []
+
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.sound_settings(),
+                value_text="",
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_sound_settings
+            )
+        )
+
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.theme_settings(),
+                value_text=None,
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_theme_settings
+            )
+        )
         
         device = Device.get_device()
 
@@ -109,95 +151,95 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
             or device.supports_rgb_calibration()
         ):
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.display_settings(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_display_settings
-                        )
+                GridOrListEntry(
+                    primary_text=Language.display_settings(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_display_settings
                 )
+            )
 
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.animation_settings(),
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.launch_animation_settings
-                )
+            GridOrListEntry(
+                primary_text=Language.animation_settings(),
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_animation_settings
+            )
         )
 
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.time_settings(),
-                        value_text=None,
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.launch_time_settings
-                    )
+            GridOrListEntry(
+                primary_text=Language.time_settings(),
+                value_text=None,
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_time_settings
             )
+        )
         
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.game_system_select_settings(),
-                        value_text=None,
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.launch_game_system_select_settings
-                    )
+            GridOrListEntry(
+                primary_text=Language.game_system_select_settings(),
+                value_text=None,
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_game_system_select_settings
             )
+        )
         
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.game_select_settings(),
-                        value_text=None,
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.launch_game_select_settings
-                    )
+            GridOrListEntry(
+                primary_text=Language.game_select_settings(),
+                value_text=None,
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_game_select_settings
             )
+        )
         
         if(PyUiConfig.allow_pyui_game_switcher()):
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.game_switcher_settings(),
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_gammeswitcher_settings
-                    )
+                GridOrListEntry(
+                    primary_text=Language.game_switcher_settings(),
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_gammeswitcher_settings
+                )
             )
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.game_art_display_settings(),
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.launch_game_art_display_settings
-                )
+            GridOrListEntry(
+                primary_text=Language.game_art_display_settings(),
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_game_art_display_settings
+            )
         )
 
         option_list.append(
-                GridOrListEntry(
-                        primary_text=Language.controller_settings(),
-                        image_path=None,
-                        image_path_selected=None,
-                        description=None,
-                        icon=None,
-                        value=self.launch_controller_settings
-                )
+            GridOrListEntry(
+                primary_text=Language.controller_settings(),
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_controller_settings
+            )
         )
 
         option_list.extend(Device.get_device().get_extra_settings_options())
@@ -215,18 +257,30 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
         )        
 
                     
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.locked_down_modes(),
+                value_text=None,
+                image_path=None,
+                image_path_selected=None,
+                description=Language.label("lockedDownModesDesc", "Simpler modes for new users or kids"),
+                icon=None,
+                value=self.launch_modes_menu
+            )
+        )
+
         if(PyUiConfig.include_stock_os_launch_option()):
             option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.stock_os_menu(),
-                            value_text=None,
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=self.launch_stock_os_menu
-                        )
+                GridOrListEntry(
+                    primary_text=Language.stock_os_menu(),
+                    value_text=None,
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.launch_stock_os_menu
                 )
+            )
 
         
         for category in CfwSystemConfig.get_categories():
@@ -241,18 +295,18 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
 
             if(contains_entry_for_device and not self.is_excluded_setting(category)):
                 option_list.append(
-                        GridOrListEntry(
-                                primary_text=Language.settings_category(category),
-                                value_text=None,
-                                image_path=None,
-                                image_path_selected=None,
-                                description=None,
-                                icon=None,
-                                value=lambda 
-                                    input_value, 
-                                    category=category: self.launch_settings_for_category(input_value, category)
-                            )
+                    GridOrListEntry(
+                        primary_text=Language.settings_category(category),
+                        value_text=None,
+                        image_path=None,
+                        image_path_selected=None,
+                        description=None,
+                        icon=None,
+                        value=lambda 
+                        input_value, 
+                        category=category: self.launch_settings_for_category(input_value, category)
                     )
+                )
 
       
 

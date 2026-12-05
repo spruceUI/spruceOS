@@ -10,7 +10,7 @@ shader1 = shaders/gameboy/shader-files/gb-pass1.glsl
 filter_linear1 = false
 scale_type1 = source
 scale1 = 1.0
-alias1 = "PASS1"
+alias1 = "GameBoyDotMatrixAlphaBlend"
 
 shader2 = shaders/gameboy/shader-files/gb-pass2.glsl
 filter_linear2 = false
@@ -34,5 +34,5 @@ alias4 = "PASS4"
 textures = COLOR_PALETTE;BACKGROUND
 COLOR_PALETTE = shaders/gameboy/resources/palette.png
 COLOR_PALETTE_linear = false
-BACKGROUND = shaders/gameboy/resources/background.png
+BACKGROUND = ../../shaders_common/handheld/shaders/gameboy/resources/background.png
 BACKGROUND_linear = true

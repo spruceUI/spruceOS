@@ -54,6 +54,7 @@ run_ppsspp() {
 	set_up_default_configs_if_needed
 	load_ppsspp_configs
 	configure_retroachievements
+	configure_raproxy_host
 	configure_language
 
 	export HOME=/mnt/SDCARD/Saves
@@ -66,6 +67,9 @@ run_ppsspp() {
 	mount -o bind "$PPSSPP_SCREENSHOT_UPPER_DIR" "$PPSSPP_SCREENSHOT_LOWER_DIR"
 
 	export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$EMU_DIR"
+
+	# A Vulkan driver shipped outside the firmware (Flip), for the Vulkan backend
+	command -v device_vulkan_env >/dev/null 2>&1 && device_vulkan_env
 
 	case "$PLATFORM" in
 		# PowerVR devices need mali-fbdev SDL video driver and global alpha mode
@@ -89,6 +93,22 @@ run_ppsspp() {
 		# matches MustardOS.
 		"Anbernic"*)
 			export SDL_VIDEODRIVER=mali
+			export_sdl_gamecontroller_map positional
+			;;
+		# The RG351P's pad is a USB HID controller SDL may know by its label
+		# names (A = the right-hand button); register the positional map so
+		# Cross sits on the bottom button and the controls-*.ini hotkeys read
+		# as on the rest of the fleet, as for the Anbernic XX line above.
+		"RG351P")
+			export_sdl_gamecontroller_map positional
+			;;
+		# play_joystick is in no SDL controller db; the positional map for the same reasons.
+		"PocketAIS")
+			export_sdl_gamecontroller_map positional
+			;;
+		# On dArkMoss's 5.10 kernel the XU10's pad has the GO-Super GUID, which PPSSPP's own db maps
+		# with another pad's layout (d-pad on Select/Start); the positional map for the same reasons.
+		"XU10")
 			export_sdl_gamecontroller_map positional
 			;;
 	esac
@@ -119,7 +139,7 @@ configure_retroachievements() {
 		"Disabled")
 			# disable cheevos but leave everything else alone
 			TMP_CFG="$(mktemp)"
-			if sed -e "s|^AchievementsEnable.*|AchievementsEnable = False|" "$PPSSPP_LIVE_SYSTEM_DIR/ppsspp.ini" > "$TMP_CFG"; then
+			if sed -e "s|^AchievementsEnable[[:space:]]*=.*|AchievementsEnable = False|" "$PPSSPP_LIVE_SYSTEM_DIR/ppsspp.ini" > "$TMP_CFG"; then
 				mv "$TMP_CFG" "$PPSSPP_LIVE_SYSTEM_DIR/ppsspp.ini"
 			else
 				rm -f "$TMP_CFG"
@@ -128,7 +148,7 @@ configure_retroachievements() {
 		"Casual"|"Softcore")
 			TMP_CFG="$(mktemp)"
 			if sed \
-				-e "s|^AchievementsEnable.*|AchievementsEnable = True|" \
+				-e "s|^AchievementsEnable[[:space:]]*=.*|AchievementsEnable = True|" \
 				-e "s|^AchievementsChallengeMode.*|AchievementsChallengeMode = False|" \
 				-e "s|^AchievementsUserName.*|AchievementsUserName = \"$rac_user\"|" \
 			"$PPSSPP_LIVE_SYSTEM_DIR/ppsspp.ini" > "$TMP_CFG"; then
@@ -140,7 +160,7 @@ configure_retroachievements() {
 		"Hardcore")
 			TMP_CFG="$(mktemp)"
 			if sed \
-				-e "s|^AchievementsEnable.*|AchievementsEnable = True|" \
+				-e "s|^AchievementsEnable[[:space:]]*=.*|AchievementsEnable = True|" \
 				-e "s|^AchievementsChallengeMode.*|AchievementsChallengeMode = True|" \
 				-e "s|^AchievementsUserName.*|AchievementsUserName = \"$rac_user\"|" \
 			"$PPSSPP_LIVE_SYSTEM_DIR/ppsspp.ini" > "$TMP_CFG"; then
@@ -163,6 +183,31 @@ configure_retroachievements() {
 			fi
 			;;
 	esac
+}
+
+# Points PPSSPP at RAOfflineProxy while it runs. Set at every launch, since
+# load_ppsspp_configs replaces ppsspp.ini with the device's copy. The proxy only
+# serves softcore, as with RetroArch.
+configure_raproxy_host() {
+	_ini="$PPSSPP_LIVE_SYSTEM_DIR/ppsspp.ini"
+	_host=""
+	case "$rac_mode" in
+		Casual|Softcore|Hardcore)
+			. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+			_host="$(raproxy_address)"
+			;;
+	esac
+
+	TMP_CFG="$(mktemp)"
+	if [ -n "$_host" ]; then
+		log_message "PPSSPP: achievements through RAOfflineProxy at $_host" -v
+		sed -e '/^AchievementsHost[[:space:]]*=/d' \
+			-e "s|^AchievementsChallengeMode.*|AchievementsChallengeMode = False|" \
+			-e "/^\[Achievements\]/a AchievementsHost = $_host" \
+			"$_ini" > "$TMP_CFG"
+	else
+		sed -e '/^AchievementsHost[[:space:]]*=[[:space:]]*127\.0\.0\.1:/d' "$_ini" > "$TMP_CFG"
+	fi && mv "$TMP_CFG" "$_ini" || rm -f "$TMP_CFG"
 }
 
 # PPSSPP's menu language (a file in Emu/PSP/assets/lang) for a PyUI language

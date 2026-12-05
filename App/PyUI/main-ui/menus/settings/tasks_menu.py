@@ -4,9 +4,9 @@ from devices.device import Device
 from games.utils.box_art_resizer import BoxArtResizer
 from menus.language.language import Language
 from menus.settings import settings_menu
-from menus.settings.modes_menu import ModesMenu
 from option_select_ui import OptionSelectUI
 from utils.boxart.box_art_scraper import BoxArtScraper
+from utils.cheat_downloader import CheatDownloader
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_type import ViewType
@@ -24,9 +24,9 @@ class TasksMenu(settings_menu.SettingsMenu):
         if(ControllerInput.A == input):
             BoxArtScraper().scrape_boxart()
 
-    def launch_modes_menu(self,input):
+    def download_cheats(self, input):
         if(ControllerInput.A == input):
-            ModesMenu().show_menu()
+            CheatDownloader().run()
 
 
 
@@ -44,6 +44,17 @@ class TasksMenu(settings_menu.SettingsMenu):
                 )
          )    
 
+        option_list.append(
+                GridOrListEntry(
+                        primary_text=Language.label("downloadCheats", "Download cheats"),
+                        image_path=None,
+                        image_path_selected=None,
+                        description=Language.label("downloadCheatsDesc", "Find RetroArch cheat files for your games"),
+                        icon=None,
+                        value=self.download_cheats
+                )
+         )
+
         if(Device.get_device().supports_image_resizing()):
             option_list.append(
                 GridOrListEntry(
@@ -57,18 +68,6 @@ class TasksMenu(settings_menu.SettingsMenu):
                 )
             )  
                     
-        option_list.append(
-            GridOrListEntry(
-                primary_text=Language.locked_down_modes(),
-                value_text=None,
-                image_path=None,
-                image_path_selected=None,
-                description=Language.label("lockedDownModesDesc", "Simpler modes for new users or kids"),
-                icon=None,
-                value=self.launch_modes_menu
-                )
-            )
-
         if(PyUiConfig.cfw_tasks_json() is not None):
             option_list.extend(self.get_cfw_tasks())
 

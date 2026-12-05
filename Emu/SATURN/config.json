@@ -4,7 +4,7 @@
   "iconsel": "saturn_sel.png",
   "themecolor": "E4007F",
   "launch": "../../spruce/scripts/emu/standard_launch.sh",
-  "extlist": "chd|zip|mds|ccd|iso|cue",
+  "extlist": "m3u|chd|zip|mds|ccd|iso|cue",
   "launchlist": [
     {
       "name": "Generate M3U playlists for multi-disc games",
@@ -28,7 +28,8 @@
       "devices": [
         "MIYOO_FLIP",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "options": [
         "64-bit",
@@ -37,23 +38,42 @@
       "selected": "64-bit",
       "overrides": {}
     },
-    "Emulator_RGB30": {
+    "Emulator_DARKMOSS": {
       "display": "Emulator",
       "devices": [
         "DARKMOSS"
       ],
       "options": [
-        "yabasanshiro_generic_libretro",
+        "yabasanshiro_libretro",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
-      "selected": "yabasanshiro_generic_libretro",
-      "overrides": {}
+      "selected": "yabasanshiro_libretro",
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "64-bit"
+      }
+    },
+    "Emulator_AISLPC": {
+      "display": "Emulator",
+      "devices": [
+        "AISLPC"
+      ],
+      "options": [
+        "yabasanshiro_libretro",
+        "yabasanshiro-standalone-bios",
+        "yabasanshiro-standalone-hle"
+      ],
+      "selected": "yabasanshiro_libretro",
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "64-bit"
+      }
     },
     "Emulator_Flip": {
       "display": "Emulator",
       "options": [
-        "yabasanshiro_generic_libretro",
+        "yabasanshiro_libretro",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
@@ -61,8 +81,11 @@
         "MIYOO_FLIP",
         "ANBERNIC_RGXX"
       ],
-      "selected": "yabasanshiro_generic_libretro",
-      "overrides": {}
+      "selected": "yabasanshiro_libretro",
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "64-bit"
+      }
     },
     "Emulator_Pixel2": {
       "display": "Emulator",
@@ -80,40 +103,40 @@
     "Emulator_SmartProS": {
       "display": "Emulator",
       "options": [
-        "yabasanshiro_generic_libretro",
+        "yabasanshiro_libretro",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
       "devices": [
         "TRIMUI_SMART_PRO_S"
       ],
-      "selected": "yabasanshiro_generic_libretro",
+      "selected": "yabasanshiro_libretro",
       "overrides": {}
     },
     "Emulator_Brick": {
       "display": "Emulator",
       "options": [
-        "yabasanshiro_generic_libretro",
+        "yabasanshiro_libretro",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
       "devices": [
         "TRIMUI_A133P"
       ],
-      "selected": "yabasanshiro_generic_libretro",
+      "selected": "yabasanshiro_libretro",
       "overrides": {}
     },
     "Emulator_64": {
       "display": "Emulator",
       "options": [
-        "yabasanshiro_generic_libretro",
+        "yabasanshiro_libretro",
         "yabasanshiro-standalone-bios",
         "yabasanshiro-standalone-hle"
       ],
       "devices": [
         "OAKMOSS_A133P"
       ],
-      "selected": "yabasanshiro_generic_libretro",
+      "selected": "yabasanshiro_libretro",
       "overrides": {}
     },
     "Emulator_32": {
@@ -126,23 +149,24 @@
         "MIYOO_A30",
         "MIYOO_FLIP",
         "ANBERNIC_RGXX",
-        "DARKMOSS"
+        "DARKMOSS",
+        "AISLPC"
       ],
       "selected": "yabadabadoo",
-      "overrides": {}
+      "overrides": {},
+      "dependsOn": {
+        "raBuild": "32-bit"
+      }
     }
   },
   "sortOrder": 5500,
   "brand": "Sega",
   "type": "homeconsole",
   "releaseYear": 1994,
-  "default_emulator": "yabasanshiro-libretro",
+  "default_emulator": "yabasanshiro_libretro",
   "scaling_min_freq": 1008000,
   "alternativeFolderNames": [
-    "saturn",
     "segasaturn",
-    "SEGASATURN",
-    "ss",
-    "SS"
+    "ss"
   ]
 }
