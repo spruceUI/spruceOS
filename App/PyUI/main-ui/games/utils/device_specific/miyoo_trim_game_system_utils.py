@@ -18,6 +18,7 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "2048": ["2048"],
         "81": ["81"],
         "a5200": ["a5200"],
+        "arq_atr": ["arqATR"],
         "ardens": ["Ardens"],
         "arduous": ["Arduous"],
         "armgba": ["armGBA"],

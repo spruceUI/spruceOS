@@ -9,6 +9,7 @@ get_core_folder() {
         "2048_libretro.so") echo "2048" ;;
         "81_libretro.so") echo "81" ;;
         "a5200_libretro.so") echo "a5200" ;;
+        "arq_atr_libretro.so") echo "arqATR" ;;
         "ardens_libretro.so") echo "Ardens" ;;
         "armgba_libretro.so") echo "armGBA" ;;
         "armn64_libretro.so") echo "armN64" ;;

@@ -21,7 +21,8 @@
       "display": "Retroarch Core",
       "options": [
         "handy",
-        "mednafen_lynx"
+        "mednafen_lynx",
+        "arq_atr"
       ],
       "selected": "handy",
       "overrides": {}

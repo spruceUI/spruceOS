@@ -16,6 +16,12 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": ["prosystem", "arq_atr"],
+      "selected": "prosystem",
+      "overrides": {}
     }
   },
   "sortOrder": 700,
