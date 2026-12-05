@@ -622,7 +622,7 @@ jobs:
             | Device                | Support Status        | Separate TF1 Required? |
             |-----------------------|-----------------------|------------------------|
             | Miyoo A30             | Supported | No |
-            | Miyoo Flip            | Supported | Optional: [BaseOS-my355](https://github.com/apommel/baseos-my355/releases/latest) |
+            | Miyoo Flip            | Supported | Optional: [FlipBase](https://github.com/apommel/FlipBase/releases/latest) |
             | Miyoo Mini v1-4       | Supported | No |
             | Miyoo Mini Plus       | Supported | No |
             | Miyoo Mini Flip       | Supported | No |

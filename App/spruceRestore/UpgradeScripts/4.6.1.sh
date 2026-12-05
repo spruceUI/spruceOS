@@ -357,6 +357,28 @@ migrate_saturn_core_name() {
     done
 }
 
+# SFC's Emulator became Emulator_64 and Emulator_MiyooMini became Emulator_32,
+# which the A30 moved to. A restore copies selections by key.
+migrate_sfc_emulator_keys() {
+    _cfg="/mnt/SDCARD/Saves/spruce/emu_backups/SFC.json"
+    [ -f "$_cfg" ] || return 0
+    jq -e '.menuOptions | has("Emulator") and (has("Emulator_64") | not)' "$_cfg" >/dev/null || return 0
+
+    _src32="Emulator_MiyooMini"
+    [ "$PLATFORM" = "A30" ] && _src32="Emulator"
+
+    _tmp="$(mktemp "${_cfg}.tmp.XXXXXX")" || return 1
+    if cp -p "$_cfg" "$_tmp" && jq --arg src32 "$_src32" '
+        .menuOptions.Emulator_64 = (.menuOptions.Emulator | {selected, overrides}) |
+        .menuOptions.Emulator_32 = ((.menuOptions[$src32] // {}) | {selected, overrides})
+    ' "$_cfg" > "$_tmp" && mv -f "$_tmp" "$_cfg"; then
+        log_message "SFC: Emulator_64 set from Emulator, Emulator_32 from $_src32"
+    else
+        rm -f "$_tmp"
+        return 1
+    fi
+}
+
 _upgrade_warnings=0
 enable_spruce_context_buttons
 if ! update_shader_presets; then
@@ -400,6 +422,10 @@ if ! migrate_yabasanshiro_data; then
 fi
 remove_retired_saturn_cores
 migrate_saturn_core_name
+if ! migrate_sfc_emulator_keys; then
+    log_message "Failed to migrate SFC emulator selections"
+    _upgrade_warnings=1
+fi
 
 # -------------------- UPGRADE COMPLETION --------------------
 if [ "$_upgrade_warnings" -eq 0 ]; then
