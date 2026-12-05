@@ -1922,3 +1922,13 @@ class Theme():
     def set_use_text_for_line_height(cls, value):
         cls._data["useTextForLineHeight"] = value
         cls.save_changes()
+
+    @classmethod
+    def get_themed_loading_screens(cls):
+        # Default must match LoadingScreensMode.THEME_DEFAULT in utils/progress_renderer.py
+        return cls._data.get("themedLoadingScreens", "Theme Default")
+
+    @classmethod
+    def set_themed_loading_screens(cls, value):
+        cls._data["themedLoadingScreens"] = value
+        cls.save_changes()

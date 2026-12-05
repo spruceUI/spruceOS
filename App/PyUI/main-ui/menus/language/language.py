@@ -664,6 +664,10 @@ class Language:
         return cls._data.get("animationsEnabled","Animations Enabled")
 
     @classmethod
+    def themed_loading_screens(cls):
+        return cls._data.get("themedLoadingScreens","Themed Loading Screens")
+
+    @classmethod
     def animation_speed(cls):
         return cls._data.get("animationSpeed","Animation Speed")
 
