@@ -18,6 +18,7 @@ from menus.settings.language_menu import LanguageMenu
 from menus.settings.modes_menu import ModesMenu
 from menus.settings.game_system_select_settings_menu import GameSystemSelectSettingsMenu
 from menus.settings.time_settings_menu import TimeSettingsMenu
+from menus.settings.theme.theme_settings_menu import ThemeSettingsMenu
 from utils.cfw_system_config import CfwSystemConfig
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
@@ -35,6 +36,10 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
     def launch_sound_settings(self, input):
         if(ControllerInput.A == input):
             SoundSettings().show_menu()
+
+    def launch_theme_settings(self, input):
+        if(ControllerInput.A == input):
+            ThemeSettingsMenu().show_theme_options_menu()
 
     def launch_time_settings(self,input):
         if(ControllerInput.A == input):
@@ -120,6 +125,18 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
                 description=None,
                 icon=None,
                 value=self.launch_sound_settings
+            )
+        )
+
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.theme_settings(),
+                value_text=None,
+                image_path=None,
+                image_path_selected=None,
+                description=None,
+                icon=None,
+                value=self.launch_theme_settings
             )
         )
         
