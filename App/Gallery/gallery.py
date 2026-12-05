@@ -538,8 +538,9 @@ class ZoomView(View):
 
 def get_image_files() -> list[GridOrListEntry]:
     spath = Path("/mnt/SDCARD/Saves/screenshots")
+
     entries = []
-    for p in spath.rglob("*"):
+    for p in sorted(spath.rglob("*"), key=os.path.getmtime, reverse=True):
         if p.suffix.lower() in [".png", ".jpg", ".jpeg", ".bmp"]:
             entries.append(GridOrListEntry(primary_text=" ", image_path=str(p)))
 
