@@ -18,6 +18,14 @@ class TopBar:
         self.top_bar_h = 0
         self.top_bar_w = 0
         self.tab_touch_bounds = []
+        self.title_scroll_amount = 0
+        self.title_scroll_started = 0
+        self.title_scroll_last_update = 0
+        self.last_rendered_title = None
+        # Width of the title as last measured, and what it was measured for
+        self.title_width = 0
+        self.measured_title = None
+        self.measured_font = None
 
     def render_top_bar(self, title, hide_top_bar_icons = False) :
         if(Theme.skip_main_menu()):
@@ -93,6 +101,7 @@ class TopBar:
 
     def render_top_bar_menu_not_skipped(self, title, hide_top_bar_icons = False) :
         from display.display import Display
+        from views.text_utils import TextUtils
         self.title = title
         top_bar_bg = Theme.get_title_bar_bg()
         battery_percent = Device.get_device().get_battery_percent()
@@ -113,6 +122,9 @@ class TopBar:
 
         #TODO Allow specifying which side which icon is on    
         x_offset = Device.get_device().screen_width() - padding*2
+        # Free space for the title: left edge after the clock, right edge before the icons
+        title_left_bound = padding * 2
+        title_right_bound = x_offset
         if(not hide_top_bar_icons):
             if(Theme.display_battery_percent()):
                 #Battery Text
@@ -152,20 +164,59 @@ class TopBar:
                 self.top_bar_w = max(self.top_bar_w, w)
                 self.top_bar_h = max(self.top_bar_h, h)
 
+            title_right_bound = x_offset
             if(Theme.show_clock()):   
                 x_offset = Theme.get_top_bar_initial_x_offset()
                 w, h = Display.render_text(str(self.get_current_time_hhmm()),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_LEFT_ALIGNED)
                 x_offset += w +padding
+                title_left_bound = x_offset
                 self.top_bar_w = max(self.top_bar_w, w)
                 self.top_bar_h = max(self.top_bar_h, h)
 
         if(Theme.show_top_bar_text()):
-            w,h = Display.render_text(title,
-                                int(Device.get_device().screen_width()/2), 
-                                center_of_bar, 
-                                Theme.text_color(FontPurpose.TOP_BAR_TEXT), 
-                                FontPurpose.TOP_BAR_TEXT, 
-                                RenderMode.MIDDLE_CENTER_ALIGNED)
+            screen_width = Device.get_device().screen_width()
+            center_x = screen_width // 2
+            title_max_width = max(1, 2 * min(center_x - title_left_bound, title_right_bound - center_x))
+            # Measuring text is an SDL call: only redo it when the title, or the font it is
+            # measured with (a new font object whenever the fonts are reloaded), changes
+            font = Display.fonts[FontPurpose.TOP_BAR_TEXT]
+            if title != self.measured_title or font is not self.measured_font:
+                self.measured_title = title
+                self.measured_font = font
+                self.title_width, _ = Display.get_text_dimensions(FontPurpose.TOP_BAR_TEXT, title)
+            if title != self.last_rendered_title:
+                self.last_rendered_title = title
+                self.title_scroll_amount = 0
+                self.title_scroll_started = time.perf_counter()
+                self.title_scroll_last_update = self.title_scroll_started
+
+            if self.title_width > title_max_width:
+                now = time.perf_counter()
+                if now - self.title_scroll_started >= 1.0 and now - self.title_scroll_last_update >= 0.066:
+                    self.title_scroll_amount += 1
+                    self.title_scroll_last_update = now
+
+                visible_chars = Display.count_chars_that_fit(
+                    FontPurpose.TOP_BAR_TEXT, title, title_max_width
+                )
+                visible_title = TextUtils.scroll_string_chars(
+                    title, self.title_scroll_amount, visible_chars
+                )
+                title_x = center_x - title_max_width // 2
+                w, h = Display.render_text(
+                    visible_title, title_x, center_of_bar,
+                    Theme.text_color(FontPurpose.TOP_BAR_TEXT),
+                    FontPurpose.TOP_BAR_TEXT,
+                    RenderMode.MIDDLE_LEFT_ALIGNED,
+                    crop_w=title_max_width
+                )
+            else:
+                w, h = Display.render_text(title,
+                                    int(screen_width/2),
+                                    center_of_bar,
+                                    Theme.text_color(FontPurpose.TOP_BAR_TEXT),
+                                    FontPurpose.TOP_BAR_TEXT,
+                                    RenderMode.MIDDLE_CENTER_ALIGNED)
             self.top_bar_w = max(self.top_bar_w, w)
             self.top_bar_h = max(self.top_bar_h, h)
         
