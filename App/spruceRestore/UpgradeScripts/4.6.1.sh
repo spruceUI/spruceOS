@@ -379,6 +379,78 @@ migrate_sfc_emulator_keys() {
     fi
 }
 
+# A full update leaves these apps and RetroArch/ in place, so files dropped from
+# them since 4.6.0 stay on the card.
+remove_retired_files() {
+    while IFS= read -r _rel; do
+        [ -n "$_rel" ] || continue
+        _file="/mnt/SDCARD/$_rel"
+        [ -e "$_file" ] || [ -L "$_file" ] || continue
+        if rm -f "$_file"; then
+            log_message "Removed retired file: $_rel"
+            rmdir "${_file%/*}" 2>/dev/null
+        else
+            log_message "Failed to remove retired file: $_rel"
+            _upgrade_warnings=1
+        fi
+    done <<'RETIRED_FILES'
+App/Gallery/config_all.conf
+App/Gallery/config_mini.conf
+App/Gallery/gallery.gptk
+App/Gallery/gallery32
+App/Gallery/gallery64
+App/Gallery/galleryPixel2.gptk
+App/Gallery/launch.sh
+App/Gallery/lib32/libSDL-1.2.so.0
+App/Gallery/lib32/libSDL_image-1.2.so.0
+App/Gallery/lib32/libSDL_ttf-2.0.so.0
+App/Gallery/lib64/libSDL-1.2.so.0
+App/Gallery/res/LanaPixel.ttf
+App/RAOfflineProxy/app/raofflineproxy/assets/support_qr_monthly_1.png
+App/RAOfflineProxy/app/raofflineproxy/assets/support_qr_monthly_10.png
+App/RAOfflineProxy/app/raofflineproxy/assets/support_qr_monthly_15.png
+App/RAOfflineProxy/app/raofflineproxy/assets/support_qr_monthly_3.png
+App/RAOfflineProxy/app/raofflineproxy/assets/support_qr_monthly_5.png
+App/RAOfflineProxy/app/raofflineproxy/assets/support_qr_monthly_8.png
+App/RAOfflineProxy/app/raofflineproxy/assets/support_qr_onetime.png
+App/RAOfflineProxy/app/raofflineproxy/font-mono-bold.ttf
+App/RAOfflineProxy/app/raofflineproxy/font-mono.ttf
+App/Songo#5/songo5/runtime/hall_override/hallkey
+App/Songo#5/songo5/gamedata/SongoLibmaliWarning.pck
+App/Songo#5/songo5/license/FFmpegLicense/readme.txt
+App/Songo#5/songo5/license/SongoLicense/LICENSE.txt
+App/Songo#5/songo5/runtime/brightness/ROCKNIX/get_brightness
+App/Songo#5/songo5/runtime/brightness/Spruce/get_brightness
+App/Songo#5/songo5/runtime/brightness/default/get_brightness
+App/Songo#5/songo5/runtime/brightness/default/set_brightness
+App/Songo#5/songo5/runtime/ffmpeg/libavutil.so.60
+App/Songo#5/songo5/runtime/ffmpeg/libswresample.so.6
+App/Songo#5/songo5/runtime/ffmpeg/readme.txt
+App/Songo#5/songo5/runtime/volume-indicator/ROCKNIX/setup
+App/Songo#5/songo5/runtime/volume-indicator/ROCKNIX/teardown
+App/Songo#5/songo5/runtime/volume-indicator/Spruce/setup
+App/Songo#5/songo5/runtime/volume-indicator/Spruce/teardown
+App/Songo#5/songo5/runtime/volume-indicator/Spruce/vol_listener
+App/Songo#5/songo5/runtime/volume-indicator/get_default_vol_percent
+App/Songo#5/songo5/runtime/volume-indicator/setup_vol_indicator
+App/Songo#5/songo5/runtime/volume-indicator/teardown_vol_indicator
+App/Songo#5/songo5/songo5.gptk
+App/Songo#5/songo5/runtime/ffmpeg/GPLv3.txt
+App/Songo#5/songo5/license/TagLibLicense/LICENSE.txt
+Licenses/cores/tgbdual.txt
+App/Songo#5/songo5/license/FFmpegLicense/GPLv3.txt
+Licenses/cores/sameduck.txt
+RetroArch/.retroarch/cores/pokedaisy_libretro.so
+RetroArch/.retroarch/cores/sameduck_libretro.so
+RetroArch/.retroarch/cores64/pokedaisy_libretro.so
+RetroArch/.retroarch/cores64/sameduck_libretro.so
+RetroArch/.retroarch/info/pokedaisy_libretro.info
+RetroArch/.retroarch/info/sameduck_libretro.info
+App/Songo#5/songo5/runtime/ffmpeg/libavformat.so.62
+App/Songo#5/songo5/runtime/ffmpeg/libavcodec.so.62
+RETIRED_FILES
+}
+
 _upgrade_warnings=0
 enable_spruce_context_buttons
 if ! update_shader_presets; then
@@ -422,6 +494,7 @@ if ! migrate_yabasanshiro_data; then
 fi
 remove_retired_saturn_cores
 migrate_saturn_core_name
+remove_retired_files
 if ! migrate_sfc_emulator_keys; then
     log_message "Failed to migrate SFC emulator selections"
     _upgrade_warnings=1

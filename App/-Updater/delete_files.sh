@@ -41,12 +41,14 @@ APP_DELETE_LIST="
 -OTA
 -Updater
 AccentColor
+ButtonReader
 Cheevos
 Credits
 FileManagement
 fn_editor
 GameNursery
 MiyooGamelist
+Netplay
 PixelReader
 PyUI
 RetroArch
@@ -62,6 +64,7 @@ USBStorageMode
 # exclude J2ME: the Game Nursery installs its Java runtime there
 EMU_DIR="/mnt/SDCARD/Emu"
 EMU_DELETE_LIST="
+3DS
 A30PORTS
 AMIGA
 ARCADE
@@ -90,6 +93,7 @@ FBNEO
 FC
 FDS
 FIFTYTWOHUNDRED
+GAMATE
 GAMETANK
 GB
 GBA
@@ -122,6 +126,7 @@ OPENBOR
 PC98
 PCE
 PCECD
+PCFX
 PICO8
 POKE
 PORTS
