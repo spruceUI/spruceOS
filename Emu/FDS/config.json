@@ -22,7 +22,7 @@
       "options": [
         "fceumm",
         "nestopia",
-        "armnes"
+        "arq_nes"
       ],
       "selected": "fceumm",
       "overrides": {}

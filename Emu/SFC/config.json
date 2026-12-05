@@ -21,7 +21,7 @@
       "display": "Retroarch Core",
       "options": [
         "chimerasnes",
-        "armsnes",
+        "arq_snes",
         "mednafen_supafaust",
         "snes9x"
       ],
@@ -42,6 +42,7 @@
       "display": "Retroarch Core",
       "options": [
         "chimerasnes",
+        "arq_snes",
         "mednafen_supafaust",
         "snes9x",
         "snes9x2010"
