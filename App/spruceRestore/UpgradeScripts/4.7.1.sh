@@ -178,6 +178,47 @@ migrate_core_data() {
     done
 }
 
+# RetroArch stores core options and overrides together under
+# config/<core>/<core>.*. Move that folder, preserving destination files, and
+# rename core-named files such as the .opt and .cfg files for the new core.
+migrate_retroarch_core_settings() {
+    _old_dir="$1"
+    _new_dir="$2"
+    _ra_config="/mnt/SDCARD/RetroArch/.retroarch/config"
+
+    [ -d "$_ra_config" ] || return 0
+    move_core_data_dir "$_ra_config/$_old_dir" "$_ra_config/$_new_dir"
+
+    _settings_dir="$_ra_config/$_new_dir"
+    [ -d "$_settings_dir" ] || return 0
+    for _old_setting in "$_settings_dir/$_old_dir."*; do
+        [ -f "$_old_setting" ] || [ -L "$_old_setting" ] || continue
+        _setting_suffix="${_old_setting#"$_settings_dir/$_old_dir"}"
+        _new_setting="$_settings_dir/$_new_dir$_setting_suffix"
+        if [ ! -e "$_new_setting" ] && [ ! -L "$_new_setting" ]; then
+            if mv "$_old_setting" "$_new_setting"; then
+                log_message "4.7.1: renamed RetroArch core setting to $_new_setting"
+            else
+                log_message "4.7.1: failed to rename RetroArch core setting $_old_setting"
+                _upgrade_warnings=1
+            fi
+        else
+            _recovered="$_new_setting.recovered-from-armulators"
+            _suffix=1
+            while [ -e "$_recovered" ] || [ -L "$_recovered" ]; do
+                _recovered="$_new_setting.recovered-from-armulators.$_suffix"
+                _suffix=$((_suffix + 1))
+            done
+            if mv "$_old_setting" "$_recovered"; then
+                log_message "4.7.1: preserved conflicting RetroArch core setting as $_recovered"
+            else
+                log_message "4.7.1: failed to preserve RetroArch core setting $_old_setting"
+                _upgrade_warnings=1
+            fi
+        fi
+    done
+}
+
 # DSperate has its own per-device profiles with an explicit GBA save path.
 # Update both shipped templates and installed copies so they follow the moved
 # save directory after the core rename.
@@ -205,6 +246,10 @@ migrate_core_data armGBA arqGBA
 migrate_core_data armNES arqNES
 migrate_core_data armSNES arqSNES
 migrate_core_data armN64 arqN64
+migrate_retroarch_core_settings armGBA arqGBA
+migrate_retroarch_core_settings armNES arqNES
+migrate_retroarch_core_settings armSNES arqSNES
+migrate_retroarch_core_settings armN64 arqN64
 migrate_dsperate_gba_save_path
 
 # A normal file overlay does not delete files removed from the package.
