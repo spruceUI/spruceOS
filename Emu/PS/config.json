@@ -30,6 +30,7 @@
       ],
       "options": [
         "pcsx_rearmed",
+        "arq_psx",
         "swanstation"
       ],
       "selected": "pcsx_rearmed",
@@ -42,6 +43,7 @@
       ],
       "options": [
         "pcsx_rearmed",
+        "arq_psx",
         "swanstation"
       ],
       "selected": "pcsx_rearmed",
@@ -54,6 +56,7 @@
       ],
       "options": [
         "pcsx_rearmed",
+        "arq_psx",
         "km_duckswanstation_xtreme_amped"
       ],
       "selected": "pcsx_rearmed",
@@ -85,6 +88,7 @@
       ],
       "options": [
         "pcsx_rearmed",
+        "arq_psx",
         "swanstation"
       ],
       "selected": "pcsx_rearmed",
@@ -97,6 +101,7 @@
       ],
       "options": [
         "pcsx_rearmed",
+        "arq_psx",
         "swanstation"
       ],
       "selected": "pcsx_rearmed",

@@ -24,6 +24,7 @@ RA build with Google cloud sync stuff?
 --- Ry ------------------------------------------------------------------------
 
 - fake08 patches from TL
+- add msu support to arqGEN if not present
 - cores not exposed that we ship today
 | Core | System or platform it emulates |
 |---|---|
