@@ -49,7 +49,7 @@ class BoxArtScraperMenu:
         username = OnScreenKeyboard().get_input(Language.label("screenscraperUsername", "ScreenScraper user name"))
         if not username:
             return
-        password = OnScreenKeyboard().get_input(Language.label("screenscraperPassword", "ScreenScraper password"))
+        password = OnScreenKeyboard().get_input(Language.label("screenscraperPassword", "ScreenScraper password"), mask=True)
         if not password:
             return
 

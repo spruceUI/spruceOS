@@ -490,6 +490,47 @@ class Display:
         return LoadedFont(font, line_height, font_path)
 
     @classmethod
+    def measure_text_with_font(cls, loaded_font, text):
+        """Return (width, height) in pixels for text rendered with a LoadedFont."""
+        w = ctypes.c_int(0)
+        h = ctypes.c_int(0)
+        sdl2.sdlttf.TTF_SizeUTF8(loaded_font.font, text.encode("utf-8"), ctypes.byref(w), ctypes.byref(h))
+        return w.value, h.value
+
+    @classmethod
+    def get_scaled_font(cls, font_purpose, max_width, text):
+        """Return (LoadedFont, width) scaled down to fit text within max_width, or (None, full_w)."""
+        full_w = cls.get_text_dimensions(font_purpose, text)[0]
+        if full_w <= max_width or full_w <= 0 or max_width <= 0:
+            return None, full_w
+
+        font_path = Theme.get_font(font_purpose)
+        base_size = Theme.get_font_size(font_purpose)
+        if not font_path or not base_size:
+            return None, full_w
+
+        cache = getattr(cls, "_scaled_font_cache", None)
+        if cache is None:
+            cache = {}
+            cls._scaled_font_cache = cache
+
+        target_size = max(10, int(base_size * (max_width / full_w)))
+        while target_size >= 10:
+            cache_key = (str(font_path), target_size)
+            loaded = cache.get(cache_key)
+            if loaded is None:
+                ttf_font = sdl2.sdlttf.TTF_OpenFont(str(font_path).encode("utf-8"), target_size)
+                if not ttf_font:
+                    return None, full_w
+                loaded = LoadedFont(ttf_font, sdl2.sdlttf.TTF_FontHeight(ttf_font), font_path)
+                cache[cache_key] = loaded
+            width, _ = cls.measure_text_with_font(loaded, text)
+            if width <= max_width or target_size == 10:
+                return loaded, width
+            target_size -= 1
+        return None, full_w
+
+    @classmethod
     def lock_current_image(cls):
         PyUiLogger.get_logger().info("Locking current image as background")
         if cls.bg_canvas:
@@ -754,11 +795,12 @@ class Display:
     
     @classmethod
     def render_text_using_font(cls, loaded_font, text, x, y, color, purpose: FontPurpose, render_mode=RenderMode.TOP_LEFT_ALIGNED,
-                    crop_w=None, crop_h=None, alpha=None):
+                    crop_w=None, crop_h=None, alpha=None, cache_purpose=None):
         text = Display.split_message(text, purpose, clip_to_device_width=False)[0]
         if(text is None or len(text) == 0):
             return 0, 0
-        cache : CachedImageTexture = cls._text_texture_cache.get_texture(text, purpose, color)
+        texture_purpose = cache_purpose if cache_purpose is not None else purpose
+        cache : CachedImageTexture = cls._text_texture_cache.get_texture(text, texture_purpose, color)
         cached = True
         texture_w = None
         texture_h = None
@@ -808,7 +850,7 @@ class Display:
                 sdl2.SDL_FreeSurface(surface)
                 return w,h
             else:
-                cached = cls._text_texture_cache.add_texture(text, purpose, color, surface, texture)
+                cached = cls._text_texture_cache.add_texture(text, texture_purpose, color, surface, texture)
                 texture_w = surface.contents.w
                 texture_h = surface.contents.h
                 sdl2.SDL_FreeSurface(surface)
