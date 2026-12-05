@@ -1,10 +1,8 @@
-"""Box art from ScreenScraper for a signed-in user (api2, screenscraper.fr/webapi2.php).
+"""ScreenScraper API helpers for box art and manual lookup.
 
-ScreenScraper wants a checksum and the file size with every lookup, so ROMs are matched by CRC32
-(read from the zip index when the zip holds one file, otherwise computed) rather than by name.
+Box art uses ROM hashes only; manual lookup can fall back to title searches.
 spruce's developer credentials come from ss.bin, which the release workflows write from GitHub
-secrets; without it, or without a signed-in user, callers use libretro only.
-The user's login is kept in plain text, as Skyscraper and Scrappy keep it.
+secrets; the user's login is kept in plain text, as Skyscraper and Scrappy keep it.
 """
 
 import base64
@@ -25,6 +23,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from utils.scrapers import ss_regions
+from utils.scrapers.name_matcher import GameNameMatcher
 from utils.logger import PyUiLogger
 
 API = "https://api.screenscraper.fr/api2/"
@@ -76,7 +75,6 @@ def _load_dev(path: str) -> dict:
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
-
 
 IS_AARCH64 = struct.calcsize("P") == 8
 CHDMAN_DIR = (
@@ -185,6 +183,43 @@ def rom_hash(path: str):
 
     except (OSError, zipfile.BadZipFile):
         return None
+
+MANUAL_MEDIA_TYPES = ("manuel", "manual")
+
+
+def game_names(game) -> list:
+    """Every title in a ScreenScraper game record: the main name first, then the regional ones."""
+    if not isinstance(game, dict):
+        return []
+    names = []
+    name = game.get("nom")
+    if isinstance(name, dict):
+        name = name.get("text") or name.get("nom")
+    if isinstance(name, str) and name:
+        names.append(name)
+    regional = game.get("noms")
+    if isinstance(regional, list):
+        names.extend(item["text"] for item in regional
+                     if isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"])
+    return names
+
+
+def game_title(game) -> str:
+    """The title to show for a game record, or "" when it has none."""
+    names = game_names(game)
+    return names[0] if names else ""
+
+
+def game_manuals(game) -> list:
+    """The downloadable manual media records attached to one game record."""
+    media = game.get("medias", []) if isinstance(game, dict) else []
+    if not isinstance(media, list):
+        return []
+    return [
+        item for item in media
+        if isinstance(item, dict) and item.get("type") in MANUAL_MEDIA_TYPES and item.get("url")
+        and str(item.get("format") or "pdf").lower() == "pdf"
+    ]
 
 
 class ScreenScraper:
@@ -300,7 +335,9 @@ class ScreenScraper:
         return user
 
     def start(self) -> dict:
-        """Check the login and use as many threads as the account allows."""
+        """Require both ScreenScraper logins and use the user's allowed thread count."""
+        if not self.has_dev_credentials() or not self.signed_in():
+            raise ScreenScraperError(LOGIN, "developer and user credentials are required")
         user = self.account()
         try:
             self.threads = max(1, int(user.get("maxthreads", 1)))
@@ -314,25 +351,125 @@ class ScreenScraper:
         with self._slots:
             yield
 
+    def _game_by_hash(self, system_id: int, rom_path: str, cancelled=None) -> Optional[dict]:
+        """Identify a ROM by CRC/size and return the full game record, or None."""
+        if cancelled is not None and cancelled():
+            return None
+        found = rom_hash(rom_path)
+        if not found:
+            PyUiLogger.get_logger().debug("ScreenScraper: ROM hash unavailable")
+            return None
+        hash_type, hash_value, size, file_name = found
+        PyUiLogger.get_logger().debug(
+            f"ScreenScraper: hash lookup systemeid={system_id}, romnom={file_name!r}, "
+            f"romtaille={size}, {hash_type}={hash_value}"
+        )
+        with self.slot():
+            if self.stopped is not None or (cancelled is not None and cancelled()):
+                return None
+            data = self._get(
+                "jeuInfos.php", per_game=True, romtype="rom", systemeid=system_id,
+                romnom=file_name, romtaille=size, **{hash_type: hash_value}
+            )
+        response = (data or {}).get("response", {})
+        game = response.get("jeu") if isinstance(response, dict) else None
+        return game if isinstance(game, dict) else None
+
+    def manual_game_by_hash(self, system_id: int, rom_path: str, cancelled=None) -> Optional[dict]:
+        """Identify a ROM by CRC/size and return the full ScreenScraper game record."""
+        game = self._game_by_hash(system_id, rom_path, cancelled)
+        if game is None:
+            PyUiLogger.get_logger().info("ScreenScraper: manual lookup will use title search")
+        else:
+            PyUiLogger.get_logger().info(f"ScreenScraper: manual hash identified game {game.get('id', '?')}")
+        return game
+
+    def manual_game_candidates(self, system_id: int, rom_name: str,
+                               exclude_game_ids=None, cancelled=None) -> list:
+        """Return title-matched ScreenScraper records that have downloadable manuals."""
+        matcher = GameNameMatcher()
+        # Parenthesized and bracketed groups are ROM release metadata (region,
+        # rerelease, revision, etc.), not part of the game title. Strip them for
+        # both API search and local ranking so a rerelease can match its original.
+        search_name = matcher.normalize_name(rom_name)
+        if not search_name or (cancelled is not None and cancelled()):
+            return []
+
+        # ScreenScraper can omit a specific result for a long title query. Also
+        # query the first two meaningful words so the user can see alternatives.
+        words = [word for word in search_name.split()
+                 if word.lower() not in matcher.STOPWORDS]
+        queries = [search_name]
+        broad_query = " ".join(words[:2])
+        if len(words) > 2 and broad_query and broad_query.lower() != search_name.lower():
+            queries.append(broad_query)
+
+        games_by_id = {}
+        excluded_ids = {str(value) for value in (exclude_game_ids or [])}
+        for query in queries:
+            with self.slot():
+                if self.stopped is not None or (cancelled is not None and cancelled()):
+                    return []
+                data = self._get(
+                    "jeuRecherche.php", per_game=True, systemeid=system_id, recherche=query
+                )
+            response = (data or {}).get("response", {})
+            games = response.get("jeux", []) if isinstance(response, dict) else []
+            if isinstance(games, dict):
+                games = games.get("jeu", games)
+            if isinstance(games, dict):
+                games = [games]
+            if not isinstance(games, list):
+                continue
+            for index, game in enumerate(games):
+                if not isinstance(game, dict):
+                    continue
+                # Prefer the stable ScreenScraper ID, but keep anonymous records
+                # distinct rather than accidentally overwriting them.
+                key = str(game.get("id")) if game.get("id") is not None else (query, index)
+                if game.get("id") is not None and str(game.get("id")) in excluded_ids:
+                    continue
+                games_by_id[key] = game
+
+        target_tokens = matcher.tokenize(search_name)
+        ranked = []
+        for game in games_by_id.values():
+            system = game.get("systeme")
+            result_system_id = system.get("id") if isinstance(system, dict) else None
+            if result_system_id is not None and str(result_system_id) != str(system_id):
+                continue
+            if not game_manuals(game):
+                continue
+
+            alias_tokens = [
+                tokens for tokens in (
+                    matcher.tokenize(matcher.normalize_name(alias)) for alias in game_names(game)
+                ) if tokens
+            ]
+            if not alias_tokens:
+                continue
+            best_score = max(matcher.f1_similarity(target_tokens, tokens) for tokens in alias_tokens)
+
+            # This is an explicit alternative picker, not an automatic identity
+            # decision: retain lower-scoring title-search results for the user.
+            ranked.append((best_score, game))
+
+        ranked.sort(key=lambda item: -item[0])
+        return [item[1] for item in ranked]
+
     def box_art_url(self, system_id: int, rom_path: str, rom_name: str, spruce_region,
                     max_width: int, max_height: int, cancelled=None) -> Optional[str]:
         """URL of the front box for a ROM, or None. Raises ScreenScraperError to stop the run.
 
         cancelled: checked once a thread is free, so a stopped run skips lookups still queued.
         """
-        found = rom_hash(rom_path)
-        if not found:
+        game = self._game_by_hash(system_id, rom_path, cancelled)
+        if game is None:
             return None
-        hash_type, hash_value, size, file_name = found
-        with self.slot():
-            if cancelled is not None and cancelled():
-                return None
-            data = self._get("jeuInfos.php", per_game=True, romtype="rom", systemeid=system_id,
-                             romnom=file_name, romtaille=size, **{hash_type: hash_value})
-        game = (data or {}).get("response", {}).get("jeu")
-        if not isinstance(game, dict):
+        media = game.get("medias", [])
+        if not isinstance(media, list):
             return None
-        boxes = [m for m in game.get("medias", []) if isinstance(m, dict)
+        boxes = [m for m in media if isinstance(m, dict)
                  and m.get("type") == "box-2D" and m.get("url")]
         if not boxes:
             return None

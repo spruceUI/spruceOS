@@ -127,8 +127,8 @@ class BoxArtScraper:
         self.game_system_utils = Device.get_device().get_game_system_utils()
         self.preferred_region = Device.get_device().get_system_config().get_preferred_region()
         self.name_matcher = GameNameMatcher(self.preferred_region)
-        self._cache = {}  # sys_name -> list of (filename, token_set)
-        self._match_cache = {}  # sys_name -> (filenames, {filename: token_set})
+        # sys_name -> (image names without ".png", {name: token_set}, {name: image file name})
+        self._cache = {}
         self._arcade_xml_cache = None  # Single global dict: rom_name -> display_name for all arcade systems
         self._folder_to_system = None  # Lazy map: on-disk ROM folder name -> canonical system name
         self.cancelled = False
@@ -406,16 +406,17 @@ class BoxArtScraper:
     ) -> Optional[str]:
         """Find the best matching image using the shared game-name matcher."""
         if sys_name not in self._cache:
-            self._cache[sys_name] = [
-                (name, self.name_matcher.tokenize(self.name_matcher.normalize_name(name.replace(".png", ""))))
-                for name in image_list
-            ]
-            self._match_cache[sys_name] = (
-                [name for name, _ in self._cache[sys_name]],
-                dict(self._cache[sys_name]),
-            )
-        names, cached_tokens = self._match_cache[sys_name]
-        return self.name_matcher.find_best_match(rom_without_ext, names, cached_tokens)
+            files = {}
+            for image in image_list:
+                files.setdefault(image.replace(".png", ""), image)  # the first file wins
+            tokens = {
+                name: self.name_matcher.tokenize(self.name_matcher.normalize_name(name))
+                for name in files
+            }
+            self._cache[sys_name] = (list(files), tokens, files)
+        names, tokens, files = self._cache[sys_name]
+        best = self.name_matcher.find_best_match(rom_without_ext, names, tokens)
+        return files[best] if best is not None else None
 
     # ==========================================================
     # Main Scraper Logic

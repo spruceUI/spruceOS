@@ -171,8 +171,7 @@ class GameNameMatcher:
 
         # Fast path: exact match after normalization
         for candidate in candidates:
-            candidate_name = candidate.replace(".png", "")
-            if target_lower == self.normalize_name(candidate_name).lower():
+            if target_lower == self.normalize_name(candidate).lower():
                 return candidate
 
         # Fuzzy matching - check same starting letter first for speed
@@ -191,10 +190,9 @@ class GameNameMatcher:
         best_score = 0.0
         best_candidates = []
         for candidate in same_letter:
-            candidate_name = candidate.replace(".png", "")
             tokens = (cached_tokens or {}).get(candidate)
             if tokens is None:
-                tokens = self.tokenize(self.normalize_name(candidate_name))
+                tokens = self.tokenize(self.normalize_name(candidate))
             score = self.weighted_similarity(target_tokens, tokens)
 
             # Use small epsilon for floating point comparison

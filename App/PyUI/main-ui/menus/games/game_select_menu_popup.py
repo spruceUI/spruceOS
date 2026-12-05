@@ -11,6 +11,7 @@ from games.utils.box_art_resizer import BoxArtResizer
 from menus.games.collections.collections_management_menu import CollectionsManagementMenu
 from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
 from menus.games.utils import cheevos_progress
+from menus.games.manual_menu_flow import ManualMenuFlow
 from menus.games.utils.custom_gameswitcher_list_manager import CustomGameSwitcherListManager
 from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.recents_manager import RecentsManager
@@ -262,6 +263,7 @@ class GameSelectMenuPopup:
                 icon=None,
                 value=lambda input_value, rom_info=rom_info: self.download_boxart(input_value, rom_info)
             ))
+
             popup_options.append(GridOrListEntry(
                 primary_text=Language.select_boxart(),
                 image_path=None,
@@ -270,6 +272,25 @@ class GameSelectMenuPopup:
                 icon=None,
                 value=lambda input_value, rom_info=rom_info: self.select_specific_boxart(input_value, rom_info)
             ))
+
+            if ManualMenuFlow.can_download(rom_info):
+                popup_options.append(GridOrListEntry(
+                    primary_text=Language.label("downloadManual", "Download Manual"),
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=lambda input_value, rom_info=rom_info: ManualMenuFlow().select_and_download(input_value, rom_info)
+                ))
+                if ManualMenuFlow.has_manual(rom_info):
+                    popup_options.append(GridOrListEntry(
+                        primary_text=Language.label("deleteManual", "Delete manual"),
+                        image_path=None,
+                        image_path_selected=None,
+                        description=None,
+                        icon=None,
+                        value=lambda input_value, rom_info=rom_info: ManualMenuFlow().delete(input_value, rom_info)
+                    ))
 
         if not os.path.isdir(rom_info.rom_file_path) and cheevos_progress.available():
             popup_options.append(GridOrListEntry(

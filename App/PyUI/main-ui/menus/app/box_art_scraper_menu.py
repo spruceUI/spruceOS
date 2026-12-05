@@ -12,7 +12,8 @@ class BoxArtScraperMenu:
     """The Boxart Scraper app: download missing box art, and sign in to ScreenScraper.
 
     Signed in (and with spruce's ScreenScraper developer credentials in the build), box art
-    comes from ScreenScraper, with libretro for whatever it misses; otherwise from libretro.
+    comes from ScreenScraper, with libretro for whatever it misses, and manuals can be
+    downloaded from the game menu; otherwise box art comes from libretro only.
     """
 
     DOWNLOAD = "download"
@@ -67,12 +68,12 @@ class BoxArtScraperMenu:
             return
         ScreenScraper.save_login(client.username, client.password)
         Display.display_message(
-            Language.label("screenscraperSignedIn", "Signed in as {user}. Box art now comes from ScreenScraper.")
+            Language.label("screenscraperSignedInBoxartManuals", "Signed in as {user}. Box art now comes from ScreenScraper, and manuals can be downloaded.")
             .replace("{user}", client.username), 3000)
 
     def sign_out(self, username):
         if UserPrompt.prompt_yes_no(
                 Language.label("screenscraperSignOutTitle", "Sign out of ScreenScraper"),
-                [Language.label("screenscraperSignOutPrompt", "Sign out {user}? Box art will come from libretro.")
+                [Language.label("screenscraperSignOutPromptManuals", "Sign out {user}? Box art will come from libretro and manuals can no longer be downloaded.")
                  .replace("{user}", username)]):
             ScreenScraper.sign_out()
