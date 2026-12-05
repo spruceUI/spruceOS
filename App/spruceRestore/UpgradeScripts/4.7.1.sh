@@ -89,13 +89,107 @@ remove_retired_core_files() {
     done
 }
 
+# Move a core's saves or states into its arq folder. If the destination already
+# exists, merge files without replacing anything. Same-name files from the old
+# folder are preserved under recovered-from-armulators/ in the destination.
+move_core_data_dir() {
+    _source="$1"
+    _destination="$2"
+
+    [ -d "$_source" ] || [ -L "$_source" ] || return 0
+    if [ ! -e "$_destination" ] && [ ! -L "$_destination" ]; then
+        if mkdir -p "${_destination%/*}" && mv "$_source" "$_destination"; then
+            log_message "4.7.1: moved $_source to $_destination"
+            return 0
+        fi
+        log_message "4.7.1: failed to move $_source to $_destination"
+        _upgrade_warnings=1
+        return 1
+    fi
+
+    if [ ! -d "$_destination" ]; then
+        _recovered="${_destination}.recovered-from-armulators"
+        _suffix=1
+        while [ -e "$_recovered" ] || [ -L "$_recovered" ]; do
+            _recovered="${_destination}.recovered-from-armulators.$_suffix"
+            _suffix=$((_suffix + 1))
+        done
+        if mv "$_source" "$_recovered"; then
+            log_message "4.7.1: destination is not a directory; preserved $_source as $_recovered"
+            return 0
+        fi
+        log_message "4.7.1: failed to preserve $_source beside non-directory $_destination"
+        _upgrade_warnings=1
+        return 1
+    fi
+
+    _file_list="$(mktemp /tmp/4.7.1-core-data.XXXXXX)" || {
+        log_message "4.7.1: could not create file list for $_source"
+        _upgrade_warnings=1
+        return 1
+    }
+    if ! find "$_source" \( -type f -o -type l \) -print > "$_file_list"; then
+        rm -f "$_file_list"
+        log_message "4.7.1: could not enumerate files in $_source"
+        _upgrade_warnings=1
+        return 1
+    fi
+
+    while IFS= read -r _source_file; do
+        [ -e "$_source_file" ] || [ -L "$_source_file" ] || continue
+        _relative_path="${_source_file#"$_source"/}"
+        _destination_file="$_destination/$_relative_path"
+
+        if [ ! -e "$_destination_file" ] && [ ! -L "$_destination_file" ] &&
+            mkdir -p "${_destination_file%/*}" && mv "$_source_file" "$_destination_file"; then
+            continue
+        fi
+
+        _recovery_root="$_destination/recovered-from-armulators"
+        _recovery_file="$_recovery_root/$_relative_path"
+        _suffix=1
+        while [ -e "$_recovery_file" ] || [ -L "$_recovery_file" ]; do
+            _recovery_file="${_recovery_root}/${_relative_path}.recovered.$_suffix"
+            _suffix=$((_suffix + 1))
+        done
+        if mkdir -p "${_recovery_file%/*}" && mv "$_source_file" "$_recovery_file"; then
+            log_message "4.7.1: preserved conflicting file as $_recovery_file"
+        else
+            log_message "4.7.1: failed to move $_source_file from $_source"
+            _upgrade_warnings=1
+        fi
+    done < "$_file_list"
+    rm -f "$_file_list"
+
+    find "$_source" -depth -type d -empty -exec rmdir {} \; 2>/dev/null
+    if [ -d "$_source" ]; then
+        log_message "4.7.1: some files remain in $_source; leaving them in place"
+        _upgrade_warnings=1
+    else
+        log_message "4.7.1: merged $_source into $_destination"
+    fi
+}
+
+migrate_core_data() {
+    _old_folder="$1"
+    _new_folder="$2"
+    for _base in /mnt/SDCARD/Saves/saves /mnt/SDCARD/Saves/states; do
+        move_core_data_dir "$_base/$_old_folder" "$_base/$_new_folder"
+    done
+}
+
 migrate_core_name armgba arq_gba
 migrate_core_name armnes arq_nes
 migrate_core_name armsnes arq_snes
 migrate_core_name armn64 arq_n64
 
+migrate_core_data armGBA arqGBA
+migrate_core_data armNES arqNES
+migrate_core_data armSNES arqSNES
+migrate_core_data armN64 arqN64
+
 # A normal file overlay does not delete files removed from the package.
-# Retire only the four replaced cores; armNES Arcade remains a separate core.
+# Remove the retired core binaries and info files that survive file overlays.
 remove_retired_core_files armgba
 remove_retired_core_files armnes
 remove_retired_core_files armnes_arcade
