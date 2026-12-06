@@ -238,6 +238,52 @@ migrate_dsperate_gba_save_path() {
     done
 }
 
+# The last-core cache stores the save folder name for each ROM. Translate old
+# arm* folder names so the first launch after the core rename is treated as the
+# same core and does not prompt to transfer saves that were already migrated.
+migrate_cached_core_names() {
+    _cache_root="/mnt/SDCARD/Saves/spruce/last_core_run"
+    [ -d "$_cache_root" ] || return 0
+
+    _cache_list="$(mktemp /tmp/4.7.1-core-cache.XXXXXX)" || {
+        log_message "4.7.1: could not create cache file list"
+        _upgrade_warnings=1
+        return 1
+    }
+    if ! find "$_cache_root" -type f -print > "$_cache_list"; then
+        rm -f "$_cache_list"
+        log_message "4.7.1: could not enumerate cached core names"
+        _upgrade_warnings=1
+        return 1
+    fi
+
+    while IFS= read -r _cache_file; do
+        [ -f "$_cache_file" ] || continue
+        _cached_core="$(cat "$_cache_file")"
+        case "$_cached_core" in
+            armGBA) _new_cached_core="arqGBA" ;;
+            armNES) _new_cached_core="arqNES" ;;
+            armSNES) _new_cached_core="arqSNES" ;;
+            armN64) _new_cached_core="arqN64" ;;
+            *) continue ;;
+        esac
+
+        _tmp="$(mktemp "${_cache_file}.tmp.XXXXXX")" || {
+            log_message "4.7.1: could not create temporary file for $_cache_file"
+            _upgrade_warnings=1
+            continue
+        }
+        if cp -p "$_cache_file" "$_tmp" && printf '%s\n' "$_new_cached_core" > "$_tmp" && mv -f "$_tmp" "$_cache_file"; then
+            log_message "4.7.1: migrated cached core name $_cached_core to $_new_cached_core in $_cache_file"
+        else
+            rm -f "$_tmp"
+            log_message "4.7.1: failed to migrate cached core name in $_cache_file"
+            _upgrade_warnings=1
+        fi
+    done < "$_cache_list"
+    rm -f "$_cache_list"
+}
+
 migrate_core_name armgba arq_gba
 migrate_core_name armnes arq_nes
 migrate_core_name armsnes arq_snes
@@ -252,6 +298,7 @@ migrate_retroarch_core_settings armNES arqNES
 migrate_retroarch_core_settings armSNES arqSNES
 migrate_retroarch_core_settings armN64 arqN64
 migrate_dsperate_gba_save_path
+migrate_cached_core_names
 
 # A normal file overlay does not delete files removed from the package.
 # Remove the retired core binaries and info files that survive file overlays.
