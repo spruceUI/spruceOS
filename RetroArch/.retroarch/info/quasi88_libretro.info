@@ -1,5 +1,5 @@
 # Software Information
-display_name = "NEC - PC-8000 / PC-8800 series (QUASI88)"
+display_name = "NEC - PC-88 series (QUASI88)"
 authors = "Showzoh Fukunaga"
 supported_extensions = "d88|u88|m3u"
 corename = "QUASI88"
@@ -10,10 +10,11 @@ categories = "Emulator"
 
 # Hardware Information
 manufacturer = "NEC"
-systemname = "PC-8000 / PC-8800 series"
+systemname = "PC-88 series"
 systemid = "pc_88"
 
 # Libretro Features
+database = "NEC - PC-88"
 supports_no_game = "true"
 savestate = "true"
 savestate_features = "deterministic"
