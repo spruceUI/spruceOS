@@ -273,23 +273,24 @@ class GameSelectMenuPopup:
                 value=lambda input_value, rom_info=rom_info: self.select_specific_boxart(input_value, rom_info)
             ))
 
-            if ManualMenuFlow.can_download(rom_info):
+            manual_flow = ManualMenuFlow(rom_info)
+            if manual_flow.can_download():
                 popup_options.append(GridOrListEntry(
                     primary_text=Language.label("downloadManual", "Download Manual"),
                     image_path=None,
                     image_path_selected=None,
                     description=None,
                     icon=None,
-                    value=lambda input_value, rom_info=rom_info: ManualMenuFlow().select_and_download(input_value, rom_info)
+                    value=lambda input_value, rom_info=rom_info: manual_flow.select_and_download(input_value)
                 ))
-                if ManualMenuFlow.has_manual(rom_info):
+                if manual_flow.has_manual():
                     popup_options.append(GridOrListEntry(
                         primary_text=Language.label("deleteManual", "Delete manual"),
                         image_path=None,
                         image_path_selected=None,
                         description=None,
                         icon=None,
-                        value=lambda input_value, rom_info=rom_info: ManualMenuFlow().delete(input_value, rom_info)
+                        value=lambda input_value, rom_info=rom_info: manual_flow.delete(input_value)
                     ))
 
         if not os.path.isdir(rom_info.rom_file_path) and cheevos_progress.available():

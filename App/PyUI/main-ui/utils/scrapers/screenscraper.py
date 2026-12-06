@@ -25,14 +25,15 @@ from urllib.request import urlopen
 from utils.scrapers import ss_regions
 from utils.scrapers.name_matcher import GameNameMatcher
 from utils.logger import PyUiLogger
+from utils.py_ui_config import PyUiConfig
 
 API = "https://api.screenscraper.fr/api2/"
-SOFTNAME = "spruceOS"
+SOFTNAME = PyUiConfig.get_cfw_name()
 DEV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ss.bin")
 # Not protection (the key ships beside it): only keeps the developer login out of plain-text
 # searches of release archives. The workflows encode it the same way.
-DEV_KEY = b"spruceOS box art"
-USER_FILE = "/mnt/SDCARD/Saves/spruce/screenscraper.json"
+DEV_KEY = PyUiConfig.get_ss_dev_key().encode("utf-8")
+USER_FILE = PyUiConfig.get_ss_user_file()
 HASH_LIMIT = 64 * 1024 * 1024
 TIMEOUT = 20
 BUSY_RETRIES = 5
@@ -76,32 +77,16 @@ def _load_dev(path: str) -> dict:
     except (OSError, ValueError):
         return {}
 
-IS_AARCH64 = struct.calcsize("P") == 8
-CHDMAN_DIR = (
-    "/mnt/SDCARD/spruce/bin64/chdman"
-    if IS_AARCH64
-    else "/mnt/SDCARD/spruce/bin"
-)
-
-CHDMAN_PATH = os.path.join(CHDMAN_DIR, "chdman")
-# chdman needs a shared library the device does not have; it ships next to the binary
-CHDMAN_LIB_DIR = os.path.join(CHDMAN_DIR, "lib")
-
 def chd_hash(path: str):
     """Return (sha1, logical size) from CHD metadata, or None."""
-    if not os.path.isfile(CHDMAN_PATH) or not os.access(CHDMAN_PATH, os.X_OK):
-        return None
 
     try:
         env = dict(os.environ)
-        # armhf's chdman binary is v0.160 which not depend on libutf8proc2
+        # armhf's chdman binary is v0.182 which not depend on libutf8proc2
         # arm64 one is v0.288
-        if IS_AARCH64:
-            env["LD_LIBRARY_PATH"] = os.pathsep.join(
-                part for part in (CHDMAN_LIB_DIR, env.get("LD_LIBRARY_PATH")) if part
-            )
+
         result = subprocess.run(
-            [CHDMAN_PATH, "info", "-i", path],
+            ["chdman", "info", "-i", path],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
