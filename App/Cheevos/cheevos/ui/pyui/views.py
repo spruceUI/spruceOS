@@ -21,7 +21,7 @@ from cheevos.ui.pyui.primitives import (
     screen_size,
 )
 from cheevos.ui.pyui.row_bars import Progress
-from cheevos.ui.pyui.status_bar import Hint
+from cheevos.ui.pyui.status_bar import Hint, Verb
 from cheevos.ui.pyui.text import description_room
 from cheevos.ui.pyui.title_bar import Title
 from cheevos.ui.pyui.visible_images import ImageDemand, VisibleImages, demanding
@@ -98,6 +98,25 @@ class Layout(Enum):
 
 # Called on every input timeout (~12x/s). Items replace the list; an empty list closes it.
 TickHandler = Callable[[], Sequence[MenuItem] | None]
+
+# What A and B do in PyUI's own lists and popups; a screen's hints follow (or replace) them.
+_LIST_HINTS: tuple[Hint, ...] = ((Button.A, Verb.OPEN), (Button.B, Verb.BACK))
+_POPUP_HINTS: tuple[Hint, ...] = ((Button.A, Verb.SELECT), (Button.B, Verb.CLOSE))
+
+
+def with_standard_hints(layout: Layout, hints: Sequence[Hint]) -> list[Hint]:
+    """Put PyUI's A and B hints for ``layout`` before a screen's own hints.
+
+    Args:
+        layout: The view's layout.
+        hints: The screen's hints; one for A or B replaces PyUI's.
+
+    Returns:
+        The hints to show.
+    """
+    standard = _POPUP_HINTS if layout is Layout.POPUP else _LIST_HINTS
+    own = dict(hints)
+    return [(button, own.pop(button, label)) for button, label in standard] + list(own.items())
 
 
 def _lazy(source: Callable[[], Path | None]) -> Callable[[object], str | None]:
@@ -277,7 +296,8 @@ def choose(  # noqa: PLR0913 — keyword-only presentation options
         on_tick: Called on each input timeout; returned items replace the current ones.
         full_status: Show the detailed sync status in the bottom bar (home, settings), not
             only progress.
-        hints: Button hints for the bottom bar, e.g. ``[(Button.SELECT, "Details")]``.
+        hints: Button hints for the bottom bar after PyUI's A and B ones, e.g.
+            ``[(Button.SELECT, "Details")]``; a hint for A or B replaces PyUI's.
 
     Returns:
         The choice, or ``None`` when B is pressed.
@@ -398,7 +418,7 @@ class PreparedView:
             buttons: Buttons that confirm a choice (B always backs out).
             on_tick: Called on each input timeout; returned items replace the current ones.
             full_status: Show the detailed sync status in the bottom bar, not only progress.
-            hints: Button hints for the bottom bar.
+            hints: Button hints for the bottom bar (see :func:`choose`).
 
         Returns:
             The choice, or ``None`` when B is pressed.
@@ -417,12 +437,23 @@ class PreparedView:
                 self._images.resume()
         self._shown = True
         try:
-            with status_bar.detailed(full_status), status_bar.hints(hints):
+            shown = with_standard_hints(self._layout, hints)
+            with status_bar.detailed(full_status), status_bar.hints(shown, self._index):
                 return self._select(accepted, on_tick, global_start=global_start)
         finally:
             # Popups freeze the frame underneath as their backdrop until told they're done;
             # without this, every later screen is drawn over that frozen frame.
             self._view.view_finished()
+
+    def _index(self) -> tuple[int, bool]:
+        """Describe the index PyUI draws for this view (a ``status_bar.IndexSource``).
+
+        Returns:
+            ``(item count, with a letter before it)``: PyUI's lists add the selection's first
+            letter when the items are in alphabetical order; grids here and carousels don't.
+        """
+        alphabetized = getattr(self._view, "options_are_alphabetized", None)
+        return self._count, bool(alphabetized is not None and alphabetized())
 
     def _select(
         self, accepted: list[Any], on_tick: TickHandler | None, *, global_start: bool

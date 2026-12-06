@@ -26,6 +26,7 @@ from cheevos.ui import strings
 from cheevos.ui.context import AppContext
 from cheevos.ui.pyui import primitives as ui
 from cheevos.ui.pyui.primitives import Align, Button, Text
+from cheevos.ui.pyui.status_bar import Hint
 from cheevos.ui.screens import page
 from cheevos.ui.screens.common import PADDING, busy, message
 from cheevos.ui.screens.page import Row
@@ -466,7 +467,9 @@ def show_profile(ctx: AppContext) -> None:
     rows: list[Row] | None = None
     first = 0
     while True:
-        hints = [] if more else [(Button.X, strings.HINT_SEE_MORE)]
+        hints: list[Hint] = [(Button.B, ui.Verb.BACK)]
+        if not more:
+            hints.append((Button.X, strings.HINT_SEE_MORE))
         area = ui.begin(strings.PROFILE, hints)
         if rows is None:
             rows = _Page(ctx, profile, area).rows(stats, consoles, recent, more=more)

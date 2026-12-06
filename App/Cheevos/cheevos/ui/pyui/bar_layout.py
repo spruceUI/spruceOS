@@ -1,7 +1,12 @@
-"""Pure layout of the bottom-bar content: a status (icon and text) followed by button hints.
+"""Pure layout of the bottom bar: PyUI's button hints, then the sync status.
 
-No PyUI or SDL here: widths come in as numbers and through ``measure``/``fit`` callables, so
-the arithmetic is unit-tested on its own.
+PyUI draws the hints from the left edge (``BottomBar.render_context_bottom_bar``) and the
+index text on the right; the bridge draws the status between them. To know where the hints
+end, and how many leave room for the status, this mirrors PyUI's arithmetic: the hints start
+20 px from the edge, and each one is its button icon, a space, its label and three spaces.
+
+No PyUI or SDL here: widths come in as numbers and through a ``fit`` callable, so the
+arithmetic is unit-tested on its own.
 """
 
 from __future__ import annotations
@@ -9,8 +14,22 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-ICON_GAP = 6  # between an icon or glyph and its text
-ITEM_GAP = 16  # between the status and a hint, and between hints
+HINTS_LEFT = 20  # PyUI's x_padding in render_context_bottom_bar
+GAP_SPACES = 3  # PyUI's gap between hints, in spaces
+PYUI_KEEP = 2  # hints PyUI's own fitting never drops (fit_hint_count's keep)
+
+
+@dataclass(frozen=True, slots=True)
+class HintSize:
+    """A button hint as PyUI will draw it.
+
+    Attributes:
+        icon: Button icon width (0: none).
+        label: Label width (0: none).
+    """
+
+    icon: int
+    label: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,134 +37,100 @@ class Metrics:
     """Space available in the bar.
 
     Attributes:
-        width: Screen width.
-        left: First free x after the theme's own hints.
+        left: Where the hints start, or the status when there are none.
         right: Last free x before the index text.
-        centred: The theme hides its hints: centre the content on the screen.
+        limit: Where PyUI's own fitting stops the hints, counting the gap after the last one
+            (``fit_hint_count``: 10 px from the screen's right edge).
+        space: Width of a space in the hint font (PyUI's unit for the gaps).
         icon: Status icon width (0: none).
+        least: Narrowest the status text may get before hints make room for it, e.g. its
+            first word and an ellipsis (0: no text).
     """
 
-    width: int
     left: int
     right: int
-    centred: bool
+    limit: int
+    space: int
     icon: int
-
-
-@dataclass(frozen=True, slots=True)
-class HintSize:
-    """A button hint to place.
-
-    Attributes:
-        glyph: Button glyph width (0: no glyph; the label names the button).
-        label: What the button does, e.g. "Sync".
-    """
-
-    glyph: int
-    label: str
-
-
-@dataclass(frozen=True, slots=True)
-class PlacedHint:
-    """A placed hint (left edges; everything is vertically centred).
-
-    Attributes:
-        index: Position in the requested hints.
-        glyph_x: Button glyph, or ``None``.
-        label: Hint label.
-        label_x: Hint label.
-    """
-
-    index: int
-    glyph_x: int | None
-    label: str
-    label_x: int
+    least: int = 0
 
 
 @dataclass(frozen=True, slots=True)
 class Placement:
-    """Where each part goes (left edges; everything is vertically centred).
+    """How many hints PyUI draws, and where the status goes (left edges).
 
     Attributes:
-        icon_x: Status icon, or ``None``.
+        hints: How many of the hints, from the first, to hand to PyUI.
+        icon_x: Status icon, or ``None`` when there is no room for it.
         text: Fitted status text (empty when there is no room).
         text_x: Status text.
-        hints: Placed hints, in order (trailing ones are dropped when they don't fit).
     """
 
+    hints: int
     icon_x: int | None
     text: str
     text_x: int
-    hints: tuple[PlacedHint, ...]
 
 
-def _hints_width(hints: Sequence[HintSize], measure: Callable[[str], int]) -> int:
-    """Total width of hints laid out one after another.
+def hint_width(hint: HintSize, space: int) -> int:
+    """Return a hint's width as PyUI lays it out, including the gap after it.
 
     Args:
-        hints: Hints.
-        measure: Text width in pixels.
+        hint: The hint.
+        space: Width of a space in the hint font.
 
     Returns:
         Width in pixels.
     """
-    parts = [(hint.glyph + ICON_GAP if hint.glyph else 0) + measure(hint.label) for hint in hints]
-    return sum(parts) + ITEM_GAP * max(len(parts) - 1, 0)
+    inner = space if hint.icon and hint.label else 0
+    return hint.icon + inner + hint.label + space * GAP_SPACES
 
 
 def place(
     text: str,
     *,
-    icon: bool,
     hints: Sequence[HintSize],
     metrics: Metrics,
-    measure: Callable[[str], int],
     fit: Callable[[str, int], str],
-) -> Placement | None:
-    """Lay out the status and hints between the theme's hints and the index text.
+    keep: int = 2,
+) -> Placement:
+    """Choose how many hints PyUI draws and place the status after them.
 
-    Hints win over the status text: the text is shortened (or dropped) to make room, and
-    trailing hints are dropped only when they don't fit next to the status icon.
+    The status text is shortened to fit after the hints. Trailing hints make room when they
+    would run into the index text, or leave the status less than its icon and ``least``; the
+    first ``keep`` stay unless they don't fit at all. Hints that PyUI would drop itself go too,
+    so the status starts where PyUI's hints really end.
 
     Args:
         text: Status text (may be empty).
-        icon: The status has an icon.
         hints: Button hints, most important first.
         metrics: Available space.
-        measure: Text width in pixels.
         fit: Shortens text to a pixel width.
+        keep: Leading hints that give way only to the index text: A and B (PyUI never drops
+            those two, ``fit_hint_count``), and Start's, which goes with the status.
 
     Returns:
-        The placement, or ``None`` when there is nothing to show or no room.
+        The placement.
     """
-    icon_width = metrics.icon if icon else 0
-    room = metrics.right - metrics.left
-    kept = list(hints)
+    widths = [hint_width(hint, metrics.space) for hint in hints]
+    gap = metrics.space * GAP_SPACES
+    joint = metrics.space if metrics.icon and metrics.least else 0
+    status = metrics.icon + joint + metrics.least
+    kept = len(widths)
     while kept:
-        joint = ITEM_GAP if icon_width else 0
-        if icon_width + joint + _hints_width(kept, measure) <= room:
+        end = metrics.left + sum(widths[:kept])  # the gap after the last hint included
+        if kept > PYUI_KEEP and end > metrics.limit:  # PyUI would leave this one out
+            kept -= 1
+            continue
+        fits = end + status <= metrics.right if status else end - gap <= metrics.right
+        if fits or (kept <= keep and end - gap <= metrics.right):
             break
-        kept.pop()
-    if icon_width > room:
-        return None
-    used = _hints_width(kept, measure)
-    lead = icon_width + ICON_GAP if icon_width else 0
-    text_room = room - lead - used - (ITEM_GAP if kept else 0)
-    shown = fit(text, text_room) if text and text_room > 0 else ""
+        kept -= 1
+    x = metrics.left + sum(widths[:kept])
+    icon_x = x if metrics.icon and x + metrics.icon <= metrics.right else None
+    text_x = x + metrics.icon + metrics.space if icon_x is not None else x
+    room = metrics.right - text_x
+    shown = fit(text, room) if text and room > 0 else ""
     if not shown.rstrip(".…").strip():  # nothing left but an ellipsis
         shown = ""
-    status = (lead if shown else icon_width) + (measure(shown) if shown else 0)
-    joint = ITEM_GAP if status and kept else 0
-    total = status + joint + used
-    if total == 0:
-        return None
-    x = metrics.left
-    if metrics.centred:
-        x = max(metrics.left, min((metrics.width - total) // 2, metrics.right - total))
-    cursor = x + status + joint
-    placed = []
-    for index, hint in enumerate(kept):
-        label_x = cursor + (hint.glyph + ICON_GAP if hint.glyph else 0)
-        placed.append(PlacedHint(index, cursor if hint.glyph else None, hint.label, label_x))
-        cursor = label_x + measure(hint.label) + ITEM_GAP
-    return Placement(x if icon_width else None, shown, x + lead, tuple(placed))
+    return Placement(kept, icon_x, shown, text_x)
