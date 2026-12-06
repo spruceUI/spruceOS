@@ -721,7 +721,6 @@ setup_for_retroarch() {
     unset _rg351p_racfg _rg351p_l3 _rg351p_r3
 
     case "$CORE" in
-        uae4arm)      export LD_LIBRARY_PATH="$EMU_DIR:$LD_LIBRARY_PATH" ;;
         easyrpg)      export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$EMU_DIR/lib-Flip" ;;
         yabasanshiro) export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$EMU_DIR/lib64" ;;
     esac
