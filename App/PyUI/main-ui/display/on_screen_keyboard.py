@@ -72,7 +72,7 @@ class OnScreenKeyboard:
                     render_mode = RenderMode.TOP_LEFT_ALIGNED)
                 next_y += title_h
 
-            entry_bar_w, entry_bar_h = Display.render_image(
+            _entry_bar_w, entry_bar_h = Display.render_image(
                 image_path = Theme.keyboard_entry_bg(),
                 x = 0,
                 y = next_y, 
@@ -80,13 +80,14 @@ class OnScreenKeyboard:
                 target_width=None, 
                 target_height=key_h)
 
-            if(self.entered_text):
-                Display.render_text(text=self.entered_text,
-                    x = entry_bar_text_x_offset,
-                    y = next_y, 
-                    purpose = FontPurpose.ON_SCREEN_KEYBOARD, 
-                    color=Theme.text_color_selected(FontPurpose.ON_SCREEN_KEYBOARD),
-                    render_mode = RenderMode.TOP_LEFT_ALIGNED)
+            screen_w = Device.get_device().screen_width()
+            max_entry_width = max(0, screen_w - 2 * entry_bar_text_x_offset)
+            Display.render_text(text=self._entry_display_text(max_entry_width),
+                x = entry_bar_text_x_offset,
+                y = next_y,
+                purpose = FontPurpose.ON_SCREEN_KEYBOARD,
+                color=Theme.text_color_selected(FontPurpose.ON_SCREEN_KEYBOARD),
+                render_mode = RenderMode.TOP_LEFT_ALIGNED)
 
             keys = self.shifted_keys if self.shifted or self.caps else self.normal_keys
             x_pad = 10
@@ -130,7 +131,8 @@ class OnScreenKeyboard:
                 next_y += key_h
                 
             Display.present()
-            if(Controller.get_input()):
+
+            if Controller.get_input():
                 if Controller.last_input() == ControllerInput.DPAD_UP:
                     if self.selected_row_index > 0:
                         self.selected_row_index -=1
@@ -230,6 +232,23 @@ class OnScreenKeyboard:
         ):
             return None
         return int(row), int(column)
+
+    def _entry_display_text(self, max_width):
+        """Return the trailing part of the entry text that fits max_width, prefixed with ... when clipped."""
+        from display.display import Display
+        text = self.entered_text
+        if not text or Display.get_text_width_from_glyphs(FontPurpose.ON_SCREEN_KEYBOARD, text) <= max_width:
+            return text
+
+        ellipsis = "..."
+        ellipsis_width = Display.get_text_width_from_glyphs(FontPurpose.ON_SCREEN_KEYBOARD, ellipsis)
+        if max_width <= ellipsis_width:
+            return ellipsis
+
+        # Reversed, the chars that fit from the left are the entry's trailing chars.
+        visible = Display.count_chars_that_fit(
+            FontPurpose.ON_SCREEN_KEYBOARD, text[::-1], max_width - ellipsis_width)
+        return ellipsis + text[len(text) - visible:]
 
     def _toggle_shift(self):
         """Toggle Shift and clear Caps so both modifiers are never active together."""
