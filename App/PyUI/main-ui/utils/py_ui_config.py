@@ -289,3 +289,11 @@ class PyUiConfig:
     @classmethod
     def get_cfw_version_file(cls):
         return cls.get("cfwVersionFile","0.0.0")
+
+    @classmethod
+    def get_ss_dev_key(cls):
+        return cls.get("ssDevKey",None)
+
+    @classmethod
+    def get_ss_user_file(cls):
+        return cls.get("ssUserFile",None)

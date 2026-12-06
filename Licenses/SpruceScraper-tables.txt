@@ -5,7 +5,7 @@ Copyright (c) 2026 CatalyticArkun and the Spruce Scraper contributors
 
 Licensed under the MIT License
 
-Used in App/PyUI/main-ui/utils/boxart/ss_regions.py (region order) and ss_systems.py
+Used in App/PyUI/main-ui/utils/scrapers/ss_regions.py (region order) and ss_systems.py
 (spruce system to ScreenScraper system map).
 
 ---

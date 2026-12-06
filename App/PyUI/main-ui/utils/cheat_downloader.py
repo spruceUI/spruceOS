@@ -17,8 +17,8 @@ from urllib.request import Request, urlopen
 from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
-from utils.boxart import ss_regions
-from utils.boxart.box_art_scraper import BoxArtScraper
+from utils.scrapers import ss_regions
+from utils.scrapers.box_art_scraper import BoxArtScraper
 from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
 from utils.progress_renderer import (

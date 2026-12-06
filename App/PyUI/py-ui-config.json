@@ -38,6 +38,9 @@
     "timezoneDir":"/mnt/SDCARD/spruce/zoneinfo",
     "cfwVersionFile": "/mnt/SDCARD/spruce/spruce",
     "fallbackFontPath": "/mnt/SDCARD/Themes/SPRUCE/nunwen.ttf",
+    "ssDevKey":"spruceOS box art",
+    "ssUserFile": "/mnt/SDCARD/Saves/spruce/screenscraper.json",
+    "/
     "aboutEntries" : [
         {
            "display":"Spruce version",

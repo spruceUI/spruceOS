@@ -1,0 +1,7 @@
+#!/bin/sh
+
+export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/bin64/.chdman/:$LD_LIBRARY_PATH"
+
+/mnt/SDCARD/spruce/bin64/.chdman/chdman
+
+return
