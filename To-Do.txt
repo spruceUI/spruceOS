@@ -25,6 +25,7 @@ RA build with Google cloud sync stuff?
 
 - fake08 patches from TL
 - add msu support to arqGEN if not present
+- add flycastrophe
 - cores not exposed that we ship today
 | Core | System or platform it emulates |
 |---|---|
@@ -40,7 +41,6 @@ RA build with Google cloud sync stuff?
 | `numero` | TI-83 family graphing calculators |
 | `opera` | 3DO |
 | `puzzlescript` | PuzzleScript games |
-| `quasi88` | NEC PC-8000/PC-8800 computers |
 | `reminiscence` | Flashback game engine |
 | `retro8` | PICO-8 fantasy console |
 | `snes9x2005_plus` | SNES/Super Famicom, Sufami Turbo, and Satellaview |

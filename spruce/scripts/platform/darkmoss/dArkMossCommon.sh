@@ -186,7 +186,7 @@ setup_mainui_alias() {
 }
 
   ###################
-#####   POWER   #####
+#####   POWER    #####
   ###################
 
 # BatteryPlus's percent when its file holds 0-100, else the kernel's.
