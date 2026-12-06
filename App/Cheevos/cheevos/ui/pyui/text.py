@@ -46,6 +46,7 @@ class Text(Enum):
     LIST = "LIST"
     HEADING = "TOP_BAR_TEXT"
     GRID = "GRID_MULTI_ROW"  # captions under grid tiles
+    HINT = "BOTTOM_BAR_HINT"  # bottom-bar button hints (the sync status beside them is BODY)
 
 
 def font_purpose(role: Text) -> object:

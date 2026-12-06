@@ -2,8 +2,9 @@
 
 PyUI is already up when a session starts: Spruce's menus run the app inside PyUI's own process.
 The session reads Spruce's UI language and log level from it, borrows its texture caches and
-gives them back empty, shows a message when it fails, and changes Spruce's settings through
-PyUI, which keeps them in memory and would otherwise overwrite changes made to the file.
+gives them back empty, gives back PyUI's touch navigation view, shows a message when it fails,
+and changes Spruce's settings through PyUI, which keeps them in memory and would otherwise
+overwrite changes made to the file.
 """
 
 from __future__ import annotations
@@ -14,21 +15,29 @@ from cheevos.ui.pyui import texture_budget
 
 logger = logging.getLogger(__name__)
 
+_before: dict[str, object] = {}  # PyUI state the session gives back
+
 
 def enter() -> None:
     """Put PyUI's texture caches on the app's budget for the session."""
+    from controller.controller import Controller
     from devices.device import Device
     from display.display import Display
 
     device = Device.get_device()
     texture_budget.install(Display, device.screen_width(), device.screen_height())
+    _before["touch view"] = Controller.touch_navigation_view
 
 
 def leave() -> None:
-    """Free the session's textures and give PyUI back plain caches."""
+    """Free the session's textures, give PyUI back plain caches and its touch view."""
+    from controller.controller import Controller
     from display.display import Display
 
     texture_budget.uninstall(Display)
+    # PyUI's views make themselves the touch navigation view while they take input. Left in
+    # place, the last of ours would keep the whole app alive after PyUI unloads it.
+    Controller.touch_navigation_view = _before.pop("touch view", None)
 
 
 def language() -> str:
