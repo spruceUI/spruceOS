@@ -152,15 +152,16 @@ class OnScreenKeyboard:
                     else:
                         self.selected_key_index = 0
                 elif Controller.last_input() == ControllerInput.L1:
-                    self.shifted = not self.shifted
+                    self._toggle_shift()
                 elif Controller.last_input() == ControllerInput.R1:
-                    self.caps = not self.caps
-                    self.shifted = False
+                    self._toggle_caps()
                 elif Controller.last_input() == ControllerInput.B:
                     if self.entered_text:
                         self.entered_text = self.entered_text[:-1]
                     else:
                         return None
+                elif Controller.last_input() == ControllerInput.SELECT:
+                    return None
                 elif Controller.last_input() == ControllerInput.START:
                     return self.entered_text
                 elif Controller.last_input() == ControllerInput.A:
@@ -200,13 +201,6 @@ class OnScreenKeyboard:
         return self.touch_index_at(point) is None
 
     def touch_tap_input(self, point):
-        if (
-            point is not None
-            and hasattr(self, "touch_key_y")
-            and point[1] >= self.touch_key_y
-            + (len(self.normal_keys) - 1) * self.touch_key_height
-        ):
-            return ControllerInput.A
         return None
 
     @staticmethod
@@ -231,18 +225,27 @@ class OnScreenKeyboard:
             or column < 0
             or column >= len(self.normal_keys[0])
             or row < 0
-            or row >= len(self.normal_keys) - 1
+            or row >= len(self.normal_keys)
             or x >= self.touch_key_x_pad + self.touch_key_x_offset * len(self.normal_keys[0])
         ):
             return None
         return int(row), int(column)
 
+    def _toggle_shift(self):
+        """Toggle Shift and clear Caps so both modifiers are never active together."""
+        self.shifted = not self.shifted
+        self.caps = False
+
+    def _toggle_caps(self):
+        """Toggle Caps and clear Shift so both modifiers are never active together."""
+        self.caps = not self.caps
+        self.shifted = False
+
     def _activate_key(self, selected_key):
         if selected_key == "⇪":
-            self.caps = not self.caps
-            self.shifted = False
+            self._toggle_caps()
         elif selected_key == "↑":
-            self.shifted = not self.shifted
+            self._toggle_shift()
         elif selected_key == "←":
             self.entered_text = self.entered_text[:-1] if self.entered_text else self.entered_text
         elif selected_key == "↵":
