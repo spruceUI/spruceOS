@@ -22,8 +22,7 @@ class GameNameMatcher:
     def __init__(self, preferred_region=None):
         self.preferred_region = preferred_region
 
-    @staticmethod
-    def normalize_name(value: str) -> str:
+    def normalize_name(self, value: str) -> str:
         """Remove (...) and [...] tags and normalize spaces and separators."""
 
         # Remove parentheses and brackets
@@ -39,8 +38,7 @@ class GameNameMatcher:
             return self.ABBREVIATIONS[token]
         return self.NUM_TO_ROMAN.get(token, token)
 
-    @staticmethod
-    def edit_distance(a: str, b: str) -> int:
+    def edit_distance(self, a: str, b: str) -> int:
         """
         Calculate Levenshtein edit distance between two strings.
         Imported from Rust implementation for better fuzzy matching.
@@ -64,8 +62,7 @@ class GameNameMatcher:
             previous, current = current, previous
         return previous[b_len]
 
-    @classmethod
-    def tokens_match(cls, a: str, b: str) -> bool:
+    def tokens_match(self, a: str, b: str) -> bool:
         """
         Check if two tokens match using exact, substring, or fuzzy matching.
         Optimized to use Levenshtein sparingly for performance on low-power devices.
@@ -86,10 +83,9 @@ class GameNameMatcher:
         # where typos are most common, and only if lengths are similar
         min_len, max_len = min(a_len, b_len), max(a_len, b_len)
         return 4 <= min_len <= 8 and max_len - min_len <= 2 \
-                and cls.edit_distance(a, b) <= 1 # Only allow 1 character difference for speed
+                and self.edit_distance(a, b) <= 1 # Only allow 1 character difference for speed
 
-    @staticmethod
-    def split_long_token(token: str) -> Set[str]:
+    def split_long_token(self, token: str) -> Set[str]:
         """
         For long concatenated words with no spaces, generate simple split.
         Example: "dragonball" -> {"dragonball", "dragon", "ball"}

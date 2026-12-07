@@ -53,22 +53,9 @@ class ScreenScraperError(Exception):
         self.kind = kind
 
 
-def _load(path: str) -> dict:
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def encode_dev(credentials: dict) -> bytes:
-    """ss.bin's contents for the developer login; _load_dev reads it back."""
-    raw = json.dumps(credentials).encode()
-    return base64.b64encode(bytes(b ^ DEV_KEY[i % len(DEV_KEY)] for i, b in enumerate(raw)))
-
-
 def _load_dev(path: str) -> dict:
+    if not DEV_KEY:  # without the key ss.bin cannot be read: behave as if it was not there
+        return {}
     try:
         with open(path, "rb") as f:
             raw = base64.b64decode(f.read())
@@ -77,140 +64,165 @@ def _load_dev(path: str) -> dict:
     except (OSError, ValueError):
         return {}
 
-def chd_hash(path: str):
-    """Return (sha1, logical size) from CHD metadata, or None."""
+def _encode_dev(credentials: dict) -> bytes:
+    """ss.bin's contents for the developer login; ScreenScraper._load_dev reads it back."""
+    if not DEV_KEY:
+        raise ValueError("ssDevKey is not set in the PyUI config")
+    raw = json.dumps(credentials).encode()
+    return base64.b64encode(bytes(b ^ DEV_KEY[i % len(DEV_KEY)] for i, b in enumerate(raw)))
 
-    try:
-        env = dict(os.environ)
-        # armhf's chdman binary is v0.182 which not depend on libutf8proc2
-        # arm64 one is v0.288
 
-        result = subprocess.run(
-            ["chdman", "info", "-i", path],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            timeout=10,
-            env=env
-        )
-        if result.returncode != 0:
-            PyUiLogger.get_logger().debug(
-                f"ScreenScraper: chdman exited with {result.returncode}: {result.stdout.strip()[:200]}"
-            )
+class RomHasher:
+    """Works out the hash ScreenScraper identifies a ROM by."""
+
+    def hash(self, path: str):
+        """(hash type, hash value, logical size, file name), or None."""
+
+        try:
+            if path.lower().endswith(".chd"):
+                found = self._chd_hash(path)
+                if found:
+                    sha1, size = found
+                    return "sha1", sha1, size, os.path.basename(path)
+                return None
+
+            if path.lower().endswith(".zip") and zipfile.is_zipfile(path):
+                with zipfile.ZipFile(path) as z:
+                    files = [i for i in z.infolist() if not i.is_dir()]
+                if len(files) == 1:
+                    member = files[0]
+                    return (
+                        "crc",
+                        f"{member.CRC:08X}",
+                        member.file_size,
+                        os.path.basename(member.filename)
+                    )
+
+            size = os.path.getsize(path)
+            if size > HASH_LIMIT:
+                return None
+
+            crc = 0
+            with open(path, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    crc = zlib.crc32(chunk, crc)
+
+            return "crc", f"{crc & 0xFFFFFFFF:08X}", size, os.path.basename(path)
+
+        except (OSError, zipfile.BadZipFile):
             return None
 
-        output = result.stdout
+    def _chd_hash(self, path: str):
+        """Return (sha1, logical size) from CHD metadata, or None."""
 
-        version = re.search(r"^\s*File Version:\s*(\d+)", output, re.MULTILINE)
-        logical_size = re.search(
-            r"^\s*Logical size:\s*([\d,]+)\s+bytes",
-            output,
-            re.MULTILINE
-        )
-        data_sha1 = re.search(
-            r"^\s*Data SHA1:\s*([0-9a-f]{40})\s*$",
-            output,
-            re.MULTILINE | re.IGNORECASE
-        )
+        try:
+            env = dict(os.environ)
+            # armhf's chdman binary is v0.182 which not depend on libutf8proc2
+            # arm64 one is v0.288
 
-        # CHD v3 and older only have the data SHA1 under "SHA1".
-        if data_sha1 is None and version and int(version.group(1)) <= 3:
+            result = subprocess.run(
+                ["chdman", "info", "-i", path],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=10,
+                env=env
+            )
+            if result.returncode != 0:
+                PyUiLogger.get_logger().debug(
+                    f"ScreenScraper: chdman exited with {result.returncode}: {result.stdout.strip()[:200]}"
+                )
+                return None
+
+            output = result.stdout
+
+            version = re.search(r"^\s*File Version:\s*(\d+)", output, re.MULTILINE)
+            logical_size = re.search(
+                r"^\s*Logical size:\s*([\d,]+)\s+bytes",
+                output,
+                re.MULTILINE
+            )
             data_sha1 = re.search(
-                r"^\s*SHA1:\s*([0-9a-f]{40})\s*$",
+                r"^\s*Data SHA1:\s*([0-9a-f]{40})\s*$",
                 output,
                 re.MULTILINE | re.IGNORECASE
             )
 
-        if not logical_size or not data_sha1:
-            return None
-
-        return (
-            data_sha1.group(1).upper(),
-            int(logical_size.group(1).replace(",", ""))
-        )
-
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return None
-
-def rom_hash(path: str):
-    """(hash type, hash value, logical size, file name), or None."""
-
-    try:
-        if path.lower().endswith(".chd"):
-            found = chd_hash(path)
-            if found:
-                sha1, size = found
-                return "sha1", sha1, size, os.path.basename(path)
-            return None
-
-        if path.lower().endswith(".zip") and zipfile.is_zipfile(path):
-            with zipfile.ZipFile(path) as z:
-                files = [i for i in z.infolist() if not i.is_dir()]
-            if len(files) == 1:
-                member = files[0]
-                return (
-                    "crc",
-                    f"{member.CRC:08X}",
-                    member.file_size,
-                    os.path.basename(member.filename)
+            # CHD v3 and older only have the data SHA1 under "SHA1".
+            if data_sha1 is None and version and int(version.group(1)) <= 3:
+                data_sha1 = re.search(
+                    r"^\s*SHA1:\s*([0-9a-f]{40})\s*$",
+                    output,
+                    re.MULTILINE | re.IGNORECASE
                 )
 
-        size = os.path.getsize(path)
-        if size > HASH_LIMIT:
+            if not logical_size or not data_sha1:
+                return None
+
+            return (
+                data_sha1.group(1).upper(),
+                int(logical_size.group(1).replace(",", ""))
+            )
+
+        except (OSError, subprocess.SubprocessError, ValueError):
             return None
 
-        crc = 0
-        with open(path, "rb") as f:
-            for chunk in iter(lambda: f.read(1 << 20), b""):
-                crc = zlib.crc32(chunk, crc)
 
-        return "crc", f"{crc & 0xFFFFFFFF:08X}", size, os.path.basename(path)
+class ScreenScraperGame:
+    """One ScreenScraper game record, with the parts the manual search needs."""
 
-    except (OSError, zipfile.BadZipFile):
-        return None
+    MANUAL_MEDIA_TYPES = ("manuel", "manual")
 
-MANUAL_MEDIA_TYPES = ("manuel", "manual")
+    def __init__(self, record: dict):
+        self.record = record if isinstance(record, dict) else {}
 
+    @property
+    def id(self):
+        return self.record.get("id")
 
-def game_names(game) -> list:
-    """Every title in a ScreenScraper game record: the main name first, then the regional ones."""
-    if not isinstance(game, dict):
-        return []
-    names = []
-    name = game.get("nom")
-    if isinstance(name, dict):
-        name = name.get("text") or name.get("nom")
-    if isinstance(name, str) and name:
-        names.append(name)
-    regional = game.get("noms")
-    if isinstance(regional, list):
-        names.extend(item["text"] for item in regional
-                     if isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"])
-    return names
+    @property
+    def system_id(self):
+        system = self.record.get("systeme")
+        return system.get("id") if isinstance(system, dict) else None
 
+    @property
+    def names(self) -> list:
+        """Every title of the game: the main name first, then the regional ones."""
+        names = []
+        name = self.record.get("nom")
+        if isinstance(name, dict):
+            name = name.get("text") or name.get("nom")
+        if isinstance(name, str) and name:
+            names.append(name)
+        regional = self.record.get("noms")
+        if isinstance(regional, list):
+            names.extend(item["text"] for item in regional
+                         if isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"])
+        return names
 
-def game_title(game) -> str:
-    """The title to show for a game record, or "" when it has none."""
-    names = game_names(game)
-    return names[0] if names else ""
+    @property
+    def title(self) -> str:
+        """The title to show for the game, or "" when it has none."""
+        names = self.names
+        return names[0] if names else ""
 
-
-def game_manuals(game) -> list:
-    """The downloadable manual media records attached to one game record."""
-    media = game.get("medias", []) if isinstance(game, dict) else []
-    if not isinstance(media, list):
-        return []
-    return [
-        item for item in media
-        if isinstance(item, dict) and item.get("type") in MANUAL_MEDIA_TYPES and item.get("url")
-        and str(item.get("format") or "pdf").lower() == "pdf"
-    ]
+    @property
+    def manuals(self) -> list:
+        """The downloadable manual media records of the game."""
+        media = self.record.get("medias", [])
+        if not isinstance(media, list):
+            return []
+        return [
+            item for item in media
+            if isinstance(item, dict) and item.get("type") in self.MANUAL_MEDIA_TYPES and item.get("url")
+            and str(item.get("format") or "pdf").lower() == "pdf"
+        ]
 
 
 class ScreenScraper:
     def __init__(self):
         dev = _load_dev(DEV_FILE)
-        user = _load(USER_FILE)
+        user = self._load(USER_FILE)
         self.devid = str(dev.get("devid", ""))
         self.devpassword = str(dev.get("devpassword", ""))
         self.username = str(user.get("username", ""))
@@ -220,6 +232,16 @@ class ScreenScraper:
         self._slots = threading.BoundedSemaphore(1)
         self._stop_lock = threading.Lock()
         self._failures = 0
+        self.hasher = RomHasher()
+
+    def _load(self, path: str) -> dict:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
 
     def has_dev_credentials(self) -> bool:
         return bool(self.devid and self.devpassword)
@@ -230,6 +252,9 @@ class ScreenScraper:
     def ready(self) -> bool:
         return self.has_dev_credentials() and self.signed_in() and self.stopped is None
 
+    # save_login and sign_out are static on purpose:
+    # they only write or remove the saved login file (USER_FILE) and use no instance state, so
+    # they need no ScreenScraper, whose constructor reads ss.bin and that same login file.
     @staticmethod
     def save_login(username: str, password: str):
         os.makedirs(os.path.dirname(USER_FILE), exist_ok=True)
@@ -340,7 +365,7 @@ class ScreenScraper:
         """Identify a ROM by CRC/size and return the full game record, or None."""
         if cancelled is not None and cancelled():
             return None
-        found = rom_hash(rom_path)
+        found = self.hasher.hash(rom_path)
         if not found:
             PyUiLogger.get_logger().debug("ScreenScraper: ROM hash unavailable")
             return None
@@ -360,18 +385,19 @@ class ScreenScraper:
         game = response.get("jeu") if isinstance(response, dict) else None
         return game if isinstance(game, dict) else None
 
-    def manual_game_by_hash(self, system_id: int, rom_path: str, cancelled=None) -> Optional[dict]:
-        """Identify a ROM by CRC/size and return the full ScreenScraper game record."""
-        game = self._game_by_hash(system_id, rom_path, cancelled)
-        if game is None:
+    def manual_game_by_hash(self, system_id: int, rom_path: str, cancelled=None) -> Optional[ScreenScraperGame]:
+        """Identify a ROM by its hash and return the ScreenScraper game, or None."""
+        record = self._game_by_hash(system_id, rom_path, cancelled)
+        if record is None:
             PyUiLogger.get_logger().info("ScreenScraper: manual lookup will use title search")
-        else:
-            PyUiLogger.get_logger().info(f"ScreenScraper: manual hash identified game {game.get('id', '?')}")
+            return None
+        game = ScreenScraperGame(record)
+        PyUiLogger.get_logger().info(f"ScreenScraper: manual hash identified game {game.id}")
         return game
 
     def manual_game_candidates(self, system_id: int, rom_name: str,
                                exclude_game_ids=None, cancelled=None) -> list:
-        """Return title-matched ScreenScraper records that have downloadable manuals."""
+        """Return title-matched ScreenScraperGames that have downloadable manuals, best match first."""
         matcher = GameNameMatcher()
         # Parenthesized and bracketed groups are ROM release metadata (region,
         # rerelease, revision, etc.), not part of the game title. Strip them for
@@ -418,17 +444,16 @@ class ScreenScraper:
 
         target_tokens = matcher.tokenize(search_name)
         ranked = []
-        for game in games_by_id.values():
-            system = game.get("systeme")
-            result_system_id = system.get("id") if isinstance(system, dict) else None
-            if result_system_id is not None and str(result_system_id) != str(system_id):
+        for record in games_by_id.values():
+            game = ScreenScraperGame(record)
+            if game.system_id is not None and str(game.system_id) != str(system_id):
                 continue
-            if not game_manuals(game):
+            if not game.manuals:
                 continue
 
             alias_tokens = [
                 tokens for tokens in (
-                    matcher.tokenize(matcher.normalize_name(alias)) for alias in game_names(game)
+                    matcher.tokenize(matcher.normalize_name(alias)) for alias in game.names
                 ) if tokens
             ]
             if not alias_tokens:

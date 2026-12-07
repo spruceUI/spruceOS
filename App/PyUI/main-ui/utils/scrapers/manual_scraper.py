@@ -8,7 +8,7 @@ from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
 from utils.scrapers import ss_regions
-from utils.scrapers.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError, game_manuals
+from utils.scrapers.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError
 from utils.scrapers.ss_systems import SYSTEM_IDS
 from utils.logger import PyUiLogger
 
@@ -30,17 +30,17 @@ class ManualSearchAborted(Exception):
     """The manual search cannot go on. The user has already been told why."""
 
 
-def manual_label(manual) -> str:
-    """Region (and language, when ScreenScraper gives one) of a manual record, for menus."""
-    label = str(manual.get("region") or "Unknown region")
-    language = manual.get("langue") or manual.get("language")
-    return label + " - " + str(language) if language else label
-
-
 class ManualScraper:
     """Scrape ScreenScraper manuals, storing one PDF per ROM in the system-level Manuals folder."""
 
     def __init__(self):
+        self._client = None
+        self._client_started = False
+
+    def reset(self):
+        """Forget the ScreenScraper session, so the next search starts clean.
+
+        A failed search stops its client for good; this makes a new search independent of it."""
         self._client = None
         self._client_started = False
 
@@ -79,8 +79,7 @@ class ManualScraper:
             return False
         return True
 
-    @staticmethod
-    def _is_pdf(path):
+    def _is_pdf(self, path):
         try:
             with open(path, "rb") as f:
                 return f.read(5) == b"%PDF-"
@@ -119,15 +118,13 @@ class ManualScraper:
             PyUiLogger.get_logger().warning(f"ManualScraper: failed {rom_path}: {error}")
             return False
 
-    @staticmethod
-    def get_system_id(game_system):
+    def get_system_id(self, game_system):
         """ScreenScraper system id for a game system, or None when it has no match."""
         if game_system is None:
             return None
         return SYSTEM_IDS.get(game_system.system_name.upper())
 
-    @staticmethod
-    def get_manual_path_for_rom(game_system, rom_path, rom_name):
+    def get_manual_path_for_rom(self, game_system, rom_path, rom_name):
         """Return the system-level manual path in the ROM root containing this game."""
         rom_realpath = os.path.realpath(rom_path)
         matching_roots = []
@@ -145,9 +142,8 @@ class ManualScraper:
         system_root = max(matching_roots, key=len)
         return os.path.join(system_root, "Manuals", rom_name + ".pdf")
 
-    @staticmethod
-    def has_manual_for_rom(game_system, rom_path, rom_name):
-        path = ManualScraper.get_manual_path_for_rom(game_system, rom_path, rom_name)
+    def has_manual_for_rom(self, game_system, rom_path, rom_name):
+        path = self.get_manual_path_for_rom(game_system, rom_path, rom_name)
         return bool(path and os.path.isfile(path))
 
     def delete_manual_for_rom(self, game_system, rom_path, rom_name):
@@ -209,7 +205,7 @@ class ManualScraper:
         raise ManualSearchAborted() from error
 
     def get_hash_manual_game(self, game_system, rom_path):
-        """The game identified by ROM hash, or None when ScreenScraper does not know the ROM.
+        """The ScreenScraperGame identified by ROM hash, or None when ScreenScraper does not know the ROM.
 
         Raises ManualSearchAborted when the search itself failed.
         """
@@ -220,7 +216,7 @@ class ManualScraper:
             self._search_failed(error)
 
     def get_manual_game_candidates(self, game_system, rom_path, rom_name, exclude_game_ids=None):
-        """Title-search records with manuals, excluding already identified game IDs.
+        """Title-search ScreenScraperGames with manuals, excluding already identified game IDs.
 
         An empty list means nothing matched. Raises ManualSearchAborted when the search failed.
         """
@@ -232,25 +228,32 @@ class ManualScraper:
         except ScreenScraperError as error:
             self._search_failed(error)
 
-    @staticmethod
-    def get_manuals_for_game(game):
-        """Return the downloadable manual media records attached to one game."""
-        return game_manuals(game)
-
-    @staticmethod
-    def get_sorted_manuals_for_game(game, rom_name):
-        """Manuals of a game, best region first: the ROM name's, then spruce's preferred one."""
+    def get_sorted_manuals_for_game(self, game, rom_name):
+        """Manuals of a ScreenScraperGame (None gives none), best region first:
+        the ROM name's, then spruce's preferred one."""
         preferred_region = Device.get_device().get_system_config().get_preferred_region()
         rank = {key: i for i, key in enumerate(ss_regions.priorities(rom_name, preferred_region))}
-        return sorted(game_manuals(game), key=lambda manual: rank.get(manual.get("region", ""), len(rank)))
+        manuals = game.manuals if game is not None else []
+        return sorted(manuals, key=lambda manual: rank.get(manual.get("region", ""), len(rank)))
 
-    @staticmethod
-    def get_manual_labels(manuals):
+    def _manual_label(self, manual) -> str:
+        """Region (and language, when ScreenScraper gives one) of a manual record, for menus."""
+        label = str(manual.get("region") or "Unknown region")
+        language = manual.get("langue") or manual.get("language")
+        return label + " - " + str(language) if language else label
+
+    def get_region_labels(self, game, rom_name):
+        """The distinct labels of a game's manuals, best region first."""
+        return list(dict.fromkeys(
+            self._manual_label(manual) for manual in self.get_sorted_manuals_for_game(game, rom_name)
+        ))
+
+    def get_manual_labels(self, manuals):
         """Menu labels for a list of manual records, in order; repeated labels get a number."""
         labels = []
         seen = {}
         for manual in manuals:
-            label = manual_label(manual)
+            label = self._manual_label(manual)
             seen[label] = seen.get(label, 0) + 1
             labels.append(label if seen[label] == 1 else f"{label} ({seen[label]})")
         return labels

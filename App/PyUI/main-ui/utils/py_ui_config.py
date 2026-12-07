@@ -292,8 +292,8 @@ class PyUiConfig:
 
     @classmethod
     def get_ss_dev_key(cls):
-        return cls.get("ssDevKey",None)
+        return cls.get("ssDevKey","")
 
     @classmethod
     def get_ss_user_file(cls):
-        return cls.get("ssUserFile",None)
+        return cls.get("ssUserFile","")
