@@ -1322,7 +1322,8 @@
         "Mute": "Mute",
         "Rewind": "Rewind",
         "Shader": "Shader",
-        "Cheats": "Cheats"
+        "Cheats": "Cheats",
+        "PICO-8 Menu": "PICO-8 Menu"
     },
     "downloadManual": "Download Manual",
     "deleteManual": "Delete manual",

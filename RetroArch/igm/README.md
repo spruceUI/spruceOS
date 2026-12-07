@@ -137,14 +137,16 @@ A theme only sets the words. Which rows appear is the player's choice, not the
 theme's — see below.
 
 **Translations.** When the spruce language is not English, each game launch
-writes a copy of the file above to `/tmp/spruce-igm/igm.json` with the words
-from the `inGameMenu` section of `App/PyUI/lang/<language>.json`, keyed by the
-English text (`"Resume": "Reprèn"`), and the binary reads that copy instead.
+(RetroArch, and native PICO-8 with its in-game menu on) writes a copy of the
+file above to `/tmp/spruce-igm/igm.json` with the words from the `inGameMenu`
+section of `App/PyUI/lang/<language>.json`, keyed by the English text
+(`"Resume": "Reprèn"`), and the menu reads that copy instead.
 Only words that match an English default are swapped, so a theme's own words
 stay as written, and a relative `font.path` still points into the theme. A file
 with comments can't be read by `jq`, so a commented theme file keeps its English
 words. `English.json` lists every word there is to translate; the title and the
-arrows are not among them.
+arrows are not among them. The PICO-8 menu's own `labels.pico8` (`"PICO-8 Menu"`)
+is translated the same way.
 
 ## Which entries appear
 

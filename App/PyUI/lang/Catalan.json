@@ -1323,7 +1323,8 @@
         "Mute": "Silenci",
         "Rewind": "Rebobinat",
         "Shader": "Shader",
-        "Cheats": "Trucs"
+        "Cheats": "Trucs",
+        "PICO-8 Menu": "Menú PICO-8"
     },
     "downloadManual": "Descarrega el manual",
     "deleteManual": "Suprimeix el manual",

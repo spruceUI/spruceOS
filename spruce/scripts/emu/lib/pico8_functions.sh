@@ -183,6 +183,7 @@ EOF
 	if [ -n "$IGM_LIB" ]; then
 		PICO8_PRELOAD="$IGM_LIB${LD_PRELOAD:+:$LD_PRELOAD}"
 		export_spruce_theme_dir
+		export_igm_language
 		touch /tmp/pico8_igm
 	fi
 
