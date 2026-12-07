@@ -5,7 +5,7 @@ from games.utils.box_art_resizer import BoxArtResizer
 from menus.language.language import Language
 from menus.settings import settings_menu
 from option_select_ui import OptionSelectUI
-from utils.boxart.box_art_scraper import BoxArtScraper
+from utils.scrapers.box_art_scraper import BoxArtScraper
 from utils.cheat_downloader import CheatDownloader
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry

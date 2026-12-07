@@ -1,9 +1,7 @@
-from collections.abc import Set
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 import os
 from pathlib import Path
 import subprocess
-import re
 import time
 from typing import List, Optional
 from urllib.parse import quote
@@ -14,8 +12,9 @@ from devices.device import Device
 from display.display import Display
 from games.utils.box_art_resizer import BoxArtResizer
 from menus.language.language import Language
-from utils.boxart.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError
-from utils.boxart.ss_systems import SYSTEM_IDS
+from utils.scrapers.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError
+from utils.scrapers.name_matcher import GameNameMatcher
+from utils.scrapers.ss_systems import SYSTEM_IDS
 from utils.cached_exists import CachedExists
 from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
@@ -25,8 +24,6 @@ from utils.progress_renderer import (
     ProgressStyle,
     progress_renderer,
 )
-import re
-from typing import Optional
 
 
 def build_boxart_scrape_legacy_message(count, total, found=None):
@@ -94,33 +91,6 @@ class BoxArtScraper:
     - Roman numeral conversion includes "1" → "i"
     """
 
-    ABBREVIATIONS = {
-        "dq": "dragon quest",
-        "ff": "final fantasy",
-        "zelda": "legend of zelda",
-        "tloz": "legend of zelda",
-        "mario": "super mario",
-        "smb": "super mario bros",
-        "smw": "super mario world",
-        "sf": "street fighter",
-        "mk": "mortal kombat",
-        "dk": "donkey kong",
-        "dkc": "donkey kong country",
-        "cv": "castlevania",
-        "mm": "mega man",
-        "dr": "doctor",
-        "st": "saint",
-        "mr": "mister",
-    }
-
-    # Numbers → roman numerals (expanded to include 1)
-    NUM_TO_ROMAN = {
-        "1": "i", "2": "ii", "3": "iii", "4": "iv", "5": "v",
-        "6": "vi", "7": "vii", "8": "viii", "9": "ix", "10": "x"
-    }
-
-    STOPWORDS = {"and", "the", "of", "in", "is", "a", "an"}
-
     # Cross-system fallbacks: try the other system's game list AND Libretro repo
     CROSS_SYSTEM_FALLBACKS = {
         "FC": ["FDS"],
@@ -156,7 +126,9 @@ class BoxArtScraper:
         PyUiLogger.get_logger().info(f"BoxArtScraper: Using boxart db directory at {self.db_dir}")
         self.game_system_utils = Device.get_device().get_game_system_utils()
         self.preferred_region = Device.get_device().get_system_config().get_preferred_region()
-        self._cache = {}  # sys_name -> list of (filename, token_set)
+        self.name_matcher = GameNameMatcher(self.preferred_region)
+        # sys_name -> (image names without ".png", {name: token_set}, {name: image file name})
+        self._cache = {}
         self._arcade_xml_cache = None  # Single global dict: rom_name -> display_name for all arcade systems
         self._folder_to_system = None  # Lazy map: on-disk ROM folder name -> canonical system name
         self.cancelled = False
@@ -426,216 +398,26 @@ class BoxArtScraper:
         return image_list
     
 
-    def preprocess_token(self, token: str) -> str:
-        token = token.lower()
-        if token in self.ABBREVIATIONS:
-            return self.ABBREVIATIONS[token]
-        if token in self.NUM_TO_ROMAN:
-            return self.NUM_TO_ROMAN[token]
-        return token
-
-    @staticmethod
-    def edit_distance(a: str, b: str) -> int:
-        """
-        Calculate Levenshtein edit distance between two strings.
-        Imported from Rust implementation for better fuzzy matching.
-        """
-        a_len = len(a)
-        b_len = len(b)
-
-        # Initialize previous row
-        prev = list(range(b_len + 1))
-        curr = [0] * (b_len + 1)
-
-        for i in range(1, a_len + 1):
-            curr[0] = i
-            for j in range(1, b_len + 1):
-                cost = 0 if a[i - 1] == b[j - 1] else 1
-                curr[j] = min(
-                    prev[j] + 1,      # deletion
-                    curr[j - 1] + 1,  # insertion
-                    prev[j - 1] + cost  # substitution
-                )
-            prev, curr = curr, prev
-
-        return prev[b_len]
-
-    @staticmethod
-    def tokens_match(a: str, b: str) -> bool:
-        """
-        Check if two tokens match using exact, substring, or fuzzy matching.
-        Optimized to use Levenshtein sparingly for performance on low-power devices.
-        """
-        # Exact match (fastest)
-        if a == b:
-            return True
-
-        # Substring match (very fast, only if shorter token is >= 3 chars)
-        if a in b or b in a:
-            shorter = min(len(a), len(b))
-            if shorter >= 3:
-                return True
-
-        # Levenshtein fuzzy match - ONLY for short-medium tokens (4-8 chars)
-        # where typos are most common, and only if lengths are similar
-        min_len = min(len(a), len(b))
-        max_len = max(len(a), len(b))
-        if 4 <= min_len <= 8 and max_len - min_len <= 2:
-            max_dist = 1  # Only allow 1 character difference for speed
-            if BoxArtScraper.edit_distance(a, b) <= max_dist:
-                return True
-
-        return False
-
-    def split_long_token(self, token: str) -> Set[str]:
-        """
-        For long concatenated words with no spaces, generate simple split.
-        Example: "dragonball" -> {"dragonball", "dragon", "ball"}
-        """
-        token = token.lower()
-        if len(token) < 6 or " " in token:
-            return {token}
-
-        # Simple heuristic: split near the middle
-        mid = len(token) // 2
-        return {token, token[:mid], token[mid:]}
-
-    def normalize_name(self, s: str) -> str:
-        """
-        Remove all (...) and [...] and normalize spaces/symbols.
-        Renamed from strip_parentheses and expanded to match Rust implementation.
-        """
-        # Remove parentheses and brackets
-        s = re.sub(r"\([^)]*\)", "", s)
-        s = re.sub(r"\[[^\]]*\]", "", s)
-        # Normalize spaces, dashes, underscores, commas
-        s = re.sub(r"[\s\-_,]+", " ", s)
-        return s.strip()
-
-    def strip_parentheses(self, s: str) -> str:
-        """Alias for normalize_name for backward compatibility"""
-        return self.normalize_name(s)
-
-    def tokenize(self, s: str) -> Set[str]:
-        """Convert string to set of tokens, preprocess abbreviations/numbers, remove stopwords"""
-        s = s.replace("[_-]", " ").lower()
-        s = re.sub(r"[^\w\s]+", " ", s)  # remove punctuation
-        tokens = set()
-        for t in s.split():
-            if t in self.STOPWORDS:
-                continue
-            t = self.preprocess_token(t)
-            tokens |= self.split_long_token(t)
-        return tokens
-        
-    def weighted_similarity(self, target_tokens: Set[str], candidate_tokens: Set[str]) -> float:
-        """
-        Calculate weighted similarity between ROM tokens (target) and candidate tokens.
-        Improved algorithm from Rust implementation with better matching and penalties.
-        """
-        if not target_tokens or not candidate_tokens:
-            return 0.0
-
-        matched_target = set()
-
-        # Use improved token matching logic
-        for t in target_tokens:
-            for c in candidate_tokens:
-                if self.tokens_match(t, c):
-                    matched_target.add(t)
-                    break
-
-        target_len = len(target_tokens)
-        candidate_len = len(candidate_tokens)
-
-        # Base score: fraction of ROM tokens that matched
-        target_coverage = len(matched_target) / target_len
-
-        # Penalty for missing ROM tokens (important - these are what the user expects)
-        missing_tokens = target_tokens - matched_target
-        missing_penalty = sum(0.0 if t == "i" else 0.25 for t in missing_tokens)
-
-        # Small penalty for extra candidate tokens (less important)
-        extra_candidate = max(candidate_len - target_len, 0)
-        extra_penalty = extra_candidate * 0.05
-
-        return max(target_coverage - missing_penalty - extra_penalty, 0.0)    
-    
     def find_image_from_list(
         self,
         sys_name: str,
         rom_without_ext: str,
         image_list: List[str],
     ) -> Optional[str]:
-        """
-        Find the best matching image from the cached list.
-        Improved algorithm from Rust implementation with exact match fast path.
-        """
-        # Precompute token sets for this system if not already cached
+        """Find the best matching image using the shared game-name matcher."""
         if sys_name not in self._cache:
-            self._cache[sys_name] = [
-                (name, self.tokenize(self.normalize_name(name.replace(".png", ""))))
-                for name in image_list
-            ]
+            files = {}
+            for image in image_list:
+                files.setdefault(image.replace(".png", ""), image)  # the first file wins
+            tokens = {
+                name: self.name_matcher.tokenize(self.name_matcher.normalize_name(name))
+                for name in files
+            }
+            self._cache[sys_name] = (list(files), tokens, files)
+        names, tokens, files = self._cache[sys_name]
+        best = self.name_matcher.find_best_match(rom_without_ext, names, tokens)
+        return files[best] if best is not None else None
 
-        normalized_rom = self.normalize_name(rom_without_ext)
-        rom_lower = normalized_rom.lower()
-
-        # Fast path: exact match after normalization
-        for name, _ in self._cache[sys_name]:
-            normalized_candidate = self.normalize_name(name.replace(".png", "")).lower()
-            if rom_lower == normalized_candidate:
-                return name
-
-        # Fuzzy matching - check same starting letter first for speed
-        target_tokens = self.tokenize(normalized_rom)
-
-        # Get first letter of ROM (after normalization)
-        rom_first_letter = rom_lower[0] if rom_lower else ""
-
-        # Separate candidates by starting letter
-        same_letter_candidates = []
-        other_candidates = []
-
-        for name, candidate_tokens in self._cache[sys_name]:
-            candidate_lower = name.lower()
-            if candidate_lower and candidate_lower[0] == rom_first_letter:
-                same_letter_candidates.append((name, candidate_tokens))
-            else:
-                other_candidates.append((name, candidate_tokens))
-
-        # Check same-letter candidates first
-        best_score = 0.0
-        best_candidates = []
-
-        for name, candidate_tokens in same_letter_candidates:
-            score = self.weighted_similarity(target_tokens, candidate_tokens)
-            # Use small epsilon for floating point comparison
-            if score > best_score + 0.001:
-                best_score = score
-                best_candidates = [name]
-            elif abs(score - best_score) <= 0.001:
-                best_candidates.append(name)
-
-            # Early exit: if we found an excellent match (85%+), stop searching
-            if best_score >= 0.85:
-                break
-
-        # If no good match in same-letter section, bail out (don't check other letters)
-        # Raised threshold from 0.3 to 0.4 (matches Rust implementation)
-        if not best_candidates or best_score < 0.4:
-            return None
-
-        # Preferred region tie-breaker
-        if self.preferred_region:
-            for candidate in best_candidates:
-                matches = re.findall(r"\(([^)]*?)\)", candidate, re.IGNORECASE)
-                for match in matches:
-                    if self.preferred_region in match.upper():
-                        return candidate
-
-        # Shortest filename tie-breaker
-        return min(best_candidates, key=len)
     # ==========================================================
     # Main Scraper Logic
     # ==========================================================

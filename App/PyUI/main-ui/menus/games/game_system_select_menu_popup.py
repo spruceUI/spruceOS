@@ -17,7 +17,7 @@ from menus.games.utils.rom_select_options_builder import get_rom_select_options_
 from menus.language.language import Language
 from menus.common.bottom_bar import BottomBarHint
 from themes.theme import Theme
-from utils.boxart.box_art_scraper import BoxArtScraper
+from utils.scrapers.box_art_scraper import BoxArtScraper
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_creator import ViewCreator
