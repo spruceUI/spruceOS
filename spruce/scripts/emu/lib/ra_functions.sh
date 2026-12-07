@@ -1,6 +1,7 @@
 #!/bin/sh
 
 . /mnt/SDCARD/spruce/scripts/emu/lib/core_mappings.sh
+. /mnt/SDCARD/spruce/scripts/emu/lib/igm_language.sh
 # Requires globals:
 #   PLATFORM
 #   BRAND
@@ -308,6 +309,7 @@ run_retroarch() {
 	fi
 
 	export_spruce_theme_dir
+	export_igm_language
 
 	setup_for_retroarch
 	cd "$RA_DIR"
