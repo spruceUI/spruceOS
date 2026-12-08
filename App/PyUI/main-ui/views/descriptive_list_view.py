@@ -9,7 +9,6 @@ from themes.theme import Theme
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.list_view import ListView
-from views.text_utils import TextUtils
 
 class DescriptiveListView(ListView):
 
@@ -89,13 +88,6 @@ class DescriptiveListView(ListView):
             self.value_widths[text] = width
         return width
 
-    def _scroll_title(self, text, max_width):
-        # The title moved on by the scroll amount, wrapping round, cut to just past max_width
-        looped_text = text + " " * 8
-        start = self.scroll_value_text_amount % len(looped_text)
-        shown = looped_text[start:] + looped_text[:start]
-        return shown[:Display.count_chars_that_fit(FontPurpose.DESCRIPTIVE_LIST_TITLE, shown, max_width) + 1]
-
     def _render(self):
         visible_options: List[GridOrListEntry] = self.options[self.current_top:self.current_bottom]
 
@@ -165,19 +157,15 @@ class DescriptiveListView(ListView):
             title_right_edge = Device.get_device().screen_width() - text_offset
 
             value_text = gridOrListEntry.get_value_text()
+            value_scroll_text = None
             if(value_text is not None):
                 max_value_text_length = Theme.scale_with_width_multiplier(25)
-                
-                if(len(value_text) > max_value_text_length):
-                    value_text = value_text[1:-1].strip()
-                    if actual_index == self.selected:
-                        value_text = TextUtils.scroll_string_chars(text=value_text,
-                                                amt=self.scroll_value_text_amount,
-                                                max_chars=max_value_text_length)
-                    else:
-                        value_text = value_text[:max_value_text_length-3] + "..."
-
-                    value_text = "< " + value_text + " >"
+                value_content = value_text[1:-1].strip()
+                if actual_index == self.selected:
+                    value_scroll_text = "< " + value_content + " >"
+                    value_text = "< " + value_content[:max_value_text_length] + " >"
+                elif(len(value_text) > max_value_text_length):
+                    value_text = "< " + value_content[:max_value_text_length-3] + "... >"
 
                 value_width = self._get_value_width(value_text)
                 title_right_edge -= value_width + text_offset
@@ -189,20 +177,32 @@ class DescriptiveListView(ListView):
             title_crop_w = None
             if(primary_text):
                 cut_text = self._cut_title(primary_text, title_room)
-                if(cut_text != primary_text and actual_index == self.selected and self.scroll_value_text_amount > 0):
-                    primary_text = self._scroll_title(primary_text, title_room)
+                if(actual_index == self.selected and self.scroll_value_text_amount > 0):
                     title_crop_w = title_room
                 else:
                     primary_text = cut_text
 
-            title_w, title_h = Display.render_text(
-                primary_text,
-                title_x,
-                title_y_offset,
-                color,
-                FontPurpose.DESCRIPTIVE_LIST_TITLE,
-                render_mode=title_render_mode,
-                crop_w=title_crop_w)
+            if title_crop_w is not None and self.scroll_value_text_amount > 0:
+                title_w, title_h = Display.render_scrolling_text(
+                    primary_text,
+                    title_x,
+                    title_y_offset,
+                    color,
+                    FontPurpose.DESCRIPTIVE_LIST_TITLE,
+                    render_mode=title_render_mode,
+                    viewport_width=title_crop_w,
+                    scroll_offset=self.scroll_value_text_amount * 8
+                )
+            else:
+                title_w, title_h = Display.render_text(
+                    primary_text,
+                    title_x,
+                    title_y_offset,
+                    color,
+                    FontPurpose.DESCRIPTIVE_LIST_TITLE,
+                    render_mode=title_render_mode,
+                    crop_w=title_crop_w
+                )
 
             if(value_text is not None):
                 if(Theme.get_use_text_for_line_height()):
@@ -214,29 +214,68 @@ class DescriptiveListView(ListView):
                     value_y = row_offset_y + self.each_entry_height // 2
                     value_render_mode = RenderMode.MIDDLE_RIGHT_ALIGNED
 
-                Display.render_text(
-                    value_text, 
-                    value_x, 
-                    value_y, 
-                    color, 
-                    FontPurpose.DESCRIPTIVE_LIST_TITLE,
-                    value_render_mode)
+                if value_scroll_text is not None and self.scroll_value_text_amount > 0:
+                    Display.render_scrolling_text(
+                        value_scroll_text,
+                        value_x,
+                        value_y,
+                        color,
+                        FontPurpose.DESCRIPTIVE_LIST_TITLE,
+                        value_render_mode,
+                        viewport_width=value_width,
+                        scroll_offset=self.scroll_value_text_amount * 8
+                    )
+                else:
+                    Display.render_text(
+                        value_text,
+                        value_x,
+                        value_y,
+                        color,
+                        FontPurpose.DESCRIPTIVE_LIST_TITLE,
+                        value_render_mode
+                    )
 
             color = Theme.text_color_selected(FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION) if actual_index == self.selected else Theme.text_color(FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION)
             if(gridOrListEntry.get_description() is not None):
                 description_max_width = Theme.scale_with_width_multiplier(70)
                 description_text = gridOrListEntry.get_description()
-                if(len(description_text) > description_max_width and actual_index == self.selected):
-                    description_text = TextUtils.scroll_string_chars(text=description_text,
-                                            amt=self.scroll_value_text_amount,
-                                            max_chars=description_max_width)
+                description_scroll_text = None
+                if actual_index == self.selected:
+                    description_scroll_text = description_text
+                    description_text = description_text[:description_max_width]
 
-                text_w, text_h = Display.render_text(
-                    description_text, 
-                    row_offset_x + icon_w + Theme.get_descriptive_list_text_from_icon_offset(), 
-                    row_offset_y + Theme.get_descriptive_list_text_offset_y() + title_h, 
-                    color, 
-                    FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION)
+                description_x = (
+                    row_offset_x + icon_w + Theme.get_descriptive_list_text_from_icon_offset()
+                )
+                description_y = (
+                    row_offset_y + Theme.get_descriptive_list_text_offset_y() + title_h
+                )
+                if description_scroll_text is not None and self.scroll_value_text_amount > 0:
+                    description_viewport_width, _ = Display.get_text_dimensions(
+                        FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION, description_text
+                    )
+                    description_viewport_width = min(
+                        description_viewport_width,
+                        Device.get_device().screen_width() - description_x
+                    )
+                    text_w, text_h = Display.render_scrolling_text(
+                        description_scroll_text,
+                        description_x,
+                        description_y,
+                        color,
+                        FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION,
+                        RenderMode.TOP_LEFT_ALIGNED,
+                        viewport_width=description_viewport_width,
+                        scroll_offset=self.scroll_value_text_amount * 8
+                    )
+                else:
+                    text_w, text_h = Display.render_text(
+                        description_text,
+                        description_x,
+                        description_y,
+                        color,
+                        FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION
+                    )
 
             row_offset_y += self.each_entry_height
             

@@ -1,5 +1,6 @@
 import time
 from typing import List
+from devices.device import Device
 from display.display import Display
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
@@ -27,7 +28,9 @@ class TextListView(NonDescriptiveListView):
         self.view_y = 0
         self.scroll_text_amount = 0
         text_pad = 20  #TODO get this from somewhere
-        self.text_available_width = text_pad*2 #just take up as much space as needed
+        self.text_available_width = (
+            Device.get_device().screen_width() - self.starting_x_offset - text_pad
+        )
         self.selected_same_entry_time = time.time()
         self.prev_index = 0
         self.allow_scrolling = allow_scrolling
@@ -80,12 +83,37 @@ class TextListView(NonDescriptiveListView):
             else:
                 pass
 
-            display_text = imageTextPair.get_primary_text()
-            if(self.allow_scrolling):
-                display_text = self.scroll_string(imageTextPair.get_primary_text(),scroll_amt, self.text_available_width)
-                
-            Display.render_text(display_text, x_value, y_value + self.line_height//2, color, FontPurpose.LIST,
-                                    RenderMode.MIDDLE_LEFT_ALIGNED)
+            text_available_width = max(
+                0, Device.get_device().screen_width() - x_value - 20
+            )
+            primary_text = imageTextPair.get_primary_text() or ""
+            text_width, _ = Display.get_text_dimensions(FontPurpose.LIST, primary_text)
+            text_y = y_value + self.line_height // 2
+            if (
+                self.allow_scrolling
+                and actual_index == self.selected
+                and text_available_width > 0
+            ):
+                Display.render_scrolling_text(
+                    primary_text,
+                    x_value,
+                    text_y,
+                    color,
+                    FontPurpose.LIST,
+                    RenderMode.MIDDLE_LEFT_ALIGNED,
+                    viewport_width=text_available_width,
+                    scroll_offset=scroll_amt * 8
+                )
+            else:
+                Display.render_text(
+                    primary_text,
+                    x_value,
+                    text_y,
+                    color,
+                    FontPurpose.LIST,
+                    RenderMode.MIDDLE_LEFT_ALIGNED,
+                    crop_w=self.text_available_width
+                )
         self.prev_index = self.selected
 
 

@@ -832,6 +832,110 @@ class Display:
         return w,h
 
     @classmethod
+    def render_scrolling_text(cls, text, x, y, color, purpose: FontPurpose,
+                              render_mode=RenderMode.MIDDLE_LEFT_ALIGNED,
+                              viewport_width=None, scroll_offset=0):
+        """Draw a scrolling line from one cached text texture inside a fixed viewport.
+
+        The original text texture is reused for every frame. SDL_RenderCopy draws
+        the visible portions of at most two repetitions; no per-frame text strings
+        or textures are created.
+        """
+        if not text or viewport_width is None or viewport_width <= 0:
+            return cls.render_text(text, x, y, color, purpose, render_mode)
+
+        text = cls.split_message(text, purpose, clip_to_device_width=False)[0]
+        if not text:
+            return 0, 0
+
+        loaded_font = (
+            cls.fallback_fonts[purpose]
+            if cls.requires_fallback_font(text, purpose)
+            else cls.fonts[purpose]
+        )
+        cached = cls._text_texture_cache.get_texture(text, purpose, color)
+        if cached is None:
+            sdl_color = sdl2.SDL_Color(color[0], color[1], color[2])
+            surface = sdl2.sdlttf.TTF_RenderUTF8_Blended(
+                loaded_font.font, text.encode("utf-8"), sdl_color
+            )
+            if not surface:
+                PyUiLogger.get_logger().error(
+                    f"Failed to render scrolling text surface for {text}: "
+                    f"{sdl2.sdlttf.TTF_GetError().decode('utf-8')}"
+                )
+                return 0, 0
+
+            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+            if not texture:
+                PyUiLogger.get_logger().error(
+                    f"Failed to create scrolling text texture for {text}: "
+                    f"{sdl2.SDL_GetError().decode('utf-8')}"
+                )
+                sdl2.SDL_FreeSurface(surface)
+                return 0, 0
+
+            cls._text_texture_cache.add_texture(text, purpose, color, surface, texture)
+            texture_width = surface.contents.w
+            texture_height = surface.contents.h
+            sdl2.SDL_FreeSurface(surface)
+        else:
+            texture = cached.texture
+            texture_width = cached.width
+            texture_height = cached.height
+
+        if render_mode.x_mode == XRenderOption.CENTER:
+            viewport_left = int(x - viewport_width // 2)
+            text_left = viewport_left + (viewport_width - texture_width) // 2
+        elif render_mode.x_mode == XRenderOption.RIGHT:
+            viewport_left = int(x - viewport_width)
+            text_left = viewport_left + viewport_width - texture_width
+        else:
+            viewport_left = int(x)
+            text_left = viewport_left
+
+        if render_mode.y_mode == YRenderOption.CENTER:
+            text_top = int(y - texture_height // 2)
+        elif render_mode.y_mode == YRenderOption.BOTTOM:
+            text_top = int(y - texture_height)
+        else:
+            text_top = int(y)
+
+        space_width, _ = cls.get_space_dimensions(purpose)
+        gap_width = max(space_width * 8, viewport_width - texture_width)
+        period = texture_width + gap_width
+        offset = int(scroll_offset) % period
+        first_left = text_left - offset
+        viewport_right = viewport_left + viewport_width
+
+        cls._frame_draws.append((
+            "scroll_text", text, x, y, color, purpose, render_mode,
+            viewport_width, int(scroll_offset)
+        ))
+
+        for copy_left in (first_left, first_left + period):
+            visible_left = max(viewport_left, copy_left)
+            visible_right = min(viewport_right, copy_left + texture_width)
+            if visible_right <= visible_left:
+                continue
+
+            visible_width = visible_right - visible_left
+            source_rect = sdl2.SDL_Rect(
+                visible_left - copy_left, 0, visible_width, texture_height
+            )
+            destination_rect = sdl2.SDL_Rect(
+                visible_left, text_top, visible_width, texture_height
+            )
+            if sdl2.SDL_RenderCopy(
+                cls.renderer.renderer, texture, source_rect, destination_rect
+            ) != 0:
+                PyUiLogger.get_logger().warning(
+                    f"Could not draw scrolling text: {sdl2.SDL_GetError().decode('utf-8')}"
+                )
+
+        return texture_width, texture_height
+
+    @classmethod
     def render_text_centered(cls, text, x, y, color, purpose: FontPurpose):
         return cls.render_text(text, x, y, color, purpose, RenderMode.TOP_CENTER_ALIGNED)
 

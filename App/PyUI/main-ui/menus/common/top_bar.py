@@ -101,7 +101,6 @@ class TopBar:
 
     def render_top_bar_menu_not_skipped(self, title, hide_top_bar_icons = False) :
         from display.display import Display
-        from views.text_utils import TextUtils
         self.title = title
         top_bar_bg = Theme.get_title_bar_bg()
         battery_percent = Device.get_device().get_battery_percent()
@@ -196,19 +195,13 @@ class TopBar:
                     self.title_scroll_amount += 1
                     self.title_scroll_last_update = now
 
-                visible_chars = Display.count_chars_that_fit(
-                    FontPurpose.TOP_BAR_TEXT, title, title_max_width
-                )
-                visible_title = TextUtils.scroll_string_chars(
-                    title, self.title_scroll_amount, visible_chars
-                )
-                title_x = center_x - title_max_width // 2
-                w, h = Display.render_text(
-                    visible_title, title_x, center_of_bar,
+                w, h = Display.render_scrolling_text(
+                    title, center_x, center_of_bar,
                     Theme.text_color(FontPurpose.TOP_BAR_TEXT),
                     FontPurpose.TOP_BAR_TEXT,
-                    RenderMode.MIDDLE_LEFT_ALIGNED,
-                    crop_w=title_max_width
+                    RenderMode.MIDDLE_CENTER_ALIGNED,
+                    viewport_width=title_max_width,
+                    scroll_offset=self.title_scroll_amount * 8
                 )
             else:
                 w, h = Display.render_text(title,
