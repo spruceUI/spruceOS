@@ -1,7 +1,7 @@
 {
   "label": "Gallery",
   "icon": "gallery.png",
-  "pyuiEntry": "gallery:main",
+  "pyuiEntry": "gallery.main:main_view",
   "description": "Screenshots viewer",
   "hideInSimpleMode": false
 }
