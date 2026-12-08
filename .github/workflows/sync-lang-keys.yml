@@ -1,0 +1,42 @@
+name: Sync language keys
+
+on:
+  push:
+    branches:
+      - Development
+    paths:
+      - App/PyUI/lang/**
+  workflow_dispatch:
+
+jobs:
+  sync-lang-keys:
+    if: github.repository == 'spruceUI/spruceOS'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: sync-lang-keys
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: Development
+
+      - name: Add missing keys from English
+        run: python3 .github/scripts/sync_lang_keys.py App/PyUI/lang
+
+      - name: Commit
+        run: |
+          if git diff --quiet -- App/PyUI/lang; then
+            echo "Nothing to add."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add App/PyUI/lang
+          git commit -m "Lang: add missing keys from English"
+          git push origin HEAD:Development || {
+            git pull --rebase origin Development
+            git push origin HEAD:Development
+          }
