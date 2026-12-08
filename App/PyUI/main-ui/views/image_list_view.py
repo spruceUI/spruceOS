@@ -11,7 +11,6 @@ from themes.theme import Theme
 from views.grid_or_list_entry import GridOrListEntry
 from views.non_descriptive_list_view import NonDescriptiveListView
 from views.text_to_image_relationship import TextToImageRelationship
-from views.text_utils import TextUtils
 
 class ImageListView(NonDescriptiveListView):
     def __init__(self, top_bar_text,
@@ -136,15 +135,7 @@ class ImageListView(NonDescriptiveListView):
             else:
                 color = Theme.text_color(FontPurpose.LIST)
 
-            primary_text = imageTextPair.get_primary_text()
-            if render_mode.x_mode == XRenderOption.CENTER and Theme.scroll_rom_selection_text():
-                display_text = TextUtils.scroll_string_centered(
-                    primary_text,
-                    scroll_amt,
-                    text_available_width
-                )
-            else:
-                display_text = self.scroll_string(primary_text, scroll_amt, text_available_width)
+            primary_text = imageTextPair.get_primary_text() or ""
             icon = imageTextPair.get_icon()
             if icon is not None:
                 if render_mode.x_mode == XRenderOption.CENTER:
@@ -171,8 +162,33 @@ class ImageListView(NonDescriptiveListView):
                     text_x_value += icon_width + 5 #TODO get 5 from somewhere
                     text_available_width -= icon_width
 
-            Display.render_text(display_text, text_x_value, y_value, color, FontPurpose.LIST,
-                                    render_mode, crop_w=text_available_width, crop_h=None)
+            text_width, _ = Display.get_text_dimensions(FontPurpose.LIST, primary_text)
+            if (
+                actual_index == self.selected
+                and Theme.scroll_rom_selection_text()
+                and text_available_width is not None
+            ):
+                Display.render_scrolling_text(
+                    primary_text,
+                    text_x_value,
+                    y_value,
+                    color,
+                    FontPurpose.LIST,
+                    render_mode,
+                    viewport_width=text_available_width,
+                    scroll_offset=scroll_amt * 8
+                )
+            else:
+                Display.render_text(
+                    primary_text,
+                    text_x_value,
+                    y_value,
+                    color,
+                    FontPurpose.LIST,
+                    render_mode,
+                    crop_w=text_available_width,
+                    crop_h=None
+                )
         self.prev_index = self.selected
 
     def get_img_x_starting(self):
