@@ -1,0 +1,28 @@
+{
+  "label": "PC-88",
+  "icon": "pc88.png",
+  "iconsel": "pc88_sel.png",
+  "themecolor": "",
+  "launch": "../../spruce/scripts/emu/standard_launch.sh",
+  "extlist": "d88|u88|m3u",
+  "launchlist": [],
+  "menuOptions": {
+    "Governor": {
+      "display": "CPU Mode",
+      "options": [
+        "Smart",
+        "Performance",
+        "Overclock"
+      ],
+      "selected": "Smart",
+      "overrides": {}
+    }
+  },
+  "sortOrder": 6850,
+  "brand": "NEC",
+  "type": "pc",
+  "releaseYear": 1981,
+  "default_emulator": "quasi88",
+  "scaling_min_freq": 816000,
+  "alternativeFolderNames": ["PC-8801", "PC8801", "NECPC88"]
+}

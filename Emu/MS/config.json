@@ -21,6 +21,7 @@
       "display": "Retroarch Core",
       "options": [
         "genesis_plus_gx",
+        "arq_gen",
         "picodrive",
         "gearsystem"
       ],

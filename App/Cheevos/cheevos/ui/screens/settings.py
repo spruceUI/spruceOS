@@ -10,6 +10,7 @@ from cheevos.ui import format as fmt
 from cheevos.ui import strings
 from cheevos.ui.context import AppContext
 from cheevos.ui.pyui.primitives import Button
+from cheevos.ui.pyui.status_bar import Hint, Verb
 from cheevos.ui.pyui.views import MenuItem, choose
 from cheevos.ui.screens.common import message, pick, prompt
 from cheevos.ui.screens.setup import change_key
@@ -191,6 +192,9 @@ def show_settings(ctx: AppContext) -> None:
         "clear": lambda: _clear_images(ctx),
     }
     selected = 0
-    while choice := choose(strings.SETTINGS, _items(ctx), selected=selected, full_status=True):
+    hints: list[Hint] = [(Button.A, Verb.SELECT)]  # rows toggle and act, as in Spruce's settings
+    while choice := choose(
+        strings.SETTINGS, _items(ctx), selected=selected, full_status=True, hints=hints
+    ):
         selected = choice.index
         actions[choice.item.key]()

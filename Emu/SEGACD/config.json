@@ -27,7 +27,8 @@
       "display": "Retroarch Core",
       "options": [
         "picodrive",
-        "genesis_plus_gx"
+        "genesis_plus_gx",
+        "arq_gen"
       ],
       "selected": "picodrive",
       "overrides": {}

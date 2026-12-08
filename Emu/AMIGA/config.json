@@ -48,8 +48,7 @@
       "options": [
         "uae4arm",
         "puae2021",
-        "puae",
-        "km_puae_xtreme_amped"
+        "puae"
       ],
       "selected": "uae4arm",
       "overrides": {},

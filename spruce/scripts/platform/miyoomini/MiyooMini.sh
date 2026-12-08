@@ -314,8 +314,18 @@ set_backlight() {
     [ "$value" -gt 10 ] && value=10
 
     jq ".backlight = $value" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+    # Drive the pwm ourselves, same mapping as device_init and PyUI, and only hand
+    # keymon the value. Without --no-ui-refresh the helper sends a fake KEY_ENTER,
+    # which is START on the Mini and lands in the game on every step (#1860).
+    # keymon re-applies its value when it handles a key, so give it the new one
+    # before the pwm. Keep the old refresh only when there is no pwm to write.
     # Should we get this from path or always from PyUI?
-    /mnt/SDCARD/App/PyUI/main-ui/devices/miyoo/mini/set_shared_memory 1 "$value"
+    local shm=/mnt/SDCARD/App/PyUI/main-ui/devices/miyoo/mini/set_shared_memory
+    if [ -w "$BRIGHTNESS_FILE" ]; then
+        "$shm" 1 "$value" --no-ui-refresh
+        echo "$((value * 10))" 2>/dev/null > "$BRIGHTNESS_FILE" && return 0
+    fi
+    "$shm" 1 "$value"
 }
 
 device_backlight_down() {

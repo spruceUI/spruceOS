@@ -21,7 +21,8 @@
       "display": "Retroarch Core",
       "options": [
         "stella2014",
-        "stella2023"
+        "stella2023",
+        "arq_atr"
       ],
       "selected": "stella2014",
       "overrides": {}

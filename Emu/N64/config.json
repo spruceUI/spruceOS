@@ -27,7 +27,7 @@
         "mupen64plus-pow2",
         "km_ludicrousn64_2k22_xtreme_amped",
         "mupen64plus_next",
-        "armn64"
+        "arq_n64"
       ],
       "selected": "mupen64plus-standalone",
       "overrides": {},
@@ -45,7 +45,7 @@
         "mupen64plus-pow2",
         "km_ludicrousn64_2k22_xtreme_amped",
         "mupen64plus_next",
-        "armn64"
+        "arq_n64"
       ],
       "selected": "mupen64plus-standalone",
       "overrides": {},
@@ -98,7 +98,7 @@
         "mupen64plus_next",
         "mupen64plus-standalone",
         "mupen64plus-pow2",
-        "armn64"
+        "arq_n64"
       ],
       "selected": "km_ludicrousn64_2k22_xtreme_amped",
       "overrides": {},

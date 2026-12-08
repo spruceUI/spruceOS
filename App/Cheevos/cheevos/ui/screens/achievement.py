@@ -13,6 +13,7 @@ from cheevos.ui.context import AppContext
 from cheevos.ui.pyui import image_frames
 from cheevos.ui.pyui import primitives as ui
 from cheevos.ui.pyui.primitives import Align, Button, Text
+from cheevos.ui.pyui.status_bar import Hint
 from cheevos.ui.screens.common import PADDING, fullscreen
 from cheevos.ui.screens.rows import rarity
 
@@ -87,7 +88,8 @@ def show_achievement(
             if detail is not None:
                 achievement = enrich_achievement(achievement, detail)
                 players, players_hardcore = detail.num_distinct_players, detail.num_players_hardcore
-        hints = [(Button.A, strings.HINT_FULL_SCREEN)] if screenshot is not None else []
+        hints: list[Hint] = [(Button.A, strings.HINT_FULL_SCREEN)] if screenshot is not None else []
+        hints.append((Button.B, ui.Verb.BACK))
         if hide:
             hints.append((Button.X, strings.HINT_REVEAL))
         area = ui.begin(game_title, hints)

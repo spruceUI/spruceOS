@@ -415,13 +415,23 @@ class MiyooMiniCommon(MiyooDevice):
 
     def _set_lumination_to_config(self):
         # Miyoo internally has lumination but it does not work
-        self._update_stock_config("brightness", self.system_config.backlight)
-        self.miyoo_mini_flip_shared_memory_writer.set_brightness(self.system_config.backlight)
-        self._write_backlight_pwm(self.system_config.backlight)
+        backlight = self.system_config.backlight
+        self._update_stock_config("brightness", backlight)
+        # The shared memory helper follows its write with a fake KEY_ENTER to wake
+        # keymon. That is START on the Mini, and apps act on it (#1860). When we
+        # drive the pwm ourselves keymon only needs the value, not the key. Hand it over first:
+        # keymon re-applies that value when it handles a key, so a press between
+        # the two writes would otherwise bring the old level back.
+        writer = self.miyoo_mini_flip_shared_memory_writer
+        if os.path.exists(self.BACKLIGHT_PWM_DUTY_CYCLE):
+            writer.set_brightness(backlight, refresh_ui=False)
+            if self._write_backlight_pwm(backlight):
+                return
+        writer.set_brightness(backlight)
 
     def _write_backlight_pwm(self, backlight):
         """
-        Drive the backlight ourselves.
+        Drive the backlight ourselves. Returns True once the level is written.
 
         keymon is running and does pick up the shared memory write above, but on
         the OG Mini and the V4 that never reached the panel, so the backlight
@@ -430,14 +440,16 @@ class MiyooMiniCommon(MiyooDevice):
         sets at boot, against the same period of 1000.
         """
         if not os.path.exists(self.BACKLIGHT_PWM_DUTY_CYCLE):
-            return
+            return False
 
         try:
             duty_cycle = max(0, min(10, int(backlight))) * 10
             with open(self.BACKLIGHT_PWM_DUTY_CYCLE, "w") as f:
                 f.write(str(duty_cycle))
+            return True
         except Exception as e:
             PyUiLogger.get_logger().warning(f"Could not set backlight pwm: {e}")
+            return False
 
     DISPLAY_DEVICE = "/dev/mi_disp"
     DISPLAY_CONTROL_NODE = "/proc/mi_modules/mi_disp/mi_disp0"

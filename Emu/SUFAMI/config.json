@@ -16,6 +16,12 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": ["snes9x", "arq_snes"],
+      "selected": "snes9x",
+      "overrides": {}
     }
   },
   "sortOrder": 6300,

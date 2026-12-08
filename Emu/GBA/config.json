@@ -20,12 +20,12 @@
     "Emulator": {
       "display": "Retroarch Core",
       "options": [
-        "armgba",
+        "arq_gba",
         "gpsp",
         "mgba",
         "pokedaisy_gba"
       ],
-      "selected": "armgba",
+      "selected": "arq_gba",
       "overrides": {},
       "devices": [
         "MIYOO_A30",
@@ -42,11 +42,11 @@
     "Emulator_MiyooMini": {
       "display": "Retroarch Core",
       "options": [
-        "armgba",
+        "arq_gba",
         "gpsp",
         "mgba"
       ],
-      "selected": "armgba",
+      "selected": "arq_gba",
       "overrides": {},
       "devices": [
         "MIYOO_MINI_FAMILY"
@@ -57,7 +57,7 @@
   "brand": "Nintendo",
   "type": "handheld",
   "releaseYear": 2001,
-  "default_emulator": "armgba",
+  "default_emulator": "arq_gba",
   "scaling_min_freq": 816000,
   "alternativeFolderNames": ["GAMEBOYADVANCE","agb"]
 }

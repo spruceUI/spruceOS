@@ -288,9 +288,7 @@ setup_for_retroarch() {
 
 	export CORE_DIR="$RA_DIR/.retroarch/cores64"
 
-	if [ "$CORE" = "uae4arm" ]; then
-		export LD_LIBRARY_PATH=$EMU_DIR:$LD_LIBRARY_PATH
-	elif [ "$CORE" = "easyrpg" ]; then
+	if [ "$CORE" = "easyrpg" ]; then
 		export LD_LIBRARY_PATH=$EMU_DIR/lib-trimui:$LD_LIBRARY_PATH:$EMU_DIR/lib-Flip
 	elif [ "$CORE" = "genesis_plus_gx" ] && [ "$DISPLAY_ASPECT_RATIO" = "16:9" ]; then
 		use_gpgx_wide="$(get_config_value '.menuOptions."Emulator Settings".genesisPlusGXWide.selected' "False")"

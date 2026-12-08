@@ -1,4 +1,4 @@
-"""Images the bridge generates at runtime (button glyphs, swatches), and pixel helpers.
+"""Images the bridge generates at runtime (swatches), and pixel helpers.
 
 They go to a scratch directory (RAM-backed on devices) and are drawn with PyUI's
 ``Display.render_image`` like any theme asset. That matters for translucency: the Miyoo
@@ -119,24 +119,6 @@ def luma(color: RGB) -> float:
         Brightness, 0-255.
     """
     return 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2]
-
-
-def inside_rounded(px: float, py: float, width: float, height: float, radius: float) -> bool:
-    """Whether a point lies inside a rounded rectangle at the origin.
-
-    Args:
-        px: Point x.
-        py: Point y.
-        width: Rectangle width.
-        height: Rectangle height.
-        radius: Corner radius (half the size: a circle).
-
-    Returns:
-        ``True`` if inside.
-    """
-    cx = min(max(px, radius), width - radius)
-    cy = min(max(py, radius), height - radius)
-    return (px - cx) ** 2 + (py - cy) ** 2 <= radius**2
 
 
 def surface_rgba(surface: object) -> tuple[int, int, bytes]:

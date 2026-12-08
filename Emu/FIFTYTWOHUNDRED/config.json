@@ -16,6 +16,12 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": ["a5200", "arq_atr"],
+      "selected": "a5200",
+      "overrides": {}
     }
   },
   "sortOrder": 600,

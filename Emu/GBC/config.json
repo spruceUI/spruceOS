@@ -20,7 +20,7 @@
     "Emulator": {
       "display": "Retroarch Core",
       "options": [
-        "armgba",
+        "arq_gba",
         "gambatte",
         "mgba",
         "pokedaisy_gbc"
@@ -42,7 +42,7 @@
     "Emulator_MiyooMini": {
       "display": "Retroarch Core",
       "options": [
-        "armgba",
+        "arq_gba",
         "gambatte",
         "mgba"
       ],

@@ -16,6 +16,12 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": ["atari800", "arq_atr"],
+      "selected": "atari800",
+      "overrides": {}
     }
   },
   "sortOrder": 800,

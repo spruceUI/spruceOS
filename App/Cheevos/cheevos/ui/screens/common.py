@@ -49,14 +49,15 @@ def prompt(title: str, paragraphs: Sequence[str], hints: Sequence[Hint]) -> Butt
             return pressed
 
 
-def busy(title: str, text: str) -> None:
+def busy(title: str, text: str, hints: Sequence[Hint] = ()) -> None:
     """Draw a single "working…" frame (no input wait) before a blocking operation.
 
     Args:
         title: Top-bar text.
         text: What is happening.
+        hints: Button hints (none: nothing can be pressed).
     """
-    area = ui.begin(title)
+    area = ui.begin(title, hints)
     ui.text(text, area.width // 2, area.y + area.height // 2, align=Align.MIDDLE_CENTER)
     ui.end()
 
@@ -73,7 +74,7 @@ def wait_while(title: str, text: str, working: Callable[[], bool]) -> bool:
         ``True`` once the work is over; ``False`` if B was pressed first.
     """
     while working():
-        busy(title, text)
+        busy(title, text, [(Button.B, ui.Verb.BACK)])
         if ui.wait_for({Button.B}) is Button.B:
             return False
     return True

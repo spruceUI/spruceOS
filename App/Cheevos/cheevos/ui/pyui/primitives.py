@@ -15,6 +15,7 @@ from pathlib import Path
 
 from cheevos.ui.pyui import generated, status_bar
 from cheevos.ui.pyui.buttons import Button
+from cheevos.ui.pyui.status_bar import Verb
 from cheevos.ui.pyui.text import (
     Text,
     displayable,
@@ -31,6 +32,7 @@ __all__ = [
     "Area",
     "Button",
     "Text",
+    "Verb",
     "accent_color",
     "ask_text",
     "begin",
@@ -113,7 +115,8 @@ def begin(title: str, hints: Sequence[status_bar.Hint] = ()) -> Area:
 
     Args:
         title: Top-bar text.
-        hints: Button hints for the bottom bar, e.g. ``[(Button.A, "Full screen")]``.
+        hints: Button hints for the bottom bar, in PyUI's order (A, B, then the screen's
+            own), e.g. ``[(Button.B, Verb.BACK), (Button.X, "Reveal")]``.
 
     Returns:
         The drawable area between the bars.
@@ -417,7 +420,7 @@ def ask_text(
         initial: Text to start with.
         secret: The text is a secret (the API key). PyUI logs any text it fails to draw, which
             happens when memory runs low, so its log is muted while the keyboard is open.
-        hints: Button hints for the bottom bar (PyUI's keyboard shows none).
+        hints: Button hints for the bottom bar, instead of PyUI's "A Okay / B Back".
 
     Returns:
         The entered text, or ``None`` if the user cancelled.

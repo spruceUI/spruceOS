@@ -8,9 +8,12 @@ Anbernic*)
     GPTOKEYB2="$ESUDO env LD_LIBRARY_PATH=/mnt/SDCARD/App/PyUI/dll-mali:$LD_LIBRARY_PATH SDL_GAMECONTROLLERCONFIG=$SDL_GAMECONTROLLERCONFIG LD_PRELOAD=$controlfolder/libinterpose.${DEVICE_ARCH}.so $controlfolder/gptokeyb2 $ESUDOKILL"
     GPTOKEYB="$ESUDO env LD_LIBRARY_PATH=/mnt/SDCARD/App/PyUI/dll-mali:$LD_LIBRARY_PATH SDL_GAMECONTROLLERCONFIG=$SDL_GAMECONTROLLERCONFIG $controlfolder/gptokeyb $ESUDOKILL"
 
-    # Keyboard-driven ports (gptokeyb -c) need the vendor SDL2; pad-driven ones need dll-mali.
+    # A port with a gptokeyb mapping needs SDL to open the uinput device. dll-mali's SDL has no
+    # udev and is told by pm_platform_helper; a script that never calls it gets the vendor SDL2
+    # (2.0.12), which finds the device itself.
     # Must run before the port sources its runtime (love.txt bakes LD_LIBRARY_PATH in).
-    if grep -qE '\$GPTOKEYB2?[^&|;]*[[:space:]]-c[[:space:]]' "$0" 2>/dev/null; then
+    if grep -qE '\$GPTOKEYB2?[^&|;]*[[:space:]]-c[[:space:]]' "$0" 2>/dev/null &&
+        ! grep -q 'pm_platform_helper' "$0" 2>/dev/null; then
         export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/h700/lib64/sdl2:$LD_LIBRARY_PATH"
         # The pad map is numbered for dll-mali, which puts three phantom keys (ESC, VOL-, VOL+)
         # first; the vendor SDL2 counts the pad from b0. Shift it for ports that read the pad too.
@@ -24,7 +27,7 @@ Anbernic*)
         fi
     fi
 
-    # Point SDL at gptokeyb's uinput keyboard once it appears.
+    # Point SDL at gptokeyb's uinput keyboard and mouse once it appears (3 = mouse + keyboard).
     pm_platform_helper() {
         [ -n "$SDL_EVDEV_DEVICES" ] && return 0
         i=0
@@ -33,7 +36,7 @@ Anbernic*)
                 [ -r "$d/device/name" ] || continue
                 case "$(cat "$d/device/name" 2>/dev/null)" in
                     "Fake Keyboard Mouse"|"Fake Keyboard")
-                        export SDL_EVDEV_DEVICES="/dev/input/$(basename "$d")"
+                        export SDL_EVDEV_DEVICES="3:/dev/input/$(basename "$d")"
                         return 0
                         ;;
                 esac

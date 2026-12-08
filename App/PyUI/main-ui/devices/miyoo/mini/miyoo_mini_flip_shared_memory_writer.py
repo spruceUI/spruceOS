@@ -24,12 +24,18 @@ class MiyooMiniFlipSharedMemoryWriter:
         script_dir = Path(__file__).resolve().parent
         self.shared_memory_executable = script_dir / 'set_shared_memory'
 
-    def _set_value(self, key: int, value: int):
-        """Internal helper to call the binary."""
+    def _set_value(self, key: int, value: int, refresh_ui: bool = True):
+        """Internal helper to call the binary.
+
+        By default the binary follows the write with a fake KEY_ENTER (START on
+        the Mini) so keymon picks the value up. Pass refresh_ui=False when the
+        caller has already applied the value itself.
+        """
+        args = [str(self.shared_memory_executable), str(key), str(value)]
+        if not refresh_ui:
+            args.append("--no-ui-refresh")
         try:
-            ProcessRunner.run(
-                [str(self.shared_memory_executable), str(key), str(value)]
-            )
+            ProcessRunner.run(args)
         except subprocess.CalledProcessError as e:
             PyUiLogger.get_logger().error(f"Failed to set shared memory key {key} to {value}: {e}")
 
@@ -37,8 +43,8 @@ class MiyooMiniFlipSharedMemoryWriter:
     def set_volume(self, value: int):
         self._set_value(self.MONITOR_VOLUME, value)
 
-    def set_brightness(self, value: int):
-        self._set_value(self.MONITOR_BRIGHTNESS, value)
+    def set_brightness(self, value: int, refresh_ui: bool = True):
+        self._set_value(self.MONITOR_BRIGHTNESS, value, refresh_ui)
 
     def set_keymap(self, value: int):
         self._set_value(self.MONITOR_KEYMAP, value)
