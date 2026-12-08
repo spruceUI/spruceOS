@@ -41,9 +41,11 @@ export_igm_language() {
 	# words stay unless they match an English default. A relative font path is
 	# relative to the source file, so make it absolute.
 	if jq --slurpfile lang "$_igm_lang_file" --slurpfile def "$_igm_default" \
-		--arg dir "${_igm_src%/*}" '
+		--arg dir "${_igm_src%/*}" --arg platform "${PLATFORM:-}" '
 		($lang[0].inGameMenu // empty) as $m
-		| def tr: with_entries(.value |= (if type == "string" then ($m[.] // .) else . end));
+		# The Miyoo Mini bitmap font stops at U+00FF.
+		| def fits: $platform != "MiyooMini" or (explode | all(. < 256));
+		def tr: with_entries(.value |= (if type == "string" then (($m[.] // .) as $t | if ($t | fits) then $t else . end) else . end));
 		.text = ((($def[0].text // {}) + (.text // {})) | tr)
 		| .labels = (({"pico8": "PICO-8 Menu"} + ($def[0].labels // {}) + (.labels // {})) | tr)
 		| if (.font.path? | type) == "string" and (.font.path | startswith("/") | not)
