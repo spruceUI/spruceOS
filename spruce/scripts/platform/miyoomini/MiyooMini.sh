@@ -423,7 +423,7 @@ mini_reenable_buttons() {
 }
 
 # The Mini kernels (4.9.84 #968, #1136, #1313) have no zram module, 
-# we're shipping our own
+# so we're shipping our own built from SigmaStar's references
 device_supports_zram() {
     return 0
 }
