@@ -772,6 +772,10 @@ class Language:
         return cls._data.get("enterKidMode","Enter Kid Mode")
 
     @classmethod
+    def enter_kid_list_mode(cls):
+        return cls._data.get("enterKidListMode","Enter Kid Mode (Single List)")
+
+    @classmethod
     def year(cls):
         return cls._data.get("Year","Year")
 
