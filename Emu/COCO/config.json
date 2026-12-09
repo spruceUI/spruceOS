@@ -5,7 +5,7 @@
     "themecolor": "64A8BD",
     "launch": "../../spruce/scripts/emu/standard_launch.sh",
     "subfolder_launch_file": "xroar",
-    "extlist": "ccc|cas",
+    "extlist": "cas|wav|vdk|dsk|os9|dmk|bin|dgn|cco|hex|s19|k7|sn|ram|rom|ccc|bas|asc|vhd|ide|img",
     "launchlist": [],
     "menuOptions": {
         "Governor": {
@@ -17,25 +17,34 @@
             ],
             "selected": "Smart",
             "overrides": {}
+        },
+        "Emulator_64": {
+            "display": "Emulator",
+            "options": [
+                "XRoar",
+                "librexroar"
+            ],
+            "selected": "librexroar",
+            "overrides": {},
+            "devices": [
+                "TRIMUI_A133P",
+                "TRIMUI_SMART_PRO_S",
+                "MIYOO_FLIP",
+                "GKD_PIXEL2",
+                "ANBERNIC_RGXX",
+                "DARKMOSS",
+                "AISLPC",
+                "OAKMOSS_A133P"
+            ]
         }
     },
     "sortOrder": 1300,
     "brand": "Tandy",
     "type": "pc",
     "releaseYear": 1980,
-    "default_emulator": "xroar",
-    "devices": [
-    "TRIMUI_A133P",
-    "TRIMUI_SMART_PRO_S",
-    "MIYOO_FLIP",
-    "GKD_PIXEL2",
-    "ANBERNIC_RGXX",
-    "DARKMOSS",
-    "AISLPC",
-    "OAKMOSS_A133P"
-    ],
+    "default_emulator": "librexroar",
     "scaling_min_freq": 1008000,
     "alternativeFolderNames": [
-        "xroar"
+        "xroar", "dragon", "tandy"
     ]
 }

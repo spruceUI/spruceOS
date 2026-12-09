@@ -136,6 +136,7 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "vice_x64": ["VICE x64"],
         "vice_xvic": ["VICE xvic"],
         "x1": ["x1"],
+        "librexroar": ["xroar"],
         "yabasanshiro": ["YabaSanshiro"]
     }
 

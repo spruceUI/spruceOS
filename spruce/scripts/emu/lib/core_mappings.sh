@@ -128,6 +128,7 @@ get_core_folder() {
         "vice_x64_libretro.so") echo "VICE x64" ;;
         "vice_xvic_libretro.so") echo "VICE xvic" ;;
         "x1_libretro.so") echo "x1" ;;
+        "librexroar_libretro.so") echo "xroar" ;;
         "yabasanshiro_libretro.so") echo "YabaSanshiro" ;;
         *) echo "UNKNOWN" ;;
     esac
