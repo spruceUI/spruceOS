@@ -16,8 +16,15 @@ seed_yabasanshiro_data() {
 	YABA_SEED="$EMU_DIR/.yabasanshiro"
 	YABA_DATA="$YABA_HOME/.yabasanshiro"
 
+	YABA_ES_SEED="$EMU_DIR/.emulationstation"
+	YABA_ES_DATA="$YABA_HOME/.emulationstation"
+
 	if [ ! -d "$YABA_DATA" ] && [ -d "$YABA_SEED" ]; then
 		mkdir -p "$YABA_HOME" && cp -a "$YABA_SEED" "$YABA_HOME/"
+	fi
+
+	if [ ! -d "$YABA_ES_DATA" ] && [ -d "$YABA_ES_SEED" ]; then
+		mkdir -p "$YABA_HOME" && cp -a "$YABA_ES_SEED" "$YABA_HOME/"
 	fi
 }
 
@@ -29,6 +36,7 @@ run_yabasanshiro() {
 	/mnt/SDCARD/spruce/scripts/asound-setup.sh "$EMU_DIR"
 	SATURN_BIOS="/mnt/SDCARD/BIOS/saturn_bios.bin"
 	KEYMAP_FILE="$YABA_DATA/keymapv2.json"
+	ES_CFG_FILE="$YABA_ES_DATA/es_temporaryinput.cfg"
 	YABASANSHIRO="./yabasanshiro"
 	case "$PLATFORM" in
 		"Flip")
@@ -130,12 +138,11 @@ seed_yaba_pad() {
 # The menu button comes from .emulationstation/es_temporaryinput.cfg, matched by GUID then name; that pad's entry is
 # replaced with the table's at each launch, since one pad name can carry two numberings.
 apply_yaba_es_entry() {
-	cfg="$EMU_DIR/.emulationstation/es_temporaryinput.cfg"
 	name=$(sed -n 's/.*deviceName="\([^"]*\)".*/\1/p' "$1" | head -1)
-	[ -f "$cfg" ] || { mkdir -p "${cfg%/*}" && printf '<?xml version="1.0"?>\n<inputList>\n</inputList>\n' > "$cfg"; }
+	[ -f "$ES_CFG_FILE" ] || { mkdir -p "${ES_CFG_FILE%/*}" && printf '<?xml version="1.0"?>\n<inputList>\n</inputList>\n' > "$ES_CFG_FILE"; }
 	awk -v tag="deviceName=\"$name\"" -v snip="$1" '
 		/<inputConfig / && index($0, tag) { skip = 1 }
 		skip { if (/<\/inputConfig>/) skip = 0; next }
 		/<\/inputList>/ { while ((getline l < snip) > 0) print l }
-		{ print }' "$cfg" > "$cfg.tmp" && mv "$cfg.tmp" "$cfg"
+		{ print }' "$ES_CFG_FILE" > "$ES_CFG_FILE.tmp" && mv "$ES_CFG_FILE.tmp" "$ES_CFG_FILE"
 }
