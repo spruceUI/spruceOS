@@ -17,6 +17,18 @@ temp_path="$TMP_DIR/${theme_name}.7z"
 final_path="$ARCHIVE_DIR/preMenu/${theme_name}.7z"
 
 start_pyui_message_writer
+
+# Ask first when the theme is already installed; no answer in 60s counts as no.
+if [ -d "/mnt/SDCARD/Themes/$theme_name" ]; then
+	log_and_display_message "$theme_name is already installed.\n\nOverwrite it with the newest version?\nYour tweaks saved in the theme will reset to the new defaults.\n\nPress A to overwrite, or B to cancel."
+	sleep 0.5
+	if ! confirm 60; then
+		log_and_display_message "Download of $theme_name cancelled."
+		sleep 2
+		exit 1
+	fi
+fi
+
 log_and_display_message "Now downloading $theme_name!"
 
 TARGET_SIZE_BYTES="$(get_remote_filesize_bytes "$theme_url")"

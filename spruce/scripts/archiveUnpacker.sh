@@ -142,6 +142,70 @@ display_unpack_status() {
     fi
 }
 
+# Drop resized copies the archive doesn't carry; kept ones were just overwritten.
+# Sized images stay when the archive carries a sized config (PyUI won't remake them then).
+remove_stale_sized_copies() {
+    members="$1"
+
+    printf '%s\n' "$members" |
+        sed -n 's#^mnt/SDCARD/Themes/\([^/][^/]*\)/.*#\1#p' |
+        sort -u |
+        while IFS= read -r theme_name; do
+            [ -n "$theme_name" ] || continue
+            theme_path="$THEME_DIR/$theme_name"
+            [ -d "$theme_path" ] || continue
+
+            shipped_list=""
+            while IFS= read -r member; do
+                case "$member" in
+                "mnt/SDCARD/Themes/$theme_name/"*)
+                    shipped_list="$shipped_list${member#"mnt/SDCARD/Themes/$theme_name/"}
+"
+                    ;;
+                esac
+            done <<EOF
+$members
+EOF
+            [ -n "$shipped_list" ] || continue
+
+            for existing in "$theme_path"/config_*.json; do
+                [ -f "$existing" ] || continue
+                name=$(basename "$existing")
+                if printf '%s\n' "$shipped_list" | grep -qxF "$name"; then
+                    continue
+                fi
+                if printf '%s\n' "$shipped_list" | grep -qxF "config.json"; then
+                    log_message "Unpacker: Removing stale derived copy $existing"
+                    rm -f "$existing"
+                fi
+            done
+
+            for base in skin icons; do
+                for folder in "$theme_path"/${base}_*; do
+                    [ -d "$folder" ] || continue
+                    [ -L "$folder" ] && continue
+                    folder_name=$(basename "$folder")
+                    size=${folder_name#*_}
+                    if printf '%s\n' "$shipped_list" | grep -qxF "$folder_name"; then
+                        continue
+                    fi
+                    if printf '%s\n' "$shipped_list" | grep -q "^${folder_name}/"; then
+                        continue
+                    fi
+                    if ! printf '%s\n' "$shipped_list" | grep -qxF "$base" &&
+                        ! printf '%s\n' "$shipped_list" | grep -q "^${base}/"; then
+                        continue
+                    fi
+                    if printf '%s\n' "$shipped_list" | grep -qxF "config_${size}.json"; then
+                        continue
+                    fi
+                    log_message "Unpacker: Removing stale derived copy $folder"
+                    rm -rf "$folder"
+                done
+            done
+        done
+}
+
 # Function to unpack archives from a specified directory
 unpack_archives() {
     dir="$1"
@@ -174,6 +238,7 @@ unpack_archives() {
                 ! printf '%s\n' "$member_paths" | grep -qvE '^mnt(/SDCARD(/.*)?)?$' &&
                 ! printf '%s\n' "$member_paths" | grep -qE '(^|/)\.\.(/|$)'; then
                 if 7zr x -aoa "$archive" -o/; then
+                    remove_stale_sized_copies "$member_paths"
                     rm -f "$archive"
                     log_message "Unpacker: Unpacked and removed: $archive_name.7z"
                     archive_status="success"
