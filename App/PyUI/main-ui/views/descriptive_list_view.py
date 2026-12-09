@@ -160,12 +160,15 @@ class DescriptiveListView(ListView):
             value_scroll_text = None
             if(value_text is not None):
                 max_value_text_length = Theme.scale_with_width_multiplier(25)
-                value_content = value_text[1:-1].strip()
-                if actual_index == self.selected:
-                    value_scroll_text = "< " + value_content + " >"
-                    value_text = "< " + value_content[:max_value_text_length] + " >"
-                elif(len(value_text) > max_value_text_length):
-                    value_text = "< " + value_content[:max_value_text_length-3] + "... >"
+                if(len(value_text) > max_value_text_length):
+                    value_content = value_text[1:-1].strip()
+                    if actual_index == self.selected:
+                        value_scroll_text = "< " + value_content + " >"
+                        value_text = "< " + value_content[:max_value_text_length] + " >"
+                    else:
+                        value_text = "< " + value_content[:max_value_text_length-3] + "... >"
+                elif not (value_text.startswith("<") and value_text.endswith(">")):
+                    value_text = "< " + value_text + " >"
 
                 value_width = self._get_value_width(value_text)
                 title_right_edge -= value_width + text_offset
@@ -177,7 +180,11 @@ class DescriptiveListView(ListView):
             title_crop_w = None
             if(primary_text):
                 cut_text = self._cut_title(primary_text, title_room)
-                if(actual_index == self.selected and self.scroll_value_text_amount > 0):
+                if(
+                    actual_index == self.selected
+                    and cut_text != primary_text
+                    and self.scroll_value_text_amount > 0
+                ):
                     title_crop_w = title_room
                 else:
                     primary_text = cut_text
