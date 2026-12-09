@@ -68,6 +68,24 @@ case "$PLATFORM" in
     load_module lz4
     load_module zram
     ;;
+    	
+  "MiyooMini")
+    # zsmalloc and zram modules were Built using docs from SigmaStar
+	  MODULE_DIR="/mnt/SDCARD/spruce/miyoomini/modules"
+	  load_module zsmalloc
+	  load_module zram
+	
+	  # mdev creates /dev/zram0 from the hotplug handler, which is not instant --
+    # going straight to mkswap here fails with "No such file or directory".
+    i=0
+    while [ ! -e /dev/zram0 ] && [ $i -lt 20 ]; do i=$((i+1)); sleep 1; done
+    [ -e /dev/zram0 ] || { echo "zram never appeared."; exit 1; }
+	
+	  # Reclaim earlier than the default 1250 kB so cold pages actually reach zram
+    # rather than the kernel simply running the box down to its watermark. 2000 is
+    # SigmaStar's suggested value for this SoC.
+    echo 2000 > /proc/sys/vm/min_free_kbytes 2>/dev/null
+	;;
   *)
     # Flip / Pixel2: use the kernel's module loader if available.
     # A30: zram is built into the stock kernel, so there is nothing to load.

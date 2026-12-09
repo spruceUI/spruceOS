@@ -21,8 +21,49 @@ mount_ext4() {
 	mount -o loop "/mnt/SDCARD/Persistent/.32bit_merge/ext4.img" "/mnt/SDCARD/Persistent/.32bit_merge/ext4" || die "Failed to mount ext4.img"
 }
 
+# Links are copied as they are, so relative ones like ../../bin/busybox still resolve.
+mirror_dir() {
+	for entry in "$1"/* "$1"/.[!.]*; do
+		[ -e "$entry" ] || [ -L "$entry" ] || continue
+		name="${entry##*/}"
+		[ "$name" = "${3:-}" ] && continue
+		if [ -L "$entry" ]; then
+			cp -P "$entry" "$2/$name"
+		elif [ -d "$entry" ]; then
+			mkdir "$2/$name" && mount --rbind "$entry" "$2/$name"
+		else
+			ln -s "$entry" "$2/$name"
+		fi || die "Could not mirror $entry"
+	done
+}
+
+# For Flip kernels without overlayfs.
+mirror_usr() {
+	usr_ro=/run/spruce-usr-ro
+	usr_new=/run/spruce-usr
+	mkdir -p "$usr_ro" "$usr_new"
+	mount --rbind /usr "$usr_ro" || die "Bind of /usr failed"
+	mount -t tmpfs -o mode=755 spruce-usr "$usr_new" || die "tmpfs for /usr failed"
+	mirror_dir "$usr_ro" "$usr_new" lib
+	mkdir "$usr_new/lib"
+	mirror_dir "$usr_ro/lib" "$usr_new/lib"
+	add_32bit_libs "$usr_new"
+	mount --rbind "$usr_new" /usr || die "Bind mount to /usr failed"
+}
+
+add_32bit_libs() {
+	ln -s /mnt/SDCARD/Persistent/.32bit_chroot/usr/lib32/ "$1/lib32"
+	ln -s /mnt/SDCARD/Persistent/.32bit_chroot/usr/lib32/ "$1/l32"
+	ln -s /mnt/SDCARD/Persistent/.32bit_chroot/usr/lib32/ "$1/arm-linux-gnueabihf"
+	cp /mnt/SDCARD/spruce/flip/ld-linux-armhf.so.3 "$1/lib/"
+}
+
 bind_usr() {
-	mount -t overlay overlay -o lowerdir=/usr,upperdir=/mnt/SDCARD/Persistent/.32bit_merge/ext4/usr/upper,workdir=/mnt/SDCARD/Persistent/.32bit_merge/ext4/usr/work /mnt/SDCARD/Persistent/.32bit_merge/ext4/usr/merged_usr || die "Overlay mount failed"
+	if ! mount -t overlay overlay -o lowerdir=/usr,upperdir=/mnt/SDCARD/Persistent/.32bit_merge/ext4/usr/upper,workdir=/mnt/SDCARD/Persistent/.32bit_merge/ext4/usr/work /mnt/SDCARD/Persistent/.32bit_merge/ext4/usr/merged_usr; then
+		echo "Overlay mount failed, mirroring /usr on a tmpfs instead"
+		mirror_usr
+		exit 0
+	fi
 	mount --bind "/mnt/SDCARD/Persistent/.32bit_merge/ext4/usr/merged_usr" /usr || die "Bind mount to /usr failed"
 }
 
@@ -42,11 +83,7 @@ if ! image_is_ext4; then
 
 	bind_usr
 
-	ln -s /mnt/SDCARD/Persistent/.32bit_chroot/usr/lib32/ /usr/lib32
-	ln -s /mnt/SDCARD/Persistent/.32bit_chroot/usr/lib32/ /usr/l32
-	ln -s /mnt/SDCARD/Persistent/.32bit_chroot/usr/lib32/ /usr/arm-linux-gnueabihf
-
-	cp /mnt/SDCARD/spruce/flip/ld-linux-armhf.so.3 /usr/lib/
+	add_32bit_libs /usr
 
 else
 	mount_ext4

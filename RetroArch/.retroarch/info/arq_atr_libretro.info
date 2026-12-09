@@ -1,6 +1,6 @@
 display_name = "Atari - 2600 / 5200 / 7800 / Lynx / 8-bit (arqATR)"
 authors = "Magnominus"
-supported_extensions = "a26|bin|a52|a78|lnx|lyx|o|bll|atr|atx|xfd|car|rom|xex|cas"
+supported_extensions = "a26|bin|a52|a78|lnx|lyx|o|bll|atr|atx|scp|xfd|car|rom|xex|cas"
 corename = "arqATR"
 manufacturer = "Atari"
 categories = "Emulator"

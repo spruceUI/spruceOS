@@ -8,12 +8,19 @@ device_state=/mnt/SDCARD/Saves/spruce/device_state.log
 UPLOAD_URL="https://spruce-bug-reports.thespruceosteam.workers.dev/upload"
 SPRUCE_VERSION=$(cat /mnt/SDCARD/spruce/spruce 2>/dev/null)
 
+start_pyui_message_writer
+display_message "A bug report is only looked at if you also tell us what went wrong.\n\nAfter it is sent, post your report code with a description of the problem in a GitHub issue or in our Discord.\n\nPress A to continue, or B to cancel."
+sleep 0.5
+if ! confirm; then
+    stop_pyui_message_writer
+    exit 0
+fi
+
 if [ -f $output7z ] ; then
     rm $output7z
 fi
 rm -f "$code_file"
 
-start_pyui_message_writer
 log_and_display_message "Collecting logs for the bug report..."
 
 # Hardware state that the logs don't record. Landing it in Saves/spruce as a
@@ -653,8 +660,13 @@ if upload_report; then
 
     gh_qr_code="$(qr_code -t "https://github.com/spruceUI/spruceOS/issues/new?template=bug_report.yml&report-code=$report_code&version=$SPRUCE_VERSION")"
     display_image_and_text "$gh_qr_code" 50 5 "Bug report sent. Your code is: $report_code\nScan the QR code to create a GitHub issue or use the report code in our Discord to receive support.\n\nPress A to continue." 58
+    reminder="We do not look at reports that come without a description.\n\nPost code $report_code with what went wrong in a GitHub issue or in our Discord.\n\nPress A to finish."
 else
     log_and_display_message "The bug report could not be sent.\n\nPlease post bug_report.7z from your SD card in a GitHub issue or in our Discord to receive support.\n\nPress A to continue."
+    reminder="We do not look at reports that come without a description.\n\nPost bug_report.7z with what went wrong in a GitHub issue or in our Discord.\n\nPress A to finish."
 fi
+acknowledge
+display_message "$reminder"
+sleep 0.5
 acknowledge
 stop_pyui_message_writer
