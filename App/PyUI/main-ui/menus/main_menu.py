@@ -233,12 +233,23 @@ class MainMenu:
             BoxArtResizer.process_rom_folders()
 
 
+    def game_selection_only_menu(self):
+        game_list = Device.get_device().get_system_config().kid_mode_list() or ""
+        if game_list == "Favorites":
+            return self.favorites_menu
+        if game_list == "Recents":
+            return self.recents_menu
+        if game_list.startswith("Collection:"):
+            from menus.games.collections_menu import CollectionsMenu
+            return CollectionsMenu(game_list[len("Collection:"):])
+        from menus.games.just_games_menu import JustGamesMenu
+        return JustGamesMenu()
+
     def run_main_menu_selection(self):
         if Device.get_device().get_system_config().game_selection_only_mode_enabled():
             (Path(__file__).resolve().parent.parent.parent / "pyui_gs_trigger").unlink(missing_ok=True)
-            from menus.games.just_games_menu import JustGamesMenu
             while(True):
-                JustGamesMenu().run_rom_selection()
+                self.game_selection_only_menu().run_rom_selection()
 
         self.check_for_gameswitcher()
         self.check_for_boxart_resizing()

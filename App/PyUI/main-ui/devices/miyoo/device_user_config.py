@@ -462,9 +462,13 @@ class DeviceUserConfig:
     def kid_mode_enabled(self):
         return self.config.get("kidMode", False)
 
-    def set_kid_mode_enabled(self,value):
+    def set_kid_mode_enabled(self,value,game_list=None):
         self.config["kidMode"] = value
+        self.config["kidModeList"] = game_list
         self.save_config()
+
+    def kid_mode_list(self):
+        return self.config.get("kidModeList")
 
     def get_preferred_region(self):
         return self.config.get("preferredRegion", "USA")

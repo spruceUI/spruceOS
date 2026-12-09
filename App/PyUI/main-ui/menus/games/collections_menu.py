@@ -52,6 +52,10 @@ class CollectionsMenu(RomsMenuCommon):
             return self.build_rom_selection_for_collection(self.current_collection)
 
     def run_rom_selection(self) :
+        if(self.current_collection is not None):
+            return self._run_rom_selection_for_rom_list(
+                self.current_collection,
+                self.build_rom_selection_for_collection(self.current_collection))
         return self._run_rom_selection("Collections", verify_system=False)
 
     #def _run_subfolder_menu(self, rom_info : RomInfo) -> list[GridOrListEntry]:
