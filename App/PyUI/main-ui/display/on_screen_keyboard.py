@@ -63,6 +63,7 @@ class OnScreenKeyboard:
         key_h = key_w
         hint_layout = self._prepare_hint_layout(Device.get_device().screen_width())
         _, _, _, hint_strip_height = hint_layout
+        hint_actions = [action for action, _lang_key, _default_label in self._HINT_ITEMS]
         bottom_bar_h = 0
 
         while running:
@@ -176,24 +177,8 @@ class OnScreenKeyboard:
                         self.selected_key_index +=1
                     else:
                         self.selected_key_index = 0
-                elif Controller.last_input() == ControllerInput.L1:
-                    self._activate_action(ControllerInput.L1, keys)
-                elif Controller.last_input() == ControllerInput.R1:
-                    self._activate_action(ControllerInput.R1, keys)
-                elif Controller.last_input() == ControllerInput.B:
-                    should_close, return_value = self._activate_action(ControllerInput.B, keys)
-                    if should_close:
-                        return return_value
-                elif Controller.last_input() == ControllerInput.SELECT:
-                    should_close, return_value = self._activate_action(ControllerInput.SELECT, keys)
-                    if should_close:
-                        return return_value
-                elif Controller.last_input() == ControllerInput.START:
-                    should_close, return_value = self._activate_action(ControllerInput.START, keys)
-                    if should_close:
-                        return return_value
-                elif Controller.last_input() == ControllerInput.A:
-                    should_close, return_value = self._activate_action(ControllerInput.A, keys)
+                elif Controller.last_input() in hint_actions:
+                    should_close, return_value = self._activate_action(Controller.last_input(), keys)
                     if should_close:
                         return return_value
                 elif Controller.last_input() == ControllerInput.TOUCH_TAP:
@@ -368,18 +353,15 @@ class OnScreenKeyboard:
             row_height = 0
             for idx, (action, button_token, label_token) in enumerate(hint_row):
                 segment_start_x = cursor_x
-                button_width, button_height = Display.render_text(
-                    text=button_token, x=cursor_x, y=y, purpose=purpose,
-                    color=key_color, render_mode=RenderMode.TOP_LEFT_ALIGNED)
-                cursor_x += button_width
-                row_height = max(row_height, button_height)
                 tail = label_token + (separator if idx < len(hint_row) - 1 else "")
-                if tail:
-                    label_width, label_height = Display.render_text(
-                        text=tail, x=cursor_x, y=y, purpose=purpose,
-                        color=label_color, render_mode=RenderMode.TOP_LEFT_ALIGNED)
-                    cursor_x += label_width
-                    row_height = max(row_height, label_height)
+                for segment_text, segment_color in ((button_token, key_color), (tail, label_color)):
+                    if not segment_text:
+                        continue
+                    segment_width, segment_height = Display.render_text(
+                        text=segment_text, x=cursor_x, y=y, purpose=purpose,
+                        color=segment_color, render_mode=RenderMode.TOP_LEFT_ALIGNED)
+                    cursor_x += segment_width
+                    row_height = max(row_height, segment_height)
                 self._hint_hit_rects.append([action, segment_start_x, y, cursor_x, None])
             row_ys.append(y)
             y += row_height + 4

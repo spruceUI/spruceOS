@@ -635,12 +635,12 @@ class Theme():
                     return cls._data.get("batteryPercentFontSize", cls._data["list"].get("size", int(24*cls._default_multiplier)))
                 case FontPurpose.ON_SCREEN_KEYBOARD:
                     return cls._data["list"].get("size", int(24*cls._default_multiplier))
-                case FontPurpose.BOTTOM_BAR_HINT:
+                case FontPurpose.BOTTOM_BAR_HINT | FontPurpose.KEYBOARD_HINT:
                     hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
-                    return hint.get("size", cls._data["list"].get("size", int(24*cls._default_multiplier)))
-                case FontPurpose.KEYBOARD_HINT:
-                    hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
-                    return cls._data.get("keyboardHintFontSize", hint.get("size", cls._data["list"].get("size", int(24*cls._default_multiplier))))
+                    hint_size = hint.get("size", cls._data["list"].get("size", int(24*cls._default_multiplier)))
+                    if font_purpose == FontPurpose.KEYBOARD_HINT:
+                        return cls._data.get("keyboardHintFontSize", hint_size)
+                    return hint_size
                 case FontPurpose.GRID_ONE_ROW:
                     return cls._data.get("gridSingleRowFontSize", cls._data["grid"].get("grid1x4", cls._data["grid"].get("size",int(25*cls._default_multiplier))))
                 case FontPurpose.GRID_MULTI_ROW:
