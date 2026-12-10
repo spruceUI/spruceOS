@@ -109,7 +109,9 @@ class OnScreenKeyboard:
             # Shrink keys when 6 rows plus the hint strip would hit the bottom bar.
             key_h = key_w
             if not bottom_bar_h:
-                bottom_bar_h = Display.get_bottom_bar_height(force_include_bottom_bar=True)
+                # Display.get_bottom_bar_height() is 0 when the theme ignores bars for layout.
+                bottom_bar = getattr(Display, "bottom_bar", None)
+                bottom_bar_h = bottom_bar.get_bottom_bar_height() if bottom_bar is not None else 0
             while key_h > 10 and 6 * key_h + max(4, key_h // 4) + hint_strip_height > Device.get_device().screen_height() - next_y - bottom_bar_h:
                 key_h -= 1
             self.touch_key_width = key_w

@@ -1521,8 +1521,8 @@ class Display:
         return 0 if Theme.ignore_top_and_bottom_bar_for_layout() and not force_include_top_bar else cls.top_bar.get_top_bar_height()
 
     @classmethod
-    def get_bottom_bar_height(cls, force_include_bottom_bar=False):
-        return 0 if Theme.ignore_top_and_bottom_bar_for_layout() and not force_include_bottom_bar else cls.bottom_bar.get_bottom_bar_height()
+    def get_bottom_bar_height(cls):
+        return 0 if Theme.ignore_top_and_bottom_bar_for_layout() else cls.bottom_bar.get_bottom_bar_height()
 
     @classmethod
     def get_usable_screen_height(cls, force_include_top_bar = False):
