@@ -12,12 +12,13 @@ categories = "Emulator"
 # Hardware Information
 manufacturer = "Thomson"
 systemname = "Thomson MO/TO"
+systemid = "thomson_moto"
 
 # Libretro Features
 supports_no_game = "true"
 savestate = "true"
 savestate_features = "serialized"
-cheats = "false"
+cheats = "true"
 input_descriptors = "false"
 memory_descriptors = "false"
 libretro_saves = "true"
