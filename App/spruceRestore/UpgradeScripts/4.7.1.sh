@@ -308,6 +308,16 @@ remove_retired_core_files armnes_arcade
 remove_retired_core_files armsnes
 remove_retired_core_files armn64
 
+_thomson_rom_dir="/mnt/SDCARD/Roms/THOMSON"
+if [ ! -d "$_thomson_rom_dir" ]; then
+    if mkdir -p "$_thomson_rom_dir"; then
+        log_message "4.7.1: created ROM folder $_thomson_rom_dir"
+    else
+        log_message "4.7.1: failed to create ROM folder $_thomson_rom_dir"
+        _upgrade_warnings=1
+    fi
+fi
+
 if [ "$_upgrade_warnings" -eq 0 ]; then
     log_message "Upgrade to version $TARGET_VERSION completed successfully"
 else
