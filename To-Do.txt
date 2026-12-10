@@ -45,7 +45,6 @@ RA build with Google cloud sync stuff?
 | `retro8` | PICO-8 fantasy console |
 | `snes9x2005_plus` | SNES/Super Famicom, Sufami Turbo, and Satellaview |
 | `squirreljme` | Java ME / J2ME software |
-| `theodore` | Thomson MO/TO computers, including TO7, TO8, MO5, and MO6 |
 | `uw8` | MicroW8 fantasy console |
 | `uzem` | Uzebox |
 | `vemulator` | Sega Dreamcast VMU |

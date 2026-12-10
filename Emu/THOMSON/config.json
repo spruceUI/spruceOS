@@ -1,0 +1,28 @@
+{
+  "label": "Thomson MO/TO",
+  "icon": "thomson.png",
+  "iconsel": "thomson_sel.png",
+  "themecolor": "",
+  "launch": "../../spruce/scripts/emu/standard_launch.sh",
+  "extlist": "fd|sap|k7|m7|m5|rom",
+  "launchlist": [],
+  "menuOptions": {
+    "Governor": {
+      "display": "CPU Mode",
+      "options": [
+        "Smart",
+        "Performance",
+        "Overclock"
+      ],
+      "selected": "Smart",
+      "overrides": {}
+    }
+  },
+  "sortOrder": 7650,
+  "brand": "Thomson",
+  "type": "pc",
+  "releaseYear": 1982,
+  "default_emulator": "theodore",
+  "scaling_min_freq": 816000,
+  "alternativeFolderNames": ["MOTO", "MO-TO","THOMSON-MOTO"]
+}
