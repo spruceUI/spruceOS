@@ -319,12 +319,12 @@ class OnScreenKeyboard:
         luminance = 0.299 * r + 0.587 * g + 0.114 * b
         return OnScreenKeyboard._HINT_KEY_COLOR_DARK_BG if luminance >= 128 else OnScreenKeyboard._HINT_KEY_COLOR_LIGHT_BG
 
-    def _draw_hint_segment(self, text, x, y, color, purpose, scaled_font):
-        if scaled_font is not None:
+    def _draw_hint_segment(self, text, x, y, color, purpose, custom_font):
+        if custom_font is not None:
             return Display.render_text_using_font(
-                scaled_font, text, x, y, color, purpose,
+                custom_font, text, x, y, color, purpose,
                 render_mode=RenderMode.TOP_LEFT_ALIGNED,
-                cache_purpose=(purpose, scaled_font.font_path, scaled_font.line_height),
+                cache_purpose=(purpose, custom_font.font_path, custom_font.line_height),
             )
         return Display.render_text(
             text=text, x=x, y=y, purpose=purpose,
@@ -343,16 +343,18 @@ class OnScreenKeyboard:
         max_w = max(0, screen_w - 16)
         full_w, natural_h = Display.get_text_dimensions(purpose, single_line)
 
-        scaled_font = None
+        custom_font = None
         hint_line_h = natural_h
-        if full_w > max_w and not Display.requires_fallback_font(single_line, purpose):
-            candidate_font, candidate_w = Display.get_scaled_font(purpose, max_w, single_line)
-            if candidate_font is not None and candidate_w <= max_w:
-                scaled_font = candidate_font
-                full_w = candidate_w
-                hint_line_h = scaled_font.line_height
+        if full_w > max_w:
+            candidate_font = Display.get_font_at_size(purpose, max(10, int(Theme.get_font_size(purpose) * 0.75)))
+            if candidate_font is not None:
+                candidate_w, candidate_h = Display.get_text_dimensions_using_font(candidate_font, single_line)
+                if candidate_w <= max_w:
+                    custom_font = candidate_font
+                    full_w = candidate_w
+                    hint_line_h = candidate_h
 
-        if scaled_font is None and full_w > max_w:
+        if custom_font is None and full_w > max_w:
             split_at = (len(pairs) + 1) // 2
             row_groups = [pairs[:split_at], pairs[split_at:]]
         else:
@@ -368,11 +370,11 @@ class OnScreenKeyboard:
         hint_total_h = hint_line_h * len(rows) + 4 * (len(rows) - 1)
         label_color = Theme.text_color(purpose)
         key_color = self._hint_key_color(label_color)
-        return (rows, scaled_font, label_color, key_color, hint_total_h)
+        return (rows, custom_font, label_color, key_color, hint_total_h)
 
     def _render_hint_bar(self, layout, start_y, key_h):
         """Render the controller hint strip below the key grid."""
-        rows, scaled_font, label_color, key_color, _hint_total_h = layout
+        rows, custom_font, label_color, key_color, _hint_total_h = layout
         purpose = FontPurpose.BOTTOM_BAR_HINT
         separator = self._HINT_SEPARATOR
         screen_w = Device.get_device().screen_width()
@@ -385,12 +387,12 @@ class OnScreenKeyboard:
             row_h = 0
             for idx, (action, btn_tok, lbl_tok) in enumerate(row_pairs):
                 seg_x0 = cur_x
-                btn_w, btn_h = self._draw_hint_segment(btn_tok, cur_x, y, key_color, purpose, scaled_font)
+                btn_w, btn_h = self._draw_hint_segment(btn_tok, cur_x, y, key_color, purpose, custom_font)
                 cur_x += btn_w
                 row_h = max(row_h, btn_h)
                 tail = lbl_tok + (separator if idx < len(row_pairs) - 1 else "")
                 if tail:
-                    lbl_w, lbl_h = self._draw_hint_segment(tail, cur_x, y, label_color, purpose, scaled_font)
+                    lbl_w, lbl_h = self._draw_hint_segment(tail, cur_x, y, label_color, purpose, custom_font)
                     cur_x += lbl_w
                     row_h = max(row_h, lbl_h)
                 self._hint_hit_rects.append([action, seg_x0, y, cur_x, None])

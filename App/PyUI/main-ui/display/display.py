@@ -400,9 +400,9 @@ class Display:
         cls._glyph_cache.clear()
         cls._glyph_advances.clear()
 
-        for loaded_font in getattr(cls, "_scaled_font_cache", {}).values():
+        for loaded_font in getattr(cls, "_custom_font_cache", {}).values():
             sdl2.sdlttf.TTF_CloseFont(loaded_font.font)
-        cls._scaled_font_cache = {}
+        cls._custom_font_cache = {}
 
     @classmethod
     def reinitialize(cls, bg=None):
@@ -494,37 +494,26 @@ class Display:
         return LoadedFont(font, line_height, font_path)
 
     @classmethod
-    def get_scaled_font(cls, font_purpose, max_width, text):
-        """Return (LoadedFont, width) scaled down to fit text within max_width, or (None, full_w)."""
-        full_w = cls.get_text_dimensions(font_purpose, text)[0]
-        if full_w <= max_width or full_w <= 0 or max_width <= 0:
-            return None, full_w
-
+    def get_font_at_size(cls, font_purpose, pixel_size):
+        """Return a cached LoadedFont for a purpose at an explicit pixel size, or None."""
         font_path = Theme.get_font(font_purpose)
-        base_size = Theme.get_font_size(font_purpose)
-        if not font_path or not base_size:
-            return None, full_w
+        if not font_path:
+            return None
 
-        cache = getattr(cls, "_scaled_font_cache", None)
+        cache = getattr(cls, "_custom_font_cache", None)
         if cache is None:
             cache = {}
-            cls._scaled_font_cache = cache
+            cls._custom_font_cache = cache
 
-        target_size = max(10, int(base_size * (max_width / full_w)))
-        while target_size >= 10:
-            cache_key = (str(font_path), target_size)
-            loaded = cache.get(cache_key)
-            if loaded is None:
-                ttf_font = sdl2.sdlttf.TTF_OpenFont(str(font_path).encode("utf-8"), target_size)
-                if not ttf_font:
-                    return None, full_w
-                loaded = LoadedFont(ttf_font, sdl2.sdlttf.TTF_FontHeight(ttf_font), font_path)
-                cache[cache_key] = loaded
-            width, _ = cls.get_text_dimensions_using_font(loaded, text)
-            if width <= max_width or target_size == 10:
-                return loaded, width
-            target_size -= 1
-        return None, full_w
+        key = (str(font_path), int(pixel_size))
+        loaded = cache.get(key)
+        if loaded is None:
+            ttf_font = sdl2.sdlttf.TTF_OpenFont(str(font_path).encode("utf-8"), int(pixel_size))
+            if not ttf_font:
+                return None
+            loaded = LoadedFont(ttf_font, sdl2.sdlttf.TTF_FontHeight(ttf_font), font_path)
+            cache[key] = loaded
+        return loaded
 
     @classmethod
     def lock_current_image(cls):
