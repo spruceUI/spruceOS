@@ -312,12 +312,12 @@ class OnScreenKeyboard:
             return raw_label, ""
         return f"{button}:", f" {label}"
 
-    @classmethod
-    def _hint_key_color(cls, label_color):
+    @staticmethod
+    def _hint_key_color(label_color):
         """Pick a high-contrast button color based on the theme's hint label brightness."""
         r, g, b = label_color[:3]
         luminance = 0.299 * r + 0.587 * g + 0.114 * b
-        return cls._HINT_KEY_COLOR_DARK_BG if luminance >= 128 else cls._HINT_KEY_COLOR_LIGHT_BG
+        return OnScreenKeyboard._HINT_KEY_COLOR_DARK_BG if luminance >= 128 else OnScreenKeyboard._HINT_KEY_COLOR_LIGHT_BG
 
     def _draw_hint_segment(self, text, x, y, color, purpose, scaled_font):
         if scaled_font is not None:
