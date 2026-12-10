@@ -400,10 +400,6 @@ class Display:
         cls._glyph_cache.clear()
         cls._glyph_advances.clear()
 
-        for loaded_font in getattr(cls, "_custom_font_cache", {}).values():
-            sdl2.sdlttf.TTF_CloseFont(loaded_font.font)
-        cls._custom_font_cache = {}
-
     @classmethod
     def reinitialize(cls, bg=None):
         cls.deinit_display()
@@ -492,28 +488,6 @@ class Display:
             sdl2.SDL_FreeSurface(surface)
 
         return LoadedFont(font, line_height, font_path)
-
-    @classmethod
-    def get_font_at_size(cls, font_purpose, pixel_size):
-        """Return a cached LoadedFont for a purpose at an explicit pixel size, or None."""
-        font_path = Theme.get_font(font_purpose)
-        if not font_path:
-            return None
-
-        cache = getattr(cls, "_custom_font_cache", None)
-        if cache is None:
-            cache = {}
-            cls._custom_font_cache = cache
-
-        key = (str(font_path), int(pixel_size))
-        loaded = cache.get(key)
-        if loaded is None:
-            ttf_font = sdl2.sdlttf.TTF_OpenFont(str(font_path).encode("utf-8"), int(pixel_size))
-            if not ttf_font:
-                return None
-            loaded = LoadedFont(ttf_font, sdl2.sdlttf.TTF_FontHeight(ttf_font), font_path)
-            cache[key] = loaded
-        return loaded
 
     @classmethod
     def lock_current_image(cls):
@@ -780,12 +754,11 @@ class Display:
     
     @classmethod
     def render_text_using_font(cls, loaded_font, text, x, y, color, purpose: FontPurpose, render_mode=RenderMode.TOP_LEFT_ALIGNED,
-                    crop_w=None, crop_h=None, alpha=None, cache_purpose=None):
+                    crop_w=None, crop_h=None, alpha=None):
         text = Display.split_message(text, purpose, clip_to_device_width=False)[0]
         if(text is None or len(text) == 0):
             return 0, 0
-        texture_purpose = cache_purpose if cache_purpose is not None else purpose
-        cache : CachedImageTexture = cls._text_texture_cache.get_texture(text, texture_purpose, color)
+        cache : CachedImageTexture = cls._text_texture_cache.get_texture(text, purpose, color)
         cached = True
         texture_w = None
         texture_h = None
@@ -835,7 +808,7 @@ class Display:
                 sdl2.SDL_FreeSurface(surface)
                 return w,h
             else:
-                cached = cls._text_texture_cache.add_texture(text, texture_purpose, color, surface, texture)
+                cached = cls._text_texture_cache.add_texture(text, purpose, color, surface, texture)
                 texture_w = surface.contents.w
                 texture_h = surface.contents.h
                 sdl2.SDL_FreeSurface(surface)

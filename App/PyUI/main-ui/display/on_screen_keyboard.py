@@ -62,7 +62,7 @@ class OnScreenKeyboard:
         key_w_offset = Device.get_device().screen_width() // 13
         key_h = key_w
         hint_layout = self._prepare_hint_layout(Device.get_device().screen_width())
-        _, _, _, _, hint_strip_height = hint_layout
+        _, _, _, hint_strip_height = hint_layout
         bottom_bar_h = 0
 
         while running:
@@ -319,21 +319,9 @@ class OnScreenKeyboard:
         luminance = 0.299 * r + 0.587 * g + 0.114 * b
         return OnScreenKeyboard._HINT_KEY_COLOR_DARK_BG if luminance >= 128 else OnScreenKeyboard._HINT_KEY_COLOR_LIGHT_BG
 
-    def _draw_hint_segment(self, text, x, y, color, purpose, custom_font):
-        if custom_font is not None:
-            return Display.render_text_using_font(
-                custom_font, text, x, y, color, purpose,
-                render_mode=RenderMode.TOP_LEFT_ALIGNED,
-                cache_purpose=(purpose, custom_font.font_path, custom_font.line_height),
-            )
-        return Display.render_text(
-            text=text, x=x, y=y, purpose=purpose,
-            color=color, render_mode=RenderMode.TOP_LEFT_ALIGNED,
-        )
-
     def _prepare_hint_layout(self, screen_w):
-        """Measure hint pairs and the scaled font once for this keyboard session."""
-        purpose = FontPurpose.BOTTOM_BAR_HINT
+        """Measure hint pairs once for this keyboard session."""
+        purpose = FontPurpose.KEYBOARD_HINT
         pairs = [
             (action, *self._split_hint_pair(Language.label(key, default)))
             for action, key, default in self._HINT_ITEMS
@@ -343,18 +331,9 @@ class OnScreenKeyboard:
         max_w = max(0, screen_w - 16)
         single_line_width, natural_line_height = Display.get_text_dimensions(purpose, single_line)
 
-        custom_font = None
         chosen_line_height = natural_line_height
-        if single_line_width > max_w:
-            candidate_font = Display.get_font_at_size(purpose, max(10, int(Theme.get_font_size(purpose) * 0.75)))
-            if candidate_font is not None:
-                custom_width, custom_line_height = Display.get_text_dimensions_using_font(candidate_font, single_line)
-                if custom_width <= max_w:
-                    custom_font = candidate_font
-                    single_line_width = custom_width
-                    chosen_line_height = custom_line_height
 
-        if custom_font is None and single_line_width > max_w:
+        if single_line_width > max_w:
             split_at = (len(pairs) + 1) // 2
             grouped_hints = [pairs[:split_at], pairs[split_at:]]
         else:
@@ -370,12 +349,12 @@ class OnScreenKeyboard:
         hint_strip_height = chosen_line_height * len(rows) + 4 * (len(rows) - 1)
         label_color = Theme.text_color(purpose)
         key_color = self._hint_key_color(label_color)
-        return (rows, custom_font, label_color, key_color, hint_strip_height)
+        return (rows, label_color, key_color, hint_strip_height)
 
     def _render_hint_bar(self, layout, start_y, key_h):
         """Render the controller hint strip below the key grid."""
-        rows, custom_font, label_color, key_color, _hint_strip_height = layout
-        purpose = FontPurpose.BOTTOM_BAR_HINT
+        rows, label_color, key_color, _hint_strip_height = layout
+        purpose = FontPurpose.KEYBOARD_HINT
         separator = self._HINT_SEPARATOR
         screen_w = Device.get_device().screen_width()
         screen_h = Device.get_device().screen_height()
@@ -387,12 +366,16 @@ class OnScreenKeyboard:
             row_height = 0
             for idx, (action, button_token, label_token) in enumerate(hint_row):
                 segment_start_x = cursor_x
-                button_width, button_height = self._draw_hint_segment(button_token, cursor_x, y, key_color, purpose, custom_font)
+                button_width, button_height = Display.render_text(
+                    text=button_token, x=cursor_x, y=y, purpose=purpose,
+                    color=key_color, render_mode=RenderMode.TOP_LEFT_ALIGNED)
                 cursor_x += button_width
                 row_height = max(row_height, button_height)
                 tail = label_token + (separator if idx < len(hint_row) - 1 else "")
                 if tail:
-                    label_width, label_height = self._draw_hint_segment(tail, cursor_x, y, label_color, purpose, custom_font)
+                    label_width, label_height = Display.render_text(
+                        text=tail, x=cursor_x, y=y, purpose=purpose,
+                        color=label_color, render_mode=RenderMode.TOP_LEFT_ALIGNED)
                     cursor_x += label_width
                     row_height = max(row_height, label_height)
                 self._hint_hit_rects.append([action, segment_start_x, y, cursor_x, None])
