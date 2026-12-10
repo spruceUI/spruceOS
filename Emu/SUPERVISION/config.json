@@ -7,6 +7,15 @@
   "extlist": "zip|7z|sv|bin",
   "launchlist": [],
   "menuOptions": {
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "arq_mos",
+        "potator"
+      ],
+      "selected": "arq_mos",
+      "overrides": {}
+    },
     "Governor": {
       "display": "CPU Mode",
       "options": [
@@ -22,7 +31,7 @@
   "brand": "Watara",
   "type": "handheld",
   "releaseYear": 1992,
-  "default_emulator": "potator",
+  "default_emulator": "arq_mos",
   "scaling_min_freq": 240000,
   "alternativeFolderNames": ["watara"]
 }
