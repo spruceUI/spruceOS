@@ -62,7 +62,7 @@ class OnScreenKeyboard:
         key_w_offset = Device.get_device().screen_width() // 13
         key_h = key_w
         hint_layout = self._prepare_hint_layout(Device.get_device().screen_width())
-        _, _, _, _, hint_total_h = hint_layout
+        _, _, _, _, hint_strip_height = hint_layout
         bottom_bar_h = 0
 
         while running:
@@ -110,7 +110,7 @@ class OnScreenKeyboard:
             key_h = key_w
             if not bottom_bar_h:
                 bottom_bar_h = Display.get_bottom_bar_height(force_include_bottom_bar=True)
-            while key_h > 10 and 6 * key_h + max(4, key_h // 4) + hint_total_h > Device.get_device().screen_height() - next_y - bottom_bar_h:
+            while key_h > 10 and 6 * key_h + max(4, key_h // 4) + hint_strip_height > Device.get_device().screen_height() - next_y - bottom_bar_h:
                 key_h -= 1
             self.touch_key_width = key_w
             self.touch_key_height = key_h
@@ -179,28 +179,28 @@ class OnScreenKeyboard:
                 elif Controller.last_input() == ControllerInput.R1:
                     self._activate_action(ControllerInput.R1, keys)
                 elif Controller.last_input() == ControllerInput.B:
-                    should_return, value = self._activate_action(ControllerInput.B, keys)
-                    if should_return:
-                        return value
+                    should_close, return_value = self._activate_action(ControllerInput.B, keys)
+                    if should_close:
+                        return return_value
                 elif Controller.last_input() == ControllerInput.SELECT:
-                    should_return, value = self._activate_action(ControllerInput.SELECT, keys)
-                    if should_return:
-                        return value
+                    should_close, return_value = self._activate_action(ControllerInput.SELECT, keys)
+                    if should_close:
+                        return return_value
                 elif Controller.last_input() == ControllerInput.START:
-                    should_return, value = self._activate_action(ControllerInput.START, keys)
-                    if should_return:
-                        return value
+                    should_close, return_value = self._activate_action(ControllerInput.START, keys)
+                    if should_close:
+                        return return_value
                 elif Controller.last_input() == ControllerInput.A:
-                    should_return, value = self._activate_action(ControllerInput.A, keys)
-                    if should_return:
-                        return value
+                    should_close, return_value = self._activate_action(ControllerInput.A, keys)
+                    if should_close:
+                        return return_value
                 elif Controller.last_input() == ControllerInput.TOUCH_TAP:
                     touch_point = Controller.take_touch_point()
                     hint_action = self._touch_hint_at(touch_point)
                     if hint_action is not None:
-                        should_return, value = self._activate_action(hint_action, keys, from_touch_hint=True)
-                        if should_return:
-                            return value
+                        should_close, return_value = self._activate_action(hint_action, keys, from_touch_hint=True)
+                        if should_close:
+                            return return_value
                     else:
                         key_position = self.touch_key_position_at(touch_point)
                         if key_position is not None:
@@ -341,40 +341,40 @@ class OnScreenKeyboard:
         separator = self._HINT_SEPARATOR
         single_line = separator.join(btn + lbl for _, btn, lbl in pairs)
         max_w = max(0, screen_w - 16)
-        full_w, natural_h = Display.get_text_dimensions(purpose, single_line)
+        single_line_width, natural_line_height = Display.get_text_dimensions(purpose, single_line)
 
         custom_font = None
-        hint_line_h = natural_h
-        if full_w > max_w:
+        chosen_line_height = natural_line_height
+        if single_line_width > max_w:
             candidate_font = Display.get_font_at_size(purpose, max(10, int(Theme.get_font_size(purpose) * 0.75)))
             if candidate_font is not None:
-                candidate_w, candidate_h = Display.get_text_dimensions_using_font(candidate_font, single_line)
-                if candidate_w <= max_w:
+                custom_width, custom_line_height = Display.get_text_dimensions_using_font(candidate_font, single_line)
+                if custom_width <= max_w:
                     custom_font = candidate_font
-                    full_w = candidate_w
-                    hint_line_h = candidate_h
+                    single_line_width = custom_width
+                    chosen_line_height = custom_line_height
 
-        if custom_font is None and full_w > max_w:
+        if custom_font is None and single_line_width > max_w:
             split_at = (len(pairs) + 1) // 2
-            row_groups = [pairs[:split_at], pairs[split_at:]]
+            grouped_hints = [pairs[:split_at], pairs[split_at:]]
         else:
-            row_groups = [pairs]
+            grouped_hints = [pairs]
         rows = []
-        for row_pairs in row_groups:
-            if len(row_groups) == 1:
-                row_w = full_w
+        for hint_row in grouped_hints:
+            if len(grouped_hints) == 1:
+                row_width = single_line_width
             else:
-                row_text = separator.join(btn + lbl for _, btn, lbl in row_pairs)
-                row_w = Display.get_text_dimensions(purpose, row_text)[0]
-            rows.append((row_pairs, row_w))
-        hint_total_h = hint_line_h * len(rows) + 4 * (len(rows) - 1)
+                row_text = separator.join(btn + lbl for _, btn, lbl in hint_row)
+                row_width = Display.get_text_dimensions(purpose, row_text)[0]
+            rows.append((hint_row, row_width))
+        hint_strip_height = chosen_line_height * len(rows) + 4 * (len(rows) - 1)
         label_color = Theme.text_color(purpose)
         key_color = self._hint_key_color(label_color)
-        return (rows, custom_font, label_color, key_color, hint_total_h)
+        return (rows, custom_font, label_color, key_color, hint_strip_height)
 
     def _render_hint_bar(self, layout, start_y, key_h):
         """Render the controller hint strip below the key grid."""
-        rows, custom_font, label_color, key_color, _hint_total_h = layout
+        rows, custom_font, label_color, key_color, _hint_strip_height = layout
         purpose = FontPurpose.BOTTOM_BAR_HINT
         separator = self._HINT_SEPARATOR
         screen_w = Device.get_device().screen_width()
@@ -382,22 +382,22 @@ class OnScreenKeyboard:
         self._hint_hit_rects = []
         row_ys = []
         y = start_y + max(4, key_h // 4)
-        for row_pairs, total_w in rows:
-            cur_x = max(0, (screen_w - total_w) // 2)
-            row_h = 0
-            for idx, (action, btn_tok, lbl_tok) in enumerate(row_pairs):
-                seg_x0 = cur_x
-                btn_w, btn_h = self._draw_hint_segment(btn_tok, cur_x, y, key_color, purpose, custom_font)
-                cur_x += btn_w
-                row_h = max(row_h, btn_h)
-                tail = lbl_tok + (separator if idx < len(row_pairs) - 1 else "")
+        for hint_row, row_width in rows:
+            cursor_x = max(0, (screen_w - row_width) // 2)
+            row_height = 0
+            for idx, (action, button_token, label_token) in enumerate(hint_row):
+                segment_start_x = cursor_x
+                button_width, button_height = self._draw_hint_segment(button_token, cursor_x, y, key_color, purpose, custom_font)
+                cursor_x += button_width
+                row_height = max(row_height, button_height)
+                tail = label_token + (separator if idx < len(hint_row) - 1 else "")
                 if tail:
-                    lbl_w, lbl_h = self._draw_hint_segment(tail, cur_x, y, label_color, purpose, custom_font)
-                    cur_x += lbl_w
-                    row_h = max(row_h, lbl_h)
-                self._hint_hit_rects.append([action, seg_x0, y, cur_x, None])
+                    label_width, label_height = self._draw_hint_segment(tail, cursor_x, y, label_color, purpose, custom_font)
+                    cursor_x += label_width
+                    row_height = max(row_height, label_height)
+                self._hint_hit_rects.append([action, segment_start_x, y, cursor_x, None])
             row_ys.append(y)
-            y += row_h + 4
+            y += row_height + 4
 
         for rect in self._hint_hit_rects:
             rect[4] = screen_h
