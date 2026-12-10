@@ -2,6 +2,7 @@
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
+from display.display import Display
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from themes.theme import Theme
@@ -51,7 +52,6 @@ class OnScreenKeyboard:
                 Controller.touch_navigation_view = previous_touch_view
 
     def _get_input(self, title_text, starting_text=""):
-        from display.display import Display
         self.shifted = False
         self.caps = False
         running = True  
@@ -266,7 +266,6 @@ class OnScreenKeyboard:
 
     def _entry_display_text(self, max_width):
         """Return the trailing part of the entry text that fits max_width, prefixed with ... when clipped."""
-        from display.display import Display
         text = self.entered_text
         if not text or Display.get_text_width_from_glyphs(FontPurpose.ON_SCREEN_KEYBOARD, text) <= max_width:
             return text
@@ -321,8 +320,6 @@ class OnScreenKeyboard:
         return cls._HINT_KEY_COLOR_DARK_BG if luminance >= 128 else cls._HINT_KEY_COLOR_LIGHT_BG
 
     def _draw_hint_segment(self, text, x, y, color, purpose, scaled_font):
-        from display.display import Display
-
         if scaled_font is not None:
             return Display.render_text_using_font(
                 scaled_font, text, x, y, color, purpose,
@@ -336,8 +333,6 @@ class OnScreenKeyboard:
 
     def _prepare_hint_layout(self, screen_w):
         """Measure hint pairs and the scaled font once for this keyboard session."""
-        from display.display import Display
-
         purpose = FontPurpose.BOTTOM_BAR_HINT
         pairs = [
             (action, *self._split_hint_pair(Language.label(key, default)))
