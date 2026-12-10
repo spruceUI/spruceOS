@@ -583,7 +583,7 @@ class Theme():
                     font = os.path.join(cls._path,cls._data["list"]["font"]) 
                 case FontPurpose.ON_SCREEN_KEYBOARD:
                     font = os.path.join(cls._path,cls._data["list"]["font"]) 
-                case FontPurpose.BOTTOM_BAR_HINT:
+                case FontPurpose.BOTTOM_BAR_HINT | FontPurpose.KEYBOARD_HINT:
                     hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
                     font = os.path.join(cls._path, hint.get("font", cls._data["list"]["font"]))
                 case FontPurpose.GRID_ONE_ROW:
@@ -638,6 +638,9 @@ class Theme():
                 case FontPurpose.BOTTOM_BAR_HINT:
                     hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
                     return hint.get("size", cls._data["list"].get("size", int(24*cls._default_multiplier)))
+                case FontPurpose.KEYBOARD_HINT:
+                    hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
+                    return cls._data.get("keyboardHintFontSize", hint.get("size", cls._data["list"].get("size", int(24*cls._default_multiplier))))
                 case FontPurpose.GRID_ONE_ROW:
                     return cls._data.get("gridSingleRowFontSize", cls._data["grid"].get("grid1x4", cls._data["grid"].get("size",int(25*cls._default_multiplier))))
                 case FontPurpose.GRID_MULTI_ROW:
@@ -698,6 +701,8 @@ class Theme():
                     pass
                 case FontPurpose.BOTTOM_BAR_HINT:
                     cls._data.setdefault("hint", {})["size"] = size
+                case FontPurpose.KEYBOARD_HINT:
+                    cls._data["keyboardHintFontSize"] = size
                 case FontPurpose.GRID_ONE_ROW:
                     cls._data["gridSingleRowFontSize"] = size
                 case FontPurpose.GRID_MULTI_ROW:
@@ -747,7 +752,7 @@ class Theme():
                         return cls.text_color(FontPurpose.TOP_BAR_TEXT)
                 case FontPurpose.ON_SCREEN_KEYBOARD:
                     return cls.hex_to_color(cls._data["grid"]["color"])
-                case FontPurpose.BOTTOM_BAR_HINT:
+                case FontPurpose.BOTTOM_BAR_HINT | FontPurpose.KEYBOARD_HINT:
                     hint = cls._data.get("hint") if isinstance(cls._data.get("hint"), dict) else {}
                     if hint.get("color"):
                         return cls.hex_to_color(hint["color"])
