@@ -61,8 +61,7 @@ class OnScreenKeyboard:
         key_w = Device.get_device().screen_width() // 16 #13 keys, set to 16 for spacing
         key_w_offset = Device.get_device().screen_width() // 13
         key_h = key_w
-        hint_layout = self._prepare_hint_layout(Device.get_device().screen_width())
-        _, _, _, hint_strip_height = hint_layout
+        hint_layout, hint_strip_height = self._prepare_hint_layout(Device.get_device().screen_width())
         hint_actions = [action for action, _lang_key, _default_label in self._HINT_ITEMS]
         bottom_bar_h = 0
 
@@ -334,11 +333,11 @@ class OnScreenKeyboard:
         hint_strip_height = natural_line_height * len(rows) + 4 * (len(rows) - 1)
         label_color = Theme.text_color(purpose)
         key_color = self._hint_key_color(label_color)
-        return (rows, label_color, key_color, hint_strip_height)
+        return ((rows, label_color, key_color), hint_strip_height)
 
     def _render_hint_bar(self, layout, start_y, key_h):
         """Render the controller hint strip below the key grid."""
-        rows, label_color, key_color, _hint_strip_height = layout
+        rows, label_color, key_color = layout
         purpose = FontPurpose.KEYBOARD_HINT
         separator = self._HINT_SEPARATOR
         screen_w = Device.get_device().screen_width()
