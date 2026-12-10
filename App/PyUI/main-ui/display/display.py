@@ -400,6 +400,10 @@ class Display:
         cls._glyph_cache.clear()
         cls._glyph_advances.clear()
 
+        for loaded_font in getattr(cls, "_scaled_font_cache", {}).values():
+            sdl2.sdlttf.TTF_CloseFont(loaded_font.font)
+        cls._scaled_font_cache = {}
+
     @classmethod
     def reinitialize(cls, bg=None):
         cls.deinit_display()
@@ -490,14 +494,6 @@ class Display:
         return LoadedFont(font, line_height, font_path)
 
     @classmethod
-    def measure_text_with_font(cls, loaded_font, text):
-        """Return (width, height) in pixels for text rendered with a LoadedFont."""
-        w = ctypes.c_int(0)
-        h = ctypes.c_int(0)
-        sdl2.sdlttf.TTF_SizeUTF8(loaded_font.font, text.encode("utf-8"), ctypes.byref(w), ctypes.byref(h))
-        return w.value, h.value
-
-    @classmethod
     def get_scaled_font(cls, font_purpose, max_width, text):
         """Return (LoadedFont, width) scaled down to fit text within max_width, or (None, full_w)."""
         full_w = cls.get_text_dimensions(font_purpose, text)[0]
@@ -524,7 +520,7 @@ class Display:
                     return None, full_w
                 loaded = LoadedFont(ttf_font, sdl2.sdlttf.TTF_FontHeight(ttf_font), font_path)
                 cache[cache_key] = loaded
-            width, _ = cls.measure_text_with_font(loaded, text)
+            width, _ = cls.get_text_dimensions_using_font(loaded, text)
             if width <= max_width or target_size == 10:
                 return loaded, width
             target_size -= 1
@@ -1563,8 +1559,8 @@ class Display:
         return 0 if Theme.ignore_top_and_bottom_bar_for_layout() and not force_include_top_bar else cls.top_bar.get_top_bar_height()
 
     @classmethod
-    def get_bottom_bar_height(cls):
-        return 0 if Theme.ignore_top_and_bottom_bar_for_layout() else cls.bottom_bar.get_bottom_bar_height()
+    def get_bottom_bar_height(cls, force_include_bottom_bar=False):
+        return 0 if Theme.ignore_top_and_bottom_bar_for_layout() and not force_include_bottom_bar else cls.bottom_bar.get_bottom_bar_height()
 
     @classmethod
     def get_usable_screen_height(cls, force_include_top_bar = False):
