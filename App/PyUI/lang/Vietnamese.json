@@ -14,7 +14,8 @@
         "SHADOWED_BACKDROP": "Cỡ chữ nền đổ bóng",
         "SHADOWED_SMALL": "Cỡ chữ đổ bóng nhỏ",
         "SHADOWED_BACKDROP_SMALL": "Cỡ chữ nền đổ bóng nhỏ",
-        "BOTTOM_BAR_HINT": "Cỡ chữ gợi ý thanh dưới"
+        "BOTTOM_BAR_HINT": "Cỡ chữ gợi ý thanh dưới",
+        "KEYBOARD_HINT": "Cỡ chữ gợi ý bàn phím"
     },
     "Games": "Trò chơi",
     "Recents": "Gần đây",

@@ -318,8 +318,6 @@ class OnScreenKeyboard:
         max_w = max(0, screen_w - 16)
         single_line_width, natural_line_height = Display.get_text_dimensions(purpose, single_line)
 
-        chosen_line_height = natural_line_height
-
         if single_line_width > max_w:
             split_at = (len(pairs) + 1) // 2
             grouped_hints = [pairs[:split_at], pairs[split_at:]]
@@ -333,7 +331,7 @@ class OnScreenKeyboard:
                 row_text = separator.join(btn + lbl for _, btn, lbl in hint_row)
                 row_width = Display.get_text_dimensions(purpose, row_text)[0]
             rows.append((hint_row, row_width))
-        hint_strip_height = chosen_line_height * len(rows) + 4 * (len(rows) - 1)
+        hint_strip_height = natural_line_height * len(rows) + 4 * (len(rows) - 1)
         label_color = Theme.text_color(purpose)
         key_color = self._hint_key_color(label_color)
         return (rows, label_color, key_color, hint_strip_height)

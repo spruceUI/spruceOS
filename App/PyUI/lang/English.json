@@ -14,7 +14,8 @@
         "SHADOWED_BACKDROP": "Shadowed Backdrop Size",
         "SHADOWED_SMALL": "Shadowed Small Size",
         "SHADOWED_BACKDROP_SMALL": "Shadowed Backdrop Small Size",
-        "BOTTOM_BAR_HINT": "Bottom Bar Hint Size"
+        "BOTTOM_BAR_HINT": "Bottom Bar Hint Size",
+        "KEYBOARD_HINT": "Keyboard Hint Size"
     },
     "Games": "Games",
     "Recents": "Recents",
