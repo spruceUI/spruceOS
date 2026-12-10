@@ -106,14 +106,16 @@ class OnScreenKeyboard:
             keys = self.shifted_keys if self.shifted or self.caps else self.normal_keys
             x_pad = 10
             next_y += entry_bar_h
-            # Shrink keys when 6 rows plus the hint strip would hit the bottom bar.
-            key_h = key_w
+            # Shrink keys when the key rows plus the hint strip would hit the bottom bar.
+            # The rows plus the quarter-row gap above the strip take (4 * rows + 1)
+            # quarter-rows, so the fitting height is a direct division, rounded down
+            # to stay clear of the bottom bar.
             if not bottom_bar_h:
                 # Display.get_bottom_bar_height() is 0 when the theme ignores bars for layout.
                 bottom_bar = getattr(Display, "bottom_bar", None)
                 bottom_bar_h = bottom_bar.get_bottom_bar_height() if bottom_bar is not None else 0
-            while key_h > 10 and 6 * key_h + max(4, key_h // 4) + hint_strip_height > Device.get_device().screen_height() - next_y - bottom_bar_h:
-                key_h -= 1
+            available_h = Device.get_device().screen_height() - next_y - bottom_bar_h - hint_strip_height
+            key_h = max(10, min(key_w, (4 * available_h) // (4 * len(keys) + 1)))
             self.touch_key_width = key_w
             self.touch_key_height = key_h
             self.touch_key_x_offset = key_w_offset
