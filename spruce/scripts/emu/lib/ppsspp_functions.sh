@@ -93,7 +93,8 @@ run_ppsspp() {
 		# matches MustardOS.
 		"Anbernic"*)
 			export SDL_VIDEODRIVER=mali
-			export_sdl_gamecontroller_map positional
+			# SDL3 numbers the pad's buttons three lower than the vendor SDL2 map in SDL_GAMECONTROLLER_MAP.
+			export SDL_GAMECONTROLLERCONFIG="19000000010000000100000000010000,ANBERNIC-keys,a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,guide:b8,start:b7,back:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,leftstick:b9,rightx:a2,righty:a3,rightstick:b12,platform:Linux,"
 			;;
 		# The RG351P's pad is a USB HID controller SDL may know by its label
 		# names (A = the right-hand button); register the positional map so
