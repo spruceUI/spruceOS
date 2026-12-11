@@ -116,21 +116,7 @@ class RomSelectOptionsBuilder:
 
     def get_image_path(self, rom_info: RomInfo, game_entry = None, prefer_savestate_screenshot = False) -> str:
 
-        # J2ME jars never use savestate screenshots as artwork: the emulator
-        # has no savestate support, so those images are black and would
-        # cover the extracted jar icon (written into Imgs ahead of time by
-        # the J2ME X-menu extraction script) or a placeholder. The check is
-        # deliberately just the system name plus the .jar suffix -- resolving
-        # artwork must stay free of any jar reading.
-        _j2me_game_system = getattr(rom_info, "game_system", None)
-        _rom_file_path = getattr(rom_info, "rom_file_path", None) or ""
-        is_j2me_jar_game = (
-            _j2me_game_system is not None
-            and getattr(_j2me_game_system, "system_name", None) == "J2ME"
-            and _rom_file_path.lower().endswith(".jar")
-        )
-
-        if(prefer_savestate_screenshot and not is_j2me_jar_game):
+        if(prefer_savestate_screenshot):
             # Use RA savestate image
             save_state_image_path = Device.get_device().get_save_state_image(rom_info)
             if save_state_image_path is not None and CachedExists.exists(save_state_image_path):
@@ -196,9 +182,6 @@ class RomSelectOptionsBuilder:
         if CachedExists.exists(flat_qoi_path) and Device.get_device().supports_qoi():
             return flat_qoi_path
         
-        # External boxart discovery list (used for extracted jar icons too;
-        # note .gif is absent, which is why the extraction script never
-        # writes extracted icons as .gif).
         NON_QOI_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp") 
 
         # Each entry is: (non_qoi_base, qoi_base)
@@ -329,12 +312,12 @@ class RomSelectOptionsBuilder:
         if rom_info.rom_file_path.lower().endswith(".png"):
             return rom_info.rom_file_path
         
-        if(not prefer_savestate_screenshot and not is_j2me_jar_game):
+        if(not prefer_savestate_screenshot):
             # Use RA savestate image
             save_state_image_path = Device.get_device().get_save_state_image(rom_info)
             if save_state_image_path is not None and CachedExists.exists(save_state_image_path):
                 return save_state_image_path
-
+        
         return None
 
     def _build_favorites_dict(self):

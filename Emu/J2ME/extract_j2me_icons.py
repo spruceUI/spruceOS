@@ -49,6 +49,8 @@ CONVENTIONAL_ROOT_ICON_NAMES = (
     "logo.png",
 )
 
+ARTWORK_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".qoi")
+
 # Alternative rom folder names for the J2ME system (Emu/J2ME/config.json).
 SYSTEM_FOLDER_NAMES = ("J2ME", "java", "midp", "mobile")
 
@@ -441,8 +443,12 @@ def _dir_has_artwork(directory, base_name):
         names = os.listdir(directory)
     except OSError:
         return False
-    prefix = base_name.lower() + "."
-    return any(name.lower().startswith(prefix) for name in names)
+    wanted = base_name.lower()
+    for name in names:
+        stem, ext = os.path.splitext(name.lower())
+        if stem == wanted and ext in ARTWORK_EXTENSIONS:
+            return True
+    return False
 
 
 def process_jar(jar_path, rom_root):

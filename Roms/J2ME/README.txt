@@ -39,11 +39,6 @@ These packed icons are usually very small, so the extraction enlarges tiny
 ones with a simple nearest-neighbour stretch to keep them readable in the
 list; they are still small, soft pictures compared to proper cover art.
 
-Savestate screenshots are ignored for .jar games in this system. The core has
-no savestate support, so a savestate screenshot can be a black image, which
-would otherwise cover the icon or the artwork. Any savestate files already on
-your card are left exactly as they are.
-
 A .jar with no embedded icon simply shows the usual placeholder picture.
 
 Icon extraction currently works for .jar only. .jad and .kjx games get no

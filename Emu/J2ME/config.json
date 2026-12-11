@@ -8,8 +8,7 @@
   "launchlist": [
     {
       "name": "Extract jar icons",
-      "launch": "extract_j2me_icons.sh",
-      "launchInPyUI": true
+      "launch": "extract_j2me_icons.sh"
     }
   ],
   "devices": [
