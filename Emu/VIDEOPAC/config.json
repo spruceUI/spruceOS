@@ -16,6 +16,15 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "o2em",
+        "arq_clsc"
+      ],
+      "selected": "o2em",
+      "overrides": {}
     }
   },
   "sortOrder": 7100,

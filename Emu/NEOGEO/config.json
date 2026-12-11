@@ -21,7 +21,8 @@
       "display": "Retroarch Core",
       "options": [
         "fbalpha2012",
-        "fbneo"
+        "fbneo",
+        "arq_neo"
       ],
       "selected": "fbalpha2012",
       "overrides": {},

@@ -16,6 +16,15 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "freeintv",
+        "arq_clsc"
+      ],
+      "selected": "freeintv",
+      "overrides": {}
     }
   },
   "sortOrder": 3100,

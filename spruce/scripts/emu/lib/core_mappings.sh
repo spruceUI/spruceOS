@@ -10,11 +10,17 @@ get_core_folder() {
         "81_libretro.so") echo "81" ;;
         "a5200_libretro.so") echo "a5200" ;;
         "arq_atr_libretro.so") echo "arqATR" ;;
+        "arq_clsc_libretro.so") echo "arqCLSC" ;;
         "arq_gba_libretro.so") echo "arqGBA" ;;
         "arq_gen_libretro.so") echo "arqGEN" ;;
+        "arq_jag_libretro.so") echo "arqJAG" ;;
+        "arq_mos_libretro.so") echo "arqMOS" ;;
         "arq_n64_libretro.so") echo "arqN64" ;;
+        "arq_nds_libretro.so") echo "arqNDS" ;;
+        "arq_neo_libretro.so") echo "arqNEO" ;;
         "arq_nes_arcade_libretro.so") echo "arqNES Arcade" ;;
         "arq_nes_libretro.so") echo "arqNES" ;;
+        "arq_pckt_libretro.so") echo "arqPCKT" ;;
         "arq_psx_libretro.so") echo "arqPSX" ;;
         "arq_sat_libretro.so") echo "arqSAT" ;;
         "arq_snes_libretro.so") echo "arqSNES" ;;

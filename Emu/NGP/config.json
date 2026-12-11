@@ -21,7 +21,8 @@
       "display": "Retroarch Core",
       "options": [
         "mednafen_ngp",
-        "race"
+        "race",
+        "arq_pckt"
       ],
       "selected": "mednafen_ngp",
       "overrides": {}

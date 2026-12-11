@@ -126,7 +126,7 @@ case $EMU_NAME in
 		;;
 
 	"NDS"|"NDSI")
-		if [ "$CORE" = "pokedaisy_ds" ]; then
+		if [ "$CORE" = "pokedaisy_ds" ] || [ "$CORE" = "arq_nds" ]; then
 			run_retroarch
 			
 		elif [ "$CORE" = "DSperate-Tate" ]; then
