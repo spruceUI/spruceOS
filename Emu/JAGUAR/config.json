@@ -24,7 +24,8 @@
       ],
       "options": [
         "km_vjag_xtreme_amped",
-        "virtualjaguar"
+        "virtualjaguar",
+        "arq_jag"
       ],
       "selected": "km_vjag_xtreme_amped",
       "overrides": {}
@@ -33,7 +34,8 @@
       "display": "Retroarch Core",
       "options": [
         "km_vjag_xtreme_amped",
-        "virtualjaguar"
+        "virtualjaguar",
+        "arq_jag"
       ],
       "selected": "km_vjag_xtreme_amped",
       "overrides": {},
@@ -55,7 +57,8 @@
       ],
       "options": [
         "bigpemu-standalone",
-        "virtualjaguar"
+        "virtualjaguar",
+        "arq_jag"
       ],
       "selected": "bigpemu-standalone",
       "overrides": {}

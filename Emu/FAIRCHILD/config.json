@@ -16,6 +16,15 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "freechaf",
+        "arq_clsc"
+      ],
+      "selected": "freechaf",
+      "overrides": {}
     }
   },
   "sortOrder": 1300,

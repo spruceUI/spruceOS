@@ -16,6 +16,15 @@
       ],
       "selected": "Smart",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "mednafen_wswan",
+        "arq_pckt"
+      ],
+      "selected": "mednafen_wswan",
+      "overrides": {}
     }
   },
   "sortOrder": 7300,

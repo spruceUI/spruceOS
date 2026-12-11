@@ -22,7 +22,8 @@
       "options": [
         "fbneo",
         "mame2003_plus",
-        "fbalpha2012"
+        "fbalpha2012",
+        "arq_nes_arcade"
       ],
       "selected": "fbneo",
       "overrides": {},
@@ -54,7 +55,8 @@
         "fbneo",
         "mame2003_plus",
         "fbalpha2012",
-        "advmame-standalone"
+        "advmame-standalone",
+        "arq_nes_arcade"
       ],
       "selected": "fbneo",
       "overrides": {},
@@ -71,7 +73,8 @@
       "options": [
         "fbneo",
         "mame2003_plus",
-        "fbalpha2012"
+        "fbalpha2012",
+        "arq_nes_arcade"
       ],
       "selected": "fbneo",
       "overrides": {},
