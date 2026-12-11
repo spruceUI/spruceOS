@@ -13,6 +13,7 @@ from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
 from menus.common.bottom_bar import BottomBarHint
+from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
 from utils.user_prompt import UserPrompt
 from views.grid_or_list_entry import GridOrListEntry
@@ -137,6 +138,12 @@ class GameConfigMenu:
                 # TODO Once we remove the display_kill and popups from launch.sh we can remove this
                 # For a good speedup
                 Display.reinitialize()
+            # A launchlist script may have created files (e.g. extracted
+            # artwork) after this process cached directory listings; drop
+            # those listings so the rebuilt game list can see the new files
+            # without an app restart. (The fallback path above restarts the
+            # app, where this is a no-op.)
+            CachedExists.clear()
             self.game_system.game_system_config.reload_config()
 
     def delete_rom(self, input_value):
