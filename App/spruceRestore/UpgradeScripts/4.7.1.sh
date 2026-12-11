@@ -12,6 +12,20 @@ fi
 
 _upgrade_warnings=0
 
+ensure_rom_folder() {
+    _rom_system="$1"
+    _rom_dir="/mnt/SDCARD/Roms/$_rom_system"
+
+    if [ ! -d "$_rom_dir" ]; then
+        if mkdir -p "$_rom_dir"; then
+            log_message "$TARGET_VERSION: created ROM folder $_rom_dir"
+        else
+            log_message "$TARGET_VERSION: failed to create ROM folder $_rom_dir"
+            _upgrade_warnings=1
+        fi
+    fi
+}
+
 # The arm* cores were replaced by arq* cores. Update saved emulator choices
 # before removing the old binaries so config restore keeps selected cores and
 # per-game overrides. This also keeps older installed configs coherent.
@@ -308,15 +322,8 @@ remove_retired_core_files armnes_arcade
 remove_retired_core_files armsnes
 remove_retired_core_files armn64
 
-_thomson_rom_dir="/mnt/SDCARD/Roms/THOMSON"
-if [ ! -d "$_thomson_rom_dir" ]; then
-    if mkdir -p "$_thomson_rom_dir"; then
-        log_message "4.7.1: created ROM folder $_thomson_rom_dir"
-    else
-        log_message "4.7.1: failed to create ROM folder $_thomson_rom_dir"
-        _upgrade_warnings=1
-    fi
-fi
+ensure_rom_folder THOMSON
+ensure_rom_folder ZX81
 
 if [ "$_upgrade_warnings" -eq 0 ]; then
     log_message "Upgrade to version $TARGET_VERSION completed successfully"
