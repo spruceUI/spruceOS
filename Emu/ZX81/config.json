@@ -1,0 +1,28 @@
+{
+  "label": "ZX81",
+  "icon": "zx81.png",
+  "iconsel": "zx81_sel.png",
+  "themecolor": "",
+  "launch": "../../spruce/scripts/emu/standard_launch.sh",
+  "extlist": "p|tzx|t81",
+  "launchlist": [],
+  "menuOptions": {
+    "Governor": {
+      "display": "CPU Mode",
+      "options": [
+        "Smart",
+        "Performance",
+        "Overclock"
+      ],
+      "selected": "Smart",
+      "overrides": {}
+    }
+  },
+  "sortOrder": 7690,
+  "brand": "Sinclair",
+  "type": "pc",
+  "releaseYear": 1981,
+  "default_emulator": "81",
+  "scaling_min_freq": 480000,
+  "alternativeFolderNames": ["zx-81", "sinclair-zx81"]
+}

@@ -30,7 +30,6 @@ RA build with Google cloud sync stuff?
 | Core | System or platform it emulates |
 |---|---|
 | `2048` | 2048 puzzle game |
-| `81` | Sinclair ZX81 |
 | `arq_nes_arcade` | VS. System and PlayChoice-10 arcade games |
 | `bk` | Elektronika BK-0010/BK-0011 computers; also Terak 8510/a |
 | `daphne` | Classic arcade laserdisc games |
