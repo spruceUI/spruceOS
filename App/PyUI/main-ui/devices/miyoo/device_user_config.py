@@ -91,6 +91,13 @@ class DeviceUserConfig:
     def get_backlight(self):
         return self.config.get("backlight", 10)
 
+    @property
+    def lcd_frequency(self):
+        return self.config.get("lcdFrequency", 0)
+
+    def set_lcd_frequency(self, value):
+        self.config["lcdFrequency"] = value
+
     def set_contrast(self, value):
         self.config["contrast"] = value
     

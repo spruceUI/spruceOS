@@ -390,6 +390,16 @@ dim_screen() {
     
     # Start at 4 if higher (so it's faster); a platform cfg may set DIM_SCREEN_START_MAX instead
     _start_max="${DIM_SCREEN_START_MAX:-$SYSTEM_BACKLIGHT_LEVEL_4}"
+    # A platform may define device_dim_screen_range to echo "<start max> <end> <delay>"
+    if command -v device_dim_screen_range >/dev/null 2>&1; then
+        _dim_range="$(device_dim_screen_range)"
+        if [ -n "$_dim_range" ]; then
+            _start_max="${_dim_range%% *}"
+            delay="${_dim_range##* }"
+            _end_backlight="${_dim_range#* }"
+            _end_backlight="${_end_backlight%% *}"
+        fi
+    fi
     if [ "$_start_backlight" -gt "$_start_max" ]; then
         _start_backlight="$_start_max"
     fi
