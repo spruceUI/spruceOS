@@ -18,6 +18,7 @@
         "color": "#EBDBB2",
         "contextbuttons": true
     },
+    "keyboardHintFontSize": 30,
     "currentpage": {
         "font": "nunwen.ttf",
         "size": 35,

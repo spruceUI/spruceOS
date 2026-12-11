@@ -2,6 +2,7 @@
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
+from display.display import Display
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from themes.theme import Theme
@@ -10,6 +11,17 @@ from menus.language.language import Language
 
 class OnScreenKeyboard:
     touch_tap_activates_item = True
+    _HINT_ITEMS = (
+        (ControllerInput.A, "keyboardHintSelect", "A Select"),
+        (ControllerInput.B, "keyboardHintDelete", "B Del"),
+        (ControllerInput.L1, "keyboardHintShift", "L1 Shift"),
+        (ControllerInput.R1, "keyboardHintCaps", "R1 Caps"),
+        (ControllerInput.START, "keyboardHintDone", "START Done"),
+        (ControllerInput.SELECT, "keyboardHintCancel", "SELECT Cancel"),
+    )
+    _HINT_SEPARATOR = "   "
+    _HINT_KEY_COLOR_DARK_BG = (255, 210, 80)
+    _HINT_KEY_COLOR_LIGHT_BG = (20, 90, 180)
 
     def __init__(self,):
         self.normal_keys = [
@@ -40,7 +52,6 @@ class OnScreenKeyboard:
                 Controller.touch_navigation_view = previous_touch_view
 
     def _get_input(self, title_text, starting_text=""):
-        from display.display import Display
         self.shifted = False
         self.caps = False
         running = True  
@@ -50,6 +61,9 @@ class OnScreenKeyboard:
         key_w = Device.get_device().screen_width() // 16 #13 keys, set to 16 for spacing
         key_w_offset = Device.get_device().screen_width() // 13
         key_h = key_w
+        hint_layout, hint_strip_height = self._prepare_hint_layout(Device.get_device().screen_width())
+        hint_actions = [action for action, _lang_key, _default_label in self._HINT_ITEMS]
+        bottom_bar_h = 0
 
         while running:
             Display.clear(Language.label("keyboardTitle", "Keyboard"))
@@ -92,6 +106,16 @@ class OnScreenKeyboard:
             keys = self.shifted_keys if self.shifted or self.caps else self.normal_keys
             x_pad = 10
             next_y += entry_bar_h
+            # Shrink keys when the key rows plus the hint strip would hit the bottom bar.
+            # The rows plus the quarter-row gap above the strip take (4 * rows + 1)
+            # quarter-rows, so the fitting height is a direct division, rounded down
+            # to stay clear of the bottom bar.
+            if not bottom_bar_h:
+                # Display.get_bottom_bar_height() is 0 when the theme ignores bars for layout.
+                bottom_bar = getattr(Display, "bottom_bar", None)
+                bottom_bar_h = bottom_bar.get_bottom_bar_height() if bottom_bar is not None else 0
+            available_h = Device.get_device().screen_height() - next_y - bottom_bar_h - hint_strip_height
+            key_h = max(10, min(key_w, (4 * available_h) // (4 * len(keys) + 1)))
             self.touch_key_width = key_w
             self.touch_key_height = key_h
             self.touch_key_x_offset = key_w_offset
@@ -129,7 +153,8 @@ class OnScreenKeyboard:
                                             color=color,
                                             render_mode = RenderMode.MIDDLE_CENTER_ALIGNED)
                 next_y += key_h
-                
+
+            self._render_hint_bar(hint_layout, next_y, key_h)
             Display.present()
 
             if Controller.get_input():
@@ -153,30 +178,24 @@ class OnScreenKeyboard:
                         self.selected_key_index +=1
                     else:
                         self.selected_key_index = 0
-                elif Controller.last_input() == ControllerInput.L1:
-                    self._toggle_shift()
-                elif Controller.last_input() == ControllerInput.R1:
-                    self._toggle_caps()
-                elif Controller.last_input() == ControllerInput.B:
-                    if self.entered_text:
-                        self.entered_text = self.entered_text[:-1]
-                    else:
-                        return None
-                elif Controller.last_input() == ControllerInput.SELECT:
-                    return None
-                elif Controller.last_input() == ControllerInput.START:
-                    return self.entered_text
-                elif Controller.last_input() == ControllerInput.A:
-                    selected_key = keys[self.selected_row_index][self.selected_key_index]
-                    if self._activate_key(selected_key):
-                        return self.entered_text
+                elif Controller.last_input() in hint_actions:
+                    should_close, return_value = self._activate_action(Controller.last_input(), keys)
+                    if should_close:
+                        return return_value
                 elif Controller.last_input() == ControllerInput.TOUCH_TAP:
-                    key_position = self.touch_key_position_at(Controller.take_touch_point())
-                    if key_position is not None:
-                        self.selected_row_index, self.selected_key_index = key_position
-                        selected_key = keys[self.selected_row_index][self.selected_key_index]
-                        if self._activate_key(selected_key):
-                            return self.entered_text
+                    touch_point = Controller.take_touch_point()
+                    hint_action = self._touch_hint_at(touch_point)
+                    if hint_action is not None:
+                        should_close, return_value = self._activate_action(hint_action, keys, from_touch_hint=True)
+                        if should_close:
+                            return return_value
+                    else:
+                        key_position = self.touch_key_position_at(touch_point)
+                        if key_position is not None:
+                            self.selected_row_index, self.selected_key_index = key_position
+                            selected_key = keys[self.selected_row_index][self.selected_key_index]
+                            if self._activate_key(selected_key):
+                                return self.entered_text
                 elif Controller.last_input() == ControllerInput.TOUCH_DRAG:
                     key_position = self.touch_key_position_at(Controller.take_touch_point())
                     if key_position is not None:
@@ -235,7 +254,6 @@ class OnScreenKeyboard:
 
     def _entry_display_text(self, max_width):
         """Return the trailing part of the entry text that fits max_width, prefixed with ... when clipped."""
-        from display.display import Display
         text = self.entered_text
         if not text or Display.get_text_width_from_glyphs(FontPurpose.ON_SCREEN_KEYBOARD, text) <= max_width:
             return text
@@ -273,3 +291,117 @@ class OnScreenKeyboard:
             self.entered_text += selected_key
             self.shifted = False
         return False
+
+    @staticmethod
+    def _split_hint_pair(raw_label):
+        """Split a '<BUTTON> <label>' hint into '<BUTTON>:' and ' <label>'."""
+        button, sep, label = raw_label.partition(" ")
+        if not sep:
+            return raw_label, ""
+        return f"{button}:", f" {label}"
+
+    @staticmethod
+    def _hint_key_color(label_color):
+        """Pick a high-contrast button color based on the theme's hint label brightness."""
+        r, g, b = label_color[:3]
+        luminance = 0.299 * r + 0.587 * g + 0.114 * b
+        return OnScreenKeyboard._HINT_KEY_COLOR_DARK_BG if luminance >= 128 else OnScreenKeyboard._HINT_KEY_COLOR_LIGHT_BG
+
+    def _prepare_hint_layout(self, screen_w):
+        """Measure hint pairs once for this keyboard session."""
+        purpose = FontPurpose.KEYBOARD_HINT
+        pairs = [
+            (action, *self._split_hint_pair(Language.label(key, default)))
+            for action, key, default in self._HINT_ITEMS
+        ]
+        separator = self._HINT_SEPARATOR
+        single_line = separator.join(btn + lbl for _, btn, lbl in pairs)
+        max_w = max(0, screen_w - 16)
+        single_line_width, natural_line_height = Display.get_text_dimensions(purpose, single_line)
+
+        if single_line_width > max_w:
+            split_at = (len(pairs) + 1) // 2
+            grouped_hints = [pairs[:split_at], pairs[split_at:]]
+        else:
+            grouped_hints = [pairs]
+        rows = []
+        for hint_row in grouped_hints:
+            if len(grouped_hints) == 1:
+                row_width = single_line_width
+            else:
+                row_text = separator.join(btn + lbl for _, btn, lbl in hint_row)
+                row_width = Display.get_text_dimensions(purpose, row_text)[0]
+            rows.append((hint_row, row_width))
+        hint_strip_height = natural_line_height * len(rows) + 4 * (len(rows) - 1)
+        label_color = Theme.text_color(purpose)
+        key_color = self._hint_key_color(label_color)
+        return ((rows, label_color, key_color), hint_strip_height)
+
+    def _render_hint_bar(self, layout, start_y, key_h):
+        """Render the controller hint strip below the key grid."""
+        rows, label_color, key_color = layout
+        purpose = FontPurpose.KEYBOARD_HINT
+        separator = self._HINT_SEPARATOR
+        screen_w = Device.get_device().screen_width()
+        screen_h = Device.get_device().screen_height()
+        self._hint_hit_rects = []
+        row_ys = []
+        y = start_y + max(4, key_h // 4)
+        for hint_row, row_width in rows:
+            cursor_x = max(0, (screen_w - row_width) // 2)
+            row_height = 0
+            for idx, (action, button_token, label_token) in enumerate(hint_row):
+                segment_start_x = cursor_x
+                tail = label_token + (separator if idx < len(hint_row) - 1 else "")
+                for segment_text, segment_color in ((button_token, key_color), (tail, label_color)):
+                    if not segment_text:
+                        continue
+                    segment_width, segment_height = Display.render_text(
+                        text=segment_text, x=cursor_x, y=y, purpose=purpose,
+                        color=segment_color, render_mode=RenderMode.TOP_LEFT_ALIGNED)
+                    cursor_x += segment_width
+                    row_height = max(row_height, segment_height)
+                self._hint_hit_rects.append([action, segment_start_x, y, cursor_x, None])
+            row_ys.append(y)
+            y += row_height + 4
+
+        for rect in self._hint_hit_rects:
+            rect[4] = screen_h
+            for row_y in row_ys:
+                if row_y > rect[2]:
+                    rect[4] = row_y
+                    break
+        self._hint_hit_rects = [tuple(rect) for rect in self._hint_hit_rects]
+
+    def _touch_hint_at(self, point):
+        if point is None:
+            return None
+        x, y = point
+        for action, x0, y0, x1, y1 in getattr(self, "_hint_hit_rects", []):
+            if x0 <= x < x1 and y0 <= y < y1:
+                return action
+        return None
+
+    def _activate_action(self, action, keys, from_touch_hint=False):
+        """Run a controller action for a hardware button or a touched hint.
+
+        Returns (should_close, value); a touched Delete on an empty entry
+        is a no-op, unlike the hardware B button which cancels.
+        """
+        if action == ControllerInput.A:
+            if self._activate_key(keys[self.selected_row_index][self.selected_key_index]):
+                return True, self.entered_text
+        elif action == ControllerInput.B:
+            if self.entered_text:
+                self.entered_text = self.entered_text[:-1]
+            elif not from_touch_hint:
+                return True, None
+        elif action == ControllerInput.L1:
+            self._toggle_shift()
+        elif action == ControllerInput.R1:
+            self._toggle_caps()
+        elif action == ControllerInput.START:
+            return True, self.entered_text
+        elif action == ControllerInput.SELECT:
+            return True, None
+        return False, None

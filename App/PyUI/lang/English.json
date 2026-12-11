@@ -14,7 +14,8 @@
         "SHADOWED_BACKDROP": "Shadowed Backdrop Size",
         "SHADOWED_SMALL": "Shadowed Small Size",
         "SHADOWED_BACKDROP_SMALL": "Shadowed Backdrop Small Size",
-        "BOTTOM_BAR_HINT": "Bottom Bar Hint Size"
+        "BOTTOM_BAR_HINT": "Bottom Bar Hint Size",
+        "KEYBOARD_HINT": "Keyboard Hint Size"
     },
     "Games": "Games",
     "Recents": "Recents",
@@ -1003,6 +1004,12 @@
     "muosLastAppOnStartup": "Last muOS launched App will launch on startup",
     "errorUpdatingStartupScript": "Error updating startup script",
     "keyboardTitle": "Keyboard",
+    "keyboardHintSelect": "A Select",
+    "keyboardHintDelete": "B Del",
+    "keyboardHintShift": "L1 Shift",
+    "keyboardHintCaps": "R1 Caps",
+    "keyboardHintDone": "START Done",
+    "keyboardHintCancel": "SELECT Cancel",
     "appFailed": "The app stopped after an error.",
     "cachingCheevosTitle": "Caching achievements...",
     "cheatsDownloadingTitle": "Downloading cheats...",
