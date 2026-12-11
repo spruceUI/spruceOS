@@ -5,7 +5,13 @@
   "themecolor": "e76f00",
   "launch": "../../spruce/scripts/emu/standard_launch.sh",
   "extlist": "jar|kjx",
-  "launchlist": [],
+  "launchlist": [
+    {
+      "name": "Extract jar icons",
+      "launch": "extract_j2me_icons.sh",
+      "launchInPyUI": true
+    }
+  ],
   "devices": [
     "TRIMUI_A133P",
     "TRIMUI_SMART_PRO_S",
