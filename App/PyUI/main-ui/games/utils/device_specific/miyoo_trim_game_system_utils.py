@@ -93,6 +93,8 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "mednafen_wswan": ["Beetle WonderSwan"],
         "mgba": ["mGBA"],
         "mu": ["Mu"],
+        "mupen64plus": ["Mupen64Plus GLES2"],
+        "mupen64plus_next": ["Mupen64Plus-Next"],
         "neocd": ["NeoCD"],
         "nestopia": ["Nestopia"],
         "np2kai": ["Neko Project II"],
