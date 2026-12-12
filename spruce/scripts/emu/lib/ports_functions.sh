@@ -102,8 +102,27 @@ run_port() {
     set_port_abxy_scheme
     if is_retroarch_port; then
         log_message "Launching RA port $ROM_FILE"
-        cd /mnt/SDCARD/RetroArch/
-        "$ROM_FILE" > /mnt/SDCARD/Saves/spruce/port.log 2>&1 &
+        # Port scripts choose the RetroArch path from PortMaster's CFW_NAME.
+        # They do not know "spruce", so they fall back to /usr/bin/retroarch,
+        # which does not exist here. Point the call at spruce's own binary and
+        # config instead, the same way run_A30_port does.
+        . /mnt/SDCARD/spruce/scripts/emu/lib/ra_functions.sh
+        prepare_ra_config 2>/dev/null
+        ra_port_bin="/mnt/SDCARD/RetroArch/${RA_BIN_64:-ra64.universal}"
+        tmp_launch_script=$(mktemp "${ROM_FILE}.ra.XXXXXX")
+        if sed -E '
+            /^[[:space:]]*#/! {
+                /[[:space:]](-c|--config)(=|[[:space:]])/! s#(^[[:space:]]*|[;&|][[:space:]]*)(exec[[:space:]]+)?([^[:space:];|&]*/)?retroarch([[:space:]]|$)#\1\2'"$ra_port_bin"' -c '"$PLATFORM_CFG"'\4#
+            }
+        ' "$ROM_FILE" > "$tmp_launch_script"; then
+            cd /mnt/SDCARD/RetroArch/
+            # Foreground on purpose: a backgrounded launch returned at once and
+            # PyUI came back up while the port was still starting.
+            bash "$tmp_launch_script" > /mnt/SDCARD/Saves/spruce/port.log 2>&1
+        else
+            log_message "Unable to rewrite RetroArch invocation in $ROM_FILE"
+        fi
+        rm -f "$tmp_launch_script"
     else
         mount -o bind \
             /mnt/SDCARD/Persistent/portmaster/bin/python3.10 \
