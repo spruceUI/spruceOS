@@ -17,6 +17,15 @@
       "selected": "Smart",
       "overrides": {}
     },
+    "Achievements": {
+      "display": "Achievements",
+      "options": [
+        "Default",
+        "Off"
+      ],
+      "selected": "Default",
+      "overrides": {}
+    },
     "Emulator_64": {
       "display": "Retroarch Core",
       "options": [

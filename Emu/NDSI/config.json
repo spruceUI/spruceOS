@@ -31,6 +31,15 @@
       "selected": "Performance",
       "overrides": {}
     },
+    "Achievements": {
+      "display": "Achievements",
+      "options": [
+        "Default",
+        "Off"
+      ],
+      "selected": "Default",
+      "overrides": {}
+    },
     "Emulator": {
       "display": "Emulator",
       "options": [

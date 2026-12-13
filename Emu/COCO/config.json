@@ -38,6 +38,15 @@
             ]
         }
     },
+    "Achievements": {
+      "display": "Achievements",
+      "options": [
+        "Default",
+        "Off"
+      ],
+      "selected": "Default",
+      "overrides": {}
+    },
     "sortOrder": 1300,
     "brand": "Tandy",
     "type": "pc",

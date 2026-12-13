@@ -23,6 +23,15 @@
       "selected": "Performance",
       "overrides": {}
     },
+    "Achievements": {
+      "display": "Achievements",
+      "options": [
+        "Default",
+        "Off"
+      ],
+      "selected": "Default",
+      "overrides": {}
+    },
     "raBuild": {
       "display": "RA Build",
       "devices": [
