@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours}g {minutes}p",
     "activityTimeMinutesOnly": "{minutes}p",
     "menuOptionDisplays": {
+        "Achievements": "Thành tựu",
         "CPU Mode": "Chế độ CPU",
         "Retroarch Core": "Core RetroArch",
         "Emulator": "Trình giả lập",

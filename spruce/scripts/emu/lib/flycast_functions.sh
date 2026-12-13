@@ -47,7 +47,7 @@ set_ui_scale() {
 configure_flycast_cheevos() {
 	CFG="$FLYCAST_CONFIG_HOME/flycast/emu.cfg"
 	FLYCAST_CHEEVOS_ARGS=""
-	rac_mode="$(get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual")"
+	rac_mode="$(resolve_cheevos_mode)"
 	rac_user="$(get_config_value '.menuOptions."RetroAchievements Settings".username.selected' "")"
 
 	case "$rac_mode" in

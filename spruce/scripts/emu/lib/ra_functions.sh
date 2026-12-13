@@ -48,6 +48,52 @@ setup_rumble_env() {
 	esac
 }
 
+# A console may turn achievements off for its own launches. The switch can only
+# disable (the global mode stays the ceiling) and it holds no RetroArch state of
+# its own: every launcher resolves the mode it runs with at launch time.
+CHEEVOS_CONSOLE_OFF_STATE="/mnt/SDCARD/Saves/spruce/cheevos-console-off.state"
+
+console_achievements_disabled() {
+	[ -n "$EMU_JSON_PATH" ] || return 1
+	[ -f "$EMU_JSON_PATH" ] || return 1
+	# The console's Achievements menu option (Default | Off), read the same way
+	# the Governor and core overrides are: a per-game override wins over the
+	# console-wide selection, and a console without the option follows the
+	# device-wide mode.
+	[ "$(jq -r --arg game "${GAME:-}" '.menuOptions.Achievements as $a | if $a then ($a.overrides[$game] // $a.selected // "Default") else "Default" end' "$EMU_JSON_PATH" 2>/dev/null)" = "Off" ]
+}
+
+# The achievements mode this launch runs with: the global mode, or Disabled when
+# the console is off. RetroArch, the wifi wait and the standalone emulators all
+# read the mode through here, so one switch covers every path.
+resolve_cheevos_mode() {
+	if console_achievements_disabled; then
+		echo "Disabled"
+		return
+	fi
+	get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual"
+}
+
+# Manual mode writes nothing and RetroArch saves its config on exit, so a forced
+# off would outlive its console. Put back the value it replaced on the next
+# launch of a console that is not off.
+restore_cheevos_after_console_off() {
+	[ -f "$CHEEVOS_CONSOLE_OFF_STATE" ] || return 0
+	console_achievements_disabled && return 0
+	prior="$(cat "$CHEEVOS_CONSOLE_OFF_STATE")"
+	case "$prior" in
+		'"true"'|'true'|'"false"'|'false')
+			TMP_CFG="$(mktemp)"
+			if sed -e "s|^cheevos_enable.*|cheevos_enable = $prior|" "$PLATFORM_CFG" > "$TMP_CFG"; then
+				mv "$TMP_CFG" "$PLATFORM_CFG"
+			else
+				rm -f "$TMP_CFG"
+			fi
+			;;
+	esac
+	rm -f "$CHEEVOS_CONSOLE_OFF_STATE"
+}
+
 prepare_ra_config() {
 
 	export PLATFORM_CFG="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
@@ -58,8 +104,11 @@ prepare_ra_config() {
 		[ -f "$PLATFORM_CFG" ] && log_message "$PLATFORM_CFG seeded from .bak file."
 	fi
 
+	restore_cheevos_after_console_off
+
 	# Set up RetroAchievements based on spruceUI config
-	rac_mode="$(get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual")"
+	global_rac_mode="$(get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual")"
+	rac_mode="$(resolve_cheevos_mode)"
 	rac_user="$(get_config_value '.menuOptions."RetroAchievements Settings".username.selected' "")"
 	rac_pass="$(get_config_value '.menuOptions."RetroAchievements Settings".password.selected' "")"
 	rac_user=$(printf '%s' "$rac_user" | sed 's/[\\&|]/\\&/g')
@@ -69,6 +118,13 @@ prepare_ra_config() {
 	case "$rac_mode" in
 		"Disabled")
 			# disable cheevos but leave everything else alone
+			# When a console switch forces this (the global mode is not Disabled
+			# already), remember the value it overrides: Manual mode would
+			# otherwise hand a disabled console over to the next one.
+			if [ "$global_rac_mode" != "Disabled" ] && [ ! -f "$CHEEVOS_CONSOLE_OFF_STATE" ]; then
+				prior="$(sed -n 's|^cheevos_enable[[:space:]]*=[[:space:]]*\(.*\)$|\1|p' "$PLATFORM_CFG" | head -n 1)"
+				[ -n "$prior" ] && printf '%s\n' "$prior" > "$CHEEVOS_CONSOLE_OFF_STATE"
+			fi
 			TMP_CFG="$(mktemp)"
 			if sed -e "s|^cheevos_enable.*|cheevos_enable = \"false\"|" "$PLATFORM_CFG" > "$TMP_CFG"; then
 				mv "$TMP_CFG" "$PLATFORM_CFG"

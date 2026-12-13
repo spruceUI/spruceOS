@@ -67,8 +67,9 @@ handle_network_services() {
 
 	##### RAC Check #####
 	# Runs before prepare_ra_config applies the spruce setting, so read that setting;
-	# Manual leaves RetroArch's own per-platform cfg in charge
-	rac_mode="$(get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual")"
+	# Manual leaves RetroArch's own per-platform cfg in charge. The resolver folds in
+	# the console's own switch, so an off console never waits on wifi for achievements.
+	rac_mode="$(resolve_cheevos_mode)"
 	case "$rac_mode" in
 		Casual|Softcore|Hardcore) cheevos_wanted=true ;;
 		Disabled)          cheevos_wanted=false ;;
