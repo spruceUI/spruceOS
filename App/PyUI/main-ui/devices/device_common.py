@@ -1,6 +1,7 @@
 
 
 import os
+import shlex
 import socket
 import subprocess
 import sys
@@ -15,7 +16,6 @@ from menus.language.language import Language
 from devices.abstract_device import AbstractDevice
 from devices.bluetooth.bluetooth_command import BluetoothCommand
 from devices.miyoo.device_user_config import DeviceUserConfig
-from devices.miyoo.lcd_frequency import LcdFrequency
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from devices.wifi.wifi_scanner import WiFiNetwork, WiFiScanner
 from devices.wifi.wifi_status import WifiStatus
@@ -796,20 +796,21 @@ class DeviceCommon(AbstractDevice):
     def supports_rgb_calibration(self):
         return False
 
-    # Model key in the LCD frequency table (miyoo_lcd_frequency.json); None hides the setting
-    LCD_FREQUENCY_MODEL = None
-
-    def lcd_frequency_model(self):
-        return self.LCD_FREQUENCY_MODEL
-
+    # launch.sh exports LCD_FREQUENCY_OPTIONS (Hz, 0 = default) and LCD_FREQUENCY_CMD <hz> <level>
+    # when the platform has the setting.
     def supports_lcd_frequency(self):
-        model = self.lcd_frequency_model()
-        return model is not None and LcdFrequency.is_supported(model)
+        return bool(self.lcd_frequency_options())
 
     def lcd_frequency_options(self):
-        if not self.supports_lcd_frequency():
+        if not os.environ.get("LCD_FREQUENCY_CMD"):
             return []
-        return LcdFrequency.options(self.lcd_frequency_model())
+        options = []
+        for token in os.environ.get("LCD_FREQUENCY_OPTIONS", "").split():
+            try:
+                options.append(int(token))
+            except ValueError:
+                pass
+        return options
 
     def lcd_frequency(self):
         try:
@@ -823,8 +824,25 @@ class DeviceCommon(AbstractDevice):
         self.system_config.reload_config()
         self.system_config.set_lcd_frequency(hz)
         self.system_config.save_config()
-        LcdFrequency.write_period(self.lcd_frequency_model(), hz)
-        self._set_lumination_to_config()
+        self._run_lcd_frequency_cmd(hz, self.system_config.backlight)
+
+    def _apply_lcd_frequency_backlight(self, level):
+        # True when a non-default LCD frequency is active and its cmd set the backlight
+        hz = self.lcd_frequency()
+        if hz == 0 or hz not in self.lcd_frequency_options():
+            return False
+        return self._run_lcd_frequency_cmd(hz, level)
+
+    def _run_lcd_frequency_cmd(self, hz, level):
+        level = max(0, min(10, int(level)))
+        try:
+            subprocess.run(shlex.split(os.environ["LCD_FREQUENCY_CMD"]) + [str(hz), str(level)],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=10, check=False)
+            return True
+        except Exception as e:
+            PyUiLogger.get_logger().error(f"LCD_FREQUENCY_CMD failed: {e}")
+            return False
     
     def _set_disp_red_to_config(self):
         pass

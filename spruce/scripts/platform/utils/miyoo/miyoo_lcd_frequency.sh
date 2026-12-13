@@ -1,7 +1,7 @@
 #!/bin/sh
 # shellcheck shell=dash  # busybox ash supports `local`
 # LCD backlight PWM frequency helpers. Source this file; it only defines functions.
-# Data lives in miyoo_lcd_frequency.json beside this file, also read by PyUI: each model names a
+# Data lives in miyoo_lcd_frequency.json beside this file (PyUI gets its options from launch.sh): each model names a
 # profile (node, unit, frequency floors) and its default Hz. LCD_FREQ_ENTRY merges them.
 
 LCD_FREQ_ENTRY='(.models[$m] // empty) as $e | (.profiles[$e.profile] // empty) + $e'
@@ -20,6 +20,17 @@ lcd_freq_hz() {
         "$LCD_FREQ_TABLE" 2>/dev/null)"
     [ -n "$node" ] && [ -e "$node" ] && echo "$hz"
     return 0
+}
+
+# Echo "0" then <model>'s frequencies in ascending order, space separated; nothing when the
+# model is not in the table or its period node is missing.
+lcd_freq_options() {
+    local model="$1" opts
+    opts="$(jq -r --arg m "$model" \
+        "$LCD_FREQ_ENTRY | select(.period_node != null) | \"\\(.period_node) \\(.frequencies | keys | map(tonumber) | sort | map(tostring) | join(\" \"))\"" \
+        "$LCD_FREQ_TABLE" 2>/dev/null)"
+    [ -n "$opts" ] && [ -e "${opts%% *}" ] || return 0
+    echo "0 ${opts#* }"
 }
 
 # Echo the raw backlight value for <model> <hz> <level 0-10>; nothing if hz is not in the table.

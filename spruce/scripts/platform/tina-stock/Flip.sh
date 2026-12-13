@@ -699,14 +699,31 @@ _map_backlight_to_system_value() {
     esac
 }
 
-# At a non-default LCD frequency: period, brightness re-ranged for it, period again
-# (the order stock firmware uses). Default: does nothing.
+device_lcd_frequency_options() {
+    lcd_freq_options MIYOO_FLIP
+}
+
+# apply_lcd_frequency <hz> <level 0-10>, run by PyUI's set-lcd-frequency.sh. A non-default
+# frequency writes period, brightness re-ranged for it, period again (the order stock firmware
+# uses); 0 (or one not in the table) writes the default period and the normal brightness.
+apply_lcd_frequency() {
+    _alf_hz="$1"
+    _alf_raw=$(lcd_freq_raw MIYOO_FLIP "$_alf_hz" "$2")
+    [ -n "$_alf_raw" ] || _alf_hz=0
+    lcd_freq_write_period MIYOO_FLIP "$_alf_hz"
+    if [ -n "$_alf_raw" ]; then
+        echo "$_alf_raw" > "$DEVICE_BACKLIGHT_PATH"
+        lcd_freq_write_period MIYOO_FLIP "$_alf_hz"
+    else
+        _map_backlight_to_system_value "$2" > "$DEVICE_BACKLIGHT_PATH"
+    fi
+}
+
+# Boot and wake: reapply a non-default LCD frequency. Default: does nothing.
 flip_apply_lcd_frequency() {
     _lcd_hz=$(lcd_freq_hz MIYOO_FLIP)
     [ -n "$_lcd_hz" ] || return 0
-    lcd_freq_write_period MIYOO_FLIP "$_lcd_hz"
-    lcd_freq_raw MIYOO_FLIP "$_lcd_hz" "$(get_pyui_config_value '.backlight' 5)" > "$DEVICE_BACKLIGHT_PATH"
-    lcd_freq_write_period MIYOO_FLIP "$_lcd_hz"
+    apply_lcd_frequency "$_lcd_hz" "$(get_pyui_config_value '.backlight' 5)"
 }
 
 # dim_screen hook: below the active frequency's floor the panel is dark, so fade from

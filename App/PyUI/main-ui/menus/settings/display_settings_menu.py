@@ -1,8 +1,8 @@
 
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
-from devices.miyoo.lcd_frequency import LcdFrequency
 from menus.settings import settings_menu
+from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from views.grid_or_list_entry import GridOrListEntry
 
 
@@ -42,14 +42,15 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
         if not options:
             return
         current = device.lcd_frequency()
-        index = options.index(current) if current in options else 0
-        if(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
-            index = (index - 1) % len(options)
-        elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
-            index = (index + 1) % len(options)
-        else:
-            return
-        device.set_lcd_frequency(options[index])
+        index = ListOfOptionsSelectionMenu.pick_or_cycle(input, options, options.index(current) if current in options else None,
+                                                         Language.get("lcdFrequency", "LCD Frequency"), self.lcd_frequency_label)
+        if index is not None:
+            device.set_lcd_frequency(options[index])
+
+    def lcd_frequency_label(self, hz):
+        if hz == 0:
+            return Language.get("lcdFrequencyDefault", "Default")
+        return f"{hz / 1000:g} kHz"
 
     def hue_adjust(self, input: ControllerInput):
         if(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
@@ -98,7 +99,7 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
             option_list.append(
                     GridOrListEntry(
                             primary_text=Language.get("lcdFrequency", "LCD Frequency"),
-                            value_text="<    " + LcdFrequency.label(current_lcd_frequency) + "    >",
+                            value_text="<    " + self.lcd_frequency_label(current_lcd_frequency) + "    >",
                             image_path=None,
                             image_path_selected=None,
                             description=Language.get("lcdFrequencyDesc", "Higher reduces flicker; low levels are raised to stay visible"),

@@ -340,6 +340,23 @@ set_backlight() {
     "$shm" 1 "$value"
 }
 
+device_lcd_frequency_options() {
+    lcd_freq_options "$MINI_MODEL"
+}
+
+# apply_lcd_frequency <hz> <level 0-10>, run by PyUI's set-lcd-frequency.sh: the period for <hz>
+# (0, or one not in the table, is the model default), then the duty re-ranged for it (level*10 at default).
+apply_lcd_frequency() {
+    _alf_hz="$1"
+    _alf_duty=$(lcd_freq_raw "$MINI_MODEL" "$_alf_hz" "$2")
+    if [ -z "$_alf_duty" ]; then
+        _alf_hz=0
+        _alf_duty=$(($2 * 10))
+    fi
+    lcd_freq_write_period "$MINI_MODEL" "$_alf_hz"
+    echo "$_alf_duty" > "$BRIGHTNESS_FILE"
+}
+
 device_backlight_down() {
     local backlight
     backlight=$(current_backlight)
