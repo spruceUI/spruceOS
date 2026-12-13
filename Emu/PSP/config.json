@@ -8,6 +8,25 @@
   "extlist": "iso|cso|chd|pbp",
   "launchlist": [],
   "menuOptions": {
+    "Emulator": {
+      "display": "Emulator",
+      "options": [
+        "PPSSPP-SA",
+        "PPSSPP-1.20.3-SA"
+      ],
+      "selected": "PPSSPP-SA",
+      "overrides": {},
+      "devices": [
+        "TRIMUI_A133P",
+        "TRIMUI_SMART_PRO_S",
+        "MIYOO_A30",
+        "MIYOO_FLIP",
+        "ANBERNIC_RGXX",
+        "DARKMOSS",
+        "AISLPC",
+        "OAKMOSS_A133P"
+      ]
+    },
     "Governor": {
       "display": "CPU Mode",
       "options": [

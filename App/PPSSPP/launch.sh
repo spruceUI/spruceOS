@@ -10,7 +10,7 @@ export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$EMU_DIR"
 
 unset ROM_FILE
 LOG_DIR="/mnt/SDCARD/Saves/spruce"
-CORE="PPSSPP-SA"
+CORE="$(jq -r '.menuOptions.Emulator.selected // "PPSSPP-SA"' /mnt/SDCARD/Emu/PSP/config.json)"
 
 cd $EMU_DIR
 

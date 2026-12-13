@@ -19,6 +19,12 @@ PPSSPP_SCREENSHOT_UPPER_DIR="/mnt/SDCARD/Saves/screenshots/PPSSPP"
 PPSSPP_SCREENSHOT_LOWER_DIR="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SCREENSHOT"
 PPSSPP_LIVE_CONFIG_DIR="/mnt/SDCARD/Saves/.config/ppsspp/PSP"
 PPSSPP_LIVE_SYSTEM_DIR="/mnt/SDCARD/Saves/.config/ppsspp/PSP/SYSTEM"
+PPSSPP_LEGACY="1.20.3"
+
+# The older build, in its own folder with its own assets, where this device has one
+ppsspp_is_legacy() {
+	[ "$CORE" = "PPSSPP-$PPSSPP_LEGACY-SA" ] && [ -f "$EMU_DIR/$PPSSPP_LEGACY/$PSP_BIN" ]
+}
 
 set_up_default_configs_if_needed() {
 	if [ ! -d "$PPSSPP_DEFAULT_CONFIG_DIR" ]; then
@@ -58,7 +64,11 @@ run_ppsspp() {
 	configure_language
 
 	export HOME=/mnt/SDCARD/Saves
-	cd $EMU_DIR
+	if ppsspp_is_legacy; then
+		cd "$EMU_DIR/$PPSSPP_LEGACY"
+	else
+		cd $EMU_DIR
+	fi
 
 	mkdir -p "$PPSSPP_SCREENSHOT_LOWER_DIR"
 	mkdir -p "$PPSSPP_SCREENSHOT_UPPER_DIR"
@@ -93,8 +103,12 @@ run_ppsspp() {
 		# matches MustardOS.
 		"Anbernic"*)
 			export SDL_VIDEODRIVER=mali
-			# SDL3 numbers the pad's buttons three lower than the vendor SDL2 map in SDL_GAMECONTROLLER_MAP.
-			export SDL_GAMECONTROLLERCONFIG="19000000010000000100000000010000,ANBERNIC-keys,a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,guide:b8,start:b7,back:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,leftstick:b9,rightx:a2,righty:a3,rightstick:b12,platform:Linux,"
+			if ppsspp_is_legacy; then
+				export_sdl_gamecontroller_map positional
+			else
+				# SDL3 numbers the pad's buttons three lower than the vendor SDL2 map in SDL_GAMECONTROLLER_MAP.
+				export SDL_GAMECONTROLLERCONFIG="19000000010000000100000000010000,ANBERNIC-keys,a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,guide:b8,start:b7,back:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,leftstick:b9,rightx:a2,righty:a3,rightstick:b12,platform:Linux,"
+			fi
 			;;
 		# The RG351P's pad is a USB HID controller SDL may know by its label
 		# names (A = the right-hand button); register the positional map so
@@ -267,14 +281,34 @@ get_ppsspp_config_suffix() {
 	echo "$_suffix"
 }
 
+# Where the per-device ini pair is kept between launches. 2.0 rewrites both files in a form
+# 1.20.3 misreads, so the older build keeps its own pair, seeded from the defaults.
+ppsspp_saved_config_dir() {
+	if ppsspp_is_legacy; then
+		echo "$PPSSPP_LIVE_SYSTEM_DIR/$PPSSPP_LEGACY"
+	else
+		echo "$PPSSPP_LIVE_SYSTEM_DIR"
+	fi
+}
+
 load_ppsspp_configs() {
 	suffix="$(get_ppsspp_config_suffix)"
-	cp -f "${PPSSPP_LIVE_SYSTEM_DIR}/controls-${suffix}.ini" "${PPSSPP_LIVE_SYSTEM_DIR}/controls.ini"
-	cp -f "${PPSSPP_LIVE_SYSTEM_DIR}/ppsspp-${suffix}.ini" "${PPSSPP_LIVE_SYSTEM_DIR}/ppsspp.ini"
+	saved_dir="$(ppsspp_saved_config_dir)"
+	if ppsspp_is_legacy; then
+		mkdir -p "$saved_dir"
+		for _ini in controls ppsspp; do
+			[ -e "$saved_dir/$_ini-$suffix.ini" ] ||
+				cp "$PPSSPP_DEFAULT_CONFIG_DIR/SYSTEM/$_ini-$suffix.ini" "$saved_dir/" 2>/dev/null ||
+				cp "$PPSSPP_LIVE_SYSTEM_DIR/$_ini-$suffix.ini" "$saved_dir/"
+		done
+	fi
+	cp -f "$saved_dir/controls-${suffix}.ini" "${PPSSPP_LIVE_SYSTEM_DIR}/controls.ini"
+	cp -f "$saved_dir/ppsspp-${suffix}.ini" "${PPSSPP_LIVE_SYSTEM_DIR}/ppsspp.ini"
 }
 
 save_ppsspp_configs() {
 	suffix="$(get_ppsspp_config_suffix)"
-	cp -f "${PPSSPP_LIVE_SYSTEM_DIR}/controls.ini" "${PPSSPP_LIVE_SYSTEM_DIR}/controls-${suffix}.ini"
-	cp -f "${PPSSPP_LIVE_SYSTEM_DIR}/ppsspp.ini" "${PPSSPP_LIVE_SYSTEM_DIR}/ppsspp-${suffix}.ini"
+	saved_dir="$(ppsspp_saved_config_dir)"
+	cp -f "${PPSSPP_LIVE_SYSTEM_DIR}/controls.ini" "$saved_dir/controls-${suffix}.ini"
+	cp -f "${PPSSPP_LIVE_SYSTEM_DIR}/ppsspp.ini" "$saved_dir/ppsspp-${suffix}.ini"
 }
