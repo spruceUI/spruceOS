@@ -293,12 +293,6 @@ class GKDDevice(DeviceCommon):
             PyUiLogger.get_logger().error(f"Could not read FW version : {e}")
             return "Unknown"
 
-    def get_core_for_game(self, game_system_config, rom_file_path):
-        core = game_system_config.get_effective_menu_selection("Emulator", rom_file_path)
-        if(core is None):
-            core = game_system_config.get_effective_menu_selection("Emulator_64", rom_file_path)
-        return core
-
     def check_for_button_remap(self, input):
         return self.button_remapper.get_mappping(input)
 

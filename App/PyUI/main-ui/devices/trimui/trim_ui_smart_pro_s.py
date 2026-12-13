@@ -133,9 +133,6 @@ class TrimUISmartProS(TrimUIDevice):
     def get_audio_system(self):
         return self.audio_player
     
-    def get_core_name_overrides(self, core_name):
-        return [core_name, core_name+"-64"]
-
     def get_volume(self):
         try:
             return self.mainui_volume * 5

@@ -137,9 +137,6 @@ class GKDPixel2(GKDDevice):
     def get_audio_system(self):
         return self.audio_player
 
-    def get_core_name_overrides(self, core_name):
-        return [core_name, core_name+"-64"]
-
     def supports_timezone_setting(self):
         return True
 

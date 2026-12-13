@@ -48,6 +48,9 @@ class FileBasedGameSystemConfig():
 
     def get_launchlist(self):
         return self._data.get('launchlist', [])
+
+    def get_default_emulator(self):
+        return self._data.get('default_emulator')
     
     def run_in_game_menu(self):
         return bool(self._data.get('ingamemenu', 0))

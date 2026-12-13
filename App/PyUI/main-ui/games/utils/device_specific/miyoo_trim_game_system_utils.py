@@ -16,7 +16,7 @@ from utils.py_ui_config import PyUiConfig
 class MiyooTrimGameSystemUtils(GameSystemUtils):
     CORE_TO_FOLDER_LOOKUP = {
         "2048": ["2048"],
-        "81": ["81"],
+        "81": ["EightyOne"],
         "a5200": ["a5200"],
         "arq_atr": ["arqATR"],
         "arq_clsc": ["arqCLSC"],
@@ -34,31 +34,38 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "arq_sat": ["arqSAT"],
         "arq_snes": ["arqSNES"],
         "ardens": ["Ardens"],
-        "arduous": ["Arduous"],
+        "arduous": ["arduous"],
         "armgba": ["armGBA"],
         "armn64": ["armN64"],
         "armnes": ["armNES"],
         "armsnes": ["armSNES"],
         "atari800": ["Atari800"],
+        "azahar": ["Azahar"],
         "bk": ["bk"],
         "bluemsx": ["blueMSX"],
-        "cap32": ["Caprice32"],
+        "cap32": ["cap32"],
         "chailove": ["ChaiLove"],
         "chimerasnes": ["ChimeraSNES"],
-        "crocods": ["CrocoDS"],
+        "crocods": ["crocods"],
         "daphne": ["Daphne"],
-        "dosbox_pure": ["DOSBox"],
+        "dosbox_pure": ["DOSBox-pure"],
         "duckstation": ["DuckStation"],
         "easyrpg": ["EasyRPG Player"],
-        "ecwolf": ["ECWolf"],
+        "ecwolf": ["ecwolf"],
         "fake08": ["FAKE-08","fake-08"],
         "fbalpha2012": ["FB Alpha 2012"],
         "fbneo": ["FinalBurn Neo"],
         "fceumm": ["FCEUmm"],
         "flycast": ["Flycast"],
+        "flycast2021": ["Flycast"],
+        "flycast2024": ["Flycast"],
+        "Flycast-libretro": ["Flycast"],
+        "Flycast2021-libretro": ["Flycast"],
+        "Flycast2024-libretro": ["Flycast"],
         "fmsx": ["fMSX"],
         "freechaf": ["FreeChaF"],
         "freeintv": ["FreeIntv"],
+        "freej2me_plus": ["FreeJ2ME-Plus"],
         "frodo": ["Frodo"],
         "fuse": ["Fuse"],
         "gambatte": ["Gambatte"],
@@ -67,19 +74,20 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "gearcoleco": ["Gearcoleco"],
         "gearsystem": ["Gearsystem"],
         "genesis_plus_gx": ["Genesis Plus GX"],
-        "gme": ["Game Music Emu"],
+        "gme": ["Game Music Emulator"],
         "gpsp": ["gpSP"],
-        "gw": ["GW"],
+        "gw": ["Game & Watch"],
         "handy": ["Handy"],
         "hatari": ["Hatari"],
-        "km_duckswanstation_xtreme_amped": ["DuckSwanStation Xtreme Amped"],
-        "km_flycast_xtreme": ["Flycast Xtreme"],
+        "km_duckswanstation_xtreme_amped": ["SwanStation"],
+        "km_flycast_xtreme": ["Flycast"],
         "km_ludicrousn64_2k22_xtreme_amped": ["LudicrousN64 2K22 Xtreme Amped"],
-        "km_parallel_n64_xtreme_amped_turbo": ["ParaLLEl N64 Xtreme Amped Turbo"],
+        "km_parallel_n64_xtreme_amped_turbo": ["ParaLLEl N64 Xtreme Amped"],
+        "km_vjag_xtreme_amped": ["VJag Xtreme Amped"],
         "gamate": ["Gamate"],
         "gloopy": ["Gloopy"],
-        "lowresnx": ["lowresnx"],
-        "lutro": ["Lutro"],
+        "lowresnx": ["LowRes NX"],
+        "lutro": ["lutro"],
         "mame2003_plus": ["MAME 2003-Plus"],
         "mame2003_xtreme": ["mame2003_xtreme"],
         "mednafen_lynx": ["Beetle Lynx"],
@@ -92,12 +100,13 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "mednafen_vb": ["Beetle VB"],
         "mednafen_wswan": ["Beetle WonderSwan"],
         "mgba": ["mGBA"],
+        "mkxp-z": ["mkxp-z"],
         "mu": ["Mu"],
         "mupen64plus": ["Mupen64Plus GLES2"],
         "mupen64plus_next": ["Mupen64Plus-Next"],
         "neocd": ["NeoCD"],
         "nestopia": ["Nestopia"],
-        "np2kai": ["Neko Project II"],
+        "np2kai": ["Neko Project II kai"],
         "numero": ["Numero"],
         "o2em": ["O2EM"],
         "opera": ["Opera"],
@@ -113,13 +122,13 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "prboom": ["PrBoom"],
         "prosystem": ["ProSystem"],
         "puae2021": ["PUAE 2021"],
-        "puzzlescript": ["puzzlescript"],
-        "px68k": ["PX68k"],
+        "puzzlescript": ["PuzzleScript"],
+        "px68k": ["PX68K"],
         "quasi88": ["QUASI88"],
         "quicknes": ["QuickNES"],
         "race": ["RACE"],
         "reminiscence": ["REminiscence"],
-        "retro8": ["Retro8"],
+        "retro8": ["retro-8 (alpha)"],
         "sameduck": ["SameDuck"],
         "scummvm": ["ScummVM"],
         "snes9x2002": ["Snes9x 2002"],
@@ -136,16 +145,19 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "theodore": ["theodore"],
         "tic80": ["TIC-80"],
         "tyrquake": ["TyrQuake"],
-        "uae4arm": ["UAE4ARM"],
-        "uw8": ["MicroW8"],
-        "uzem": ["uzem"],
-        "vecx": ["vecx"],
+        "uae4arm": ["uae4arm"],
+        "uw8": ["uw8"],
+        "uzem": ["Uzem"],
+        "vecx": ["VecX"],
         "vemulator": ["VeMUlator"],
         "vice_x64": ["VICE x64"],
-        "vice_xvic": ["VICE xvic"],
+        "vice_xvic": ["VICE xvic", "VICE x64"],
+        "virtualjaguar": ["Virtual Jaguar"],
         "x1": ["x1"],
         "librexroar": ["LibReXRoar"],
-        "yabasanshiro": ["YabaSanshiro"]
+        "yabadabadoo": ["Yabadabadoo"],
+        "yabasanshiro": ["YabaSanshiro"],
+        "yabasanshiro_libretro": ["YabaSanshiro"]
     }
 
     def __init__(self, roms_path = "/mnt/SDCARD/Roms/", emu_path="/mnt/SDCARD/Emu/"):
@@ -267,15 +279,12 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         
         return True  # All groups passed
     
-    def check_for_image_with_core(self, core, saves_root, base_name, rom_info):
-        if(core is not None):
+    def check_for_image_with_core(self, core, saves_root, base_names):
+        for base_name in base_names:
             state_png = os.path.join(saves_root, core, base_name + ".state.auto.png")
             if os.path.exists(state_png):
-                #PyUiLogger.get_logger().info(f"Found Save state image {state_png}, rom_file: {rom_info.rom_file_path}")
                 return state_png
-            else:
-                #PyUiLogger.get_logger().warning(f"Save state image not found at {state_png}, core: {core}, rom_file: {rom_info.rom_file_path}")
-                return None
+        return None
 
     def get_save_state_image(self, rom_info: RomInfo):
         # Get the base filename without extension
@@ -288,23 +297,23 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
             return None  # "Roms" not in path or nothing after "Roms"
 
         saves_root = os.sep.join(parts[:roms_index]) + os.sep + "Saves" + os.sep + "states"
-        base_name = RomFileNameUtils.get_rom_name_without_extensions(rom_info.game_system, rom_info.rom_file_path)
+        # RetroArch and the game switcher drop only the last extension: "cart.p8.png" saves as "cart.p8"
+        base_names = list(dict.fromkeys([
+            os.path.splitext(os.path.basename(rom_info.rom_file_path))[0],
+            RomFileNameUtils.get_rom_name_without_extensions(rom_info.game_system, rom_info.rom_file_path),
+        ]))
 
-    
         core_selection_in_config = Device.get_device().get_core_for_game(rom_info.game_system.game_system_config, os.path.basename(rom_info.rom_file_path))
        
-        core_names = self.CORE_TO_FOLDER_LOOKUP.get(core_selection_in_config)
-        if(core_names is not None):       
-            for core in core_names:
-                cores_to_try = Device.get_device().get_core_name_overrides(core)
-            
-                for core_to_try in cores_to_try:
-                    state_png = self.check_for_image_with_core(core_to_try, saves_root, base_name, rom_info)
-                    if(state_png is not None):
-                        return state_png
-        else:
-            #PyUiLogger.get_logger().warning(f"{rom_info.rom_file_path} : No core mapping found for emulator {core_selection_in_config}, emu: {rom_info.game_system.display_name}")
-            pass
+        found = []
+        for core in self.CORE_TO_FOLDER_LOOKUP.get(core_selection_in_config) or []:
+            for core_to_try in Device.get_device().get_core_name_overrides(core):
+                state_png = self.check_for_image_with_core(core_to_try, saves_root, base_names)
+                if(state_png is not None):
+                    found.append(state_png)
+        # A card shared between devices can hold both a -64 and a -32 folder
+        if found:
+            return max(found, key=os.path.getmtime)
 
         # This is SPRUCE specific but shouldn't add much slowdown / create issues as a fallback
-        return self.check_for_image_with_core(".gameswitcher", saves_root, base_name, rom_info)
+        return self.check_for_image_with_core(".gameswitcher", saves_root, base_names)

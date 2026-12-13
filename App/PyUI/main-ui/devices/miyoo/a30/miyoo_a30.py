@@ -309,15 +309,6 @@ class MiyooA30(MiyooDevice):
             PyUiLogger.get_logger().error(f"Could not read FW version : {e}")
             return "Unknown"
 
-    def get_core_name_overrides(self, core_name):
-        return [core_name, core_name+"-32"]
-
-    def get_core_for_game(self, game_system_config, rom_file_path):
-        core = game_system_config.get_effective_menu_selection("Emulator", rom_file_path)
-        if(core is None):
-            core = game_system_config.get_effective_menu_selection("Emulator_A30", rom_file_path)
-        return core
-
     @throttle.limit_refresh(1)
     def post_present_operations(self):
         # Since we don't have available but free, should we lower it to 50?

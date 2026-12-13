@@ -565,12 +565,6 @@ class EnvVarDevice(DeviceCommon):
     def supports_analog_calibration(self):
         return os.environ.get("STICK_CALIBRATION_TYPE", None) is not None
 
-    def get_core_for_game(self, game_system_config, rom_file_path):
-        return self.rom_app_setup.get_core_for_game(self, game_system_config, rom_file_path)
-
-    def get_core_name_overrides(self, core_name):
-        return self.rom_app_setup.get_core_name_overrides(core_name)
-
     def get_app_finder(self):
         return self.rom_app_setup.get_app_finder()
     
