@@ -31,6 +31,19 @@ wait_for_cpu_mode_change() {
     done
 }
 
+BOOT_TO_KEY='.menuOptions."System Settings".bootTo.selected'
+
+# Games and ports only: PyUI starts those through an Emu launcher, apps with "cd".
+capture_custom_boot_target() {
+    grep -q '^chmod a+x "[^"]*/Emu/' /tmp/cmd_to_run.sh || return 0
+    [ "$(get_config_value "$BOOT_TO_KEY" "spruceUI")" = "Set Custom..." ] || return 0
+    if cp /tmp/cmd_to_run.sh "$CUSTOM_BOOT_FILE" && set_config_value "$BOOT_TO_KEY" "Custom"; then
+        log_message "Custom boot target set: $(cat "$CUSTOM_BOOT_FILE")"
+    else
+        log_message "Custom boot target could not be saved."
+    fi
+}
+
 while true; do
     log_message "Starting new loop of principal.sh"
 
@@ -117,6 +130,8 @@ while true; do
 
         if [ "$is_autoresume_launch" -eq 1 ]; then
             log_message "Auto Resume consume start: staged file accepted by canonical launcher"
+        else
+            capture_custom_boot_target
         fi
 
         sync

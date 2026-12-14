@@ -712,6 +712,13 @@ set_up_boot_action() {
             "Songo#5")
                 echo "\"/mnt/SDCARD/App/Songo#5/launch.sh\"" > /tmp/cmd_to_run.sh
                 ;;
+            "Custom")
+                if [ -s "$CUSTOM_BOOT_FILE" ]; then
+                    cp "$CUSTOM_BOOT_FILE" /tmp/cmd_to_run.sh
+                else
+                    log_message "No custom boot target saved; booting to spruceUI instead."
+                fi
+                ;;
             "Apotris"*)
                 log_message "Sun mode engaged."
                 GAME_PATH=/mnt/SDCARD/Roms/GBA/Apotris.gba

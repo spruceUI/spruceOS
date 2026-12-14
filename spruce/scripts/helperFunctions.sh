@@ -963,6 +963,18 @@ get_config_value() {
     jq -r "${key} // \"$default\"" "$file"
 }
 
+set_config_value() {
+    local key="$1"
+    local value="$2"
+    local file="/mnt/SDCARD/Saves/spruce/spruce-config.json"
+    local tmp="${file}.tmp"
+
+    jq --indent 4 "${key} = \$value" --arg value "$value" "$file" > "$tmp" &&
+        mv "$tmp" "$file"
+}
+
+CUSTOM_BOOT_FILE="/mnt/SDCARD/Saves/spruce/custom_boot.sh"
+
 ###########################################################
 ##########     PYUI MESSAGE WRITER     ##########
 
