@@ -34,6 +34,18 @@ get_controls() {
   sdl_controllerconfig="$SDL_GAMECONTROLLERCONFIG"
 }
 
+# RetroArch (PM_RETROARCH, see funcs.txt): the build and config spruce uses on this device. Its builds are
+# named per device (ra64.universal, ra64.a133p, ...), so it's linked as /tmp/retroarch: the process is then
+# called retroarch, which is what ports tell gptokeyb to watch. (From Sundownersport's PR #398.)
+if [ -f /mnt/SDCARD/spruce/scripts/helperFunctions.sh ]; then
+  . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+  if [ -n "${RA_BIN_64:-$RA_BIN}" ] && [ -f "/mnt/SDCARD/RetroArch/${RA_BIN_64:-$RA_BIN}" ]; then
+    ln -sf "/mnt/SDCARD/RetroArch/${RA_BIN_64:-$RA_BIN}" /tmp/retroarch
+    export PM_RETROARCH="/tmp/retroarch"
+    export PM_RETROARCH_CONFIG="$(platform_path "/mnt/SDCARD/Saves/ra-configs/retroarch-%s.cfg")"
+  fi
+fi
+
 source $controlfolder/device_info.txt
 source $controlfolder/funcs.txt
 
