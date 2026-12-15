@@ -32,6 +32,22 @@ oakmoss_model() {
     echo "${m:-zero28}"
 }
 
+# The card's update lane, as the base's oakmoss-update.sh reads it: "own" on the boards that keep their stock
+# boot chain (V90S, V20, Brick), "sdk" otherwise. The base sets aside a package of the other lane.
+oakmoss_lane() {
+    l=$(tr -d '\r\n' 2>/dev/null < /usr/magicx/lane)
+    echo "${l:-sdk}"
+}
+
+# A release's update file for this card: oakmoss-<board>-<tag>.omupd, or oakmoss-<board>-own-<tag>.omupd.
+oakmoss_update_name() {
+    if [ "$(oakmoss_lane)" = "own" ]; then
+        echo "oakmoss-$(oakmoss_model)-own-$1.omupd"
+    else
+        echo "oakmoss-$(oakmoss_model)-$1.omupd"
+    fi
+}
+
 # oakMOSS release updates (App/-FirmwareUpdate-/oakmossUpdate.sh). /usr/magicx/version holds a release tag
 # (v0.6.0-beta.1) or a tag plus commits (v0.5.0-beta.2-43-gd3e0f8f); images from v0.5 on install an .omupd.
 oakmoss_installed_version() {
