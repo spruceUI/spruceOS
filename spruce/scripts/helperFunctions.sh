@@ -646,7 +646,7 @@ baseos_field() {
 baseos_repo() {
     case "$(baseos_field TARGET)" in
         my355) echo "apommel/FlipBase" ;;
-        *) echo "pvaibhav/BaseOS" ;;
+        *) echo "spruceUI/BaseOS" ;;
     esac
 }
 
