@@ -4,6 +4,8 @@
 
 case "$PLATFORM" in
 Anbernic*)
+    [ -d /usr/lib/baseos-gnu/bin ] && export PATH="/usr/lib/baseos-gnu/bin:$PATH"
+
     # Westonpack draws through the first SDL2 it finds, and keeps its links from an earlier launch.
     export CRUSTY_LIBSDL=/mnt/SDCARD/App/PyUI/dll-mali/libSDL2-2.0.so.0
     rm -f /tmp/CRUSTY_LIBSDL64.so /tmp/CRUSTY_LIBEGL64.so
