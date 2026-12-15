@@ -49,10 +49,16 @@ KEY_STEPS = [("BOTTOM", None), ("RIGHT", None), ("TOP", None), ("LEFT", None),
              ("VOL_UP", "Press VOL+"), ("VOL_DOWN", "Press VOL-")]
 FN_SLOTS = ("FN_LEFT", "FN_RIGHT")
 STICK_CLICKS = {"L3": 1, "R3": 2}  # the sticks a device needs for each click step
-STICK_STEPS = [("LEFT_X", "LEFT", "x", "Push the LEFT stick fully RIGHT, then let go"),
-               ("LEFT_Y", "LEFT", "y", "Push the LEFT stick fully DOWN, then let go"),
-               ("RIGHT_X", "RIGHT", "x", "Push the RIGHT stick fully RIGHT, then let go"),
-               ("RIGHT_Y", "RIGHT", "y", "Push the RIGHT stick fully DOWN, then let go")]
+# Each stick right, down, left, up. Left and up (roles ending "-") check STICK_LEFT/STICK_UP (_2),
+# which PyUI reads; a cfg line with no value there is taken as the right/down axis reversed.
+STICK_STEPS = [("LEFT_X", "LEFT", "x", 1, "Push the LEFT stick fully RIGHT, then let go"),
+               ("LEFT_Y", "LEFT", "y", 1, "Push the LEFT stick fully DOWN, then let go"),
+               ("LEFT_X-", "LEFT", "x", -1, "Push the LEFT stick fully LEFT, then let go"),
+               ("LEFT_Y-", "LEFT", "y", -1, "Push the LEFT stick fully UP, then let go"),
+               ("RIGHT_X", "RIGHT", "x", 1, "Push the RIGHT stick fully RIGHT, then let go"),
+               ("RIGHT_Y", "RIGHT", "y", 1, "Push the RIGHT stick fully DOWN, then let go"),
+               ("RIGHT_X-", "RIGHT", "x", -1, "Push the RIGHT stick fully LEFT, then let go"),
+               ("RIGHT_Y-", "RIGHT", "y", -1, "Push the RIGHT stick fully UP, then let go")]
 
 
 class Pad:
@@ -519,17 +525,27 @@ class Session:
                     prompt = f"Press the {side} Fn key ({slot})"
             prompt = m.control(slot).get("prompt") or prompt or face_prompt(slot, m.face_print)
             steps.append(("key", slot, prompt, SLOT_VARS[slot], self.expected(slot)))
-        for role, stick, axis, prompt in STICK_STEPS[:2 * min(sticks, 2)]:
+        for role, stick, axis, direction, prompt in STICK_STEPS[:4 * min(sticks, 2)]:
             var = dict((s, (vx, vy)) for s, vx, vy, _dx, _dy in STICKS)[stick][0 if axis == "x" else 1]
             expected = stick_axis(cfg_spec(var, self.env))
             self.expect_from[role] = "cfg"
             over = m.over_cfg(f"{stick}_STICK")
-            if over and stick_axis(parse_spec(over.get(axis))):  # measured axes win over the cfg's
+            measured = bool(over and stick_axis(parse_spec(over.get(axis))))
+            if measured:  # measured axes win over the cfg's
                 expected = stick_axis(parse_spec(over.get(axis)))
                 self.expect_from[role] = "manifest"
             elif expected is None:
                 expected = stick_axis(parse_spec(m.control(f"{stick}_STICK").get(axis)))
                 self.expect_from[role] = "manifest" if expected else None
+            if direction < 0:
+                back = var.replace("RIGHT", "LEFT").replace("DOWN", "UP")
+                own = cfg_spec(back, self.env)
+                if not measured and own not in (None, ABSENT) and own[0] == EV_ABS and own[2]:
+                    expected, var = stick_axis(own), back
+                    self.expect_from[role] = "cfg"
+                else:
+                    expected = (expected[0], -expected[1]) if expected else None
+                    var = f"{var} reversed"
             steps.append(("stick", role, prompt, var, expected))
         if self.switch is not None and self.switch.readable and m.has("FN_SWITCH") is not False:
             steps.append(("switch", "FN_SWITCH", "Flip the Fn switch, then back (its action runs)",

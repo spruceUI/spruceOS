@@ -248,7 +248,12 @@ run_dsperate() {
 				fi
 				;;
 			"1")
-				_config_path="/mnt/SDCARD/Saves/dsperate/one-stick.ini"
+				if [ "$PLATFORM" = "Zero40" ]; then
+					# Z40 gets its own config to accommodate its unique touchscreen
+					_config_path="/mnt/SDCARD/Saves/dsperate/zero40.ini"
+				else
+					_config_path="/mnt/SDCARD/Saves/dsperate/one-stick.ini"
+				fi
 				;;
 			*)
 				if [ "$PLATFORM" = "RGB30" ]; then
@@ -258,10 +263,6 @@ run_dsperate() {
 				elif [ "$PLATFORM" = "RG351P" ]; then
 					# RG351P: rgb30.ini without the L3 stylus tap, since L3 is its spruce menu button
 					_config_path="/mnt/SDCARD/Saves/dsperate/rg351p.ini"
-
-				elif [ "$PLATFORM" = "Zero40" ]; then
-					# Z40 gets its own config to accommodate its unique touchscreen
-					_config_path="/mnt/SDCARD/Saves/dsperate/zero40.ini"
 
 				else
 					_config_path="/mnt/SDCARD/Saves/dsperate/two-sticks.ini"

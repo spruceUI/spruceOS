@@ -1,7 +1,8 @@
 #!/bin/sh
-# oakMOSS update for the MagicX Mini Zero 28, Zero 40 and XU20 V32, called by firmwareUpdate.sh.
+# oakMOSS update for the oakMOSS boards, called by firmwareUpdate.sh.
 #
-# Every oakMOSS release ships an oakmoss-<board>-<tag>.omupd beside its images. The base installs
+# Every oakMOSS release ships an oakmoss-<board>-<tag>.omupd beside its images (oakmoss-<board>-own-<tag>.omupd
+# for the boards that keep their stock boot chain: V90S, V20, Brick; oakmoss_update_name). The base installs
 # it itself: at boot, runmagicx.sh hands every oakmoss-<board>-*.omupd at the root of a card to
 # oakmoss-update.sh, which writes the other slot and boots it (oakMOSS docs/updates.md). So this
 # only fetches the file, checks it against the release's SHA256SUMS, puts it in place and reboots.
@@ -21,7 +22,7 @@ bail() {
 }
 
 INSTALLED="$(oakmoss_installed_version)"
-log_message "oakmossUpdate.sh: $BOARD, installed ${INSTALLED:-unknown}"
+log_message "oakmossUpdate.sh: $BOARD, lane $(oakmoss_lane), installed ${INSTALLED:-unknown}"
 
 if ! oakmoss_can_update; then
     bail "This system card has no oakMOSS update support (oakMOSS ${INSTALLED:-unknown}).\n\n$MANUAL_HELP"
@@ -51,7 +52,7 @@ if ! curl -sf -m 20 -o /tmp/oakmoss_release.json "$API"; then
 fi
 
 LATEST="$(jq -r '.tag_name // empty' /tmp/oakmoss_release.json)"
-ASSET_NAME="$(jq -r --arg n "oakmoss-${BOARD}-${LATEST}.omupd" '.assets[]? | select(.name == $n) | .name' /tmp/oakmoss_release.json | head -n 1)"
+ASSET_NAME="$(jq -r --arg n "$(oakmoss_update_name "$LATEST")" '.assets[]? | select(.name == $n) | .name' /tmp/oakmoss_release.json | head -n 1)"
 ASSET_URL="$(jq -r --arg n "$ASSET_NAME" '.assets[]? | select(.name == $n) | .browser_download_url' /tmp/oakmoss_release.json | head -n 1)"
 ASSET_SIZE="$(jq -r --arg n "$ASSET_NAME" '.assets[]? | select(.name == $n) | .size' /tmp/oakmoss_release.json | head -n 1)"
 SUMS_URL="$(jq -r '.assets[]? | select(.name == "SHA256SUMS") | .browser_download_url' /tmp/oakmoss_release.json | head -n 1)"

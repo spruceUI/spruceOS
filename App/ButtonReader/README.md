@@ -18,7 +18,8 @@ shows the kernel's own codes.
 - press any button: the **full diagnostic**. Guided steps ask for each control the device has, by
   position (each step skips itself after 7 s), then the picture opens. A face step names the
   position and the letter printed there: `FACE_NORTH/X`, or `FACE_NORTH/Y` on an Xbox-style
-  print (A bottom, B right, X left, Y top). Where spruce's `device_get_switch_position` reads a
+  print (A bottom, B right, X left, Y top). Each stick is pushed right, down, left and up: left
+  and up check the cfg's `STICK_LEFT`/`STICK_UP` (`_2`), the lines PyUI reads. Where spruce's `device_get_switch_position` reads a
   Fn switch (the TrimUIs), the last step asks for a flip: its action runs, so flip it back. At
   exit a report is written to `App/ButtonReader/reports/button-reader-<PLATFORM>-<n>.txt`, with
   `-retroarch.cfg` and `-sdl.txt` candidates beside it.

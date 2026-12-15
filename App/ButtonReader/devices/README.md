@@ -73,7 +73,7 @@ Every slot below appears exactly once, in `controls` or in `absent`:
 | key | meaning |
 |---|---|
 | `code` | the event as spruce's cfg writes it: `"1 305"` key, `"3 17 -1"` hat direction, `"3 2 255"` trigger axis |
-| `x`, `y` | a stick's axes as `"3 <axis>"` with an optional sign, from `STICK_RIGHT[_2]` / `STICK_DOWN[_2]` |
+| `x`, `y` | a stick's axes as `"3 <axis>"` with an optional sign, from `STICK_RIGHT[_2]` / `STICK_DOWN[_2]`; the left and up steps expect them reversed |
 | `also` | optional [codes] the same press also sends (MagicX's second codes) |
 | `source` | a `sources` id |
 | `label`, `prompt` | optional overrides for the picture label and the guided step's prompt |
