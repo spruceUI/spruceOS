@@ -140,9 +140,9 @@
     }
   },
   "absent": {
-    "R3": "one stick, no right-stick click: the Zero 40 has only one physical stick: no THUMB_R GPIO interrupt in the 2026-09-21 capture (unlike the Zero 28's, which has one), MagicXCommon.sh's stage_ra_autoconfig explicitly stages the 'onestick' RetroArch profile for this PLATFORM, its SDL_GAMECONTROLLERCONFIG binds no rightstick, and the 2026-10-30 hardware test's own prompt text says 'Brick FN2 (no R3 on the Zero 40)' while still marking the row PASS only for the Brick side. Kept here because the cfg still defines the code and nothing has proven the key never fires; treat as unconfirmed, most likely absent.",
+    "R3": "one stick, no right-stick click: cfg B_R3=DOESNT_EXIST; measured: button-reader-Zero40-3.txt (2026-12-07, oakMOSS) found no node that reports BTN_THUMBR, as the 2026-09-21 capture had no THUMB_R interrupt",
     "HOME": "cfg B_HOME=DOESNT_EXIST (unconditional, unlike the XU20's conditional Home); the 2026-09-21 stock-image capture also logged one BTN_G GPIO edge (interrupt 201) on the same pin family as the XU20's Home button, but no cfg path reads it on this board - needs a hardware check for a real cap/button over it",
-    "RIGHT_STICK": "cfg DEVICE_NUM_ANALOG_STICKS=2 names a second stick, but this is contradicted in the same commit: MagicXCommon.sh's stage_ra_autoconfig stages the 'onestick' RetroArch autoconfig variant for Zero40 specifically (comment: 'the Zero 40 one [stick]'), its SDL_GAMECONTROLLERCONFIG binds no rightstick, and the 2026-09-21 discovery capture's GPIO interrupt table has no THUMB_R line at all (not just a zero count - the line is absent, consistent with the IRQ never being registered on this board's DT). Treated as absent on the strength of that three-way agreement; DEVICE_NUM_ANALOG_STICKS=2 looks like a stale/copy-pasted value from Zero28.cfg. Needs a hardware check.",
+    "RIGHT_STICK": "cfg DEVICE_NUM_ANALOG_STICKS=1; measured: button-reader-Zero40-3.txt (2026-12-07, oakMOSS): magicx-input reports ABS_X/ABS_Y only. MagicXCommon.sh stages the 'onestick' RetroArch profile and the SDL map binds no right stick",
     "FN_SWITCH": "no switch; device_get_switch_position is the oakMOSS no-op stub on MagicX boards (oakmoss_a133p.sh: the TrimUI PH19 pin is L1 here)",
     "FN_LEFT": "no Fn key separate from L3/R3; none declared",
     "FN_RIGHT": "no Fn key separate from L3/R3; none declared",
@@ -159,7 +159,7 @@
     "spruce/scripts/helperFunctions.sh @ 0dccf5276b"
   ],
   "notes": [
-    "DEVICE_NUM_ANALOG_STICKS=2 vs the one-stick evidence is the open item for this board; see the R3 and RIGHT_STICK entries. A hardware run should specifically try to move a non-existent right stick and press R3 and report what (if anything) Button Reader sees.",
+    "Settled 2026-12-07: report 3 measured one stick and no R3, and the cfg now says so (DEVICE_NUM_ANALOG_STICKS=1, B_R3=DOESNT_EXIST, empty STICK_*_2).",
     "The 2026-09-21 discovery capture predates oakMOSS; node names are expected to carry over by name match but have not been re-measured on an oakMOSS build, except for the 2026-10-30 concurrent test which did run on oakMOSS and matched every code it checked."
   ]
 }
