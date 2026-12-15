@@ -195,7 +195,7 @@ def draw(canvas, area, scene):
     canvas.box(KEY, dcx - arm / 2, dcy - arm / 2, arm, arm)
     for stick, center in layout.stick.items():
         info = scene.sticks.get(stick, {"present": False})
-        draw_stick(canvas, center, info, scene.target in (f"{stick}_X", f"{stick}_Y"))
+        draw_stick(canvas, center, info, scene.target in (f"{stick}_X", f"{stick}_Y", f"{stick}_X-", f"{stick}_Y-"))
     ly = y + h - lines_h + small * 0.2
     for text, color in scene.lines:
         canvas.text(text, x + 12, ly + small / 2, color, "small", "left")
