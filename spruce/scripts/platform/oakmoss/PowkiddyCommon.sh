@@ -41,10 +41,12 @@ stage_ra_autoconfig() {
 
 # The speaker sits behind the codec's LINEOUT, which Knulli switches on for these two boards
 # alone (its S00audio-setup); the codec drives the amplifier pin (PH6) itself.
+OAKMOSS_SPEAKER_SWITCHES="HpSpeaker LINEOUT"
+
+# LINEOUT follows the level (oakmoss_apply_volume): switched on here, level 0 played at full loudness.
 oakmoss_init_audio() {
     amixer sset 'Headphone' 0 >/dev/null 2>&1
     amixer sset 'Soft Volume Master' 255 >/dev/null 2>&1
-    amixer sset 'LINEOUT' on >/dev/null 2>&1
     oakmoss_apply_volume "$(get_volume_level 2>/dev/null)"
 }
 

@@ -36,13 +36,15 @@ oakmoss_seed_system_json() {
         && log_message "TrimUI on oakMOSS: seeded $json from the bundled default"
 }
 
-# The base's mixer setup, plus what the stock firmware does for the speaker where this kernel has it
-# (the stock speaker-mute switch; the codec's LINEOUT). The control list goes to the log once: the
-# speaker path on this kernel is not measured yet.
+# The speaker hangs off the codec's LINEOUT and the codec drives the amplifier pin (PH6), as read on
+# the Brick (2026-12-13): LINEOUT follows the level, as on the PowKiddy boards.
+OAKMOSS_SPEAKER_SWITCHES="HpSpeaker LINEOUT"
+
+# The base's mixer setup, plus the stock speaker-mute switch where a kernel has it (not on this one).
+# The control list goes to the log once.
 oakmoss_init_audio() {
     amixer sset 'Headphone' 0 >/dev/null 2>&1
     amixer sset 'Soft Volume Master' 255 >/dev/null 2>&1
-    amixer sset 'LINEOUT' on >/dev/null 2>&1
     [ -w /sys/class/speaker/mute ] && echo 0 > /sys/class/speaker/mute
     oakmoss_apply_volume "$(get_volume_level 2>/dev/null)"
     [ -e /tmp/trimui_oakmoss_mixer_logged ] || {

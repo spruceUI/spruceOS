@@ -204,20 +204,24 @@ device_exit_sleep() {
 # 'digital volume' (0..63).
 OAKMOSS_DIGITAL_VOLUME_FLOOR=63
 OAKMOSS_DIGITAL_VOLUME_QUIETEST=41
+# The mixer switches that power the speaker amplifier; a family whose speaker hangs off LINEOUT adds it.
+OAKMOSS_SPEAKER_SWITCHES="HpSpeaker"
 
 oakmoss_apply_volume() {
     vol="${1:-0}"
     case "$vol" in ''|*[!0-9]*) vol=0 ;; esac
     if [ "$vol" -le 0 ]; then
-        # Fully mute at volume level 0 by disabling the speaker amplifier
-        amixer sset 'HpSpeaker' off >/dev/null 2>&1
+        # Level 0: every speaker switch off, and the DAC at its floor so no output keeps the boot level.
+        for _sw in $OAKMOSS_SPEAKER_SWITCHES; do amixer sset "$_sw" off >/dev/null 2>&1; done
+        amixer sset 'digital volume' "$OAKMOSS_DIGITAL_VOLUME_FLOOR" >/dev/null 2>&1
     else
-        # Enable speaker amplifier when volume goes above 0
-        amixer sset 'HpSpeaker' on >/dev/null 2>&1
         [ "$vol" -gt 20 ] && vol=20
         att=$(( (OAKMOSS_DIGITAL_VOLUME_QUIETEST * (20 - vol) + 9) / 19 ))
+        # The level first, then the amplifier: it never opens on the level left from before.
         amixer sset 'digital volume' "$att" >/dev/null 2>&1
+        for _sw in $OAKMOSS_SPEAKER_SWITCHES; do amixer sset "$_sw" on >/dev/null 2>&1; done
     fi
+    unset _sw
 }
 
 # The chip's own step in the base's device_init: the rumble GPIO (BrickCommon.sh brings the Brick's).
