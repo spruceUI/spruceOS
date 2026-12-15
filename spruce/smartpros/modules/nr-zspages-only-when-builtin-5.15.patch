@@ -1,0 +1,60 @@
+--- a/include/linux/mmzone.h
++++ b/include/linux/mmzone.h
+@@ -154,7 +154,12 @@
+ 	NR_MLOCK,		/* mlock()ed pages found and moved off LRU */
+ 	/* Second 128 byte cacheline */
+ 	NR_BOUNCE,
+-#if IS_ENABLED(CONFIG_ZSMALLOC)
++/*
++ * A stock kernel built without zsmalloc has no NR_ZSPAGES slot in its
++ * zone_stat_item. A zsmalloc MODULE built with the slot would count its pages
++ * into the next item, NR_FREE_CMA_PAGES. Only a built-in zsmalloc gets the slot.
++ */
++#if IS_BUILTIN(CONFIG_ZSMALLOC)
+ 	NR_ZSPAGES,		/* allocated in zsmalloc */
+ #endif
+ 	NR_FREE_CMA_PAGES,
+--- a/mm/zsmalloc.c
++++ b/mm/zsmalloc.c
+@@ -945,7 +945,9 @@
+ 		next = get_next_page(page);
+ 		reset_page(page);
+ 		unlock_page(page);
++#if IS_BUILTIN(CONFIG_ZSMALLOC)
+ 		dec_zone_page_state(page, NR_ZSPAGES);
++#endif
+ 		put_page(page);
+ 		page = next;
+ 	} while (page != NULL);
+@@ -1073,14 +1075,18 @@
+ 		page = alloc_page(gfp);
+ 		if (!page) {
+ 			while (--i >= 0) {
++#if IS_BUILTIN(CONFIG_ZSMALLOC)
+ 				dec_zone_page_state(pages[i], NR_ZSPAGES);
++#endif
+ 				__free_page(pages[i]);
+ 			}
+ 			cache_free_zspage(pool, zspage);
+ 			return NULL;
+ 		}
+ 
++#if IS_BUILTIN(CONFIG_ZSMALLOC)
+ 		inc_zone_page_state(page, NR_ZSPAGES);
++#endif
+ 		pages[i] = page;
+ 	}
+ 
+@@ -2047,10 +2053,12 @@
+ 		zs_pool_dec_isolated(pool);
+ 	}
+ 
++#if IS_BUILTIN(CONFIG_ZSMALLOC)
+ 	if (page_zone(newpage) != page_zone(page)) {
+ 		dec_zone_page_state(page, NR_ZSPAGES);
+ 		inc_zone_page_state(newpage, NR_ZSPAGES);
+ 	}
++#endif
+ 
+ 	reset_page(page);
+ 	put_page(page);
