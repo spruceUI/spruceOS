@@ -190,8 +190,8 @@ run_drastic_PocketAIS() { run_drastic64 ; }
 # `run_drastic_$PLATFORM` expanded to an undefined function and nothing launched.
 run_drastic_OakMoss() {
 	if [ "$CORE" = "DraStic-original" ]; then
-		export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/lib64_SmartPro_original"
-		export SDL_AUDIODRIVER=dsp
+		# Not the stock Smart Pro's recipe: it forces SDL's OSS audio driver, and this kernel has no
+		# /dev/dsp. Its own libSDL2 was behind the system one on the library path already.
 		run_drastic64
 	elif [ "$CORE" = "DraStic-trngaje" ]; then
 		# trngaje's newer build (touchscreen through udev); it needs libudev.so.1, which
