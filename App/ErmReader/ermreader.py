@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import re
+import sdl2
 import subprocess
 import tempfile
 import time
@@ -219,9 +220,12 @@ def get_page_count(doc_path: str):
 def run_reader(doc: str, state: dict):
     """Run ermreader on `doc`. Returns an error string, or None on success."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    cmd = f"ERMREADER_DATA_DIR=\"{str(DATA_DIR)}\" {ERMREADER_BIN} \"{doc}\""
-    log("run: " + cmd)
     device = Device.get_device()
+    device_name = device.get_device_name()
+    video_driver = sdl2.SDL_GetCurrentVideoDriver()
+    pre-cmd = "SDL_VIDEODRIVER=mmiyoo SDL_MMIYOO_DOUBLE_BUFFER=1" if video_driver == "mmiyoo" else ""
+    cmd = f"{pre-cmd} ERMREADER_DATA_DIR=\"{str(DATA_DIR)}\" {ERMREADER_BIN} \"{doc}\""
+    log("run: " + cmd)
     device.run_app(str(BOOKS_DIR), cmd)
     return None
 
