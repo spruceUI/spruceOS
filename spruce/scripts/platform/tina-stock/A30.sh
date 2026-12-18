@@ -163,6 +163,22 @@ post_pyui_exit(){
     killall -q -USR1 joystickinput   # return the stick to being a stick
 }
 
+# Apply a jq filter to $SYSTEM_JSON. Each call writes to a temp file of its own,
+# made beside the JSON so the mv stays a rename on the same card. A shared
+# "$SYSTEM_JSON.tmp" let two writers at once (a held hotkey's background loop
+# and the next key press, say) truncate or move each other's half-written
+# file, which left a30-system.json empty or broken (#2198). An empty result
+# is never moved over the file.
+_update_system_json() {
+    _sys_json_tmp=$(mktemp "$SYSTEM_JSON.XXXXXX") || return 1
+    if jq "$1" "$SYSTEM_JSON" > "$_sys_json_tmp" && [ -s "$_sys_json_tmp" ]; then
+        mv "$_sys_json_tmp" "$SYSTEM_JSON"
+    else
+        rm -f "$_sys_json_tmp"
+        return 1
+    fi
+}
+
 A30_notify_about_FW_update_if_needed(){
     FW_ICON="/mnt/SDCARD/Themes/SPRUCE/icons/app/firmwareupdate.png"
 
@@ -170,7 +186,7 @@ A30_notify_about_FW_update_if_needed(){
     VERSION=$(cat /usr/miyoo/version)
     if [ "$VERSION" -lt 20240713100458 ]; then
         log_message "Detected firmware version $VERSION, turning off wifi and suggesting update"
-        jq '.wifi = 0' "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+        _update_system_json '.wifi = 0'
         display_image_and_text "$FW_ICON" 35 25 "Visit the App section from the main menu to update your firmware to the latest version. It fixes the A30's Wi-Fi issues!" 75
         sleep 5
     fi
@@ -330,7 +346,7 @@ set_default_ra_hotkeys() {
 
 save_volume_to_config_file() {
     VOLUME_LV=$1
-    jq ".vol = $VOLUME_LV" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+    _update_system_json ".vol = $VOLUME_LV"
 }
 
 _set_volume() {
@@ -420,7 +436,7 @@ device_backlight_down() {
         _backlight_level=$((_backlight_level-1))
         _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
         echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
-        jq ".backlight = $_backlight_level" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+        _update_system_json ".backlight = $_backlight_level"
     fi
 }
 
@@ -430,7 +446,7 @@ device_backlight_up() {
         _backlight_level=$((_backlight_level+1))
         _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
         echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
-        jq ".backlight = $_backlight_level" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+        _update_system_json ".backlight = $_backlight_level"
     fi
 }
 
