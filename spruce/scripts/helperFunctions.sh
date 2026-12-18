@@ -1213,6 +1213,10 @@ download_and_display_progress() {
     # Empty for every existing 3/4-arg caller, which keeps their wire JSON the
     # same three-argument shape as before.
     surface="$5"
+    # Optional: "cancelable" lets B abort the download; returns 2 when it does.
+    cancelable="$6"
+
+    progress_text="Now downloading $display_name!"
 
     if [ -z "$final_size_bytes" ]; then
         final_size_bytes="$(get_remote_filesize_bytes "$remote_url")"
@@ -1234,17 +1238,47 @@ download_and_display_progress() {
 			[ "$percent_complete" -gt 100 ] && percent_complete=100
             current_mb="$((current_size / 1024 / 1024))"
             final_mb="$((final_size_bytes / 1024 / 1024))"
-			display_text_with_percentage_bar "Now downloading $display_name!" "$percent_complete" "$current_mb MB / $final_mb MB" "$surface"
+			display_text_with_percentage_bar "$progress_text" "$percent_complete" "$current_mb MB / $final_mb MB" "$surface"
 			sleep 0.1
 		done 
 	} &
 	progress_pid=$!
 
+	download_cancelled=0
+	if [ "$cancelable" = "cancelable" ]; then
+		cancel_keys="$(buttons_acting_as 2)"
+		rm -f /tmp/dl_cancel_ge 2>/dev/null
+		getevent "$EVENT_PATH_READ_INPUTS_SPRUCE" > /tmp/dl_cancel_ge &
+		cancel_ge_pid=$!
+		while kill -0 "$download_pid" 2>/dev/null; do
+			if line_from_keys "$(last_line_from_keys /tmp/dl_cancel_ge "$cancel_keys")" "$cancel_keys"; then
+				log_message "download_and_display_progress: download of $display_name cancelled by user"
+				download_cancelled=1
+				# Kill the download subshell first so its retry loop can't start
+				# another curl, then everything under it (curl sits a level or two down).
+				dl_children="$(pgrep -P "$download_pid")"
+				dl_grandchildren=""
+				for dl_child in $dl_children; do
+					dl_grandchildren="$dl_grandchildren $(pgrep -P "$dl_child")"
+				done
+				kill "$download_pid" $dl_children $dl_grandchildren 2>/dev/null
+				break
+			fi
+			sleep 0.1
+		done
+		kill "$cancel_ge_pid" 2>/dev/null
+		rm -f /tmp/dl_cancel_ge 2>/dev/null
+	fi
+
 	wait "$download_pid"
 	download_result=$?
 	wait "$progress_pid" 2>/dev/null
 
-	if [ "$download_result" -ne 0 ]; then
+	if [ "$download_cancelled" -eq 1 ]; then
+		rm -f "$local_path" 2>/dev/null
+		sync
+		return 2
+	elif [ "$download_result" -ne 0 ]; then
 		display_image_and_text "$BAD_IMG" 35 25 "Unable to download $display_name. Please try again later." 75
 		sleep 4
 		rm -f "$local_path" 2>/dev/null
