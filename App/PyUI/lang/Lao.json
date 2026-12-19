@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours}ຊມ {minutes}ນທ",
     "activityTimeMinutesOnly": "{minutes}ນທ",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "ໂໝດ CPU",
         "Retroarch Core": "Core ຂອງ RetroArch",
         "Emulator": "ອີມູເລເຕີ",

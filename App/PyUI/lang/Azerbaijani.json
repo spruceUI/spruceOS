@@ -199,6 +199,7 @@
     "activityTimeHoursMinutes": "{hours} sa {minutes} dəq",
     "activityTimeMinutesOnly": "{minutes} dəq",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "CPU rejimi",
         "Retroarch Core": "RetroArch nüvəsi",
         "Emulator": "Emulyator",

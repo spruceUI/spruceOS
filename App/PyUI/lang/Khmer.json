@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours}ម៉ោង {minutes}នាទី",
     "activityTimeMinutesOnly": "{minutes}នាទី",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "របៀប CPU",
         "Retroarch Core": "Core របស់ RetroArch",
         "Emulator": "Emulator",

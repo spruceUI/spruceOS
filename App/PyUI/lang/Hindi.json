@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours}घं {minutes}मि",
     "activityTimeMinutesOnly": "{minutes}मि",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "CPU मोड",
         "Retroarch Core": "RetroArch कोर",
         "Emulator": "एम्यूलेटर",

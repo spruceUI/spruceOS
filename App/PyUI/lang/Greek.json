@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours}ω {minutes}λ",
     "activityTimeMinutesOnly": "{minutes}λ",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "Λειτουργία CPU",
         "Retroarch Core": "Πυρήνας RetroArch",
         "Emulator": "Εξομοιωτής",

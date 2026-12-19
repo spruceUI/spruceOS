@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours}h {minutes}m",
     "activityTimeMinutesOnly": "{minutes}m",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "nasin CPU",
         "Retroarch Core": "core RetroArch",
         "Emulator": "ilo musi",

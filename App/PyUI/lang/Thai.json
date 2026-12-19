@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours} ชม. {minutes} น.",
     "activityTimeMinutesOnly": "{minutes} น.",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "โหมด CPU",
         "Retroarch Core": "Core ของ Retroarch",
         "Emulator": "อีมูเลเตอร์",

@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours} h {minutes} min",
     "activityTimeMinutesOnly": "{minutes} min",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "Tryb CPU",
         "Retroarch Core": "Rdzeń Retroarch",
         "Emulator": "Emulator",

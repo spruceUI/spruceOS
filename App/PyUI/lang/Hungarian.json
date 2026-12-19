@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours} ó {minutes} p",
     "activityTimeMinutesOnly": "{minutes} p",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "CPU mód",
         "Retroarch Core": "RetroArch mag",
         "Emulator": "Emulátor",

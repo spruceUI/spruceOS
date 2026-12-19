@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours}sa {minutes}dk",
     "activityTimeMinutesOnly": "{minutes}dk",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "CPU Modu",
         "Retroarch Core": "Retroarch Çekirdeği",
         "Emulator": "Emülatör",

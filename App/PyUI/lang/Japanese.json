@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours}時間{minutes}分",
     "activityTimeMinutesOnly": "{minutes}分",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "CPUモード",
         "Retroarch Core": "RetroArchコア",
         "Emulator": "エミュレーター",

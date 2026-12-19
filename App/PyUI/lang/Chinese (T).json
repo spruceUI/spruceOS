@@ -435,6 +435,7 @@
     "activityTimeHoursMinutes": "{hours} 小時 {minutes} 分",
     "activityTimeMinutesOnly": "{minutes} 分",
     "menuOptionDisplays": {
+        "Achievements": "Achievements",
         "CPU Mode": "CPU 模式",
         "Retroarch Core": "Retroarch 核心",
         "Emulator": "模擬器",
