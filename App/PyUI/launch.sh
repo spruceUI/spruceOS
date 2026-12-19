@@ -5,6 +5,15 @@
 # A platform cfg with PYUI_ENV_DEVICE=true runs PyUI as the env-driven ENV_VAR device.
 [ "$PYUI_ENV_DEVICE" = "true" ] && . /mnt/SDCARD/App/PyUI/spruce-device-env.sh
 
+# A platform with an LCD Frequency setting lists its choices (0 = default); PyUI applies them with the cmd.
+if command -v device_lcd_frequency_options >/dev/null 2>&1; then
+    LCD_FREQUENCY_OPTIONS="$(device_lcd_frequency_options)"
+    if [ -n "$LCD_FREQUENCY_OPTIONS" ]; then
+        export LCD_FREQUENCY_OPTIONS
+        export LCD_FREQUENCY_CMD="/mnt/SDCARD/App/PyUI/set-lcd-frequency.sh"
+    fi
+fi
+
 # The device scripts choose whether PyUI's file watchers wait on inotify (device.sh).
 if device_pyui_file_events; then export FILE_WATCH_EVENT_TYPE=INOTIFY; else export FILE_WATCH_EVENT_TYPE=POLLING; fi
 

@@ -425,6 +425,8 @@ class MiyooMiniCommon(MiyooDevice):
         writer = self.miyoo_mini_flip_shared_memory_writer
         if os.path.exists(self.BACKLIGHT_PWM_DUTY_CYCLE):
             writer.set_brightness(backlight, refresh_ui=False)
+            if self._apply_lcd_frequency_backlight(backlight):
+                return
             if self._write_backlight_pwm(backlight):
                 return
         writer.set_brightness(backlight)

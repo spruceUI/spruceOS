@@ -1,6 +1,7 @@
 
 
 import os
+import shlex
 import socket
 import subprocess
 import sys
@@ -803,6 +804,54 @@ class DeviceCommon(AbstractDevice):
 
     def supports_rgb_calibration(self):
         return False
+
+    # launch.sh exports LCD_FREQUENCY_OPTIONS (Hz, 0 = default) and LCD_FREQUENCY_CMD <hz> <level>
+    # when the platform has the setting.
+    def supports_lcd_frequency(self):
+        return bool(self.lcd_frequency_options())
+
+    def lcd_frequency_options(self):
+        if not os.environ.get("LCD_FREQUENCY_CMD"):
+            return []
+        options = []
+        for token in os.environ.get("LCD_FREQUENCY_OPTIONS", "").split():
+            try:
+                options.append(int(token))
+            except ValueError:
+                pass
+        return options
+
+    def lcd_frequency(self):
+        try:
+            return int(getattr(self.system_config, "lcd_frequency", 0) or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    def set_lcd_frequency(self, hz):
+        if not self.supports_lcd_frequency():
+            return
+        self.system_config.reload_config()
+        self.system_config.set_lcd_frequency(hz)
+        self.system_config.save_config()
+        self._run_lcd_frequency_cmd(hz, self.system_config.backlight)
+
+    def _apply_lcd_frequency_backlight(self, level):
+        # True when a non-default LCD frequency is active and its cmd set the backlight
+        hz = self.lcd_frequency()
+        if hz == 0 or hz not in self.lcd_frequency_options():
+            return False
+        return self._run_lcd_frequency_cmd(hz, level)
+
+    def _run_lcd_frequency_cmd(self, hz, level):
+        level = max(0, min(10, int(level)))
+        try:
+            subprocess.run(shlex.split(os.environ["LCD_FREQUENCY_CMD"]) + [str(hz), str(level)],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=10, check=False)
+            return True
+        except Exception as e:
+            PyUiLogger.get_logger().error(f"LCD_FREQUENCY_CMD failed: {e}")
+            return False
     
     def _set_disp_red_to_config(self):
         pass
