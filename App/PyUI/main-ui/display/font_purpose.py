@@ -17,3 +17,4 @@ class FontPurpose(Enum):
     SHADOWED_SMALL = auto()
     SHADOWED_BACKDROP_SMALL = auto()
     BOTTOM_BAR_HINT = auto()
+    KEYBOARD_HINT = auto()
