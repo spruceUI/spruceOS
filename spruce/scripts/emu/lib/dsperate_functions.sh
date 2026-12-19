@@ -62,7 +62,7 @@ seed_dsperate_config() {
 prepare_dsperate_cheevos() {
 	. /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
 	unset DS_CHEEVOS_HOST
-	rac_mode="$(get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual")"
+	rac_mode="$(resolve_cheevos_mode)"
 	rac_user="$(get_config_value '.menuOptions."RetroAchievements Settings".username.selected' "")"
 	case "$rac_mode" in
 		Casual|Softcore|Hardcore) [ -n "$rac_user" ] || { rm -f "$DS_CHEEVOS_CFW_CONFIG"; return 0; } ;;

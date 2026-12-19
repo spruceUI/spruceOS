@@ -22,6 +22,15 @@
       "selected": "Performance",
       "overrides": {}
     },
+    "Achievements": {
+      "display": "Achievements",
+      "options": [
+        "Default",
+        "Off"
+      ],
+      "selected": "Default",
+      "overrides": {}
+    },
     "Emulator_A30": {
       "display": "Retroarch Core",
       "devices": [

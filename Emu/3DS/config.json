@@ -18,6 +18,15 @@
       "selected": "Overclock",
       "overrides": {}
     },
+    "Achievements": {
+      "display": "Achievements",
+      "options": [
+        "Default",
+        "Off"
+      ],
+      "selected": "Default",
+      "overrides": {}
+    },
     "raBuild": {
       "display": "RetroArch Build",
       "options": [

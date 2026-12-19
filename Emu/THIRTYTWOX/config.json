@@ -23,6 +23,15 @@
       "selected": "Smart",
       "overrides": {}
     },
+    "Achievements": {
+      "display": "Achievements",
+      "options": [
+        "Default",
+        "Off"
+      ],
+      "selected": "Default",
+      "overrides": {}
+    },
     "Emulator": {
       "display": "Retroarch Core",
       "options": ["picodrive", "arq_gen"],
