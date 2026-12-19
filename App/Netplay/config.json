@@ -3,7 +3,7 @@
   "icon": "netplay.png",
   "launch": "launch.sh",
   "pyuiEntry": "spruce_ui.pyui:run",
-  "description": "Two-player netplay with Netplay's own sync",
+  "description": "Multiplayer netplay with Netplay's own sync and protocol",
   "devices": ["TRIMUI_A133P", "TRIMUI_SMART_PRO_S", "MIYOO_FLIP", "MIYOO_A30", "MIYOO_MINI_FAMILY", "ANBERNIC_RGXX", "DARKMOSS", "AISLPC"],
   "hideInSimpleMode": false
 }

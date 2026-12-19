@@ -177,7 +177,7 @@ if [ "${NETPLAY_ALLOW_ANY_CORE:-0}" != "1" ] && [ ! -f /tmp/netplay/allow-any-co
 	case "$(basename "$CORE")" in
 		fceumm_libretro.so|snes9x_libretro.so|snes9x2005_libretro.so|\
 		mednafen_supafaust_libretro.so|picodrive_libretro.so|pcsx_rearmed_libretro.so|\
-		gpsp_libretro.so|gpsp_plus_libretro.so|gambatte_libretro.so|mgba_libretro.so|arq_gba_libretro.so|\
+		gpsp_libretro.so|gpsp_plus_libretro.so|gambatte_libretro.so|mgba_libretro.so|armgba_libretro.so|arq_gba_libretro.so|\
 		genesis_plus_gx_libretro.so|gearsystem_libretro.so|\
 		gearsystem_link_libretro.so|race_dual_libretro.so|\
 		mednafen_wswan_dual_libretro.so|tgbdual_libretro.so|superwhizkid_libretro.so|\
@@ -209,7 +209,10 @@ shift "$count"
 # on exit. RetroArch keeps one --appendconfig, a |-separated list, so ours joins
 # spruce's when it passed one.
 SESSION_CFG="$NP/launcher/retroarch-session.cfg"
-if [ -f "$SESSION_CFG" ]; then
+# Saves stay in the folder of the core the player launched (np_save_cfg).
+SAVES_CFG=$(np_save_cfg "$SPRUCE_CORE" "$REAL_CORE" "$ROM" "$@")
+[ -n "$SAVES_CFG" ] && [ -f "$SESSION_CFG" ] && SESSION_CFG="$SESSION_CFG|$SAVES_CFG"
+if [ -f "${SESSION_CFG%%|*}" ]; then
 	# The 32-bit overlay sits between spruce's own appends and the session
 	# cfg: platform settings first, then the word-size driver/pad layer,
 	# then Netplay's session rules on top.

@@ -24,8 +24,8 @@ np_rom_system() {
 	case "$_sys" in
 		SMS) _sys=MS ;; THIRTYTWOX) _sys=32X ;; SUPA) _sys=SFC ;; MGBA) _sys=GBA ;;
 	esac
-	# A NextUI tag that names a pak rather than a system (arqGBA.pak plays
-	# GB, GBC and GBA from "Game Boy (arqGBA)" and so on) agrees nothing on
+	# A NextUI tag that names a pak rather than a system (armGBA.pak plays
+	# GB, GBC and GBA from "Game Boy (armGBA)" and so on) agrees nothing on
 	# its own: the system is the folder's name in front of the tag. Without
 	# this the device keeps the pak's core while the peer runs the engine
 	# agreed for that system, and the shim refuses the mismatched pair.
@@ -105,6 +105,10 @@ np_route_core() {
 	NETPLAY_CORE="$NP/cores/override/${NETPLAY_SHIM_PLATFORM:-$PLATFORM}/$RUN_NAME"
 	DUAL_GAMBATTE_CORE="$NP/cores/override/${NETPLAY_SHIM_PLATFORM:-$PLATFORM}/gambatte_dual_libretro.so"
 	DUAL_MGBA_CORE="$NP/cores/override/${NETPLAY_SHIM_PLATFORM:-$PLATFORM}/mgba_dual_libretro.so"
+	# What a declined pairing relaunches on (np_run_session). Gambatte Dual
+	# demotes to the network-serial Gambatte; mGBA has no network link of its
+	# own, so mGBA Dual demotes to gpSP Plus, the GBA engine every device has.
+	DUAL_FALLBACK_CORE=""
 	CORE_NOTICE=""
 
 	# The stock gambatte has Game Link compiled out and stock gpSP lacks this
@@ -135,6 +139,7 @@ np_route_core() {
 				NETPLAY_SERIAL_FALLBACK="$SERIAL_FALLBACK_MARKER"
 				export NETPLAY_DUAL_CORE NETPLAY_SERIAL_FALLBACK
 				CORE_NOTICE=paired
+				DUAL_FALLBACK_CORE="$NETPLAY_CORE"
 			elif [ -f "$NETPLAY_CORE" ]; then
 				REAL_CORE="$NETPLAY_CORE"
 				NETPLAY_COMPAT_CORE=1
@@ -157,23 +162,33 @@ np_route_core() {
 			   [ -f "$DUAL_MGBA_CORE" ]; then
 				REAL_CORE="$DUAL_MGBA_CORE"
 				NETPLAY_DUAL_CORE=1
-				export NETPLAY_DUAL_CORE
 				CORE_NOTICE=paired
+				DUAL_FALLBACK_CORE="$NP/cores/override/${NETPLAY_SHIM_PLATFORM:-$PLATFORM}/gpsp_plus_libretro.so"
+				# Without gpSP Plus there is nothing to demote to: stock
+				# mGBA links nothing, so the pairing stands or fails.
+				if [ -f "$DUAL_FALLBACK_CORE" ]; then
+					NETPLAY_SERIAL_FALLBACK="$SERIAL_FALLBACK_MARKER"
+					export NETPLAY_SERIAL_FALLBACK
+				fi
+				export NETPLAY_DUAL_CORE
 			fi
 			;;
 		armgba|arq_gba)
-			# arqGBA's own Link Mode option picks the shim's path:
+			# armGBA's own Link Mode option picks the shim's path:
 			# Separate carries its cable over netpacket, Together
 			# shares inputs. The frontend's option file is settled
 			# before the core loads, so read it here; the shim falls
 			# back to the frontend variable, then to Separate.
+			# arqGBA is armGBA renamed (spruce): the same option,
+			# named arq_gba_link_mode, in arqGBA's own file.
 			if [ -z "$NETPLAY_ARMGBA_LINK_MODE" ]; then
 				for _opt in \
 					"$SDCARD_PATH/RetroArch/.retroarch/config/arqGBA/arqGBA.opt" \
 					"$SDCARD_PATH/RetroArch/.retroarch/config/armGBA/armGBA.opt" \
 					"$SDCARD_PATH/RetroArch/.retroarch/retroarch-core-options.cfg"; do
 					[ -f "$_opt" ] || continue
-					NETPLAY_ARMGBA_LINK_MODE="$(sed -n 's/^arq_gba_link_mode *= *"\(.*\)".*/\1/p; s/^armgba_link_mode *= *"\(.*\)".*/\1/p' "$_opt" | head -n 1)"
+					NETPLAY_ARMGBA_LINK_MODE="$(sed -n -e 's/^arq_gba_link_mode *= *"\(.*\)".*/\1/p' \
+						-e 's/^armgba_link_mode *= *"\(.*\)".*/\1/p' "$_opt" | head -n 1)"
 					[ -n "$NETPLAY_ARMGBA_LINK_MODE" ] && break
 				done
 				[ -n "$NETPLAY_ARMGBA_LINK_MODE" ] && export NETPLAY_ARMGBA_LINK_MODE
@@ -215,6 +230,98 @@ np_route_core() {
 	fi
 	NETPLAY_REAL_CORE="$REAL_CORE"
 	export NETPLAY_REAL_CORE
+}
+
+# spruce's and Onion's RetroArch keep a save folder per core
+# (sort_savefiles_enable), named after the core. A session that runs another
+# core than the one the player launched (gpSP Plus or mGBA Dual for gpSP,
+# Gambatte Dual for Gambatte) would find no save in its own folder, start the
+# game fresh, and leave its progress where the player's core never looks.
+# NextUI keeps one folder per system and needs none of this.
+
+# The folder RetroArch names after a firmware core: spruce's own table when
+# there is one, else the library names of the cores Netplay routes from.
+np_core_save_folder() {
+	_f=$(basename "$1")
+	_cm=$SDCARD_PATH/spruce/scripts/emu/lib/core_mappings.sh
+	if [ -f "$_cm" ]; then
+		_d=$( . "$_cm" >/dev/null 2>&1; get_core_folder "$_f" 2>/dev/null )
+		case "$_d" in ''|UNKNOWN) ;; *) echo "$_d"; return 0 ;; esac
+	fi
+	case "${_f%_libretro.so}" in
+		fceumm) echo FCEUmm ;;
+		snes9x) echo Snes9x ;;
+		snes9x2005) echo "Snes9x 2005" ;;
+		mednafen_supafaust) echo Supafaust ;;
+		picodrive) echo PicoDrive ;;
+		genesis_plus_gx) echo "Genesis Plus GX" ;;
+		pcsx_rearmed) echo PCSX-ReARMed ;;
+		gpsp) echo gpSP ;;
+		mgba) echo mGBA ;;
+		armgba) echo armGBA ;;
+		arq_gba) echo arqGBA ;;
+		gambatte) echo Gambatte ;;
+		tgbdual) echo "TGB Dual" ;;
+		gearsystem) echo Gearsystem ;;
+		race) echo RACE ;;
+		mednafen_wswan) echo "Beetle WonderSwan" ;;
+		*) return 1 ;;
+	esac
+}
+
+# The value of KEY in a RetroArch config, quotes removed.
+np_ra_cfg_value() {
+	sed -n "s/^$2[[:space:]]*=[[:space:]]*\"\{0,1\}\([^\"]*\)\"\{0,1\}[[:space:]]*\$/\1/p" "$1" 2>/dev/null | tail -n 1
+}
+
+# Usage: np_save_cfg PLAYER_CORE SESSION_CORE ROM [RetroArch arguments...]
+# When the session's core is not the player's, writes a RetroArch config that
+# points saves at the player's core's folder, and prints its path. Prints
+# nothing when the cores match or saves are not sorted by core. A guest's save
+# RAM is hidden from the frontend by the shim, so this never lets a guest
+# write the player's save.
+np_save_cfg() {
+	_pc=$1; _sc=$2; _rom=$3; shift 3
+	[ -n "$_pc" ] && [ -n "$_sc" ] || return 0
+	[ "$(basename "$_pc")" != "$(basename "$_sc")" ] || return 0
+	_cfg=; _prev=
+	for _a in "$@"; do
+		[ "$_prev" = "--config" ] && _cfg=$_a
+		_prev=$_a
+	done
+	if [ -z "$_cfg" ]; then
+		for _c in "${HOME:-/nonexistent}/.retroarch/retroarch.cfg" \
+			"$SDCARD_PATH/RetroArch/.retroarch/retroarch.cfg"; do
+			[ -f "$_c" ] && { _cfg=$_c; break; }
+		done
+	fi
+	[ -n "$_cfg" ] && [ -f "$_cfg" ] || return 0
+	[ "$(np_ra_cfg_value "$_cfg" sort_savefiles_enable)" = true ] || return 0
+	[ "$(np_ra_cfg_value "$_cfg" sort_savefiles_by_content_enable)" != true ] || return 0
+	[ "$(np_ra_cfg_value "$_cfg" savefiles_in_content_dir)" != true ] || return 0
+	_root=$(np_ra_cfg_value "$_cfg" savefile_directory)
+	case "$_root" in /*) _root=${_root%/} ;; *) return 0 ;; esac
+	_folder=$(np_core_save_folder "$_pc") || _folder=
+	if [ -z "$_folder" ]; then
+		# A core neither table knows: the folder with this game's newest save.
+		_stem=$(basename "$_rom"); _stem=${_stem%.*}
+		_newest=
+		for _s in "$_root"/*/"$_stem".*; do
+			[ -f "$_s" ] || continue
+			{ [ -z "$_newest" ] || [ "$_s" -nt "$_newest" ]; } && _newest=$_s
+		done
+		[ -n "$_newest" ] || return 0
+		_folder=$(basename "$(dirname "$_newest")")
+	fi
+	_out=${NETPLAY_RA_SAVES_CFG:-/tmp/netplay/ra-saves.cfg}
+	mkdir -p "$_root/$_folder" "$(dirname "$_out")" 2>/dev/null || return 0
+	{
+		echo "# Netplay: this game's saves stay with the core the player launched."
+		echo "savefile_directory = \"$_root/$_folder\""
+		echo 'sort_savefiles_enable = "false"'
+	} > "$_out" || return 0
+	echo "[netplay] saves from $_folder, the player's core's folder" >&2
+	echo "$_out"
 }
 
 # Puts the shim at $SHIM_AS. Fails, leaving the caller to launch stock, when it
@@ -303,6 +410,30 @@ np_cpu_restore_after_crash() {
 	echo "[netplay] restored CPU scaling after an unclean exit" >&2
 }
 
+# Runs the frontend, and once more on the GBA Link Cable when the shim asks:
+# the session chose the Wireless Adapter, this game opened on it, and another
+# player's game cannot use it (shim.c gba_cart_tick). The second run cannot
+# ask again: on the cable there is nothing left to change.
+np_run_frontend_gba() {
+	GBA_CABLE_MARKER="/tmp/netplay-gba-cable.$$"
+	rm -f "$GBA_CABLE_MARKER"
+	NETPLAY_GBA_CABLE_MARKER=$GBA_CABLE_MARKER
+	export NETPLAY_GBA_CABLE_MARKER
+	np_run_frontend "$@"
+	rc=$?
+	unset NETPLAY_GBA_CABLE_MARKER
+	if [ -f "$GBA_CABLE_MARKER" ]; then
+		echo "[netplay] $(cat "$GBA_CABLE_MARKER" 2>/dev/null); relaunching on the Link Cable" >&2
+		rm -f "$GBA_CABLE_MARKER"
+		NETPLAY_GBA_PORT=cable
+		NETPLAY_CORE_NOTICE=gba-cable
+		export NETPLAY_GBA_PORT NETPLAY_CORE_NOTICE
+		np_run_frontend "$@"
+		rc=$?
+	fi
+	return "$rc"
+}
+
 np_run_session() {
 	# This happens once per game launch, before the first frontend attempt. A
 	# paired-core fallback must not overwrite the original snapshot.
@@ -320,7 +451,7 @@ np_run_session() {
 	rm -f "$CPU_RECORD"
 
 	if [ "$NETPLAY_DUAL_CORE" != "1" ]; then
-		np_run_frontend "$@"
+		np_run_frontend_gba "$@"
 		rc=$?
 		np_cpu_restore_after_crash
 		return "$rc"
@@ -342,15 +473,19 @@ np_run_session() {
 	if [ -f "$SERIAL_FALLBACK_MARKER" ]; then
 		REASON="$(cat "$SERIAL_FALLBACK_MARKER" 2>/dev/null)"
 		rm -f "$SERIAL_FALLBACK_MARKER"
-		if [ -f "$NETPLAY_CORE" ]; then REAL_CORE="$NETPLAY_CORE"; else REAL_CORE="$RUN_CORE"; fi
-		echo "[netplay] instanced link declined (reason=$REASON); relaunching $RUN_NAME on network serial" >&2
+		if [ -n "$DUAL_FALLBACK_CORE" ] && [ -f "$DUAL_FALLBACK_CORE" ]; then
+			REAL_CORE="$DUAL_FALLBACK_CORE"
+		else
+			REAL_CORE="$RUN_CORE"
+		fi
+		echo "[netplay] instanced link declined (reason=$REASON); relaunching on $(basename "$REAL_CORE")" >&2
 		NETPLAY_REAL_CORE="$REAL_CORE"
 		NETPLAY_DUAL_DISABLE=1
 		NETPLAY_CORE_NOTICE=serial-fallback
 		NETPLAY_DUAL_CORE=
 		unset NETPLAY_SERIAL_FALLBACK
 		export NETPLAY_REAL_CORE NETPLAY_DUAL_DISABLE NETPLAY_CORE_NOTICE NETPLAY_DUAL_CORE
-		np_run_frontend "$@"
+		np_run_frontend_gba "$@"
 		rc=$?
 	fi
 	np_cpu_restore_after_crash

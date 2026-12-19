@@ -676,10 +676,17 @@ np_rtw_load() {  # np_rtw_load <rtw_power_mgnt> <quarter-seconds to wait>
 # module loads, so: stop Onion's supplicant and DHCP client, unload, cut the
 # radio's rail, load with the new parameters, power it again and start the
 # same supplicant and udhcpc Onion's boot does. About 10 s on the Flip
-# (2026-11-22); a load that brings no address is retried once plain.
+# (2026-11-22).
+#
+# Done means the driver is back and reads the power state asked for - not an
+# address. A Flip with no saved network, or one whose router turned it away
+# after the reload (2026-12-07: auth timeouts on the house network), could
+# never get one: the reload then loaded the driver a second time with Onion's
+# defaults, turning power save back on, and took ~100 s to fail.
 : "${NP_ONION_SUPPLICANT:=$SDCARD_PATH/miyoo/app/wpa_supplicant}"
 : "${NP_ONION_WPA_CONF:=/appconfigs/wpa_supplicant.conf}"
-np_onion_8188_load() {  # np_onion_8188_load [module parameters...]
+: "${NP_ONION_IP_WAIT:=20}"
+np_onion_8188_load() {  # np_onion_8188_load [module parameters...]; true once wlan0 is back
 	# Onion's apps run with LD_PRELOAD=libpadsp.so (the Netplay app too), and
 	# a supplicant or DHCP client that inherits it misbehaves: Onion's network
 	# checker kills and restarts any it finds ("Fixes lockups"). Started with
@@ -699,17 +706,19 @@ np_onion_8188_load() {  # np_onion_8188_load [module parameters...]
 	"$NP_AXP_TEST" wifion >/dev/null 2>&1
 	_w=0
 	while [ ! -d "$NP_SYS_NET/$NP_WIFI_IF" ] && [ "$_w" -lt 40 ]; do sleep 0.5; _w=$((_w + 1)); done
+	[ -d "$NP_SYS_NET/$NP_WIFI_IF" ] || return 1
 	sleep 2
 	ifconfig "$NP_WIFI_IF" up 2>/dev/null
+	# Started even with no saved network: Netplay's own joins go through it.
 	(unset LD_PRELOAD; exec "$NP_ONION_SUPPLICANT" -B -D nl80211 -i"$NP_WIFI_IF" -c "$NP_ONION_WPA_CONF") >/dev/null 2>&1
-	_w=0
-	while [ "$(cat "$NP_SYS_NET/$NP_WIFI_IF/operstate" 2>/dev/null)" != up ] && [ "$_w" -lt 60 ]; do
-		sleep 0.5; _w=$((_w + 1))
-	done
 	(unset LD_PRELOAD; exec udhcpc -i "$NP_WIFI_IF" -s /etc/init.d/udhcpc.script) >/dev/null 2>&1 &
-	_w=0
-	while ! np_has_ip && [ "$_w" -lt 30 ]; do sleep 1; _w=$((_w + 1)); done
-	np_has_ip
+	return 0
+}
+
+# Whether Onion's supplicant has any network to join, and so an address worth
+# waiting for.
+np_onion_has_networks() {
+	grep -q '^[[:space:]]*network[[:space:]]*=' "$NP_ONION_WPA_CONF" 2>/dev/null
 }
 
 # The station back when no supplicant runs at all: spruce's own wifi.sh, or on
@@ -733,18 +742,34 @@ np_station_start() {
 
 np_onion_8188_reload() {  # np_onion_8188_reload on|off
 	case "$1" in
-	on)  set -- rtw_power_mgnt=2 rtw_ips_mode=1 ;;
-	off) set -- rtw_power_mgnt=0 rtw_ips_mode=0 rtw_lps_level=0 ;;
+	on)  set -- on rtw_power_mgnt=2 rtw_ips_mode=1 ;;
+	off) set -- off rtw_power_mgnt=0 rtw_ips_mode=0 rtw_lps_level=0 ;;
 	*) return 2 ;;
 	esac
+	_want=$1; shift
 	[ -f "$NP_RTW_KO" ] || { np_rtw_log "no $NP_RTW_KO"; return 1; }
 	[ -x "$NP_AXP_TEST" ] || { np_rtw_log "no $NP_AXP_TEST to power the radio"; return 1; }
 	np_rtw_log "reloading $NP_RTW_MODULE with $*"
 	if ! np_onion_8188_load "$@"; then
-		np_rtw_log "no address after the reload; loading it plain"
-		np_onion_8188_load || { np_rtw_log "radio reloaded but no address yet"; return 3; }
+		# The radio never came back: Onion's own load is the way back to WiFi.
+		np_rtw_log "no $NP_WIFI_IF after the reload; loading it plain"
+		np_onion_8188_load || { np_rtw_log "driver did not come back"; return 1; }
+		np_rtw_log "driver back with Onion's defaults; power save unchanged"
+		return 4
 	fi
-	np_rtw_log "reloaded, power save $(np_powersave_get), address $(np_ip)"
+	_ps=$(np_powersave_get)
+	if [ "$_ps" != "$_want" ]; then
+		np_rtw_log "driver back, but power save reads ${_ps:-nothing}, not $_want"
+		return 4
+	fi
+	if ! np_onion_has_networks; then
+		np_rtw_log "reloaded, power save $_ps; no saved network to rejoin"
+		return 0
+	fi
+	_w=0
+	while ! np_has_ip && [ "$_w" -lt "$NP_ONION_IP_WAIT" ]; do sleep 1; _w=$((_w + 1)); done
+	np_has_ip || { np_rtw_log "reloaded, power save $_ps; no address yet"; return 3; }
+	np_rtw_log "reloaded, power save $_ps, address $(np_ip)"
 	return 0
 }
 

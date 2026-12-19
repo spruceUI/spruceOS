@@ -69,9 +69,9 @@ player, P1 the host; **SELECT** shows the cores the session agreed on.
   fewer players is watched by the rest: a third device may spectate a
   two-player game it also has open.
 - A device that joins while a game is running spectates until the next game.
-- GBA links up to four consoles (arqGBA Together for three on 64-bit devices,
-  gpSP Plus otherwise). Two GB/GBC players run Gambatte Dual; three or four
-  run arqGBA where every device has it.
+- GBA links up to four consoles (armGBA Together, arqGBA on spruce, for three
+  on 64-bit devices, gpSP Plus otherwise). Two GB/GBC players run Gambatte
+  Dual; three or four run armGBA (arqGBA on spruce) where every device has it.
 - Nintendo DS local wireless has raced three consoles (Mario Kart DS,
   DraStic); four is not supported.
 
@@ -118,8 +118,8 @@ choose cores. Every device and firmware pairing is worked out in
 | SFC/SNES | Supafaust, then Snes9x | Shared screen |
 | MD/Genesis, Sega CD, 32X, Master System | PicoDrive | Shared screen |
 | Game Gear | Gearsystem with Gear-to-Gear (Netplay's build, every device), then Gearsystem, PicoDrive for older peers | Link cable (each player their own Game Gear), else shared screen |
-| GB/GBC | Gambatte Dual, then Gambatte; arqGBA for 3-4 players | Dual: both consoles on each device. Otherwise a link cable over the network |
-| GBA | arqGBA Together (A30 and up), mGBA Dual (64-bit), gpSP Plus, then gpSP | See below |
+| GB/GBC | Gambatte Dual, then Gambatte; armGBA (arqGBA on spruce) for 3-4 players | Dual: both consoles on each device. Otherwise a link cable over the network |
+| GBA | armGBA Together (arqGBA on spruce; 64-bit), mGBA Dual (64-bit), gpSP Plus, then gpSP | See below |
 | Neo Geo Pocket / Color | RACE Dual (Netplay's build) | Link cable, both consoles on each device; not between a 32-bit and a 64-bit device |
 | WonderSwan / Color | WonderSwan Dual (Netplay's build) | Link cable, both consoles on each device; every device |
 | Gamate | superwhizkid Dual (64-bit), then superwhizkid (Netplay's builds) | Link cable: both consoles on each device, or one each |
@@ -133,15 +133,20 @@ playing out of step.
 
 GBA modes:
 
-- **arqGBA Together** runs every console on both devices with shared inputs;
-  each player sees their own. **arqGBA Separate** links one console per
-  device over the cable or Wireless Adapter. arqGBA is spruce's core.
+- **armGBA Together** runs every console on both devices with shared inputs;
+  each player sees their own. **armGBA Separate** links one console per
+  device over the cable or Wireless Adapter. armGBA is spruce's core; spruce
+  now ships it as **arqGBA**, its new name, which plays the same way but only
+  against other arqGBA devices (a session with NextUI's armGBA uses mGBA Dual
+  or gpSP Plus).
 - **mGBA Dual** emulates both linked consoles on each device. On NextUI it
   comes from Netplay's bundled MGBA.pak, installed under **Extras > MGBA**.
 - **gpSP Plus** (Netplay's build, every device) runs every player's GBA on
-  each device over the link cable, or the Wireless Adapter for the games that
-  use one. The Miyoo Mini family and Onion always play GBA on it, as does any
-  four-player session.
+  each device over the link cable (the default), or the Wireless Adapter for
+  the games that use one. On the adapter, when another player's game has no
+  adapter (Emerald with Ruby), the adapter game reopens once on the cable.
+  The A30, the Miyoo Mini family and Onion always play GBA on it, as does
+  any four-player session.
 - **gpSP** links over the Wireless Adapter, generation III Pokémon and
   Advance Wars 1 and 2 only: the last resort, for a peer from before gpSP Plus.
 
