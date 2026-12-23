@@ -615,14 +615,6 @@
                 "selected":"False",
                 "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh syncthing"
             },
-            "enableTailscale": {
-                "devices": ["ANBERNIC_RGXX", "DARKMOSS"],
-                "display": "Enable Tailscale",
-                "description": "Enable to show Tailscale Configuration below",
-                "options": ["True", "False"],
-                "selected": "False",
-                "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh tailscale"
-            },
             "enableSFTPGo": {
                 "display": "Enable WiFi File Transfer",
                 "description": "http://{hostname}.local:8080 or {ip_addr}:8080",
@@ -632,6 +624,14 @@
                 ],
                 "selected":"False",
                 "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh sftpgo"
+            },
+            "enableTailscale": {
+                "devices": ["ANBERNIC_RGXX", "DARKMOSS"],
+                "display": "Enable Tailscale",
+                "description": "Enable to show Tailscale Configuration below",
+                "options": ["True", "False"],
+                "selected": "False",
+                "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh tailscale"
             },
             "hostnameSource": {
                 "display": "Device name",

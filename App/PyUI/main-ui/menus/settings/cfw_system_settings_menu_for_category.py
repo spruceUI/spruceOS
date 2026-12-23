@@ -62,14 +62,18 @@ class CfwSystemSettingsMenuForCategory(settings_menu.SettingsMenu):
     def build_options_list(self):
         option_list = self.build_options_list_from_config_menu_options(self.category)
 
-        if self.category == "Network Settings":
-            option = CfwSystemConfig.get_menu_option(self.category, "enableTailscale")
-            if option and option.get("selected") == "True" and Device.supports_device(option.get("devices")):
-                from menus.settings.tailscale_menu import show_tailscale
-                option_list.append(GridOrListEntry(
-                    primary_text=Language.label("tailscaleConfiguration", "Tailscale Configuration"),
-                    value=show_tailscale
-                ))
+        # Appends the tailscale configuration entry below the tailscale enable entry
+        tailscale = CfwSystemConfig.get_menu_option(self.category, "enableTailscale")
+        if tailscale and tailscale.get("selected") == "True":
+            label = Language.menu_option_display(tailscale["display"])
+            for index, row in enumerate(option_list, start=1):
+                if row.get_primary_text() == label:
+                    from menus.settings.tailscale_menu import show_tailscale
+                    option_list.insert(index, GridOrListEntry(
+                        primary_text=Language.label("tailscaleConfiguration", "Tailscale Configuration"),
+                        value=show_tailscale
+                    ))
+                    break
 
         if self.show_cheevos_cache():
             library_on = raproxy_cli.is_watched(self.library_path())
