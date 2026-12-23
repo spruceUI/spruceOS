@@ -4,6 +4,7 @@
 . /mnt/SDCARD/spruce/scripts/network/sambaFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/sftpgoFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/syncthingFunctions.sh
+. /mnt/SDCARD/spruce/scripts/network/tailscaleFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/darkhttpdFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/timeFunctions.sh
@@ -129,6 +130,13 @@ connect_services() {
 		stop_syncthing_process
 	fi
 
+	# Read after the WiFi wait in case the setting changed while offline.
+	if [ "$(get_config_value '.menuOptions."Network Settings".enableTailscale.selected' "False")" = "True" ]; then
+		pgrep "tailscaled" >/dev/null || start_tailscale_process
+	else
+		stop_tailscale_process
+	fi
+
 	# Only ever started here, never stopped: losing the network is not a reason
 	# to stop an offline proxy. runtime.sh starts it at boot; this is a re-check.
 	if [ "$raproxy_enabled" = "True" ] && ! ra_proxy_is_running; then
@@ -156,13 +164,14 @@ disconnect_services() {
 
 	log_message "Network services: Stopping all network services..."
 
-	for service in "$SFTP_SERVICE_NAME" "$SSH_SERVICE_NAME" "smbd" "syncthing" "darkhttpd"; do
+	for service in "$SFTP_SERVICE_NAME" "$SSH_SERVICE_NAME" "smbd" "syncthing" "tailscaled" "darkhttpd"; do
 		if pgrep "$service" >/dev/null; then
 			case "$service" in
 			"$SFTP_SERVICE_NAME") stop_sftpgo_process ;;
 			"$SSH_SERVICE_NAME") stop_ssh_process ;;
 			"smbd") stop_samba_process ;;
 			"syncthing") stop_syncthing_process ;;
+			"tailscaled") stop_tailscale_process ;;
 			"darkhttpd") stop_darkhttpd_process ;;
 			esac
 		fi

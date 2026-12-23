@@ -128,7 +128,7 @@
             },
             "disableNetworkServicesInGame": {
                 "display": "Disable network services in game",
-                "description": "including samba, ssh, etc.",
+                "description": "Stops Tailscale, SSH, Samba and other network services",
                 "options": [
                     "True",
                     "False"
@@ -614,6 +614,14 @@
                 ],
                 "selected":"False",
                 "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh syncthing"
+            },
+            "enableTailscale": {
+                "devices": ["ANBERNIC_RGXX", "DARKMOSS"],
+                "display": "Enable Tailscale",
+                "description": "Enable to show Tailscale Configuration below",
+                "options": ["True", "False"],
+                "selected": "False",
+                "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh tailscale"
             },
             "enableSFTPGo": {
                 "display": "Enable WiFi File Transfer",
