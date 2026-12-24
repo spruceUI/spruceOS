@@ -1305,7 +1305,7 @@ class Display:
     start = 0
     @classmethod
     def present(cls, fade=False):
-            Shutdown.checkpoint()
+            Shutdown.get_shutdown().checkpoint()
             present_start = time.perf_counter()
 
             if Theme.render_top_and_bottom_bar_last():

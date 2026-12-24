@@ -72,13 +72,7 @@ class IdleShutdownTest(unittest.TestCase):
 
 class ShutdownTest(unittest.TestCase):
     def setUp(self):
-        saved = (shutdown.Shutdown._requested, shutdown.Shutdown._ui_thread, shutdown.Shutdown._show_farewell)
-        self.addCleanup(self.restore, saved)
-        shutdown.Shutdown._requested, shutdown.Shutdown._ui_thread, shutdown.Shutdown._show_farewell = False, None, None
-
-    @staticmethod
-    def restore(saved):
-        shutdown.Shutdown._requested, shutdown.Shutdown._ui_thread, shutdown.Shutdown._show_farewell = saved
+        self.shutdown = shutdown.ShutdownFarewell()
 
     def farewell(self):
         self.shown.append(threading.get_ident())
@@ -86,53 +80,60 @@ class ShutdownTest(unittest.TestCase):
 
     def test_checkpoint_does_nothing_until_requested(self):
         self.shown = []
-        shutdown.Shutdown.arm(self.farewell)
-        shutdown.Shutdown.checkpoint()
+        self.shutdown.arm(self.farewell)
+        self.shutdown.checkpoint()
         self.assertEqual(self.shown, [])
 
     def test_request_shows_the_farewell_on_the_ui_thread_once(self):
         self.shown = []
-        shutdown.Shutdown.arm(self.farewell)
-        shutdown.Shutdown._note_request(None, None)
-        other = threading.Thread(target=shutdown.Shutdown.checkpoint)
+        self.shutdown.arm(self.farewell)
+        self.shutdown._note_request(None, None)
+        other = threading.Thread(target=self.shutdown.checkpoint)
         other.start()
         other.join()
         self.assertEqual(self.shown, [])  # not the UI thread
         with self.assertRaises(SystemExit):
-            shutdown.Shutdown.checkpoint()
+            self.shutdown.checkpoint()
         self.assertEqual(self.shown, [threading.get_ident()])
-        shutdown.Shutdown.checkpoint()  # the UI thread was released: never again
+        self.shutdown.checkpoint()  # the UI thread was released: never again
         self.assertEqual(len(self.shown), 1)
 
     def test_arm_after_the_request_shows_it_at_once(self):
         self.shown = []
-        shutdown.Shutdown._note_request(None, None)
+        self.shutdown._note_request(None, None)
         with self.assertRaises(SystemExit):
-            shutdown.Shutdown.arm(self.farewell)
+            self.shutdown.arm(self.farewell)
         self.assertEqual(len(self.shown), 1)
 
     def test_a_failing_farewell_is_logged_then_waits(self):
-        shutdown.Shutdown._note_request(None, None)
-        shutdown.Shutdown._ui_thread = threading.get_ident()
-        shutdown.Shutdown._show_farewell = mock.Mock(side_effect=RuntimeError("no display"))
+        self.shutdown._note_request(None, None)
+        self.shutdown._ui_thread = threading.get_ident()
+        self.shutdown._show_farewell = mock.Mock(side_effect=RuntimeError("no display"))
         with mock.patch("utils.shutdown.signal.pause", side_effect=SystemExit, create=True), \
                 self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"), self.assertRaises(SystemExit):
-            shutdown.Shutdown.checkpoint()
+            self.shutdown.checkpoint()
 
     def test_listen_handles_sigurg(self):
         with mock.patch("utils.shutdown.signal.signal") as handler, \
                 mock.patch.object(shutdown.signal, "SIGURG", 23, create=True):
-            shutdown.Shutdown.listen()
+            self.shutdown.listen()
         number, function = handler.call_args[0]
         self.assertEqual(number, 23)
         function(23, None)
-        self.assertTrue(shutdown.Shutdown._requested)
+        self.assertTrue(self.shutdown._requested)
 
     def test_arm_sets_the_wakeup_fd(self):
         self.shown = []
         with mock.patch("utils.shutdown.signal.set_wakeup_fd") as set_fd:
-            shutdown.Shutdown.arm(self.farewell, wakeup_fd=7)
+            self.shutdown.arm(self.farewell, wakeup_fd=7)
         set_fd.assert_called_once_with(7, warn_on_full_buffer=False)
+
+    def test_the_holder_hands_out_what_init_set(self):
+        saved = shutdown.Shutdown.get_shutdown()
+        self.addCleanup(shutdown.Shutdown.init, saved)
+        self.assertIsInstance(saved, shutdown.ShutdownFarewell)  # ready before anyone calls init
+        shutdown.Shutdown.init(self.shutdown)
+        self.assertIs(shutdown.Shutdown.get_shutdown(), self.shutdown)
 
 
 class AudioReopenSignalTest(unittest.TestCase):

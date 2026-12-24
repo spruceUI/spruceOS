@@ -214,7 +214,7 @@ def main():
 
         if main_ui_mode:
             # Before the slow part of startup, so a power-off during it still gets the farewell.
-            Shutdown.listen()
+            Shutdown.get_shutdown().listen()
 
         with TimeLogger().log_timing("Device initialization", PyUiLogger.get_logger()):
             DeviceFactory().initialize_device(args.device, main_ui_mode)
@@ -257,7 +257,7 @@ def main():
                                       apply_options=main_ui_mode)
         Controller.init()
         if main_ui_mode:
-            Shutdown.arm(Display.present_farewell, Controller.controller_interface.signal_wakeup_fd())
+            Shutdown.get_shutdown().arm(Display.present_farewell, Controller.controller_interface.signal_wakeup_fd())
 
         Device.get_device().perform_sdcard_ro_check()
 
