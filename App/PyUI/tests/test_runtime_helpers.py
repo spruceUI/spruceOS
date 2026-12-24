@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import sdl2
@@ -407,11 +408,11 @@ class RomSelectOptionsBuilderTest(unittest.TestCase):
 class RomsListSortTest(unittest.TestCase):
     def test_sort_key_moves_articles_when_asked(self):
         with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=True):
-            self.assertEqual(roms_list_manager.RomsListManager.sort_key_for_text("The Game"), "game, the")
-            self.assertEqual(roms_list_manager.RomsListManager.sort_key_for_text("An Apple"), "apple, an")
-            self.assertEqual(roms_list_manager.RomsListManager.sort_key_for_text("Theatre"), "theatre")
+            self.assertEqual(roms_list_manager.RomNameSort().key_for("The Game"), "game, the")
+            self.assertEqual(roms_list_manager.RomNameSort().key_for("An Apple"), "apple, an")
+            self.assertEqual(roms_list_manager.RomNameSort().key_for("Theatre"), "theatre")
         with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=False):
-            self.assertEqual(roms_list_manager.RomsListManager.sort_key_for_text("The Game"), "the game")
+            self.assertEqual(roms_list_manager.RomNameSort().key_for("The Game"), "the game")
 
     def test_entry_sort_key(self):
         with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=False):
@@ -420,7 +421,20 @@ class RomsListSortTest(unittest.TestCase):
 
     def test_resolved_path(self):
         folder = TestSupport.temp_dir(self)
-        self.assertEqual(roms_list_manager.RomsListManager._resolved_path(str(folder / "a" / ".." / "b.gb")), str((folder / "b.gb").resolve()))
+        resolver = roms_list_manager.RomPathResolver()
+        self.assertEqual(resolver.resolve(str(folder / "a" / ".." / "b.gb")), str((folder / "b.gb").resolve()))
+
+    def test_resolved_paths_are_kept_for_every_list_and_capped(self):
+        Resolver = roms_list_manager.RomPathResolver
+        self.addCleanup(Resolver._resolved.clear)
+        with mock.patch.object(roms_list_manager.Path, "resolve", return_value=Path("/resolved")) as resolve:
+            Resolver().resolve("/x.gb")
+            Resolver().resolve("/x.gb")
+        resolve.assert_called_once()
+        with mock.patch.object(Resolver, "MAX_KEPT", 2):
+            for name in ("/a", "/b", "/c"):
+                Resolver().resolve(name)
+            self.assertLessEqual(len(Resolver._resolved), 2)
 
 
 class ConstsTest(unittest.TestCase):
