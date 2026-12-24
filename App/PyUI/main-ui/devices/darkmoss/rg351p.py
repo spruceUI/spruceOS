@@ -12,90 +12,6 @@ from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.darkmoss.v10 import V10, V10KeyMappingProvider
 from utils.logger import PyUiLogger
 
-PAD_NAME = "OpenSimHardware OSH PB Controller"
-
-
-# spruce's pad proxy (spruce/scripts/platform/darkmoss/rg351p_padproxy.py)
-# mirrors the pad into a virtual device with this phys, which survives the
-# pad's re-enumeration on every wake; the real pad is grabbed meanwhile.
-PROXY_PHYS = "rg351p-padproxy"
-
-
-def find_pad_node():
-    """The pad is a USB device with no fixed by-path link: find it by name,
-    preferring the proxy's virtual pad over the real one. The proxy creates
-    its virtual pad before it grabs the real one, so the real pad is returned
-    only while it is ungrabbed (proxy not started, restarting or given up);
-    RG351PKeyWatcher moves to the virtual pad once it appears."""
-    try:
-        entries = sorted(os.listdir("/sys/class/input"))
-    except OSError:
-        return None
-    real = None
-    for entry in entries:
-        if not entry.startswith("event"):
-            continue
-        try:
-            with open(f"/sys/class/input/{entry}/device/name") as f:
-                if f.read().strip() != PAD_NAME:
-                    continue
-        except OSError:
-            continue
-        try:
-            with open(f"/sys/class/input/{entry}/device/phys") as f:
-                if f.read().strip() == PROXY_PHYS:
-                    return f"/dev/input/{entry}"
-        except OSError:
-            pass
-        if real is None:
-            real = f"/dev/input/{entry}"
-    return real
-
-
-def _is_proxy_node(node):
-    try:
-        with open(f"/sys/class/input/{os.path.basename(node)}/device/phys") as f:
-            return f.read().strip() == PROXY_PHYS
-    except OSError:
-        return False
-
-
-def wait_for_pad_node(tries=25, interval=0.2):
-    """The pad sits behind the internal USB hub: give it a moment (~5 s) to
-    enumerate before PyUI resolves its node and reads its axis ranges."""
-    for _ in range(tries):
-        node = find_pad_node()
-        if node:
-            return node
-        time.sleep(interval)
-    return None
-
-
-# EVIOCGABS(code) = _IOR('E', 0x40 + code, struct input_absinfo), six s32s.
-EVIOCGABS_BASE = 0x80184540
-ABSINFO_FORMAT = "6i"
-
-
-def read_abs_range(node, code):
-    """(min, max) of an ABS axis, read from the kernel; None if unavailable."""
-    if not node:
-        return None
-    try:
-        fd = os.open(node, os.O_RDONLY | os.O_NONBLOCK)
-    except OSError:
-        return None
-    try:
-        buf = bytearray(struct.calcsize(ABSINFO_FORMAT))
-        fcntl.ioctl(fd, EVIOCGABS_BASE + code, buf)
-        _value, minimum, maximum, _fuzz, _flat, _res = struct.unpack(ABSINFO_FORMAT, bytes(buf))
-    except OSError:
-        return None
-    finally:
-        os.close(fd)
-    if maximum > minimum:
-        return (minimum, maximum)
-    return None
-
 
 class RG351PKeyMappingProvider(V10KeyMappingProvider):
     """The V10's SELECT+START menu chord on the RG351P's USB pad.
@@ -159,7 +75,7 @@ class RG351PKeyMappingProvider(V10KeyMappingProvider):
         for code, axis in self.STICK_AXES.items():
             if code in self.stick_ranges:
                 continue
-            rng = read_abs_range(node, code)
+            rng = RG351P.read_abs_range(node, code)
             if rng is None:
                 continue
             lo, hi = rng
@@ -188,9 +104,6 @@ class RG351PKeyMappingProvider(V10KeyMappingProvider):
                 return axis.get_mapped_events(key_event.value - center, deadzone)
             return None
         return super().get_mapped_events(key_event)
-
-
-_FD_SWAP_LOCK = threading.Lock()
 
 
 class RG351PKeyWatcher(KeyWatcherController):
@@ -222,8 +135,8 @@ class RG351PKeyWatcher(KeyWatcherController):
             if fd is None:
                 continue  # poll_keyboard's own wait opens event_path (proxy first)
             try:
-                node = find_pad_node()
-                if not node or not _is_proxy_node(node):
+                node = RG351P.find_pad_node()
+                if not node or not RG351P._is_proxy_node(node):
                     continue
                 if os.fstat(fd).st_rdev == os.stat(node).st_rdev:
                     continue
@@ -254,7 +167,7 @@ class RG351PKeyWatcher(KeyWatcherController):
         # constructor's first assignment (old is None) runs before lock exists.
         # The swap is atomic: the proxy follower and the input thread's reopen
         # may both assign, and must never both close the same old fd.
-        with _FD_SWAP_LOCK:
+        with RG351P._FD_SWAP_LOCK:
             old = self.__dict__.get("_fd")
             self.__dict__["_fd"] = value
         if old is None or value is None or old == value:
@@ -278,7 +191,7 @@ class RG351PKeyWatcher(KeyWatcherController):
     def event_path(self):
         # "" makes os.open raise FileNotFoundError, which every caller
         # already treats as "not there yet, retry".
-        return find_pad_node() or getattr(self, "_fallback_path", None) or ""
+        return RG351P.find_pad_node() or getattr(self, "_fallback_path", None) or ""
 
     @event_path.setter
     def event_path(self, value):
@@ -307,7 +220,7 @@ class RG351PKeyWatcher(KeyWatcherController):
             if hasattr(provider, "reset_chord_state"):
                 provider.reset_chord_state()
             if hasattr(provider, "load_stick_ranges"):
-                pad = find_pad_node()
+                pad = RG351P.find_pad_node()
                 if pad:
                     provider.load_stick_ranges(pad)
         return super().poll_keyboard()
@@ -327,12 +240,12 @@ class RG351P(V10):
     START_KEY = 310
 
     def _resolve_joypad(self):
-        node = find_pad_node()
+        node = RG351P.find_pad_node()
         if node:
-            PyUiLogger.get_logger().info(f"{self.device_name}: joypad '{PAD_NAME}' at {node}")
+            PyUiLogger.get_logger().info(f"{self.device_name}: joypad '{RG351P.PAD_NAME}' at {node}")
             return node
         PyUiLogger.get_logger().error(
-            f"{self.device_name}: no '{PAD_NAME}' input device yet, waiting for it"
+            f"{self.device_name}: no '{RG351P.PAD_NAME}' input device yet, waiting for it"
         )
         # Never a numbered node: event2 may belong to another input device,
         # which would never fail with ENODEV and so never hand over to the
@@ -378,13 +291,13 @@ class RG351P(V10):
         # The event node is resolved separately (get_controller_interface), so
         # look the pad up here too for its stick ranges.
         provider = RG351PKeyMappingProvider(key_mappings)
-        provider.load_stick_ranges(find_pad_node())
+        provider.load_stick_ranges(RG351P.find_pad_node())
         return provider
 
     def get_controller_interface(self):
         # Same as DarkmossDevice's, with the watcher that follows the pad by
         # name. Wait for the pad first so the node and ranges below find it.
-        wait_for_pad_node()
+        RG351P.wait_for_pad_node()
         return RG351PKeyWatcher(
             # Signed: the default unsigned format reads negative axis values as huge positives.
             event_format="llHHi",
@@ -426,3 +339,88 @@ class RG351P(V10):
         # Internal output: keep the codec at full and leave the saved level
         # alone, so the headset level survives time on the speaker.
         self._set_volume(100)
+
+    PAD_NAME = "OpenSimHardware OSH PB Controller"
+
+    # spruce's pad proxy (spruce/scripts/platform/darkmoss/rg351p_padproxy.py)
+    # mirrors the pad into a virtual device with this phys, which survives the
+    # pad's re-enumeration on every wake; the real pad is grabbed meanwhile.
+    PROXY_PHYS = "rg351p-padproxy"
+
+    @staticmethod
+    def find_pad_node():
+        """The pad is a USB device with no fixed by-path link: find it by name,
+        preferring the proxy's virtual pad over the real one. The proxy creates
+        its virtual pad before it grabs the real one, so the real pad is returned
+        only while it is ungrabbed (proxy not started, restarting or given up);
+        RG351PKeyWatcher moves to the virtual pad once it appears."""
+        try:
+            entries = sorted(os.listdir("/sys/class/input"))
+        except OSError:
+            return None
+        real = None
+        for entry in entries:
+            if not entry.startswith("event"):
+                continue
+            try:
+                with open(f"/sys/class/input/{entry}/device/name") as f:
+                    if f.read().strip() != RG351P.PAD_NAME:
+                        continue
+            except OSError:
+                continue
+            try:
+                with open(f"/sys/class/input/{entry}/device/phys") as f:
+                    if f.read().strip() == RG351P.PROXY_PHYS:
+                        return f"/dev/input/{entry}"
+            except OSError:
+                pass
+            if real is None:
+                real = f"/dev/input/{entry}"
+        return real
+
+    @staticmethod
+    def _is_proxy_node(node):
+        try:
+            with open(f"/sys/class/input/{os.path.basename(node)}/device/phys") as f:
+                return f.read().strip() == RG351P.PROXY_PHYS
+        except OSError:
+            return False
+
+    @staticmethod
+    def wait_for_pad_node(tries=25, interval=0.2):
+        """The pad sits behind the internal USB hub: give it a moment (~5 s) to
+        enumerate before PyUI resolves its node and reads its axis ranges."""
+        for _ in range(tries):
+            node = RG351P.find_pad_node()
+            if node:
+                return node
+            time.sleep(interval)
+        return None
+
+    # EVIOCGABS(code) = _IOR('E', 0x40 + code, struct input_absinfo), six s32s.
+    EVIOCGABS_BASE = 0x80184540
+
+    ABSINFO_FORMAT = "6i"
+
+    @staticmethod
+    def read_abs_range(node, code):
+        """(min, max) of an ABS axis, read from the kernel; None if unavailable."""
+        if not node:
+            return None
+        try:
+            fd = os.open(node, os.O_RDONLY | os.O_NONBLOCK)
+        except OSError:
+            return None
+        try:
+            buf = bytearray(struct.calcsize(RG351P.ABSINFO_FORMAT))
+            fcntl.ioctl(fd, RG351P.EVIOCGABS_BASE + code, buf)
+            _value, minimum, maximum, _fuzz, _flat, _res = struct.unpack(RG351P.ABSINFO_FORMAT, bytes(buf))
+        except OSError:
+            return None
+        finally:
+            os.close(fd)
+        if maximum > minimum:
+            return (minimum, maximum)
+        return None
+
+    _FD_SWAP_LOCK = threading.Lock()
