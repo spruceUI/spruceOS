@@ -20,8 +20,8 @@ from utils.logger import PyUiLogger
 
 class DesktopUserConfig(DeviceUserConfig):
     # The settings every device on a card shares (the timezone) live in the desktop's data
-    # folder too; DesktopDevice points this at it before loading the config.
-    SHARED_CONFIG_PATH = None
+    # folder too: desktop.py moves py-ui-config.json's sharedSystemConfig there.
+    pass
 
 
 class DesktopDevice(DeviceCommon):
@@ -48,7 +48,6 @@ class DesktopDevice(DeviceCommon):
             os.environ["SDL_RENDER_DRIVER"] = "software"
         self.saves_dir = self.options.data / "Saves"
         self.saves_dir.mkdir(parents=True, exist_ok=True)
-        DesktopUserConfig.SHARED_CONFIG_PATH = str(self.saves_dir / "spruce" / "shared-system.json")
         config_path = self.saves_dir / "desktop-system.json"
         ConfigCopier.ensure_config(str(config_path), Path(__file__).with_name("desktop-system.json"))
         self.system_config = DesktopUserConfig(str(config_path))

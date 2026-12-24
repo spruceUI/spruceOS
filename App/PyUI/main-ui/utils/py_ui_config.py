@@ -106,8 +106,12 @@ class PyUiConfig:
     LANGUAGE_KEY = "language"
 
     @classmethod
+    def get_shared_system_config_path(cls):
+        return cls.get("sharedSystemConfig")
+
+    @classmethod
     def _read_shared_config(cls):
-        path = cls.get("sharedSystemConfig")
+        path = cls.get_shared_system_config_path()
         if not path:
             return None
         try:
@@ -139,7 +143,7 @@ class PyUiConfig:
     @classmethod
     def _write_shared_language(cls, shared, language):
         shared[cls.LANGUAGE_KEY] = language
-        path = cls.get("sharedSystemConfig")
+        path = cls.get_shared_system_config_path()
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             tmp_path = f"{path}.tmp"

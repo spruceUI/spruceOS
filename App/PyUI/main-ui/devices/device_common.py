@@ -674,7 +674,7 @@ class DeviceCommon(AbstractDevice):
         try:
             from devices.utils.file_watcher import FileWatcher
             system_config = self.get_system_config()
-            path = getattr(system_config, "SHARED_CONFIG_PATH", None)
+            path = getattr(system_config, "shared_config_path", lambda: None)()
             if not path:
                 return
             if not os.path.isfile(path):
