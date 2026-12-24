@@ -119,7 +119,6 @@ class BoxArtScraper:
     """
 
     def __init__(self):
-        self.base_dir = "/mnt/SDCARD"
         self.roms_dir = Device.get_device().get_roms_dir()
         script_dir = Path(__file__).resolve().parent.parent.parent.parent
         self.db_dir = os.path.join(script_dir,"boxartdb")
