@@ -7,7 +7,7 @@ from menus.games.utils.custom_gameswitcher_list_manager import CustomGameSwitche
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
 from themes.theme import Theme
-from utils.consts import GAME_SWITCHER
+from utils.consts import Consts
 from utils.py_ui_config import PyUiConfig
 
 
@@ -26,7 +26,7 @@ class RecentsMenuGS(RecentsMenu):
         return False
    
     def prefer_savestate_screenshot(self):
-        return Device.get_device().get_system_config().use_savestate_screenshots(GAME_SWITCHER)
+        return Device.get_device().get_system_config().use_savestate_screenshots(Consts.GAME_SWITCHER)
 
     def get_rom_list(self) -> List[RomInfo]:
         if(PyUiConfig.get_gameswitcher_path() is not None and Device.get_device().get_system_config().use_custom_gameswitcher_path()):

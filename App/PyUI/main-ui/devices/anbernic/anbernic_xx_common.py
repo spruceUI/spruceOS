@@ -13,11 +13,10 @@ from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBin
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
@@ -27,40 +26,19 @@ from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.utils.process_runner import ProcessRunner
-from utils import throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
-from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
 from devices.device_common import DeviceCommon
-
-# Family token every Anbernic RG XX model answers to in addition to its own
-# model name. The XX line is one hardware platform in every way that decides
-# whether an app or a setting is offered - same H700 SoC, same controls, same
-# userland - so app and emulator configs name this rather than listing each
-# model. Models still differ in panel and layout; that stays with the per-model
-# classes below (screen_width/screen_height/screen_rotation) and the per-model
-# platform cfgs on the shell side.
-ANBERNIC_XX_FAMILY = "ANBERNIC_RGXX"
-
-# Only the three models with RGB rings around the sticks. Kept in step with
-# device_names() in helperFunctions.sh.
-ANBERNIC_XX_RGB = "ANBERNIC_RGXX_RGB"
-ANBERNIC_XX_RGB_TARGETS = ("rg40xx", "rgcubexx")
-
-# Only the clamshells whose kernel can let the lid wake them (BaseOS's os_sleep).
-# Kept in step with xx_lid_wake_supported() in the shell's xx_lid_wake.sh.
-ANBERNIC_XX_LID_WAKE = "ANBERNIC_RGXX_LID_WAKE"
-ANBERNIC_XX_OS_SLEEP = "/sys/class/power_supply/axp2202-battery/os_sleep"
 
 
 class AnbernicXXCommon(DeviceCommon):
     def __init__(self, main_ui_mode):
         self.audio_player = AudioPlayerDelegateSdl2()
         baseos_target = self._read_baseos_target()
-        self.has_rgb_rings = baseos_target.startswith(ANBERNIC_XX_RGB_TARGETS)
+        self.has_rgb_rings = baseos_target.startswith(AnbernicXXCommon.ANBERNIC_XX_RGB_TARGETS)
         # Every clamshell target ends in "sp", as in the shell's has_lid().
-        self.has_lid_wake = baseos_target.endswith("sp") and os.access(ANBERNIC_XX_OS_SLEEP, os.W_OK)
+        self.has_lid_wake = baseos_target.endswith("sp") and os.access(AnbernicXXCommon.ANBERNIC_XX_OS_SLEEP, os.W_OK)
         # device_name is set by the subclass before it calls up here. This used
         # to assign a model name unconditionally, which ran *after* the subclass
         # and so made every XX model report itself as that one model - no config
@@ -85,7 +63,7 @@ class AnbernicXXCommon(DeviceCommon):
 
         self._load_system_config(system_cfg_path, default_cfg_path)
         self.miyoo_games_file_parser = MiyooGamesFileParser()        
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
 
         self._set_lumination_to_config()
         #self._set_contrast_to_config()
@@ -231,7 +209,7 @@ class AnbernicXXCommon(DeviceCommon):
     def is_wifi_enabled(self):
         return self.system_config.is_wifi_enabled()
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         status_file = Path("/sys/class/power_supply/axp2202-battery/status")
         try:
@@ -244,14 +222,14 @@ class AnbernicXXCommon(DeviceCommon):
             # battery info not available
             return ChargeStatus.DISCONNECTED    
         
-    @throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/axp2202-battery/capacity", "r") as f:
             return int(f.read().strip()) 
         return 0
 
     def get_app_finder(self):
-        return MiyooAppFinder()
+        return MiyooAppFinder(self.get_app_dir())
     
     def parse_favorites(self) -> list[GameEntry]:
         return self.miyoo_games_file_parser.parse_favorites()
@@ -413,7 +391,7 @@ class AnbernicXXCommon(DeviceCommon):
         except (FileNotFoundError, IOError) as e:
             return False
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         # /sys/class/switch/hdmi/state
         # HDMI=0
@@ -450,11 +428,11 @@ class AnbernicXXCommon(DeviceCommon):
     def get_device_names(self):
         # Model name first so anything reading the first entry still gets the
         # specific device; the family token is what configs are written against.
-        names = [self.device_name, ANBERNIC_XX_FAMILY]
+        names = [self.device_name, AnbernicXXCommon.ANBERNIC_XX_FAMILY]
         if self.has_rgb_rings:
-            names.append(ANBERNIC_XX_RGB)
+            names.append(AnbernicXXCommon.ANBERNIC_XX_RGB)
         if self.has_lid_wake:
-            names.append(ANBERNIC_XX_LID_WAKE)
+            names.append(AnbernicXXCommon.ANBERNIC_XX_LID_WAKE)
         return names
 
     @staticmethod
@@ -473,3 +451,24 @@ class AnbernicXXCommon(DeviceCommon):
 
     def uses_deinit_v2(self):
         return True
+
+    # Family token every Anbernic RG XX model answers to in addition to its own
+    # model name. The XX line is one hardware platform in every way that decides
+    # whether an app or a setting is offered - same H700 SoC, same controls, same
+    # userland - so app and emulator configs name this rather than listing each
+    # model. Models still differ in panel and layout; that stays with the per-model
+    # classes below (screen_width/screen_height/screen_rotation) and the per-model
+    # platform cfgs on the shell side.
+    ANBERNIC_XX_FAMILY = "ANBERNIC_RGXX"
+
+    # Only the three models with RGB rings around the sticks. Kept in step with
+    # device_names() in helperFunctions.sh.
+    ANBERNIC_XX_RGB = "ANBERNIC_RGXX_RGB"
+
+    ANBERNIC_XX_RGB_TARGETS = ("rg40xx", "rgcubexx")
+
+    # Only the clamshells whose kernel can let the lid wake them (BaseOS's os_sleep).
+    # Kept in step with xx_lid_wake_supported() in the shell's xx_lid_wake.sh.
+    ANBERNIC_XX_LID_WAKE = "ANBERNIC_RGXX_LID_WAKE"
+
+    ANBERNIC_XX_OS_SLEEP = "/sys/class/power_supply/axp2202-battery/os_sleep"

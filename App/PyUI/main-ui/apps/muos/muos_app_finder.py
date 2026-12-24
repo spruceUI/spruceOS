@@ -6,8 +6,10 @@ from utils.logger import PyUiLogger
 
 class MuosAppFinder:
 
-    def __init__(self):
-        self.app_dir = "/mnt/mmc/MUOS/application/"
+    def __init__(self, app_dir, glyph_dir):
+        """app_dir: muOS's folder of apps; glyph_dir: its app icons. The Device supplies both."""
+        self.app_dir = app_dir
+        self.glyph_dir = glyph_dir
 
     def get_apps(self):
         app_configs = []
@@ -20,7 +22,7 @@ class MuosAppFinder:
 
                 if os.path.isdir(folder_path) and os.path.isfile(launch_path):
                     try:
-                        config = MuosAppConfig(folder_path)
+                        config = MuosAppConfig(folder_path, self.glyph_dir)
                         app_configs.append(config)
                     except Exception as e:
                         PyUiLogger.get_logger().error(f"Error processing app dir [{self.app_dir}] : {e}")

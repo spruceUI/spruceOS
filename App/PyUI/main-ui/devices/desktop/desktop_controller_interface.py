@@ -10,49 +10,6 @@ from controller.controller_interface import ControllerInterface
 from devices.desktop.desktop_script import Capture, Press, Wait
 from utils.logger import PyUiLogger
 
-# RetroArch's keyboard layout plus M for Menu, by scancode so it does not depend on the OS
-# keyboard layout.
-KEYBOARD = {
-    sdl2.SDL_SCANCODE_UP: ControllerInput.DPAD_UP,
-    sdl2.SDL_SCANCODE_DOWN: ControllerInput.DPAD_DOWN,
-    sdl2.SDL_SCANCODE_LEFT: ControllerInput.DPAD_LEFT,
-    sdl2.SDL_SCANCODE_RIGHT: ControllerInput.DPAD_RIGHT,
-    sdl2.SDL_SCANCODE_X: ControllerInput.A,
-    sdl2.SDL_SCANCODE_Z: ControllerInput.B,
-    sdl2.SDL_SCANCODE_S: ControllerInput.X,
-    sdl2.SDL_SCANCODE_A: ControllerInput.Y,
-    sdl2.SDL_SCANCODE_Q: ControllerInput.L1,
-    sdl2.SDL_SCANCODE_W: ControllerInput.R1,
-    sdl2.SDL_SCANCODE_1: ControllerInput.L2,
-    sdl2.SDL_SCANCODE_2: ControllerInput.R2,
-    sdl2.SDL_SCANCODE_RETURN: ControllerInput.START,
-    sdl2.SDL_SCANCODE_RSHIFT: ControllerInput.SELECT,
-    sdl2.SDL_SCANCODE_M: ControllerInput.MENU,
-}
-QUIT_KEY = sdl2.SDL_SCANCODE_ESCAPE
-SCREENSHOT_KEY = sdl2.SDL_SCANCODE_F8  # RetroArch's screenshot key
-
-# SDL reports Xbox positions; spruce devices use the Nintendo layout, so map by position.
-GAMEPAD = {
-    sdl2.SDL_CONTROLLER_BUTTON_DPAD_UP: ControllerInput.DPAD_UP,
-    sdl2.SDL_CONTROLLER_BUTTON_DPAD_DOWN: ControllerInput.DPAD_DOWN,
-    sdl2.SDL_CONTROLLER_BUTTON_DPAD_LEFT: ControllerInput.DPAD_LEFT,
-    sdl2.SDL_CONTROLLER_BUTTON_DPAD_RIGHT: ControllerInput.DPAD_RIGHT,
-    sdl2.SDL_CONTROLLER_BUTTON_B: ControllerInput.A,
-    sdl2.SDL_CONTROLLER_BUTTON_A: ControllerInput.B,
-    sdl2.SDL_CONTROLLER_BUTTON_Y: ControllerInput.X,
-    sdl2.SDL_CONTROLLER_BUTTON_X: ControllerInput.Y,
-    sdl2.SDL_CONTROLLER_BUTTON_LEFTSHOULDER: ControllerInput.L1,
-    sdl2.SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: ControllerInput.R1,
-    sdl2.SDL_CONTROLLER_BUTTON_START: ControllerInput.START,
-    sdl2.SDL_CONTROLLER_BUTTON_BACK: ControllerInput.SELECT,
-    sdl2.SDL_CONTROLLER_BUTTON_GUIDE: ControllerInput.MENU,
-}
-
-WAIT_TICK_MS = 1000 // 12  # a script's wait:N is N ticks of at least this
-
-_INPUT_EVENTS = (sdl2.SDL_KEYDOWN, sdl2.SDL_KEYUP, sdl2.SDL_CONTROLLERBUTTONDOWN)
-
 
 class DesktopQuit(SystemExit):
     """The window was closed or Esc pressed."""
@@ -158,7 +115,7 @@ class DesktopControllerInterface(ControllerInterface):
             if isinstance(step, Wait):
                 # One idle tick of 1/12 s, then the view redraws before the next step. It may
                 # be waiting longer (an unchanged screen waits up to a second), so end its wait.
-                time.sleep(WAIT_TICK_MS / 1000)
+                time.sleep(DesktopControllerInterface.WAIT_TICK_MS / 1000)
                 from controller.controller import Controller
                 Controller.request_redraw()
                 return None
@@ -178,18 +135,18 @@ class DesktopControllerInterface(ControllerInterface):
             raise DesktopQuit()
         if event.type == sdl2.SDL_KEYDOWN and not event.key.repeat:
             scancode = event.key.keysym.scancode
-            if scancode == QUIT_KEY:
+            if scancode == DesktopControllerInterface.QUIT_KEY:
                 raise DesktopQuit()
-            if scancode == SCREENSHOT_KEY:
+            if scancode == DesktopControllerInterface.SCREENSHOT_KEY:
                 if self._on_capture is not None:
                     self._on_capture(datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
                 return None
-            mapped = KEYBOARD.get(scancode)
+            mapped = DesktopControllerInterface.KEYBOARD.get(scancode)
             if mapped is not None:
                 self._held_key, self._held_button = scancode, None
             return mapped
         if event.type == sdl2.SDL_CONTROLLERBUTTONDOWN:
-            mapped = GAMEPAD.get(event.cbutton.button)
+            mapped = DesktopControllerInterface.GAMEPAD.get(event.cbutton.button)
             if mapped is not None:
                 self._held_key, self._held_button = None, event.cbutton.button
             return mapped
@@ -211,7 +168,7 @@ class DesktopControllerInterface(ControllerInterface):
     def clear_input_queue(self):
         # Live events only: scripted steps stay queued.
         sdl2.SDL_PumpEvents()
-        for event_type in _INPUT_EVENTS:
+        for event_type in DesktopControllerInterface._INPUT_EVENTS:
             sdl2.SDL_FlushEvent(event_type)
 
     def cache_last_event(self):
@@ -220,3 +177,48 @@ class DesktopControllerInterface(ControllerInterface):
 
     def restore_cached_event(self):
         self._polling_hotkey = False
+
+    # RetroArch's keyboard layout plus M for Menu, by scancode so it does not depend on the OS
+    # keyboard layout.
+    KEYBOARD = {
+        sdl2.SDL_SCANCODE_UP: ControllerInput.DPAD_UP,
+        sdl2.SDL_SCANCODE_DOWN: ControllerInput.DPAD_DOWN,
+        sdl2.SDL_SCANCODE_LEFT: ControllerInput.DPAD_LEFT,
+        sdl2.SDL_SCANCODE_RIGHT: ControllerInput.DPAD_RIGHT,
+        sdl2.SDL_SCANCODE_X: ControllerInput.A,
+        sdl2.SDL_SCANCODE_Z: ControllerInput.B,
+        sdl2.SDL_SCANCODE_S: ControllerInput.X,
+        sdl2.SDL_SCANCODE_A: ControllerInput.Y,
+        sdl2.SDL_SCANCODE_Q: ControllerInput.L1,
+        sdl2.SDL_SCANCODE_W: ControllerInput.R1,
+        sdl2.SDL_SCANCODE_1: ControllerInput.L2,
+        sdl2.SDL_SCANCODE_2: ControllerInput.R2,
+        sdl2.SDL_SCANCODE_RETURN: ControllerInput.START,
+        sdl2.SDL_SCANCODE_RSHIFT: ControllerInput.SELECT,
+        sdl2.SDL_SCANCODE_M: ControllerInput.MENU,
+    }
+
+    QUIT_KEY = sdl2.SDL_SCANCODE_ESCAPE
+
+    SCREENSHOT_KEY = sdl2.SDL_SCANCODE_F8  # RetroArch's screenshot key
+
+    # SDL reports Xbox positions; spruce devices use the Nintendo layout, so map by position.
+    GAMEPAD = {
+        sdl2.SDL_CONTROLLER_BUTTON_DPAD_UP: ControllerInput.DPAD_UP,
+        sdl2.SDL_CONTROLLER_BUTTON_DPAD_DOWN: ControllerInput.DPAD_DOWN,
+        sdl2.SDL_CONTROLLER_BUTTON_DPAD_LEFT: ControllerInput.DPAD_LEFT,
+        sdl2.SDL_CONTROLLER_BUTTON_DPAD_RIGHT: ControllerInput.DPAD_RIGHT,
+        sdl2.SDL_CONTROLLER_BUTTON_B: ControllerInput.A,
+        sdl2.SDL_CONTROLLER_BUTTON_A: ControllerInput.B,
+        sdl2.SDL_CONTROLLER_BUTTON_Y: ControllerInput.X,
+        sdl2.SDL_CONTROLLER_BUTTON_X: ControllerInput.Y,
+        sdl2.SDL_CONTROLLER_BUTTON_LEFTSHOULDER: ControllerInput.L1,
+        sdl2.SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: ControllerInput.R1,
+        sdl2.SDL_CONTROLLER_BUTTON_START: ControllerInput.START,
+        sdl2.SDL_CONTROLLER_BUTTON_BACK: ControllerInput.SELECT,
+        sdl2.SDL_CONTROLLER_BUTTON_GUIDE: ControllerInput.MENU,
+    }
+
+    WAIT_TICK_MS = 1000 // 12  # a script's wait:N is N ticks of at least this
+
+    _INPUT_EVENTS = (sdl2.SDL_KEYDOWN, sdl2.SDL_KEYUP, sdl2.SDL_CONTROLLERBUTTONDOWN)

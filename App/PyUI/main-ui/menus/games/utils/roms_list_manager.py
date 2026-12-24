@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -8,6 +7,37 @@ from devices.device import Device
 from devices.miyoo.user_config import UserConfig
 from menus.games.utils.rom_info import RomInfo
 from utils.logger import PyUiLogger
+
+class RomNameSort:
+    """The key a ROM list sorts a name by: case-insensitive, and with a leading
+    "the", "a" or "an" moved to the end when the user asks for that."""
+
+    def key_for(self, text):
+        lower = text.lower()
+        if(UserConfig.get_ignore_articles_when_sorting()):
+            for article in ("the ", "a ", "an "):
+                if lower.startswith(article):
+                    return (text[len(article):] + ", " + article.strip()).lower()
+
+        return lower
+
+
+class RomPathResolver:
+    """A ROM path with its folders resolved. Path.resolve() asks the card about every folder on
+    the way, so answers are kept, for every list: each change to a list resolved all of its
+    entries again."""
+
+    _resolved: dict = {}
+    MAX_KEPT = 4096
+
+    def resolve(self, rom_file_path: str) -> str:
+        resolved = RomPathResolver._resolved.get(rom_file_path)
+        if resolved is None:
+            if len(RomPathResolver._resolved) >= RomPathResolver.MAX_KEPT:
+                RomPathResolver._resolved.clear()
+            resolved = RomPathResolver._resolved[rom_file_path] = str(Path(rom_file_path).resolve())
+        return resolved
+
 
 @dataclass
 class RomsListEntry:
@@ -21,24 +51,7 @@ class RomsListEntry:
         self.display_name = display_name
 
     def get_sort_key(self):
-        return sort_key_for_text(self.display_name or os.path.basename(self.rom_file_path).lower() or "")
-
-
-def sort_key_for_text(text):
-    lower = text.lower()
-    if(UserConfig.get_ignore_articles_when_sorting()):
-        for article in ("the ", "a ", "an "):
-            if lower.startswith(article):
-                return (text[len(article):] + ", " + article.strip()).lower()
-
-    return lower
-
-
-@lru_cache(maxsize=4096)
-def _resolved_path(rom_file_path: str) -> str:
-    # Path.resolve() asks the card about every folder on the way, so the answer
-    # is kept: every change to a list resolved all of its entries again.
-    return str(Path(rom_file_path).resolve())
+        return RomNameSort().key_for(self.display_name or os.path.basename(self.rom_file_path).lower() or "")
 
 
 class RomsListManager:
@@ -51,7 +64,7 @@ class RomsListManager:
         self.rom_info_list = self.load_entries_as_rom_info()
 
     def _entry_key(self, rom_file_path: str, game_system_name: str) -> Tuple[str, str]:
-        return (_resolved_path(rom_file_path), game_system_name)
+        return (RomPathResolver().resolve(rom_file_path), game_system_name)
 
     def add_game(self, rom_info: RomInfo):
         key = self._entry_key(rom_info.rom_file_path, rom_info.game_system.system_name)
@@ -245,7 +258,7 @@ class RomsListManager:
                     game_system = get_game_system(entry.game_system_name)
                     if game_system is None:
                         return entry.get_sort_key()
-                    return sort_key_for_text(display_name_fn(
+                    return RomNameSort().key_for(display_name_fn(
                         RomInfo(game_system, entry.rom_file_path, entry.display_name)))
                 except Exception as e:
                     PyUiLogger.get_logger().error(f"Unable to sort {entry.rom_file_path}: {e}")

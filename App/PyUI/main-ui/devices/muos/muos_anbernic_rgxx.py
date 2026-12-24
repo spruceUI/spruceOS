@@ -8,7 +8,7 @@ from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.muos.muos_device import MuosDevice
 from devices.utils.process_runner import ProcessRunner
-from utils import throttle
+from utils.throttle import Throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 
@@ -101,7 +101,7 @@ class MuosAnbernicRGXX(MuosDevice):
         except (FileNotFoundError, IOError) as e:
             return False
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         return False
     

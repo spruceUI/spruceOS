@@ -3,7 +3,7 @@ import os
 import threading
 
 from controller.controller_inputs import ControllerInput
-from utils.consts import GAME_SWITCHER, RECENTS
+from utils.consts import Consts
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
@@ -303,7 +303,7 @@ class DeviceUserConfig:
 
     def use_savestate_screenshots(self, screen):
         default_value_if_missing = False
-        if(RECENTS == screen or GAME_SWITCHER == screen):
+        if(Consts.RECENTS == screen or Consts.GAME_SWITCHER == screen):
             default_value_if_missing = True
             
         return self.config.get("preferSaveStateScreenshots"+screen, default_value_if_missing)
@@ -329,23 +329,32 @@ class DeviceUserConfig:
     # time. Hence a sibling of the per-device files rather than a shared key in
     # an existing config.
     TIMEZONE_KEY = "timezone"
-    SHARED_CONFIG_PATH = "/mnt/SDCARD/Saves/spruce/shared-system.json"
+    # The file is the CFW's ("sharedSystemConfig" in py-ui-config.json); a subclass may set
+    # this to use another.
+    SHARED_CONFIG_PATH = None
 
-    @classmethod
-    def _read_shared(cls):
+    def shared_config_path(self):
+        return self.SHARED_CONFIG_PATH or PyUiConfig.get_shared_system_config_path()
+
+    def _read_shared(self):
+        path = self.shared_config_path()
+        if not path:
+            return {}
         try:
-            with open(cls.SHARED_CONFIG_PATH) as f:
+            with open(path) as f:
                 return json.load(f)
         except (OSError, json.JSONDecodeError):
             return {}
 
-    @classmethod
-    def _write_shared(cls, data):
+    def _write_shared(self, data):
         # Same care save_config takes: these devices get switched off mid-write,
         # and a half-written file would read back as no setting at all.
         import tempfile
+        path = self.shared_config_path()
+        if not path:
+            return
         try:
-            dirpath = os.path.dirname(cls.SHARED_CONFIG_PATH)
+            dirpath = os.path.dirname(path)
             os.makedirs(dirpath, exist_ok=True)
             tempname = None
             try:
@@ -354,7 +363,7 @@ class DeviceUserConfig:
                     json.dump(data, tmp, indent=4)
                     tmp.flush()
                     os.fsync(tmp.fileno())
-                os.replace(tempname, cls.SHARED_CONFIG_PATH)
+                os.replace(tempname, path)
             except BaseException:
                 if tempname is not None:
                     try:
@@ -363,7 +372,7 @@ class DeviceUserConfig:
                         pass
                 raise
         except OSError as e:
-            PyUiLogger.get_logger().error(f"Could not write {cls.SHARED_CONFIG_PATH}: {e}")
+            PyUiLogger.get_logger().error(f"Could not write {path}: {e}")
 
     def _read_timezone(self):
         timezone = self._read_shared().get(self.TIMEZONE_KEY)
@@ -378,7 +387,7 @@ class DeviceUserConfig:
         legacy = self.config.get(self.TIMEZONE_KEY)
         if legacy:
             PyUiLogger.get_logger().info(
-                f"Adopting timezone {legacy} from {self.filepath} into {self.SHARED_CONFIG_PATH}")
+                f"Adopting timezone {legacy} from {self.filepath} into {self.shared_config_path()}")
             self.set_timezone(legacy)
         return legacy
 

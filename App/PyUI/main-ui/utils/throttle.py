@@ -2,34 +2,48 @@ import threading
 import time
 from functools import partial, wraps
 
-# The clock cache ages are measured on. CLOCK_BOOTTIME keeps counting while the device
-# is suspended, which time.monotonic() does not on Linux: after waking, the battery would
-# show its pre-sleep level for a whole window. Unlike time.time(), neither jumps when NTP
-# or the saved time sets the clock. Hosts without it, such as the desktop, use monotonic.
-try:
-    time.clock_gettime(time.CLOCK_BOOTTIME)
-    _elapsed = partial(time.clock_gettime, time.CLOCK_BOOTTIME)
-except (AttributeError, OSError):
-    _elapsed = time.monotonic
+class Throttle:
+    """A caching decorator: @Throttle(seconds) caches what the function returns."""
 
-def limit_refresh(seconds=15, fast_seconds=None, fast_while=None, background=False):
-    """Cache the result for `seconds`.
+    # The clock cache ages are measured on. CLOCK_BOOTTIME keeps counting while the device
+    # is suspended, which time.monotonic() does not on Linux: after waking, the battery would
+    # show its pre-sleep level for a whole window. Unlike time.time(), neither jumps when NTP
+    # or the saved time sets the clock. Hosts without it, such as the desktop, use monotonic.
+    _clock = None
 
-    fast_while names an attribute on the first argument (self or cls) holding a
-    time.time() deadline; while now < deadline the window is `fast_seconds`
-    instead. A WiFi status that is cached for 15 s is fine in steady state, but
-    right after the user picks a network or toggles the radio the row and the
-    top-bar icon must follow within a second, not half a minute - so the device
-    sets the deadline (DeviceCommon.note_wifi_change) and the caches run fast
-    until it passes. force_refresh() still drops the value once, immediately.
+    def _elapsed(self):
+        if Throttle._clock is None:
+            try:
+                time.clock_gettime(time.CLOCK_BOOTTIME)
+                Throttle._clock = partial(time.clock_gettime, time.CLOCK_BOOTTIME)
+            except (AttributeError, OSError):
+                Throttle._clock = time.monotonic
+        return Throttle._clock()
 
-    background=True is for reads that block, such as a command the UI draws from
-    every frame: once a value is cached, a stale or forced call returns it at once
-    and refreshes in a background thread, one refresh at a time. While a refresh
-    is running the call stays due, so a change asked for meanwhile is read by the
-    next refresh. Only the first call, with nothing cached, waits for the result.
-    """
-    def decorator(func):
+    def __init__(self, seconds=15, fast_seconds=None, fast_while=None, background=False):
+        """Cache the result for `seconds`.
+
+        fast_while names an attribute on the first argument (self or cls) holding a
+        time.time() deadline; while now < deadline the window is `fast_seconds`
+        instead. A WiFi status that is cached for 15 s is fine in steady state, but
+        right after the user picks a network or toggles the radio the row and the
+        top-bar icon must follow within a second, not half a minute - so the device
+        sets the deadline (DeviceCommon.note_wifi_change) and the caches run fast
+        until it passes. force_refresh() still drops the value once, immediately.
+
+        background=True is for reads that block, such as a command the UI draws from
+        every frame: once a value is cached, a stale or forced call returns it at once
+        and refreshes in a background thread, one refresh at a time. While a refresh
+        is running the call stays due, so a change asked for meanwhile is read by the
+        next refresh. Only the first call, with nothing cached, waits for the result.
+        """
+        self.seconds = seconds
+        self.fast_seconds = fast_seconds
+        self.fast_while = fast_while
+        self.background = background
+
+    def __call__(self, func):
+        seconds, fast_seconds, fast_while, background = self.seconds, self.fast_seconds, self.fast_while, self.background
 
         # Detect classmethod and unwrap
         is_classmethod = isinstance(func, classmethod)
@@ -56,7 +70,7 @@ def limit_refresh(seconds=15, fast_seconds=None, fast_while=None, background=Fal
 
         @wraps(orig_func)
         def wrapper(*args, **kwargs):
-            now = _elapsed()
+            now = self._elapsed()
             window = seconds
             if fast_while and fast_seconds is not None and args:
                 try:
@@ -79,7 +93,7 @@ def limit_refresh(seconds=15, fast_seconds=None, fast_while=None, background=Fal
                     # The Wi-Fi warm-up and first frame can arrive together. Only
                     # one initial read runs; both callers need its actual result.
                     with lock:
-                        now = _elapsed()
+                        now = self._elapsed()
                         if (not has_result[0] or now - last_called[0] >= window
                                 or getattr(wrapper, "_force_refresh", False)):
                             last_result[0] = orig_func(*args, **kwargs)
@@ -99,5 +113,3 @@ def limit_refresh(seconds=15, fast_seconds=None, fast_while=None, background=Fal
             return classmethod(wrapper)
 
         return wrapper
-
-    return decorator

@@ -300,10 +300,6 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
-    def get_wpa_supplicant_conf_path(self):
-        pass
-
-    @abstractmethod
     def supports_brightness_calibration(self):
         pass
 

@@ -8,7 +8,6 @@ from views.view_type import ViewType
 
 from menus.language.language import Language
 
-CONTINUE_RUNNING = True
 
 class InGameMenuPopup:
     def __init__(self):
@@ -49,3 +48,5 @@ class InGameMenuPopup:
             return popup_selection.get_selection().get_value()(popup_selection.get_input())
 
         return True
+
+    CONTINUE_RUNNING = True

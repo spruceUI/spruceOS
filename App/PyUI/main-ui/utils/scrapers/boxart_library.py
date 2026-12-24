@@ -21,7 +21,6 @@ class BoxArtLibrary:
     """
 
     IMAGE_EXTS = (".qoi", ".png", ".jpg", ".jpeg", ".bmp", ".webp")
-    SECONDARY_ROMS_DIR = "/media/sdcard1/Roms/"
 
     _images = []
     _order = []
@@ -82,18 +81,11 @@ class BoxArtLibrary:
 
     @classmethod
     def _get_roms_dirs(cls):
-        dirs = []
         try:
-            roms_dir = Device.get_device().get_roms_dir()
-            if roms_dir:
-                dirs.append(roms_dir)
+            return [d for d in Device.get_device().get_roms_dirs() if d]
         except Exception as e:
             PyUiLogger.get_logger().error(f"BoxArtLibrary could not resolve roms dir: {e}")
-
-        if cls.SECONDARY_ROMS_DIR not in dirs and os.path.isdir(cls.SECONDARY_ROMS_DIR):
-            dirs.append(cls.SECONDARY_ROMS_DIR)
-
-        return dirs
+            return []
 
     @classmethod
     def _scan(cls):

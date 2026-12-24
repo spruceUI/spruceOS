@@ -13,10 +13,10 @@ import time
 import warnings
 from pathlib import Path
 
-from devices.desktop.desktop_options import DEFAULT_DATA_DIR, SPRUCE_ROOT, parse_resolution
-from devices.desktop.desktop_script import ScriptError, parse_script
+from devices.desktop.desktop_options import DesktopOptions, DesktopResolution
+from devices.desktop.desktop_script import ScriptError, DesktopScript
 
-SD_ROOT = "/mnt/SDCARD/"
+SD_ROOT = DesktopOptions.DEVICE_SD_ROOT
 # Keys of py-ui-config.json that are left out on the desktop: the CFW's scripts and lists of
 # them. Every key ending in "Cmd" is dropped too.
 CFW_SCRIPT_KEYS = ("aboutEntries", "cfwTasks")
@@ -47,11 +47,11 @@ def parse_arguments(argv):
     parser.add_argument("--theme", help="theme folder name; kept for later runs")
     parser.add_argument("--themes", type=Path,
                         help="folder of themes (default <sdcard>/Themes); kept for later runs")
-    parser.add_argument("--sdcard", type=Path, default=SPRUCE_ROOT,
+    parser.add_argument("--sdcard", type=Path, default=DesktopOptions.SPRUCE_ROOT,
                         help="read-only SD card: App/, Emu/, Themes/ (default: this SpruceOS checkout)")
     parser.add_argument("--roms", type=Path, help="ROMs folder (default <sdcard>/Roms)")
-    parser.add_argument("--data", type=Path, default=DEFAULT_DATA_DIR,
-                        help=f"where PyUI writes: Saves/, Collections/, logs/ (default {DEFAULT_DATA_DIR})")
+    parser.add_argument("--data", type=Path, default=DesktopOptions.DEFAULT_DATA_DIR,
+                        help=f"where PyUI writes: Saves/, Collections/, logs/ (default {DesktopOptions.DEFAULT_DATA_DIR})")
     parser.add_argument("--script", default="",
                         help='button presses to play, e.g. "down,a,shot:games,wait:12,b"')
     parser.add_argument("--headless", action="store_true",
@@ -60,8 +60,8 @@ def parse_arguments(argv):
     parser.add_argument("--out", type=Path, help="folder for screenshots (default <data>/screenshots/<WxH>)")
     args, mainui_args = parser.parse_known_args(argv)
     try:
-        parse_resolution(args.res)
-        script = parse_script(args.script)
+        DesktopResolution().parse(args.res)
+        script = DesktopScript().parse_script(args.script)
     except (ValueError, ScriptError) as e:
         parser.error(str(e))
     if args.headless and not script:
@@ -120,27 +120,38 @@ def read_json(path):
 
 
 def prepare_pyui_config(sdcard, data, themes=None):
-    """<data>/Saves/pyui-config.json: spruce's py-ui-config.json the first time (settings
-    changed in PyUI are kept after that), always without the CFW's scripts and with its paths
-    on the desktop. themes, if given, replaces the themes folder."""
+    """<data>/Saves/pyui-config.json and its contents: the CFW's py-ui-config.json, with the
+    settings changed in PyUI on an earlier run kept over it, always without the CFW's scripts
+    and with its paths on the desktop. Keys added to the CFW's file since that run are picked up.
+    themes, if given, replaces the themes folder."""
     path = data / "Saves" / "pyui-config.json"
-    source = path if path.is_file() else sdcard / "App" / "PyUI" / "py-ui-config.json"
-    if not source.is_file():
-        source = Path(__file__).resolve().parent / "config.json"
-    config = without_cfw_scripts(read_json(source))
+    shipped = sdcard / "App" / "PyUI" / "py-ui-config.json"
+    if not shipped.is_file():
+        shipped = Path(__file__).resolve().parent / "config.json"
+    config = read_json(shipped) if shipped.is_file() else {}
+    if path.is_file():
+        config.update(read_json(path))
+    config = without_cfw_scripts(config)
     config = {key: on_desktop(value, sdcard, data) for key, value in config.items()
               if key not in CFW_SCRIPT_KEYS}
     if themes is not None:
         config["themeDir"] = os.path.join(themes, "")
     write_json(path, config)
-    return path
+    return path, config
 
 
-def prepare_cfw_config(sdcard, data):
-    """<data>/Saves/spruce/spruce-config.json (spruce's settings menus), copied from the SD card
-    the first time, without the scripts its settings run when changed."""
-    path = data / "Saves" / "spruce" / "spruce-config.json"
-    source = path if path.is_file() else sdcard / "Saves" / "spruce" / "spruce-config.json"
+def prepare_cfw_config(sdcard, data, pyui_config):
+    """The CFW's settings menus file (py-ui-config.json's cfwConfigPath, already moved to the
+    desktop's data folder), copied from the SD card the first time, without the scripts its
+    settings run when changed. None when the CFW names none."""
+    if not pyui_config.get("cfwConfigPath"):
+        return None
+    path = Path(pyui_config["cfwConfigPath"])
+    try:
+        on_card = sdcard / path.relative_to(data)
+    except ValueError:
+        on_card = path
+    source = path if path.is_file() else on_card
     if not source.is_file():
         return None
     write_json(path, without_cfw_scripts(read_json(source)))
@@ -161,12 +172,14 @@ def main(argv=None):
 
     (data / "logs").mkdir(parents=True, exist_ok=True)
     # principal.sh logs PyUI's start here before launching it, so PyUI expects the file.
-    activity_log = data / "Saves" / "spruce" / "activity.jsonl"
-    activity_log.parent.mkdir(parents=True, exist_ok=True)
-    activity_log.touch()
-    pyui_args = ["-device", "DESKTOP", "-pyUiConfig", str(prepare_pyui_config(sdcard, data, themes)),
+    pyui_config_path, pyui_config = prepare_pyui_config(sdcard, data, themes)
+    if pyui_config.get("activityLogPath"):
+        activity_log = Path(pyui_config["activityLogPath"])
+        activity_log.parent.mkdir(parents=True, exist_ok=True)
+        activity_log.touch()
+    pyui_args = ["-device", "DESKTOP", "-pyUiConfig", str(pyui_config_path),
                  "-logDir", str(data / "logs")]
-    cfw_config = prepare_cfw_config(sdcard, data)
+    cfw_config = prepare_cfw_config(sdcard, data, pyui_config)
     if cfw_config is not None:
         pyui_args += ["-cfwConfig", str(cfw_config)]
     # Arguments for mainui.py select its one-shot modes (a message, an option list), which

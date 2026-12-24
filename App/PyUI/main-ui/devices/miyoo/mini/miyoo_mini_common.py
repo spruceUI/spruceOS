@@ -23,18 +23,10 @@ from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from menus.games.utils.rom_info import RomInfo
-from utils import throttle
+from utils.throttle import Throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.py_ui_config import PyUiConfig
 from menus.language.language import Language
-
-MAX_VOLUME = 20
-MIN_RAW_VALUE = -60
-MAX_RAW_VALUE = 30
-
-MI_AO_SETVOLUME = 0x4008690b
-MI_AO_GETVOLUME = 0xc008690c
-MI_AO_SETMUTE   = 0x4008690d
 
 
 class MiDispCsc(ctypes.Structure):
@@ -90,9 +82,6 @@ class MiDispPubAttr(ctypes.Structure):
         ("stSyncInfo", MiDispSyncInfo),
     ]
 
-
-E_MI_DISP_INTF_LCD = 6
-E_MI_DISP_OUTPUT_USER = 32
 
 class MiyooMiniCommon(MiyooDevice):
     OUTPUT_MIXER = 2
@@ -319,7 +308,7 @@ class MiyooMiniCommon(MiyooDevice):
     def is_lid_closed(self):
         return False
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         return False
 
@@ -597,8 +586,8 @@ class MiyooMiniCommon(MiyooDevice):
 
             attrs = MiDispPubAttr()
             rc_get = lib.MI_DISP_GetPubAttr(0, ctypes.byref(attrs))
-            attrs.eIntfType = E_MI_DISP_INTF_LCD
-            attrs.eIntfSync = E_MI_DISP_OUTPUT_USER
+            attrs.eIntfType = MiyooMiniCommon.E_MI_DISP_INTF_LCD
+            attrs.eIntfSync = MiyooMiniCommon.E_MI_DISP_OUTPUT_USER
             rc_set = lib.MI_DISP_SetPubAttr(0, ctypes.byref(attrs))
             rc_enable = lib.MI_DISP_Enable(0)
             rc = self._read_lcd_param(lib, params)
@@ -915,7 +904,7 @@ class MiyooMiniCommon(MiyooDevice):
 
             cmds = ["/mnt/SDCARD/RetroArch/retroarch",
                     "-v",
-                    "--log-file","/mnt/SDCARD/Saves/spruce/retroarch.log",
+                    *PyUiConfig.get_retroarch_log_args(),
                     "-L",selected_core,
                     rom_info.rom_file_path]
 
@@ -1038,3 +1027,19 @@ class MiyooMiniCommon(MiyooDevice):
 
     def animation_divisor(self):
         return self.get_system_config().animation_speed(1) 
+
+    MAX_VOLUME = 20
+
+    MIN_RAW_VALUE = -60
+
+    MAX_RAW_VALUE = 30
+
+    MI_AO_SETVOLUME = 0x4008690b
+
+    MI_AO_GETVOLUME = 0xc008690c
+
+    MI_AO_SETMUTE   = 0x4008690d
+
+    E_MI_DISP_INTF_LCD = 6
+
+    E_MI_DISP_OUTPUT_USER = 32

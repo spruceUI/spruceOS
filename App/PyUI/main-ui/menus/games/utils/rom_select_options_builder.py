@@ -20,7 +20,7 @@ from themes.theme import Theme
 from menus.language.language import Language
 from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
-from utils.time_logger import log_timing
+from utils.time_logger import TimeLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.rom_grid_or_list_entry import RomGridOrListEntry
 
@@ -29,10 +29,16 @@ class RomSelectOptionsBuilder:
     _user_doesnt_want_to_resize = False
 
     def __init__(self):
-        self.roms_path = Device.get_device().get_roms_dir()
-        self.rom_utils : RomUtils= RomUtils(self.roms_path)
+        self._rom_utils: RomUtils = None
         # folder_name -> (xml path, mtime it was parsed at, MiyooGameList)
         self._game_list_cache: dict[str, tuple[str, float, MiyooGameList]] = {}
+
+    @property
+    def rom_utils(self) -> RomUtils:
+        """Made on first use: the shared builder exists before the device does."""
+        if self._rom_utils is None:
+            self._rom_utils = RomUtils(Device.get_device().get_roms_dir())
+        return self._rom_utils
 
     def get_game_list(self, folder_name) -> MiyooGameList:
         """The parsed gamelist for one system, reparsed when the file changes.
@@ -254,29 +260,18 @@ class RomSelectOptionsBuilder:
         if path:
             return path
 
-        # muOS SD2
-        path = self.first_existing(
-            os.path.join(
-                "/mnt/sdcard/MUOS/info/catalogue/",
-                rom_info.game_system.game_system_config.system_name,
-                "box",
-                base_name
+        # The device's own box art catalogues (muOS's, on each card)
+        for catalogue_dir in Device.get_device().get_box_art_catalogue_dirs():
+            path = self.first_existing(
+                os.path.join(
+                    catalogue_dir,
+                    rom_info.game_system.game_system_config.system_name,
+                    "box",
+                    base_name
+                )
             )
-        )
-        if path:
-            return path
-
-        # muOS SD1
-        path = self.first_existing(
-            os.path.join(
-                "/mnt/mmc/MUOS/info/catalogue/",
-                rom_info.game_system.game_system_config.system_name,
-                "box",
-                base_name
-            )
-        )
-        if path:
-            return path
+            if path:
+                return path
 
         # ES format
         path = self.first_existing(
@@ -341,11 +336,11 @@ class RomSelectOptionsBuilder:
 
     def build_rom_list(self, game_system,filter: Callable[[str, str, str], bool] = lambda a,b,c: True, subfolder = None,
                        prefer_savestate_screenshot: bool = False) -> list[GridOrListEntry]:
-        with log_timing("self.rom_utils.get_roms", PyUiLogger.get_logger()):    
+        with TimeLogger().log_timing("self.rom_utils.get_roms", PyUiLogger.get_logger()):    
             # Get valid files and folders once
             valid_files, valid_folders = self.rom_utils.get_roms(game_system, subfolder)
 
-        with log_timing("build_rom_list", PyUiLogger.get_logger()):    
+        with TimeLogger().log_timing("build_rom_list", PyUiLogger.get_logger()):    
             file_rom_list = []
             folder_rom_list = []
             miyoo_game_list = self.get_game_list(game_system.folder_name)
@@ -412,10 +407,17 @@ class RomSelectOptionsBuilder:
 
             return folder_rom_list + file_rom_list
 
-_rom_select_options_builder_instance = None
 
-def get_rom_select_options_builder():
-    global _rom_select_options_builder_instance
-    if _rom_select_options_builder_instance is None:
-        _rom_select_options_builder_instance = RomSelectOptionsBuilder()
-    return _rom_select_options_builder_instance
+class RomSelectOptions:
+    """Holds the one shared RomSelectOptionsBuilder, as Device holds the device:
+    RomSelectOptions.get_builder().build_rom_list(...). It starts with one, so every menu
+    shares its gamelist cache with no setup."""
+    _impl: RomSelectOptionsBuilder = RomSelectOptionsBuilder()
+
+    @staticmethod
+    def init(impl: RomSelectOptionsBuilder):
+        RomSelectOptions._impl = impl
+
+    @staticmethod
+    def get_builder() -> RomSelectOptionsBuilder:
+        return RomSelectOptions._impl

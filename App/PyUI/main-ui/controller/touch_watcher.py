@@ -9,26 +9,6 @@ import time
 from controller.controller_inputs import ControllerInput
 from utils.logger import PyUiLogger
 
-# Linux input constants
-EV_SYN = 0x00
-EV_KEY = 0x01
-EV_ABS = 0x03
-SYN_REPORT = 0
-BTN_TOUCH = 0x14a
-ABS_X = 0x00
-ABS_Y = 0x01
-ABS_MT_SLOT = 0x2f
-ABS_MT_POSITION_X = 0x35
-ABS_MT_POSITION_Y = 0x36
-ABS_MT_TRACKING_ID = 0x39
-
-# Gesture thresholds, in logical (UI) pixels and seconds
-TAP_MAX_MOVE_PX = 24
-SWIPE_STEP_PX = 90
-MENU_LONG_PRESS_MAX_MOVE_PX = 48
-DOUBLE_TAP_MAX_DISTANCE_PX = 48
-EDGE_SCROLL_MIN_MARGIN_PX = 24
-
 
 class TouchWatcher:
     """Turns a touchscreen's evdev stream into controller inputs.
@@ -63,8 +43,8 @@ class TouchWatcher:
         self.event_size = struct.calcsize(event_format)
         self.fd = None
         self._open()
-        self.x_range = self._abs_range(ABS_MT_POSITION_X) or self._abs_range(ABS_X) or (0, max(1, self._panel_size()[0] - 1))
-        self.y_range = self._abs_range(ABS_MT_POSITION_Y) or self._abs_range(ABS_Y) or (0, max(1, self._panel_size()[1] - 1))
+        self.x_range = self._abs_range(TouchWatcher.ABS_MT_POSITION_X) or self._abs_range(TouchWatcher.ABS_X) or (0, max(1, self._panel_size()[0] - 1))
+        self.y_range = self._abs_range(TouchWatcher.ABS_MT_POSITION_Y) or self._abs_range(TouchWatcher.ABS_Y) or (0, max(1, self._panel_size()[1] - 1))
         self.last_scroll_bar_tap = None
         self.last_popup_outside_tap = None
         self.pending_game_selection_tap = None
@@ -134,7 +114,7 @@ class TouchWatcher:
         self.swipe_direction = None
         self.swipe_steps = 0
         self.swipe_distance = 0
-        self.next_swipe_step_distance = TAP_MAX_MOVE_PX
+        self.next_swipe_step_distance = TouchWatcher.TAP_MAX_MOVE_PX
         self.touch_drag_view = None
         self.touch_drag_index = None
         self.direct_drag = False
@@ -148,22 +128,22 @@ class TouchWatcher:
         self.next_touch_edge_scroll_time = None
 
     def _handle(self, event_type, code, value):
-        if event_type == EV_ABS:
-            if code in (ABS_MT_POSITION_X, ABS_X):
+        if event_type == TouchWatcher.EV_ABS:
+            if code in (TouchWatcher.ABS_MT_POSITION_X, TouchWatcher.ABS_X):
                 self.raw_x = value
-            elif code in (ABS_MT_POSITION_Y, ABS_Y):
+            elif code in (TouchWatcher.ABS_MT_POSITION_Y, TouchWatcher.ABS_Y):
                 self.raw_y = value
-            elif code == ABS_MT_TRACKING_ID:
+            elif code == TouchWatcher.ABS_MT_TRACKING_ID:
                 if value == -1:
                     self.pending_up = True
                 else:
                     self.down = True
-        elif event_type == EV_KEY and code == BTN_TOUCH:
+        elif event_type == TouchWatcher.EV_KEY and code == TouchWatcher.BTN_TOUCH:
             if value:
                 self.down = True
             else:
                 self.pending_up = True
-        elif event_type == EV_SYN and code == SYN_REPORT:
+        elif event_type == TouchWatcher.EV_SYN and code == TouchWatcher.SYN_REPORT:
             self._sync()
 
     def _sync(self):
@@ -228,13 +208,13 @@ class TouchWatcher:
             and math.hypot(
                 point[0] - self.start[0],
                 point[1] - self.start[1],
-            ) < MENU_LONG_PRESS_MAX_MOVE_PX
+            ) < TouchWatcher.MENU_LONG_PRESS_MAX_MOVE_PX
         ):
             return
 
         if self.touch_drag_view is not None:
             sx, sy, _t0 = self.start
-            if not self.direct_drag and math.hypot(point[0] - sx, point[1] - sy) < TAP_MAX_MOVE_PX:
+            if not self.direct_drag and math.hypot(point[0] - sx, point[1] - sy) < TouchWatcher.TAP_MAX_MOVE_PX:
                 return
             self.direct_drag = True
             self._update_touch_drag(point)
@@ -243,7 +223,7 @@ class TouchWatcher:
 
         if self.touch_scroll_view is not None:
             sx, sy, _t0 = self.start
-            if math.hypot(point[0] - sx, point[1] - sy) >= TAP_MAX_MOVE_PX:
+            if math.hypot(point[0] - sx, point[1] - sy) >= TouchWatcher.TAP_MAX_MOVE_PX:
                 self.direct_drag = True
             if self.touch_scroll_axis == "horizontal" and abs(dy) > abs(dx):
                 if (
@@ -302,7 +282,7 @@ class TouchWatcher:
         if direction != self.swipe_direction:
             self.swipe_direction = direction
             self.swipe_distance = 0
-            self.next_swipe_step_distance = TAP_MAX_MOVE_PX
+            self.next_swipe_step_distance = TouchWatcher.TAP_MAX_MOVE_PX
 
         sensitivity = (
             view.touch_swipe_sensitivity()
@@ -314,9 +294,9 @@ class TouchWatcher:
             self.swipe_steps += 1
             self._inject(direction)
             self.next_swipe_step_distance = (
-                2 * SWIPE_STEP_PX
-                if self.next_swipe_step_distance == TAP_MAX_MOVE_PX
-                else self.next_swipe_step_distance + SWIPE_STEP_PX
+                2 * TouchWatcher.SWIPE_STEP_PX
+                if self.next_swipe_step_distance == TouchWatcher.TAP_MAX_MOVE_PX
+                else self.next_swipe_step_distance + TouchWatcher.SWIPE_STEP_PX
             )
 
     def _update_touch_drag(self, point):
@@ -363,7 +343,7 @@ class TouchWatcher:
                 direction = None
         else:
             margin = max(
-                EDGE_SCROLL_MIN_MARGIN_PX,
+                TouchWatcher.EDGE_SCROLL_MIN_MARGIN_PX,
                 int(screen_size * self.system_config.get_touch_edge_scroll_margin_ratio())
             )
             if position < margin:
@@ -422,9 +402,9 @@ class TouchWatcher:
         sx, sy, started_at = self.start
         lx, ly = self.last
         max_move = (
-            MENU_LONG_PRESS_MAX_MOVE_PX
+            TouchWatcher.MENU_LONG_PRESS_MAX_MOVE_PX
             if self._top_bar_long_press_input((sx, sy)) is not None
-            else TAP_MAX_MOVE_PX
+            else TouchWatcher.TAP_MAX_MOVE_PX
         )
         if math.hypot(lx - sx, ly - sy) >= max_move:
             self.next_long_press_time = None
@@ -471,7 +451,7 @@ class TouchWatcher:
         dx, dy = lx - sx, ly - sy
         dist = math.hypot(dx, dy)
         held = time.monotonic() - t0
-        if dist < TAP_MAX_MOVE_PX:
+        if dist < TouchWatcher.TAP_MAX_MOVE_PX:
             if held >= self.system_config.get_touch_long_press_seconds():
                 self._clear_pending_game_selection_tap()
                 self.last_popup_outside_tap = None
@@ -530,7 +510,7 @@ class TouchWatcher:
                         and math.hypot(
                             point[0] - previous_tap[1][0],
                             point[1] - previous_tap[1][1],
-                        ) <= DOUBLE_TAP_MAX_DISTANCE_PX
+                        ) <= TouchWatcher.DOUBLE_TAP_MAX_DISTANCE_PX
                     ):
                         self.last_scroll_bar_tap = None
                         self._inject(ControllerInput.A)
@@ -548,7 +528,7 @@ class TouchWatcher:
                             and math.hypot(
                                 point[0] - previous_tap[1][0],
                                 point[1] - previous_tap[1][1],
-                            ) <= DOUBLE_TAP_MAX_DISTANCE_PX
+                            ) <= TouchWatcher.DOUBLE_TAP_MAX_DISTANCE_PX
                         ):
                             self.pending_game_selection_tap = None
                             self._inject(ControllerInput.A)
@@ -709,3 +689,37 @@ class TouchWatcher:
             >= self.system_config.get_touch_double_tap_seconds()
         ):
             self._clear_pending_game_selection_tap()
+
+    # Linux input constants
+    EV_SYN = 0x00
+
+    EV_KEY = 0x01
+
+    EV_ABS = 0x03
+
+    SYN_REPORT = 0
+
+    BTN_TOUCH = 0x14a
+
+    ABS_X = 0x00
+
+    ABS_Y = 0x01
+
+    ABS_MT_SLOT = 0x2f
+
+    ABS_MT_POSITION_X = 0x35
+
+    ABS_MT_POSITION_Y = 0x36
+
+    ABS_MT_TRACKING_ID = 0x39
+
+    # Gesture thresholds, in logical (UI) pixels and seconds
+    TAP_MAX_MOVE_PX = 24
+
+    SWIPE_STEP_PX = 90
+
+    MENU_LONG_PRESS_MAX_MOVE_PX = 48
+
+    DOUBLE_TAP_MAX_DISTANCE_PX = 48
+
+    EDGE_SCROLL_MIN_MARGIN_PX = 24

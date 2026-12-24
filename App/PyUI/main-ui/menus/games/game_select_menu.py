@@ -3,11 +3,11 @@ from pathlib import Path
 from devices.device import Device
 from games.utils.game_entry import GameEntry
 from menus.games.roms_menu_common import RomsMenuCommon
-from utils.consts import GAME_SELECT
+from utils.consts import Consts
 from utils.py_ui_state import PyUiState
 from views.grid_or_list_entry import GridOrListEntry
 from games.utils.game_system import GameSystem 
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptions
 
 class GameSelectMenu(RomsMenuCommon):
     def __init__(self):
@@ -17,7 +17,7 @@ class GameSelectMenu(RomsMenuCommon):
         return any(Path(rom_file_path).resolve() == Path(fav.rom_path).resolve() for fav in favorites)
 
     def _get_rom_list(self) -> list[GridOrListEntry]:
-        return get_rom_select_options_builder().build_rom_list(self.game_system, subfolder=self.subfolder, prefer_savestate_screenshot=self.prefer_savestate_screenshot())
+        return RomSelectOptions.get_builder().build_rom_list(self.game_system, subfolder=self.subfolder, prefer_savestate_screenshot=self.prefer_savestate_screenshot())
 
     def run_rom_selection(self,game_system : GameSystem, subfolder = None) :
         self.game_system = game_system
@@ -33,4 +33,4 @@ class GameSelectMenu(RomsMenuCommon):
         return self.subfolder or None
 
     def prefer_savestate_screenshot(self):
-        return Device.get_device().get_system_config().use_savestate_screenshots(GAME_SELECT)
+        return Device.get_device().get_system_config().use_savestate_screenshots(Consts.GAME_SELECT)

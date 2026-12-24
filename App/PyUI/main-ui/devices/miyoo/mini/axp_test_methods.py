@@ -2,12 +2,12 @@
 import json
 import subprocess
 from devices.charge.charge_status import ChargeStatus
-from utils import throttle
+from utils.throttle import Throttle
 
 
 class AxpTestMehthods():
         
-    @throttle.limit_refresh(5, background=True)
+    @Throttle(5, background=True)
     @staticmethod
     def get_charge_status():
         try:
@@ -29,7 +29,7 @@ class AxpTestMehthods():
         except Exception:
             return ChargeStatus.DISCONNECTED
 
-    @throttle.limit_refresh(15, background=True)
+    @Throttle(15, background=True)
     @staticmethod
     def get_battery_percent():
         try:

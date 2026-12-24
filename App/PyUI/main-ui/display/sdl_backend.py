@@ -2,13 +2,11 @@
 
 import os
 
-_backend = None
-_backend_name = None
 
+class SdlBackendChoice:
+    """Picks the SDL implementation: PYUI_SDL_BACKEND if set, else what the device asks for."""
 
-def _get_backend():
-    global _backend, _backend_name
-    if _backend is None:
+    def choose(self):
         name = os.environ.get('PYUI_SDL_BACKEND')
         if not name:
             from devices.device import Device
@@ -17,28 +15,23 @@ def _get_backend():
                 raise RuntimeError('Initialize a device before selecting the SDL backend')
             name = device.get_sdl_backend()
         if name == 'direct':
-            from display import sdl_backend_direct as implementation
+            from display.sdl_backend_direct import SdlBackendDirect as implementation
         elif name == 'ext':
-            from display import sdl_backend_ext as implementation
+            from display.sdl_backend_ext import SdlBackendExt as implementation
         else:
             raise ValueError('Unknown SDL backend %r; expected direct or ext' % name)
-        _backend, _backend_name = implementation, name
-    return _backend
+        return implementation()
 
 
-def get_backend_name():
-    """The selected implementation, fixed for this UI process."""
-    _get_backend()
-    return _backend_name
+class SdlBackend:
+    """Holds the UI process's SDL implementation, as Device holds the device:
+    SdlBackend.get_backend().Window(...). Display sets it once, before SDL starts."""
+    _impl = None
 
+    @staticmethod
+    def init(impl):
+        SdlBackend._impl = impl
 
-def init():
-    return _get_backend().init()
-
-
-def Window(title, size, flags):
-    return _get_backend().Window(title, size, flags=flags)
-
-
-def Renderer(window, flags):
-    return _get_backend().Renderer(window, flags=flags)
+    @staticmethod
+    def get_backend():
+        return SdlBackend._impl

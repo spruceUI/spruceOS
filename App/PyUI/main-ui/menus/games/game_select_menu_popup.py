@@ -10,14 +10,14 @@ from display.on_screen_keyboard import OnScreenKeyboard
 from games.utils.box_art_resizer import BoxArtResizer
 from menus.games.collections.collections_management_menu import CollectionsManagementMenu
 from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
-from menus.games.utils import cheevos_progress
+from menus.games.utils.cheevos_progress import CheevosProgress
 from menus.games.manual_menu_flow import ManualMenuFlow
 from menus.games.utils.custom_gameswitcher_list_manager import CustomGameSwitcherListManager
 from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptions
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from themes.theme import Theme
 from utils.scrapers.box_art_scraper import BoxArtScraper
@@ -59,7 +59,7 @@ class GameSelectMenuPopup:
             else:
                 roms_only.append(rom)
 
-        builder = get_rom_select_options_builder()
+        builder = RomSelectOptions.get_builder()
         scanned_folders = set()
         while folders_to_scan:
             game_system, folder = folders_to_scan.pop()
@@ -118,7 +118,7 @@ class GameSelectMenuPopup:
 
     def download_boxart(self, input, rom_info : RomInfo):
         if (ControllerInput.A == input):
-            rom_select_options_builder = get_rom_select_options_builder()
+            rom_select_options_builder = RomSelectOptions.get_builder()
 
             rom_image_list = []
             img_path = rom_select_options_builder.get_default_image_path(rom_info.game_system, rom_info.rom_file_path)
@@ -173,8 +173,8 @@ class GameSelectMenuPopup:
 
                 if(boxart_download is not None):
                     box_art = image_list[boxart_download]
-                    img_path = get_rom_select_options_builder().get_default_image_path(rom_info.game_system, rom_info.rom_file_path)
-                    existing_image = get_rom_select_options_builder().get_image_path(rom_info)
+                    img_path = RomSelectOptions.get_builder().get_default_image_path(rom_info.game_system, rom_info.rom_file_path)
+                    existing_image = RomSelectOptions.get_builder().get_image_path(rom_info)
                     if(existing_image is not None and os.path.exists(existing_image)):
                         os.remove(existing_image)
                         Display.clear_image_cache()
@@ -293,11 +293,12 @@ class GameSelectMenuPopup:
                         value=lambda input_value, rom_info=rom_info: manual_flow.delete(input_value)
                     ))
 
-        if not os.path.isdir(rom_info.rom_file_path) and cheevos_progress.available():
+        cheevos = CheevosProgress()
+        if not os.path.isdir(rom_info.rom_file_path) and cheevos.available():
             popup_options.append(GridOrListEntry(
                 primary_text=Language.label("viewAchievementProgress", "View achievement progress"),
                 value=lambda input_value, rom_info=rom_info: (
-                    cheevos_progress.show_progress(rom_info) if input_value == ControllerInput.A else None
+                    cheevos.show_progress(rom_info) if input_value == ControllerInput.A else None
                 )
             ))
 

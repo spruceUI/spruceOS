@@ -9,17 +9,16 @@ from controller.key_state import KeyState
 from controller.key_watcher_controller import KeyWatcherController
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
-from devices.darkmoss.darkmoss_common import DarkmossPanelCalibration, darkmoss_fw_version
+from devices.darkmoss.darkmoss_common import DarkmossPanelCalibration, DarkmossCommon
 from devices.darkmoss.darkmoss_key_mapping_provider import DarkmossKeyMappingProvider
 from devices.device_common import DeviceCommon
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
@@ -47,7 +46,7 @@ class DarkmossDevice(DeviceCommon):
         self._load_system_config(self.system_json, self.DEFAULT_JSON_DIR / self.SYSTEM_JSON_NAME)
         self.panel_calibration = DarkmossPanelCalibration(self.system_config)
         self.button_remapper = ButtonRemapper(self.system_config)
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
         self.miyoo_games_file_parser = MiyooGamesFileParser()
         DeviceCommon.__init__(self)
         self._start_volume_watcher()
@@ -170,7 +169,7 @@ class DarkmossDevice(DeviceCommon):
     def screen_rotation(self):
         return 0
 
-    @throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         if self.BATTERYPLUS_PERCENT_FILE:
             try:
@@ -186,7 +185,7 @@ class DarkmossDevice(DeviceCommon):
         except (OSError, ValueError):
             return 0
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         try:
             with open("/sys/class/power_supply/battery/status", "r") as f:
@@ -207,7 +206,7 @@ class DarkmossDevice(DeviceCommon):
         pass
 
     def get_fw_version(self):
-        return darkmoss_fw_version() or "Unknown"
+        return DarkmossCommon().darkmoss_fw_version() or "Unknown"
 
     def should_scale_screen(self):
         return self.is_hdmi_connected()
@@ -308,7 +307,7 @@ class DarkmossDevice(DeviceCommon):
                 self.change_volume(-5)
 
     def get_app_finder(self):
-        return MiyooAppFinder()
+        return MiyooAppFinder(self.get_app_dir())
 
     def parse_favorites(self) -> list[GameEntry]:
         return self.miyoo_games_file_parser.parse_favorites()

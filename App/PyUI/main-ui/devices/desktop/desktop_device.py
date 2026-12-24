@@ -2,14 +2,14 @@ import os
 from pathlib import Path
 
 import sdl2
-from display import sdl_backend
+from display.sdl_backend import SdlBackend
 
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from devices.charge.charge_status import ChargeStatus
-from devices.desktop.desktop_capture import capture_frame
+from devices.desktop.desktop_capture import DesktopCapture
 from devices.desktop.desktop_controller_interface import DesktopControllerInterface, DesktopQuit
 from devices.desktop.desktop_options import DesktopOptions
-from devices.desktop.desktop_script import format_script
+from devices.desktop.desktop_script import DesktopScript
 from devices.device_common import DeviceCommon
 from devices.miyoo.device_user_config import DeviceUserConfig
 from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
@@ -20,8 +20,8 @@ from utils.logger import PyUiLogger
 
 class DesktopUserConfig(DeviceUserConfig):
     # The settings every device on a card shares (the timezone) live in the desktop's data
-    # folder too; DesktopDevice points this at it before loading the config.
-    SHARED_CONFIG_PATH = None
+    # folder too: desktop.py moves py-ui-config.json's sharedSystemConfig there.
+    pass
 
 
 class DesktopDevice(DeviceCommon):
@@ -48,7 +48,6 @@ class DesktopDevice(DeviceCommon):
             os.environ["SDL_RENDER_DRIVER"] = "software"
         self.saves_dir = self.options.data / "Saves"
         self.saves_dir.mkdir(parents=True, exist_ok=True)
-        DesktopUserConfig.SHARED_CONFIG_PATH = str(self.saves_dir / "spruce" / "shared-system.json")
         config_path = self.saves_dir / "desktop-system.json"
         ConfigCopier.ensure_config(str(config_path), Path(__file__).with_name("desktop-system.json"))
         self.system_config = DesktopUserConfig(str(config_path))
@@ -56,8 +55,8 @@ class DesktopDevice(DeviceCommon):
             # Kept like a theme picked in the menu, so the next run starts with it too.
             self.system_config.set_theme(self.options.theme)
         self.game_utils = MiyooTrimGameSystemUtils(
-            roms_path=os.path.join(self.options.roms, ""),
-            emu_path=os.path.join(self.options.sdcard, "Emu", ""))
+            roms_paths=[os.path.join(self.options.roms, "")],
+            emu_path=self.get_emu_dir())
         self.controller_interface = None
         DeviceCommon.__init__(self)
         PyUiLogger.get_logger().info(
@@ -88,7 +87,7 @@ class DesktopDevice(DeviceCommon):
         # A normal window at the device's size times the zoom, not a fullscreen one the size
         # of the monitor. Display stretches its canvas over the whole window.
         scale = self.options.scale
-        return sdl_backend.Window(
+        return SdlBackend.get_backend().Window(
             f"PyUI {self.options.width}x{self.options.height}",
             size=(self.options.width * scale, self.options.height * scale),
             flags=sdl2.SDL_WINDOW_SHOWN)
@@ -96,11 +95,11 @@ class DesktopDevice(DeviceCommon):
     def save_screenshot(self, name):
         """Save the frame on screen as <shots>/<name>.png (script shot: steps and F8)."""
         path = self.options.shots / f"{name}.png"
-        capture_frame(path)
+        DesktopCapture().capture_frame(path)
         PyUiLogger.get_logger().info(f"Captured {path}")
 
     def take_snapshot(self, path):
-        capture_frame(path)
+        DesktopCapture().capture_frame(path)
         return path
 
     # The panel settings are saved like on a handheld, and not applied.
@@ -142,7 +141,7 @@ class DesktopDevice(DeviceCommon):
         return self.controller_interface
 
     def _save_script_progress(self, steps):
-        self.options.script_state.write_text(format_script(steps), encoding="utf-8")
+        self.options.script_state.write_text(DesktopScript().format_script(steps), encoding="utf-8")
 
     def map_digital_input(self, sdl_input):
         return None
@@ -222,9 +221,6 @@ class DesktopDevice(DeviceCommon):
     def is_wifi_enabled(self):
         return False
 
-    def get_wpa_supplicant_conf_path(self):
-        return None
-
     def get_mac_address(self, iface="wlan0"):
         return Language.label("aboutUnknown", "Unknown")
 
@@ -238,6 +234,15 @@ class DesktopDevice(DeviceCommon):
 
     def get_roms_dir(self):
         return os.path.join(self.options.roms, "")
+
+    def get_secondary_roms_dirs(self):
+        return []
+
+    def get_emu_dir(self):
+        return os.path.join(self.options.sdcard, "Emu", "")
+
+    def get_emu_folder_for(self, system_name):
+        return os.path.join(self.get_emu_dir(), system_name)
 
     def get_saves_dir(self):
         return os.path.join(self.saves_dir, "")

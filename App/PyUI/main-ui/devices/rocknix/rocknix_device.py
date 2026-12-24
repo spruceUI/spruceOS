@@ -7,11 +7,10 @@ import os
 from devices.device_common import DeviceCommon
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 
 from devices.device_common import DeviceCommon
@@ -23,7 +22,7 @@ class RocknixDevice(DeviceCommon):
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
         self.muos_systems = self.load_assign_json()
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
         super().__init__()
 
     def sleep(self):
@@ -82,7 +81,7 @@ class RocknixDevice(DeviceCommon):
                 "/mnt/SDCARD/RetroArch/ra64.rgds",
                 "-v",
                 "--config", "/mnt/SDCARD/RetroArch/platform/retroarch-RGDS.cfg",
-                "--log-file","/mnt/SDCARD/Saves/spruce/retroarch.log",
+                *PyUiConfig.get_retroarch_log_args(),
                 "-L",selected_core,
                 rom_info.rom_file_path]
 
@@ -160,12 +159,12 @@ class RocknixDevice(DeviceCommon):
     def enable_wifi(self):
         pass
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         return ChargeStatus.DISCONNECTED
     
     def get_app_finder(self):
-        return MiyooAppFinder()
+        return MiyooAppFinder(self.get_app_dir())
     
     def parse_favorites(self) -> list[GameEntry]:
         return self.miyoo_games_file_parser.parse_favorites()
@@ -278,9 +277,6 @@ class RocknixDevice(DeviceCommon):
     
     def get_save_state_image(self, rom_info: RomInfo):
         #TODO, where does it store this?
-        return None
-
-    def get_wpa_supplicant_conf_path(self):
         return None
 
     def supports_brightness_calibration(self):

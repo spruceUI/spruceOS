@@ -8,16 +8,6 @@ from devices.device import Device
 from utils.logger import PyUiLogger
 
 
-
-
-# Constants for Linux input
-EVENT_FORMAT = 'llHHI'
-EVENT_SIZE = struct.calcsize(EVENT_FORMAT)
-EV_KEY = 0x01  # Event type for keyboard
-KEY_PRESS = 1
-KEY_RELEASE = 0
-KEY_REPEAT = 2
-
 class KeyWatcher:
 
     def __init__(self, event_path):
@@ -44,17 +34,17 @@ class KeyWatcher:
         try:
             rlist, _, _ = select.select([self.fd], [], [], timeout)
             if rlist:
-                data = os.read(self.fd, EVENT_SIZE)
-                if len(data) == EVENT_SIZE:
-                    _, _, event_type, code, value = struct.unpack(EVENT_FORMAT, data)
-                    if event_type == EV_KEY:
-                        if value == KEY_PRESS:
+                data = os.read(self.fd, KeyWatcher.EVENT_SIZE)
+                if len(data) == KeyWatcher.EVENT_SIZE:
+                    _, _, event_type, code, value = struct.unpack(KeyWatcher.EVENT_FORMAT, data)
+                    if event_type == KeyWatcher.EV_KEY:
+                        if value == KeyWatcher.KEY_PRESS:
                             self.held_keys[code] = now
                             return (code, True)
-                        elif value == KEY_REPEAT:
+                        elif value == KeyWatcher.KEY_REPEAT:
                             self.held_keys[code] = now
                             return (code, True)
-                        elif value == KEY_RELEASE:
+                        elif value == KeyWatcher.KEY_RELEASE:
                             self.held_keys.pop(code, None)
                             return (code, False)
         except Exception as e:
@@ -82,3 +72,16 @@ class KeyWatcher:
                     controller_input = Device.get_device().map_key(code)
                     Controller.non_sdl_input_event(controller_input, is_key_down)
                     last_recorded_time = time.time()
+
+    # Constants for Linux input
+    EVENT_FORMAT = 'llHHI'
+
+    EVENT_SIZE = struct.calcsize(EVENT_FORMAT)
+
+    EV_KEY = 0x01  # Event type for keyboard
+
+    KEY_PRESS = 1
+
+    KEY_RELEASE = 0
+
+    KEY_REPEAT = 2

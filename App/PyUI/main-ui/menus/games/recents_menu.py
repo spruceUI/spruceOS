@@ -5,8 +5,8 @@ from devices.device import Device
 from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
-from utils.consts import RECENTS
+from menus.games.utils.rom_select_options_builder import RomSelectOptions
+from utils.consts import Consts
 from views.grid_or_list_entry import GridOrListEntry
 from typing import List
 
@@ -28,7 +28,7 @@ class RecentsMenu(RomsMenuCommon):
     def _get_rom_list(self) -> list[GridOrListEntry]:
         rom_list = []
         recents : list[RomInfo] = self.get_rom_list()[:self.get_amount_of_recents_to_allow()]
-        builder = get_rom_select_options_builder()
+        builder = RomSelectOptions.get_builder()
         get_image_path_fn = builder.get_image_path
 
         for rom_info in recents:
@@ -72,4 +72,4 @@ class RecentsMenu(RomsMenuCommon):
 
 
     def prefer_savestate_screenshot(self):
-        return Device.get_device().get_system_config().use_savestate_screenshots(RECENTS)
+        return Device.get_device().get_system_config().use_savestate_screenshots(Consts.RECENTS)

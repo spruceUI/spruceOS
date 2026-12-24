@@ -9,9 +9,10 @@ from menus.games.muos_game_system_config import MuosGameSystemConfig
 from utils.logger import PyUiLogger
 
 class MuosGameSystemUtils(GameSystemUtils):
-    def __init__(self, muos_systems):
-        self.roms_path = "/mnt/union/ROMS/"
-        self.emu_path = "/mnt/SDCARD/Emu/"
+    def __init__(self, muos_systems, roms_path, emu_path):
+        """roms_path and emu_path: the ROM and emulator folders, from the Device."""
+        self.roms_path = roms_path
+        self.emu_path = emu_path
 
         self.rom_utils = RomUtils(self.roms_path)
         self.muos_systems = muos_systems 
@@ -42,7 +43,7 @@ class MuosGameSystemUtils(GameSystemUtils):
             game_system_config = None
             try:
                 if os.path.isdir(os.path.join(self.emu_path, folder)):
-                    game_system_config = FileBasedGameSystemConfig(folder)
+                    game_system_config = FileBasedGameSystemConfig(folder, os.path.join(self.emu_path, folder))
                 elif folder.upper() in self.muos_systems:
                     game_system_config = MuosGameSystemConfig(folder,self.muos_systems[folder.upper()])
 

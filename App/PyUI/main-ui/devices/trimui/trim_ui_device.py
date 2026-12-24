@@ -11,11 +11,10 @@ from devices.device_common import DeviceCommon
 from devices.miyoo_trim_common import MiyooTrimCommon
 from display.display import Display
 from menus.language.language import Language
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
@@ -35,7 +34,7 @@ class TrimUIDevice(DeviceCommon):
     
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
         super().__init__()
 
     def on_system_config_changed(self):
@@ -167,7 +166,7 @@ class TrimUIDevice(DeviceCommon):
     def is_wifi_enabled(self):
         return self.system_config.is_wifi_enabled()
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         #Probably need to find the power and not just usb
         with open("/sys/class/power_supply/axp2202-usb/online", "r") as f:
@@ -178,14 +177,14 @@ class TrimUIDevice(DeviceCommon):
         else:
             return ChargeStatus.DISCONNECTED
     
-    @throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/axp2202-battery/capacity", "r") as f:
             return int(f.read().strip()) 
         return 0
         
     def get_app_finder(self):
-        return MiyooAppFinder()
+        return MiyooAppFinder(self.get_app_dir())
     
     def parse_favorites(self) -> list[GameEntry]:
         return self.miyoo_games_file_parser.parse_favorites()
@@ -297,7 +296,7 @@ class TrimUIDevice(DeviceCommon):
         self.sync_hw_clock()
         return True
 
-    @throttle.limit_refresh(1)
+    @Throttle(1)
     def post_present_operations(self):
         self.clear_display_cache_if_memory_full("MemAvailable", 100)        
 

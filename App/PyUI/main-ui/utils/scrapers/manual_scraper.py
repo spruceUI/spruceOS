@@ -7,23 +7,10 @@ from urllib.request import urlopen
 from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
-from utils.scrapers import ss_regions
-from utils.scrapers.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError
-from utils.scrapers.ss_systems import SYSTEM_IDS
+from utils.scrapers.ss_regions import SsRegions
+from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
+from utils.scrapers.ss_systems import SsSystems
 from utils.logger import PyUiLogger
-
-
-# A manual that is bigger or slower than this is treated as a failed download
-MAX_MANUAL_BYTES = 128 * 1024 * 1024
-DOWNLOAD_TIMEOUT_S = 300
-
-START_FAILED_MESSAGES = {
-    LOGIN: ("manualScraperLoginRejected", "ScreenScraper rejected the login."),
-    QUOTA: ("manualScraperQuotaReached", "Today's ScreenScraper request limit has been reached."),
-    CLOSED: ("manualScraperClosed", "ScreenScraper is currently unavailable for this account."),
-    NETWORK: ("manualScraperNetworkError", "Could not connect to ScreenScraper."),
-    CLOCK: ("manualScraperClockError", "ScreenScraper's certificate was rejected; check the device date and time."),
-}
 
 
 class ManualSearchAborted(Exception):
@@ -95,14 +82,14 @@ class ManualScraper:
             tmp = target + ".part"
             try:
                 written = 0
-                deadline = time.monotonic() + DOWNLOAD_TIMEOUT_S
+                deadline = time.monotonic() + ManualScraper.DOWNLOAD_TIMEOUT_S
                 with urlopen(url, timeout=30) as response, open(tmp, "wb") as output:
                     while True:
                         chunk = response.read(16384)
                         if not chunk:
                             break
                         written += len(chunk)
-                        if written > MAX_MANUAL_BYTES or time.monotonic() > deadline:
+                        if written > ManualScraper.MAX_MANUAL_BYTES or time.monotonic() > deadline:
                             PyUiLogger.get_logger().warning(f"ManualScraper: download too large or too slow for {rom_path}")
                             return False
                         output.write(chunk)
@@ -122,7 +109,7 @@ class ManualScraper:
         """ScreenScraper system id for a game system, or None when it has no match."""
         if game_system is None:
             return None
-        return SYSTEM_IDS.get(game_system.system_name.upper())
+        return SsSystems.SYSTEM_IDS.get(game_system.system_name.upper())
 
     def get_manual_path_for_rom(self, game_system, rom_path, rom_name):
         """Return the system-level manual path in the ROM root containing this game."""
@@ -168,7 +155,7 @@ class ManualScraper:
             self.client.start()
         except ScreenScraperError as error:
             self.client.stop(error.kind)
-            key, default = START_FAILED_MESSAGES.get(error.kind, START_FAILED_MESSAGES[NETWORK])
+            key, default = ManualScraper.START_FAILED_MESSAGES.get(error.kind, ManualScraper.START_FAILED_MESSAGES[ScreenScraperError.NETWORK])
             self._message(Language.label(key, default), duration=2000)
             return False
         self._client_started = True
@@ -232,7 +219,7 @@ class ManualScraper:
         """Manuals of a ScreenScraperGame (None gives none), best region first:
         the ROM name's, then spruce's preferred one."""
         preferred_region = Device.get_device().get_system_config().get_preferred_region()
-        rank = {key: i for i, key in enumerate(ss_regions.priorities(rom_name, preferred_region))}
+        rank = {key: i for i, key in enumerate(SsRegions().priorities(rom_name, preferred_region))}
         manuals = game.manuals if game is not None else []
         return sorted(manuals, key=lambda manual: rank.get(manual.get("region", ""), len(rank)))
 
@@ -281,3 +268,16 @@ class ManualScraper:
         else:
             self._message(Language.label("manualScraperOneFailed", "Could not download the manual."), duration=2000)
         return result
+
+    # A manual that is bigger or slower than this is treated as a failed download
+    MAX_MANUAL_BYTES = 128 * 1024 * 1024
+
+    DOWNLOAD_TIMEOUT_S = 300
+
+    START_FAILED_MESSAGES = {
+        ScreenScraperError.LOGIN: ("manualScraperLoginRejected", "ScreenScraper rejected the login."),
+        ScreenScraperError.QUOTA: ("manualScraperQuotaReached", "Today's ScreenScraper request limit has been reached."),
+        ScreenScraperError.CLOSED: ("manualScraperClosed", "ScreenScraper is currently unavailable for this account."),
+        ScreenScraperError.NETWORK: ("manualScraperNetworkError", "Could not connect to ScreenScraper."),
+        ScreenScraperError.CLOCK: ("manualScraperClockError", "ScreenScraper's certificate was rejected; check the device date and time."),
+    }

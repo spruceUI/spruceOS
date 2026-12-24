@@ -106,8 +106,12 @@ class PyUiConfig:
     LANGUAGE_KEY = "language"
 
     @classmethod
+    def get_shared_system_config_path(cls):
+        return cls.get("sharedSystemConfig")
+
+    @classmethod
     def _read_shared_config(cls):
-        path = cls.get("sharedSystemConfig")
+        path = cls.get_shared_system_config_path()
         if not path:
             return None
         try:
@@ -139,7 +143,7 @@ class PyUiConfig:
     @classmethod
     def _write_shared_language(cls, shared, language):
         shared[cls.LANGUAGE_KEY] = language
-        path = cls.get("sharedSystemConfig")
+        path = cls.get_shared_system_config_path()
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             tmp_path = f"{path}.tmp"
@@ -166,10 +170,6 @@ class PyUiConfig:
     @classmethod
     def cfw_tasks_json(cls):
         return cls.get("cfwTasks",None)
-
-    @classmethod
-    def get_wpa_supplicant_conf_file_location(cls, default_path):
-        return cls.get("wpaSupplicantConfigFileLocation",default_path)
 
     @classmethod
     def get_activity_log_path(cls):
@@ -202,6 +202,36 @@ class PyUiConfig:
     @classmethod
     def get_long_task_cmd(cls):
         return cls.get("longTaskCmd",None)
+
+    @classmethod
+    def get_retroarch_log_args(cls):
+        """RetroArch's --log-file arguments for the CFW's log ("retroarchLogFile"), or none."""
+        path = cls.get("retroarchLogFile",None)
+        return ["--log-file", path] if path else []
+
+    @classmethod
+    def get_cheevos_app_dir(cls):
+        return cls.get("cheevosAppDir",None)
+
+    @classmethod
+    def get_cheevos_identify_work_dir(cls):
+        return cls.get("cheevosIdentifyWorkDir",None)
+
+    @classmethod
+    def get_cheevos_identifications_file(cls):
+        return cls.get("cheevosIdentificationsFile",None)
+
+    @classmethod
+    def get_cheats_dir(cls):
+        return cls.get("cheatsDir",None)
+
+    @classmethod
+    def get_cheats_zip_path(cls):
+        return cls.get("cheatsZipPath",None)
+
+    @classmethod
+    def get_sync_time_cmd(cls):
+        return cls.get("syncTimeCmd",None)
 
     @classmethod
     def get_launch_in_pyui_cmd(cls):

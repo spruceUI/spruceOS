@@ -9,14 +9,14 @@ from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
 from utils.cached_exists import CachedExists
-from utils.idle_shutdown import pauses_idle_shutdown
+from utils.idle_shutdown import PausesIdleShutdown
 from utils.logger import PyUiLogger
 from menus.language.language import Language
 from utils.progress_renderer import (
     ProgressReading,
     LoadingScreen,
     ProgressStyle,
-    progress_renderer,
+    Progress,
 )
 
 
@@ -142,9 +142,9 @@ class BoxArtResizer():
 
         now = time.time()
         if now - cls._last_display_time >= 1.0:
-            themed = progress_renderer.is_themed_loading_screen(LoadingScreen.OPTIMIZE_ART)
+            themed = Progress.get_renderer().is_themed_loading_screen(LoadingScreen.OPTIMIZE_ART)
             kind, payload = cls.optimize_art_update(full_path, themed)
-            progress_renderer.emit_progress(kind, payload, Display.display_message_multiline)
+            Progress.get_renderer().emit_progress(kind, payload, Display.display_message_multiline)
             cls._last_display_time = now
 
         try:
@@ -263,7 +263,7 @@ class BoxArtResizer():
         cls.scan_count = len(image_list)
         cls.patched_count = 0
         cls.total_count = sum(1 for path in image_list if cls._needs_optimization(path))
-        progress_renderer.begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
+        Progress.get_renderer().begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
         # Like process_rom_folders: without these the monitor thread exits at once (B can't abort)
         # and an earlier abort would stop this run at the first image. A single image (game menu)
         # is quick, so it is not watched and no key press can be taken from the menu.
@@ -289,15 +289,15 @@ class BoxArtResizer():
             Display.display_message(Language.label("allBoxartOptimized", "All boxart is optimized"), 2000)
 
     @classmethod
-    @pauses_idle_shutdown
+    @PausesIdleShutdown()
     def process_rom_folders(cls):
         """Search through ROM directories and scale images inside Imgs folders."""
         Display.display_message(Language.label("startingBoxartPatching", "Starting boxart patching"), 500)
-        rom_paths = ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"]
+        rom_paths = Device.get_device().get_roms_dirs()
         # Pre-scan once up front: the old loop only knew each base path's
         # running count, which cannot produce an honest increasing percent.
         cls.total_count = sum(cls._candidate_images_in(p) for p in rom_paths)
-        progress_renderer.begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
+        Progress.get_renderer().begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
         cls._aborted = False
         cls._monitoring = True
         cls.scan_count = 0

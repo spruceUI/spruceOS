@@ -3,11 +3,11 @@ import os
 from apps.app_config import AppConfig
 from utils.logger import PyUiLogger
 
-GLYPH_BASE = "/opt/muos/default/MUOS/theme/active/1280x720/glyph/muxapp/"
-
 class MuosAppConfig(AppConfig):
 
-    def __init__(self, folder_path):       
+    def __init__(self, folder_path, glyph_dir):
+        """glyph_dir: muOS's folder of app icons, from the Device."""
+        self.glyph_dir = glyph_dir
         self.folder = folder_path
         folder_name = os.path.basename(folder_path) 
         self.label = folder_name
@@ -34,11 +34,11 @@ class MuosAppConfig(AppConfig):
                     if line.startswith("# ICON:"):
                         icon_value = line.split(":", 1)[1].strip()
                         #
-                        return os.path.join(GLYPH_BASE, icon_value + ".png")
+                        return os.path.join(self.glyph_dir, icon_value + ".png")
         except Exception as e:
             PyUiLogger.get_logger().warning(f"Could not read {self.launch}: {e}")
             
-        return "/opt/muos/default/MUOS/theme/active/1280x720/glyph/muxapp/app.png"
+        return os.path.join(self.glyph_dir, "app.png")
         #return "/opt/muos/default/MUOS/theme/active/glyph/muxapp/app.png"
 
     def _get_help_from_launch(self):

@@ -2,7 +2,7 @@
 import os
 import shutil
 import sys
-from apps import script_app
+from apps.script_app import ScriptApp
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
@@ -11,7 +11,7 @@ from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptions
 from menus.common.bottom_bar import BottomBarHint
 from utils.logger import PyUiLogger
 from utils.user_prompt import UserPrompt
@@ -124,14 +124,15 @@ class GameConfigMenu:
             # NOTE: Switching to /mnt as it works on brick and flip despite
             # it not being 1:1 it should work out
             game_file_name = os.path.basename(self.game.rom_file_path)
-            miyoo_game_path = os.path.join("/mnt/SDCARD/Emu", self.game_system.folder_name, "../../Roms", self.game_system.folder_name, game_file_name)
-            folder = os.path.join("/mnt/SDCARD/Emu", self.game_system.folder_name)
+            emu_dir = Device.get_device().get_emu_dir()
+            miyoo_game_path = os.path.join(emu_dir, self.game_system.folder_name, "../../Roms", self.game_system.folder_name, game_file_name)
+            folder = os.path.join(emu_dir, self.game_system.folder_name)
             app_path = launch_option.get("launch")
             if(not os.path.isfile(app_path)):
                 app_path = os.path.join(folder, app_path)
 
             if not (launch_option.get("launchInPyUI") is True
-                    and script_app.run(folder, app_path, miyoo_game_path)):
+                    and ScriptApp().run(folder, app_path, miyoo_game_path)):
                 Display.deinit_display()
                 Device.get_device().run_app(folder, app_path + " \"" +miyoo_game_path +"\"")
                 # TODO Once we remove the display_kill and popups from launch.sh we can remove this
@@ -165,10 +166,10 @@ class GameConfigMenu:
     
     def perform_boxart_deletion(self):
         PyUiLogger.get_logger().info(f"Deleting boxart for {self.game.rom_file_path}")
-        img_path = get_rom_select_options_builder().get_image_path(self.game)
+        img_path = RomSelectOptions.get_builder().get_image_path(self.game)
         while(img_path is not None):
             os.remove(img_path)
-            img_path = get_rom_select_options_builder().get_image_path(self.game)
+            img_path = RomSelectOptions.get_builder().get_image_path(self.game)
             Display.clear_image_cache()
 
     def delete_boxart(self, input_value):

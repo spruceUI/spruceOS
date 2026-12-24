@@ -2,14 +2,12 @@
 import os
 
 from apps.miyoo.miyoo_app_config import MiyooAppConfig
-from utils.cached_exists import CachedExists
 
 class MiyooAppFinder:
 
-    def __init__(self, app_dir= "/mnt/SDCARD/App/"):
+    def __init__(self, app_dir):
+        """app_dir: the folder of app folders, from the Device."""
         self.app_dir = app_dir
-        if(not CachedExists.exists(self.app_dir)):
-            self.app_dir = "/mnt/SDCARD/Apps/"
 
     def get_apps(self):
         app_configs = []

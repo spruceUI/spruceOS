@@ -8,7 +8,7 @@ import queue
 import time
 from typing import Optional
 from utils.logger import PyUiLogger
-from utils.time_logger import log_timing
+from utils.time_logger import TimeLogger
 
 # Commands for the worker
 class _Cmd:
@@ -69,7 +69,7 @@ class Sdl2AudioPlayer:
     # Public API: these post commands to the worker and return immediately (or return result)
     @staticmethod
     def _init():
-        with log_timing("SDL2 Audio initialization", PyUiLogger.get_logger()):    
+        with TimeLogger().log_timing("SDL2 Audio initialization", PyUiLogger.get_logger()):    
             # Move init into worker; main thread asks worker to init
             res = Sdl2AudioPlayer._send_cmd("init", expect_reply=True)
             # res will be True/False or None on timeout

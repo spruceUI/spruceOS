@@ -6,10 +6,11 @@ sys.path.insert(0, os.path.join(pyui, "main-ui"))
 from utils.py_ui_config import PyUiConfig
 
 PyUiConfig.init(os.path.join(pyui, "py-ui-config.json"))
-from utils.scrapers.screenscraper import DEV_FILE, _load_dev, _encode_dev
+from utils.scrapers.screenscraper import SsDevLogin
 
 credentials = {"devid": os.environ["SS_DEVID"], "devpassword": os.environ["SS_DEVPASSWORD"]}
-with open(DEV_FILE, "wb") as f:
-    f.write(_encode_dev(credentials))
-if _load_dev(DEV_FILE) != credentials:
-    sys.exit(f"{DEV_FILE} does not decode back to the credentials")
+login = SsDevLogin()
+with open(SsDevLogin.FILE, "wb") as f:
+    f.write(login.encode(credentials))
+if login.load() != credentials:
+    sys.exit(f"{SsDevLogin.FILE} does not decode back to the credentials")

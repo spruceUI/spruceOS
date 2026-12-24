@@ -15,7 +15,7 @@ from games.utils.device_specific.muos_game_system_utils import MuosGameSystemUti
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 
 from devices.device_common import DeviceCommon
@@ -29,7 +29,7 @@ class MuosDevice(DeviceCommon):
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
         self.muos_systems = self.load_assign_json()
-        self.game_utils = MuosGameSystemUtils(self.muos_systems)
+        self.game_utils = MuosGameSystemUtils(self.muos_systems, self.get_roms_dir(), self.EMU_DIRS[0])
 
     def setup_system_config(self):
         base_dir = os.path.abspath(sys.path[0])
@@ -183,7 +183,7 @@ class MuosDevice(DeviceCommon):
         return 0
 
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         try:
             ac_online = self.execute_based_on_muos_config("/opt/muos/device/config/battery/charger")
@@ -197,12 +197,13 @@ class MuosDevice(DeviceCommon):
         
         return ChargeStatus.DISCONNECTED
     
-    @throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         return self.execute_based_on_muos_config("/opt/muos/device/config/battery/capacity")
 
     def get_app_finder(self):
-        return MuosAppFinder()
+        return MuosAppFinder("/mnt/mmc/MUOS/application/",
+                             "/opt/muos/default/MUOS/theme/active/1280x720/glyph/muxapp/")
     
     def parse_favorites(self) -> list[GameEntry]:
         return self.miyoo_games_file_parser.parse_favorites()
@@ -260,6 +261,10 @@ class MuosDevice(DeviceCommon):
     
     def get_roms_dir(self):
         return "/mnt/union/ROMS/"
+
+    def get_box_art_catalogue_dirs(self):
+        # muOS's catalogue, on the second card and then the first.
+        return ["/mnt/sdcard/MUOS/info/catalogue/", "/mnt/mmc/MUOS/info/catalogue/"]
     
     
     def screen_width(self):
@@ -361,9 +366,6 @@ class MuosDevice(DeviceCommon):
     
     def get_save_state_image(self, rom_info: RomInfo):
         #TODO, where does it store this?
-        return None
-
-    def get_wpa_supplicant_conf_path(self):
         return None
 
     def supports_brightness_calibration(self):

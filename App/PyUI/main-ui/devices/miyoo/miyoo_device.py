@@ -7,7 +7,6 @@ from devices.device_common import DeviceCommon
 from devices.miyoo.trim_ui_joystick import TrimUIJoystick
 from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.utils.process_runner import ProcessRunner
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -26,7 +25,7 @@ class MiyooDevice(DeviceCommon):
     def __init__(self):
         self.NOMAP_KEYS = [57, 29, 56, 42, 28, 97, 1, 15, 20, 14, 18, 103, 108, 105, 106]
         self.button_remapper = ButtonRemapper(self.system_config)
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
         super().__init__()
 
     def clear_framebuffer(self):
@@ -150,7 +149,7 @@ class MiyooDevice(DeviceCommon):
 
         
     def get_app_finder(self):
-        return MiyooAppFinder()
+        return MiyooAppFinder(self.get_app_dir())
     
     def parse_favorites(self) -> list[GameEntry]:
         return self.miyoo_games_file_parser.parse_favorites()

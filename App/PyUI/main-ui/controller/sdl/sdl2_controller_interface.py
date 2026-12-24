@@ -7,13 +7,13 @@ from controller.controller_interface import ControllerInterface
 from utils.logger import PyUiLogger
 from ctypes import byref
 
-from utils.time_logger import log_timing
+from utils.time_logger import TimeLogger
 
 
 class Sdl2ControllerInterface(ControllerInterface):
 
     def __init__(self):
-        with log_timing("SDL2 Controller initialization", PyUiLogger.get_logger()):    
+        with TimeLogger().log_timing("SDL2 Controller initialization", PyUiLogger.get_logger()):    
             self.event = sdl2.SDL_Event()
             self.controller = None
             self.print_key_changes = False

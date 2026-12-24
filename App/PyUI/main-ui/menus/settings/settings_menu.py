@@ -3,7 +3,7 @@ import shlex
 import subprocess
 import sys
 import time
-from apps import script_app
+from apps.script_app import ScriptApp
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -18,7 +18,7 @@ from utils.user_prompt import UserPrompt
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
-from views.view_type import ViewType, get_next_view_type
+from views.view_type import ViewType
 from menus.common.bottom_bar import BottomBarHint
 from abc import ABC, abstractmethod
 
@@ -362,7 +362,7 @@ class SettingsMenu(ABC):
             return
         if command:
             # PyUI shows the command's messages while it runs; run it plainly if it can't.
-            if script_app.run_command(command) is None:
+            if ScriptApp().run_command(command) is None:
                 try:
                     subprocess.run(command, stdin=subprocess.DEVNULL,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -500,16 +500,16 @@ class SettingsMenu(ABC):
     
     def change_view_type(self, input, get_view_type_func, set_view_type_func):
         if input == ControllerInput.DPAD_LEFT:
-            next_view_type = get_next_view_type(get_view_type_func(), -1)
+            next_view_type = get_view_type_func().get_next(-1)
         elif input == ControllerInput.DPAD_RIGHT:
-            next_view_type = get_next_view_type(get_view_type_func(), +1)
+            next_view_type = get_view_type_func().get_next(+1)
         else:
             return  # No change for other inputs
 
         set_view_type_func(next_view_type)
 
 
-    def build_enum_entry(self, primary_text, get_value_func, set_value_func, get_next_enum_type, enum_section=None) -> GridOrListEntry:
+    def build_enum_entry(self, primary_text, get_value_func, set_value_func, enum_section=None) -> GridOrListEntry:
         current = get_value_func()
         if enum_section == "resizeTypes":
             display_value = Language.resize_type_label(current)
@@ -528,14 +528,14 @@ class SettingsMenu(ABC):
             description=None,
             icon=None,
             value=lambda input: self.change_enum_type(
-                input, get_value_func, set_value_func, get_next_enum_type)
+                input, get_value_func, set_value_func)
         )
     
-    def change_enum_type(self, input, get_value_func, set_value_func, get_next_enum_type):
+    def change_enum_type(self, input, get_value_func, set_value_func):
         if input == ControllerInput.DPAD_LEFT:
-            next_view_type = get_next_enum_type(get_value_func(), -1)
+            next_view_type = get_value_func().get_next(-1)
         elif input == ControllerInput.DPAD_RIGHT:
-            next_view_type = get_next_enum_type(get_value_func(), +1)
+            next_view_type = get_value_func().get_next(+1)
         else:
             return  # No change for other inputs
 

@@ -12,68 +12,18 @@ from devices.device import Device
 from display.display import Display
 from games.utils.box_art_resizer import BoxArtResizer
 from menus.language.language import Language
-from utils.scrapers.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError
+from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
 from utils.scrapers.name_matcher import GameNameMatcher
-from utils.scrapers.ss_systems import SYSTEM_IDS
+from utils.scrapers.ss_systems import SsSystems
 from utils.cached_exists import CachedExists
-from utils.idle_shutdown import pauses_idle_shutdown
+from utils.idle_shutdown import PausesIdleShutdown
 from utils.logger import PyUiLogger
 from utils.progress_renderer import (
     ProgressReading,
     LoadingScreen,
     ProgressStyle,
-    progress_renderer,
+    Progress,
 )
-
-
-def build_boxart_scrape_legacy_message(count, total, found=None):
-    """The exact pre-ticket message, byte-for-byte, for themes without art."""
-    if found is None:
-        return (Language.label("scrapingBoxartProgress", "Scraping box art... ({count}/{total})")
-                .replace("{count}", str(count))
-                .replace("{total}", str(total)))
-    return (Language.label("scrapingBoxartProgressFound", "Scraping box art... ({count}/{total}). Found {found} so far.")
-            .replace("{count}", str(count))
-            .replace("{total}", str(total))
-            .replace("{found}", str(found)))
-
-
-def build_boxart_scrape_count_line(count, total, found=None):
-    """The bottom line: items checked first, then how many produced art."""
-    if found is None:
-        template = Language.label("scrapingBoxartCount",
-                                  "{count} / {total} checked")
-    else:
-        template = Language.label("scrapingBoxartCountFound",
-                                  "{count} / {total} checked \u00b7 {found} found")
-        template = template.replace("{found}", str(found))
-    return template.replace("{count}", str(count)).replace("{total}", str(total))
-
-
-def build_boxart_scrape_reading(count, total, found=None):
-    """Real count/total percent; the count and found total share one bottom line."""
-    bottom = build_boxart_scrape_count_line(count, total, found)
-    return ProgressReading(
-        text=Language.label("scrapingBoxartTitle", "Scraping box art..."),
-        current=count,
-        total=total,
-        bottom_text=bottom,
-        loading_screen=LoadingScreen.BOXART_SCRAPE,
-        show_percent=False,
-        bottom_lines=(bottom,),
-    )
-
-
-def boxart_scrape_update(count, total, themed, found=None):
-    """Return a ProgressStyle and the exact legacy message or themed reading.
-
-    An unknown total never becomes a fabricated 100%: it keeps the old text.
-    """
-    if themed:
-        reading = build_boxart_scrape_reading(count, total, found)
-        if reading.percent is not None:
-            return (ProgressStyle.THEMED, reading)
-    return (ProgressStyle.LEGACY, build_boxart_scrape_legacy_message(count, total, found))
 
 
 class BoxArtScraper:
@@ -119,7 +69,6 @@ class BoxArtScraper:
     """
 
     def __init__(self):
-        self.base_dir = "/mnt/SDCARD"
         self.roms_dir = Device.get_device().get_roms_dir()
         script_dir = Path(__file__).resolve().parent.parent.parent.parent
         self.db_dir = os.path.join(script_dir,"boxartdb")
@@ -153,9 +102,9 @@ class BoxArtScraper:
 
     def _emit_boxart_scrape_progress(self, count, total, found=None):
         """One decision point for both scrape loops' progress messages."""
-        themed = progress_renderer.is_themed_loading_screen(LoadingScreen.BOXART_SCRAPE)
-        kind, payload = boxart_scrape_update(count, total, themed, found)
-        progress_renderer.emit_progress(kind, payload, self.log_and_display_message)
+        themed = Progress.get_renderer().is_themed_loading_screen(LoadingScreen.BOXART_SCRAPE)
+        kind, payload = self.boxart_scrape_update(count, total, themed, found)
+        Progress.get_renderer().emit_progress(kind, payload, self.log_and_display_message)
 
     def is_wifi_connected(self) -> bool:
         """Check network connectivity by pinging Cloudflare."""
@@ -485,7 +434,7 @@ class BoxArtScraper:
         return head.startswith(b"\x89PNG") or head.startswith(b"\xff\xd8\xff")
 
     def _download_from_screenscraper(self, sys_name, rom_name, rom_path, image_path) -> bool:
-        system_id = SYSTEM_IDS.get(sys_name)
+        system_id = SsSystems.SYSTEM_IDS.get(sys_name)
         if system_id is None or not self.screenscraper.ready():
             return False
         width, height = Device.get_device().get_boxart_large_resize_dimensions()
@@ -519,13 +468,13 @@ class BoxArtScraper:
             return
         self._stop_reported = True
         messages = {
-            LOGIN: Language.label("screenscraperLoginRejected", "ScreenScraper rejected the login. Using libretro box art."),
-            QUOTA: Language.label("screenscraperQuota", "Today's ScreenScraper limit is used up. Using libretro box art."),
-            CLOSED: Language.label("screenscraperClosed", "ScreenScraper is closed right now. Using libretro box art."),
-            NETWORK: Language.label("screenscraperUnreachable", "ScreenScraper could not be reached. Using libretro box art."),
-            CLOCK: Language.label("screenscraperClock", "ScreenScraper's certificate was rejected; check the date and time. Using libretro box art."),
+            ScreenScraperError.LOGIN: Language.label("screenscraperLoginRejected", "ScreenScraper rejected the login. Using libretro box art."),
+            ScreenScraperError.QUOTA: Language.label("screenscraperQuota", "Today's ScreenScraper limit is used up. Using libretro box art."),
+            ScreenScraperError.CLOSED: Language.label("screenscraperClosed", "ScreenScraper is closed right now. Using libretro box art."),
+            ScreenScraperError.NETWORK: Language.label("screenscraperUnreachable", "ScreenScraper could not be reached. Using libretro box art."),
+            ScreenScraperError.CLOCK: Language.label("screenscraperClock", "ScreenScraper's certificate was rejected; check the date and time. Using libretro box art."),
         }
-        self.log_and_display_message(messages.get(reason, messages[NETWORK]))
+        self.log_and_display_message(messages.get(reason, messages[ScreenScraperError.NETWORK]))
         time.sleep(3)
 
     def download_remote_image_for_system(self, sys_name: str, remote_image_name: str, image_path: str):
@@ -548,7 +497,7 @@ class BoxArtScraper:
         PyUiLogger.get_logger().info(f"BoxartScraper: failed {fallback_url}.")
         return False
 
-    @pauses_idle_shutdown
+    @PausesIdleShutdown()
     def download_boxart_batch(
         self,
         sys_name: str,
@@ -563,7 +512,7 @@ class BoxArtScraper:
         """
         if(not self.check_wifi()):
             return
-        progress_renderer.begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
+        Progress.get_renderer().begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
         if len(roms_and_paths) > 1:
             self.start_screenscraper()
 
@@ -576,7 +525,7 @@ class BoxArtScraper:
             return
 
         ra_name = self.get_ra_alias(sys_name)
-        if not ra_name and not (self.screenscraper.ready() and sys_name in SYSTEM_IDS):
+        if not ra_name and not (self.screenscraper.ready() and sys_name in SsSystems.SYSTEM_IDS):
             self.log_and_display_message(
                 Language.label("remoteSystemNotFound", "Remote system name not found - unable to download box art for {system}.").replace("{system}", sys_name)
             )
@@ -611,7 +560,7 @@ class BoxArtScraper:
 
     def run_scraper_tasks(self, max_workers, tasks):
         downloaded_files = []
-        progress_renderer.begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
+        Progress.get_renderer().begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
         # Run tasks concurrently
         count = 0
         success_count = 0
@@ -672,7 +621,7 @@ class BoxArtScraper:
         sys_imgs_dir = os.path.join(sys_path, Device.get_device().get_game_images_folder_name())
 
         ra_name = self.get_ra_alias(sys_name)
-        if not ra_name and not (self.screenscraper.ready() and sys_name in SYSTEM_IDS):
+        if not ra_name and not (self.screenscraper.ready() and sys_name in SsSystems.SYSTEM_IDS):
             PyUiLogger.get_logger().info(f"BoxartScraper: Remote system name not found - skipping {sys_name}.")
             return tasks
 
@@ -719,7 +668,7 @@ class BoxArtScraper:
                 return False
         return True
             
-    @pauses_idle_shutdown
+    @PausesIdleShutdown()
     def scrape_boxart(self, max_workers=8):
         self.log_and_display_message(
             Language.label("scrapingBoxartPatient", "Scraping box art. Please be patient, especially with large libraries!")
@@ -774,3 +723,49 @@ class BoxArtScraper:
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
+
+    def build_boxart_scrape_legacy_message(self, count, total, found=None):
+        """The exact pre-ticket message, byte-for-byte, for themes without art."""
+        if found is None:
+            return (Language.label("scrapingBoxartProgress", "Scraping box art... ({count}/{total})")
+                    .replace("{count}", str(count))
+                    .replace("{total}", str(total)))
+        return (Language.label("scrapingBoxartProgressFound", "Scraping box art... ({count}/{total}). Found {found} so far.")
+                .replace("{count}", str(count))
+                .replace("{total}", str(total))
+                .replace("{found}", str(found)))
+
+    def build_boxart_scrape_count_line(self, count, total, found=None):
+        """The bottom line: items checked first, then how many produced art."""
+        if found is None:
+            template = Language.label("scrapingBoxartCount",
+                                      "{count} / {total} checked")
+        else:
+            template = Language.label("scrapingBoxartCountFound",
+                                      "{count} / {total} checked \u00b7 {found} found")
+            template = template.replace("{found}", str(found))
+        return template.replace("{count}", str(count)).replace("{total}", str(total))
+
+    def build_boxart_scrape_reading(self, count, total, found=None):
+        """Real count/total percent; the count and found total share one bottom line."""
+        bottom = self.build_boxart_scrape_count_line(count, total, found)
+        return ProgressReading(
+            text=Language.label("scrapingBoxartTitle", "Scraping box art..."),
+            current=count,
+            total=total,
+            bottom_text=bottom,
+            loading_screen=LoadingScreen.BOXART_SCRAPE,
+            show_percent=False,
+            bottom_lines=(bottom,),
+        )
+
+    def boxart_scrape_update(self, count, total, themed, found=None):
+        """Return a ProgressStyle and the exact legacy message or themed reading.
+
+        An unknown total never becomes a fabricated 100%: it keeps the old text.
+        """
+        if themed:
+            reading = self.build_boxart_scrape_reading(count, total, found)
+            if reading.percent is not None:
+                return (ProgressStyle.THEMED, reading)
+        return (ProgressStyle.LEGACY, self.build_boxart_scrape_legacy_message(count, total, found))

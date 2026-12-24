@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 import sdl2
-from display import sdl_backend
+from display.sdl_backend import SdlBackend
 from audio.audio_player_none import AudioPlayerNone
 from controller.controller_inputs import ControllerInput
 from menus.language.language import Language
@@ -22,7 +22,7 @@ from display.display import Display
 from display.font_purpose import FontPurpose
 from menus.settings.button_remapper import ButtonRemapper
 from menus.settings.wifi_menu import WifiMenu
-from utils import throttle
+from utils.throttle import Throttle
 from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
@@ -284,7 +284,7 @@ class DeviceCommon(AbstractDevice):
                     return
                 self._bt_apply_again = False
 
-    @throttle.limit_refresh(10, background=True)
+    @Throttle(10, background=True)
     def _bluetooth_status(self):
         out = self._bluetooth_cmd("status", timeout=15) or ""
         return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
@@ -349,7 +349,7 @@ class DeviceCommon(AbstractDevice):
     # ~0.2 s on an A133P. Read on the UI thread, that stalled one frame per refresh
     # (every second while a change settles), and Controller.get_input drops a key
     # pressed during a frame longer than 0.2 s: typing a WiFi password lost keys.
-    @throttle.limit_refresh(10, fast_seconds=1, fast_while="_wifi_settle_until", background=True)
+    @Throttle(10, fast_seconds=1, fast_while="_wifi_settle_until", background=True)
     def _wifi_status(self):
         """`wifiCmd status` as a dict of its key=value lines."""
         out = self._wifi_cmd("status", timeout=15)
@@ -437,20 +437,6 @@ class DeviceCommon(AbstractDevice):
 
 
 
-    # Saved networks live on the card, not on the handheld, so a password
-    # entered on one device is enough for every device the card is moved to.
-    # This is the path the shell has always used - see WPA_SUPPLICANT_FILE in
-    # helperFunctions.sh - and PyUI used to disagree with it, writing to
-    # internal flash while the device booted its supplicant from the card.
-    #
-    # Saves/spruce is untracked, so an update never extracts a default over it.
-    # Hosts that manage WiFi another way override this and return None.
-    WPA_SUPPLICANT_CONF = "/mnt/SDCARD/Saves/spruce/wpa_supplicant.conf"
-
-    def get_wpa_supplicant_conf_path(self):
-        return PyUiConfig.get_wpa_supplicant_conf_file_location(
-            DeviceCommon.WPA_SUPPLICANT_CONF
-        )
 
     def _run_wifi_script(self, *args, stdin_text=None):
         # Radio changes return at once: the command does the work in a
@@ -478,7 +464,7 @@ class DeviceCommon(AbstractDevice):
         self._run_wifi_script("connect", stdin_text=f"{ssid}\n{password or ''}\n")
 
     # Deadline (time.time()) until which the WiFi status cache refreshes every
-    # second instead of every 10 s; see utils/throttle.limit_refresh.
+    # second instead of every 10 s; see Throttle in utils/throttle.py.
     _wifi_settle_until = 0.0
 
     def note_wifi_change(self, settle_seconds=60):
@@ -602,7 +588,7 @@ class DeviceCommon(AbstractDevice):
     def create_window(self, width, height):
         """The window Display draws into, given the display's current size: fullscreen on
         a handheld."""
-        return sdl_backend.Window("Minimal SDL2 GUI", size=(width, height), flags=sdl2.SDL_WINDOW_FULLSCREEN)
+        return SdlBackend.get_backend().Window("Minimal SDL2 GUI", size=(width, height), flags=sdl2.SDL_WINDOW_FULLSCREEN)
 
     def supports_volume(self):
         return True
@@ -674,7 +660,7 @@ class DeviceCommon(AbstractDevice):
         try:
             from devices.utils.file_watcher import FileWatcher
             system_config = self.get_system_config()
-            path = getattr(system_config, "SHARED_CONFIG_PATH", None)
+            path = getattr(system_config, "shared_config_path", lambda: None)()
             if not path:
                 return
             if not os.path.isfile(path):
@@ -767,6 +753,57 @@ class DeviceCommon(AbstractDevice):
 
     def get_saves_dir(self):
         return "/mnt/SDCARD/Saves/"
+
+    # The card's ROM and emulator folders, and a second card's ROMs where the device has a
+    # second slot. PyUI outside devices/ asks the Device for these.
+    CARD_ROMS_DIR = "/mnt/SDCARD/Roms/"
+    SECONDARY_ROMS_DIR = "/media/sdcard1/Roms/"
+    EMU_DIRS = ("/mnt/SDCARD/Emu/", "/mnt/SDCARD/Emus/")
+
+    def get_secondary_roms_dirs(self):
+        """A second card's ROM folder, when one is mounted."""
+        return [self.SECONDARY_ROMS_DIR] if os.path.isdir(self.SECONDARY_ROMS_DIR) else []
+
+    # The card's folder of apps: App, or Apps on a card that uses that name.
+    APP_DIRS = ("/mnt/SDCARD/App/", "/mnt/SDCARD/Apps/")
+
+    def get_app_dir(self):
+        from utils.cached_exists import CachedExists
+        for app_dir in self.APP_DIRS:
+            if CachedExists.exists(app_dir):
+                return app_dir
+        return self.APP_DIRS[-1]
+
+    def get_box_art_catalogue_dirs(self):
+        """Folders of the firmware's own box art, by system, that PyUI also looks in."""
+        return []
+
+    def get_roms_dirs(self):
+        """Every folder of ROM system folders: get_roms_dir(), then a second card's."""
+        dirs = [self.get_roms_dir()]
+        dirs += [d for d in self.get_secondary_roms_dirs() if d not in dirs]
+        return dirs
+
+    def get_emu_dir(self):
+        """The folder of emulator (system) folders: Emu, or Emus on a card that uses that name."""
+        for emu_dir in self.EMU_DIRS:
+            if os.path.exists(emu_dir):
+                return emu_dir
+        return self.EMU_DIRS[-1]
+
+    def get_emu_folder_for(self, system_name):
+        """A system's emulator folder: the first of EMU_DIRS that has it."""
+        for emu_dir in self.EMU_DIRS:
+            folder = os.path.join(emu_dir, system_name)
+            if os.path.exists(folder):
+                return folder
+        return os.path.join(self.EMU_DIRS[-1], system_name)
+
+    def create_game_system_utils(self):
+        """Game systems from the card's ROM folder (and a second card's) and emulator folders."""
+        from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+        return MiyooTrimGameSystemUtils(
+            [self.CARD_ROMS_DIR] + self.get_secondary_roms_dirs(), self.get_emu_dir())
 
     def keep_running_on_error(self):
         return True
@@ -1180,7 +1217,7 @@ class DeviceCommon(AbstractDevice):
         return FfmpegImageUtils()
 
 
-    @throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         return False
     
