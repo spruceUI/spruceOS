@@ -3,7 +3,7 @@ import shlex
 import subprocess
 import sys
 import time
-from apps import script_app
+from apps.script_app import ScriptApp
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -362,7 +362,7 @@ class SettingsMenu(ABC):
             return
         if command:
             # PyUI shows the command's messages while it runs; run it plainly if it can't.
-            if script_app.run_command(command) is None:
+            if ScriptApp.run_command(command) is None:
                 try:
                     subprocess.run(command, stdin=subprocess.DEVNULL,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -1,6 +1,7 @@
 
 
-from apps import native_app, script_app
+from apps import native_app
+from apps.script_app import ScriptApp
 from apps.pyui_app import PyUiAppConfig
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
@@ -43,7 +44,7 @@ class AppMenu:
         if app.get_pyui_entry():
             native_app.run(folder, app.get_pyui_entry())
             return
-        if app.get_launch_in_pyui() and script_app.run(folder, launch):
+        if app.get_launch_in_pyui() and ScriptApp.run(folder, launch):
             return
         Display.deinit_display()
         Device.get_device().run_app(folder,launch)

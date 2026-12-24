@@ -14,7 +14,8 @@ from tests.support import TestSupport
 
 TestSupport.use_pyui_config(unittest.TestCase())
 
-from apps import native_app, script_app
+from apps import native_app
+from apps.script_app import ScriptApp
 from display import sdl_backend
 from menus.games.utils import roms_list_manager, rom_select_options_builder
 from menus.games.utils.roms_list_manager import RomsListEntry
@@ -270,46 +271,46 @@ class ScriptAppTest(unittest.TestCase):
     def test_run_command_returns_the_exit_status_with_the_hosted_flag_set(self):
         out = TestSupport.temp_dir(self) / "env.txt"
         code = f"import os; open({str(out)!r}, 'w').write(os.environ.get('PYUI_HOSTS_MESSAGES', '')); raise SystemExit(3)"
-        self.assertEqual(script_app.run_command([sys.executable, "-c", code]), 3)
+        self.assertEqual(ScriptApp.run_command([sys.executable, "-c", code]), 3)
         self.assertEqual(out.read_text(), "1")
-        self.assertEqual(script_app.HOSTED_ENV, "PYUI_HOSTS_MESSAGES")
+        self.assertEqual(ScriptApp.HOSTED_ENV, "PYUI_HOSTS_MESSAGES")
         self.assertTrue(ScriptAppTest.FakeListener.instances[0].hosted)
 
     def test_without_a_port_nothing_runs(self):
         TestSupport.use_pyui_config(self, {"realtimeMessagePort": None})
-        self.assertIsNone(script_app.run_command([sys.executable, "-c", "raise SystemExit(1)"]))
+        self.assertIsNone(ScriptApp.run_command([sys.executable, "-c", "raise SystemExit(1)"]))
         self.assertEqual(ScriptAppTest.FakeListener.instances, [])
 
     def test_a_taken_port_runs_nothing(self):
         ScriptAppTest.FakeListener.bind_error = OSError("in use")
         with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
-            self.assertIsNone(script_app.run_command([sys.executable, "-c", "raise SystemExit(1)"]))
+            self.assertIsNone(ScriptApp.run_command([sys.executable, "-c", "raise SystemExit(1)"]))
         self.assertTrue(ScriptAppTest.FakeListener.instances[0].stopped)
 
     def test_run_goes_through_the_cfw_runner(self):
         runner = TestSupport.temp_dir(self) / "run_app_in_pyui.sh"
         runner.write_text("")
         TestSupport.use_pyui_config(self, {"realtimeMessagePort": 50980, "launchInPyUiCmd": str(runner)})
-        with mock.patch("apps.script_app._host", return_value=0) as host, \
+        with mock.patch.object(ScriptApp, "_host", return_value=0) as host, \
                 mock.patch("menus.main_menu.MainMenu.check_for_boxart_resizing") as resize:
-            self.assertTrue(script_app.run("/apps/X", "launch.sh", "--flag"))
-        self.assertEqual(host.call_args[0], (["/bin/sh", str(runner), "/apps/X", "launch.sh", "--flag"], "launch.sh"))
+            self.assertTrue(ScriptApp.run("/apps/X", "launch.sh", "--flag"))
+        self.assertEqual(host.call_args[0], (["sh", str(runner), "/apps/X", "launch.sh", "--flag"], "launch.sh"))
         resize.assert_called_once()
 
     def test_run_without_a_runner_or_a_port(self):
         TestSupport.use_pyui_config(self, {"launchInPyUiCmd": ""})
-        self.assertFalse(script_app.run("/apps/X", "launch.sh"))
+        self.assertFalse(ScriptApp.run("/apps/X", "launch.sh"))
         runner = TestSupport.temp_dir(self) / "runner.sh"
         runner.write_text("")
         TestSupport.use_pyui_config(self, {"launchInPyUiCmd": str(runner), "realtimeMessagePort": None})
-        self.assertFalse(script_app.run("/apps/X", "launch.sh"))
+        self.assertFalse(ScriptApp.run("/apps/X", "launch.sh"))
 
     def test_launcher_environment_is_the_parents(self):
         environ = b"A=1\0PATH=/bin\0BROKEN\0"
         with mock.patch("builtins.open", mock.mock_open(read_data=environ)):
-            self.assertEqual(script_app._launcher_environment(), {"A": "1", "PATH": "/bin"})
+            self.assertEqual(ScriptApp._launcher_environment(), {"A": "1", "PATH": "/bin"})
         with mock.patch("builtins.open", side_effect=OSError()):
-            self.assertEqual(script_app._launcher_environment(), dict(os.environ))
+            self.assertEqual(ScriptApp._launcher_environment(), dict(os.environ))
 
 
 class SdlBackendTest(unittest.TestCase):

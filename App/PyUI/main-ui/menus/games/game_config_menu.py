@@ -2,7 +2,7 @@
 import os
 import shutil
 import sys
-from apps import script_app
+from apps.script_app import ScriptApp
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
@@ -131,7 +131,7 @@ class GameConfigMenu:
                 app_path = os.path.join(folder, app_path)
 
             if not (launch_option.get("launchInPyUI") is True
-                    and script_app.run(folder, app_path, miyoo_game_path)):
+                    and ScriptApp.run(folder, app_path, miyoo_game_path)):
                 Display.deinit_display()
                 Device.get_device().run_app(folder, app_path + " \"" +miyoo_game_path +"\"")
                 # TODO Once we remove the display_kill and popups from launch.sh we can remove this

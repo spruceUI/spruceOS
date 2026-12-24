@@ -92,7 +92,7 @@ class CfwSettingsMenuTest(unittest.TestCase):
         }
 
     def patch_run_command(self, fake):
-        patcher = mock.patch.object(settings_menu.script_app, "run_command", fake)
+        patcher = mock.patch.object(settings_menu.ScriptApp, "run_command", staticmethod(fake))
         patcher.start()
         self.addCleanup(patcher.stop)
 
