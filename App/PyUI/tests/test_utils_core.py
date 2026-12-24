@@ -163,7 +163,7 @@ class ProcessRunnerTest(unittest.TestCase):
             return helper()
 
         def helper():
-            return ProcessRunner.get_caller_info()
+            return ProcessRunner().get_caller_info()
 
         self.assertRegex(caller(), r"^test_utils_core\.py:\d+ in caller\(\)$")
 

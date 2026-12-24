@@ -9,7 +9,7 @@ from utils.logger import PyUiLogger
 class ProcessRunner:
     @classmethod
     def run(cls, args, check = False, timeout=None, print=False):
-        caller = ProcessRunner.get_caller_info()
+        caller = ProcessRunner().get_caller_info()
         if(print):
             PyUiLogger.get_logger().debug(f"{caller} Executing {args}")
         result = subprocess.run(args, capture_output=True, text=True, check=check, timeout=timeout)
@@ -45,8 +45,7 @@ class ProcessRunner:
 
         return ""
 
-    @staticmethod
-    def get_caller_info(skip=2):
+    def get_caller_info(self, skip=2):
         frame = inspect.stack()[skip]
         filename = os.path.basename(frame.filename)
         func_name = frame.function
