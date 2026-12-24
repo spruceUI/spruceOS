@@ -164,7 +164,7 @@ class RocknixDevice(DeviceCommon):
         return ChargeStatus.DISCONNECTED
     
     def get_app_finder(self):
-        return MiyooAppFinder()
+        return MiyooAppFinder(self.get_app_dir())
     
     def parse_favorites(self) -> list[GameEntry]:
         return self.miyoo_games_file_parser.parse_favorites()

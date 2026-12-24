@@ -764,6 +764,16 @@ class DeviceCommon(AbstractDevice):
         """A second card's ROM folder, when one is mounted."""
         return [self.SECONDARY_ROMS_DIR] if os.path.isdir(self.SECONDARY_ROMS_DIR) else []
 
+    # The card's folder of apps: App, or Apps on a card that uses that name.
+    APP_DIRS = ("/mnt/SDCARD/App/", "/mnt/SDCARD/Apps/")
+
+    def get_app_dir(self):
+        from utils.cached_exists import CachedExists
+        for app_dir in self.APP_DIRS:
+            if CachedExists.exists(app_dir):
+                return app_dir
+        return self.APP_DIRS[-1]
+
     def get_roms_dirs(self):
         """Every folder of ROM system folders: get_roms_dir(), then a second card's."""
         dirs = [self.get_roms_dir()]

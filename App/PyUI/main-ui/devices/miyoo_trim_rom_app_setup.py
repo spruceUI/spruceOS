@@ -19,4 +19,5 @@ class MiyooTrimRomAppSetup(RomAppSetup):
         return MiyooTrimCommon.get_image_for_activity(activity)
     
     def get_app_finder(self):
-        return MiyooAppFinder()
+        from devices.device import Device  # here: the devices import this module
+        return MiyooAppFinder(Device.get_device().get_app_dir())

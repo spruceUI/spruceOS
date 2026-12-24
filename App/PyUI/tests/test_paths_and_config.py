@@ -12,9 +12,6 @@ TestSupport.use_pyui_config(unittest.TestCase())
 
 import mainui
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
-from apps.muos import muos_app_config
-from apps.muos.muos_app_config import MuosAppConfig
-from apps.muos.muos_app_finder import MuosAppFinder
 from controller.controller_inputs import ControllerInput
 from devices.miyoo.device_user_config import DeviceUserConfig
 from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
@@ -232,27 +229,28 @@ class AppFoldersTest(unittest.TestCase):
         apps = MiyooAppFinder(str(folder) + os.sep).get_apps()
         self.assertEqual([a.get_label() for a in apps], ["One"])
 
-    def test_miyoo_finder_falls_back_to_apps(self):
-        with mock.patch("apps.miyoo.miyoo_app_finder.CachedExists.exists", return_value=False):
-            self.assertEqual(MiyooAppFinder().app_dir, "/mnt/SDCARD/Apps/")
-        with mock.patch("apps.miyoo.miyoo_app_finder.CachedExists.exists", return_value=True):
-            self.assertEqual(MiyooAppFinder().app_dir, "/mnt/SDCARD/App/")
+    def test_the_device_app_folder_falls_back_to_apps(self):
+        device = GameSystemFoldersTest.device()
+        with mock.patch("utils.cached_exists.CachedExists.exists", return_value=False):
+            self.assertEqual(device.get_app_dir(), "/mnt/SDCARD/Apps/")
+        with mock.patch("utils.cached_exists.CachedExists.exists", return_value=True):
+            self.assertEqual(device.get_app_dir(), "/mnt/SDCARD/App/")
 
     def test_muos_finder_and_config(self):
         folder = TestSupport.temp_dir(self)
         self.make_app(folder, "Tool", config=False, launch="#!/bin/sh\n# HELP: Does things\n# ICON: tool\n")
         self.make_app(folder, "Bare", config=False, launch="#!/bin/sh\n")
         self.make_app(folder, "NotAnApp", config=False)
-        finder = MuosAppFinder()
-        self.assertEqual(finder.app_dir, "/mnt/mmc/MUOS/application/")
+        from devices.muos.muos_device import MuosDevice
+        finder = GameSystemFoldersTest.device(MuosDevice).get_app_finder()
+        glyphs = "/opt/muos/default/MUOS/theme/active/1280x720/glyph/muxapp/"
+        self.assertEqual((finder.app_dir, finder.glyph_dir), ("/mnt/mmc/MUOS/application/", glyphs))
         finder.app_dir = str(folder)
         apps = sorted(finder.get_apps(), key=lambda a: a.get_label())
         self.assertEqual([a.get_label() for a in apps], ["Bare", "Tool"])
-        glyphs = "/opt/muos/default/MUOS/theme/active/1280x720/glyph/muxapp/"
-        self.assertEqual(muos_app_config.GLYPH_BASE, glyphs)
         self.assertEqual(apps[1].get_icon(), os.path.join(glyphs, "tool.png"))
         self.assertEqual(apps[1].get_description(), "Does things")
-        self.assertEqual(apps[0].get_icon(), glyphs + "app.png")
+        self.assertEqual(apps[0].get_icon(), os.path.join(glyphs, "app.png"))
 
 
 class CatalogueBoxArtTest(unittest.TestCase):

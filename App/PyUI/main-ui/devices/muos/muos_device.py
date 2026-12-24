@@ -202,7 +202,8 @@ class MuosDevice(DeviceCommon):
         return self.execute_based_on_muos_config("/opt/muos/device/config/battery/capacity")
 
     def get_app_finder(self):
-        return MuosAppFinder()
+        return MuosAppFinder("/mnt/mmc/MUOS/application/",
+                             "/opt/muos/default/MUOS/theme/active/1280x720/glyph/muxapp/")
     
     def parse_favorites(self) -> list[GameEntry]:
         return self.miyoo_games_file_parser.parse_favorites()
