@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-from apps import native_app
+from apps.native_app import NativeApp
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from display.display import Display
@@ -226,4 +226,4 @@ def show_progress(rom_info):
         Display.display_message(_error_message({}), duration_ms=3500)
         return
     # Inside PyUI, like the Apps menu; B comes back to this game menu.
-    native_app.run(PyUiConfig.get_cheevos_app_dir(), entry, game_id=game_id)
+    NativeApp.run(PyUiConfig.get_cheevos_app_dir(), entry, game_id=game_id)

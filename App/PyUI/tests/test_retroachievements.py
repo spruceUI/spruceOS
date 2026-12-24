@@ -250,7 +250,7 @@ class CheevosProgressTest(unittest.TestCase):
     def test_show_progress_opens_cheevos_for_the_game(self):
         self.install({"pyuiEntry": "main:run", "gameProgress": 2})
         with mock.patch.object(cheevos_progress, "identify", return_value={"status": "matched", "game_id": 11}), \
-                mock.patch.object(cheevos_progress.native_app, "run") as run:
+                mock.patch.object(cheevos_progress.NativeApp, "run") as run:
             cheevos_progress.show_progress(SimpleNamespace(rom_file_path="/roms/a.gb"))
         run.assert_called_once_with(str(self.app_dir), "main:run", game_id=11)
 
@@ -258,7 +258,7 @@ class CheevosProgressTest(unittest.TestCase):
         shown = []
         with mock.patch.object(cheevos_progress, "identify", return_value={"status": "error", "reason": "offline"}), \
                 mock.patch.object(cheevos_progress.Display, "display_message", lambda text, duration_ms=0: shown.append(text)), \
-                mock.patch.object(cheevos_progress.native_app, "run") as run:
+                mock.patch.object(cheevos_progress.NativeApp, "run") as run:
             cheevos_progress.show_progress(SimpleNamespace(rom_file_path="/roms/a.gb"))
         run.assert_not_called()
         self.assertEqual(shown, ["Connect to Wi-Fi to identify this game."])

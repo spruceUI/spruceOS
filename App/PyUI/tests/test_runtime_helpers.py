@@ -202,7 +202,7 @@ class NativeAppTest(unittest.TestCase):
         for target, value in (("apps.native_app.Display.clear_cache", lambda include_fonts=True: None),
                               ("apps.native_app.Display.display_message", lambda text, ms=0: self.messages.append(text)),
                               ("apps.native_app.Controller.clear_input_queue", lambda: None),
-                              ("apps.native_app._trim_heap", lambda: None)):
+                              ("apps.native_app.NativeApp._trim_heap", lambda: None)):
             patcher = mock.patch(target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -211,7 +211,7 @@ class NativeAppTest(unittest.TestCase):
 
     def test_runs_the_entry_point_then_unloads_the_app(self):
         import builtins
-        native_app.run(str(self.folder), "myapp_entry:start", game_id=7)
+        native_app.NativeApp.run(str(self.folder), "myapp_entry:start", game_id=7)
         self.assertEqual(builtins._pyui_test_native_call, ({"game_id": 7}, "helped"))
         for name in ("myapp_entry", "myapp_pkg", "myapp_pkg.helper"):
             self.assertNotIn(name, sys.modules)
@@ -220,21 +220,21 @@ class NativeAppTest(unittest.TestCase):
 
     def test_a_failing_app_shows_a_message_and_is_unloaded_too(self):
         with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
-            native_app.run(str(self.folder), "myapp_entry:broken")
+            native_app.NativeApp.run(str(self.folder), "myapp_entry:broken")
         self.assertEqual(self.messages, ["The app stopped after an error."])
         self.assertNotIn("myapp_entry", sys.modules)
         self.assertNotIn(str(self.folder), sys.path)
 
     def test_comes_from(self):
         module = mock.Mock(__file__=os.path.join("/a", "b", "c.py"), __path__=None)
-        self.assertTrue(native_app._comes_from(module, os.path.join("/a", "b") + os.sep))
-        self.assertFalse(native_app._comes_from(module, os.path.join("/x") + os.sep))
+        self.assertTrue(native_app.NativeApp._comes_from(module, os.path.join("/a", "b") + os.sep))
+        self.assertFalse(native_app.NativeApp._comes_from(module, os.path.join("/x") + os.sep))
         package = mock.Mock(__file__=None, __path__=[os.path.join("/a", "pkg")])
-        self.assertTrue(native_app._comes_from(package, os.path.join("/a") + os.sep))
+        self.assertTrue(native_app.NativeApp._comes_from(package, os.path.join("/a") + os.sep))
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "malloc_trim is looked up in the running C library")
     def test_trim_heap_never_raises(self):
-        native_app._trim_heap()
+        native_app.NativeApp._trim_heap()
 
 
 class ScriptAppTest(unittest.TestCase):
