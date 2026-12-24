@@ -254,27 +254,33 @@ class AppFoldersTest(unittest.TestCase):
 
 
 class CatalogueBoxArtTest(unittest.TestCase):
-    def test_muos_catalogue_folders_are_tried(self):
+    MUOS_CATALOGUES = ["/mnt/sdcard/MUOS/info/catalogue/", "/mnt/mmc/MUOS/info/catalogue/"]
+
+    def tried_paths(self, catalogue_dirs):
         from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
         builder = object.__new__(RomSelectOptionsBuilder)
         tried = []
         builder.first_existing = lambda base: tried.append(base.replace("\\", "/")) and None
-        self.use_catalogue_device()
+        TestSupport.use_device(self, mock.Mock(**{"get_game_images_folder_name.return_value": "Imgs",
+                                                   "get_roms_dir.return_value": "/mnt/SDCARD/Roms/",
+                                                   "get_box_art_catalogue_dirs.return_value": catalogue_dirs}))
         rom_info = SimpleNamespace(rom_file_path="/mnt/SDCARD/Roms/GB/Game.gb",
                                    game_system=SimpleNamespace(game_system_config=SimpleNamespace(system_name="Nintendo Game Boy")))
         with mock.patch("menus.games.utils.rom_select_options_builder.RomFileNameUtils.get_rom_name_without_extensions",
                         return_value="Game"), \
                 mock.patch("menus.games.utils.rom_select_options_builder.CachedExists.exists", return_value=False):
             self.assertIsNone(builder.get_image_path(rom_info))
-        for folder in self.expected_catalogue_folders():
-            self.assertIn(f"{folder}Nintendo Game Boy/box/Game", tried)
+        return [p for p in tried if "catalogue" in p]
 
-    def use_catalogue_device(self):
-        TestSupport.use_device(self, mock.Mock(**{"get_game_images_folder_name.return_value": "Imgs",
-                                                   "get_roms_dir.return_value": "/mnt/SDCARD/Roms/"}))
+    def test_muos_catalogue_folders_are_tried_in_order(self):
+        from devices.muos.muos_device import MuosDevice
+        dirs = GameSystemFoldersTest.device(MuosDevice).get_box_art_catalogue_dirs()
+        self.assertEqual(dirs, self.MUOS_CATALOGUES)
+        self.assertEqual(self.tried_paths(dirs), [f"{d}Nintendo Game Boy/box/Game" for d in self.MUOS_CATALOGUES])
 
-    def expected_catalogue_folders(self):
-        return ["/mnt/sdcard/MUOS/info/catalogue/", "/mnt/mmc/MUOS/info/catalogue/"]
+    def test_other_devices_have_no_catalogue(self):
+        self.assertEqual(GameSystemFoldersTest.device().get_box_art_catalogue_dirs(), [])
+        self.assertEqual(self.tried_paths([]), [])
 
 
 class LaunchOptionTest(unittest.TestCase):

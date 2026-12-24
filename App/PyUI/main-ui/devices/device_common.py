@@ -774,6 +774,10 @@ class DeviceCommon(AbstractDevice):
                 return app_dir
         return self.APP_DIRS[-1]
 
+    def get_box_art_catalogue_dirs(self):
+        """Folders of the firmware's own box art, by system, that PyUI also looks in."""
+        return []
+
     def get_roms_dirs(self):
         """Every folder of ROM system folders: get_roms_dir(), then a second card's."""
         dirs = [self.get_roms_dir()]

@@ -254,29 +254,18 @@ class RomSelectOptionsBuilder:
         if path:
             return path
 
-        # muOS SD2
-        path = self.first_existing(
-            os.path.join(
-                "/mnt/sdcard/MUOS/info/catalogue/",
-                rom_info.game_system.game_system_config.system_name,
-                "box",
-                base_name
+        # The device's own box art catalogues (muOS's, on each card)
+        for catalogue_dir in Device.get_device().get_box_art_catalogue_dirs():
+            path = self.first_existing(
+                os.path.join(
+                    catalogue_dir,
+                    rom_info.game_system.game_system_config.system_name,
+                    "box",
+                    base_name
+                )
             )
-        )
-        if path:
-            return path
-
-        # muOS SD1
-        path = self.first_existing(
-            os.path.join(
-                "/mnt/mmc/MUOS/info/catalogue/",
-                rom_info.game_system.game_system_config.system_name,
-                "box",
-                base_name
-            )
-        )
-        if path:
-            return path
+            if path:
+                return path
 
         # ES format
         path = self.first_existing(

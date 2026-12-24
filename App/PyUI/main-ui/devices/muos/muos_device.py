@@ -261,6 +261,10 @@ class MuosDevice(DeviceCommon):
     
     def get_roms_dir(self):
         return "/mnt/union/ROMS/"
+
+    def get_box_art_catalogue_dirs(self):
+        # muOS's catalogue, on the second card and then the first.
+        return ["/mnt/sdcard/MUOS/info/catalogue/", "/mnt/mmc/MUOS/info/catalogue/"]
     
     
     def screen_width(self):
