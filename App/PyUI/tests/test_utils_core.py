@@ -9,12 +9,10 @@ from tests.support import TestSupport
 
 from devices.utils import process_runner
 from devices.utils.process_runner import ProcessRunner
-from display import resize_type
 from display.resize_type import ResizeType
 from utils.progress_bar_geometry import ProgressBarGeometry
 from utils import throttle
 from utils.time_logger import TimeLogger
-from views import view_type
 from views.view_type import ViewType
 
 
@@ -186,23 +184,23 @@ class EnumStepperTest(unittest.TestCase):
     def test_view_type_skips_popup_by_default_and_wraps(self):
         self.assertEqual([v.name for v in ViewType],
                          ["ICON_AND_DESC", "FULLSCREEN_GRID", "GRID", "TEXT_AND_IMAGE", "TEXT_ONLY", "POPUP", "CAROUSEL"])
-        self.assertEqual(view_type.get_next_view_type(ViewType.TEXT_ONLY, 1), ViewType.CAROUSEL)
-        self.assertEqual(view_type.get_next_view_type(ViewType.CAROUSEL, 1), ViewType.ICON_AND_DESC)
-        self.assertEqual(view_type.get_next_view_type(ViewType.ICON_AND_DESC, -1), ViewType.CAROUSEL)
+        self.assertEqual(ViewType.get_next(ViewType.TEXT_ONLY, 1), ViewType.CAROUSEL)
+        self.assertEqual(ViewType.get_next(ViewType.CAROUSEL, 1), ViewType.ICON_AND_DESC)
+        self.assertEqual(ViewType.get_next(ViewType.ICON_AND_DESC, -1), ViewType.CAROUSEL)
 
     def test_view_type_with_an_explicit_exclusion(self):
-        self.assertEqual(view_type.get_next_view_type(ViewType.TEXT_ONLY, 1, []), ViewType.POPUP)
-        self.assertEqual(view_type.get_next_view_type(ViewType.GRID, 1, [ViewType.TEXT_AND_IMAGE]), ViewType.TEXT_ONLY)
+        self.assertEqual(ViewType.get_next(ViewType.TEXT_ONLY, 1, []), ViewType.POPUP)
+        self.assertEqual(ViewType.get_next(ViewType.GRID, 1, [ViewType.TEXT_AND_IMAGE]), ViewType.TEXT_ONLY)
         with self.assertRaises(ValueError):
-            view_type.get_next_view_type(ViewType.POPUP, 1)
+            ViewType.get_next(ViewType.POPUP, 1)
 
     def test_resize_type(self):
         self.assertEqual([r.name for r in ResizeType], ["FIT", "ZOOM", "NONE"])
-        self.assertEqual(resize_type.get_next_resize_type(ResizeType.NONE, 1), ResizeType.FIT)
-        self.assertEqual(resize_type.get_next_resize_type(ResizeType.FIT, -1), ResizeType.NONE)
-        self.assertEqual(resize_type.get_next_resize_type(ResizeType.FIT, 1, [ResizeType.ZOOM]), ResizeType.NONE)
+        self.assertEqual(ResizeType.get_next(ResizeType.NONE, 1), ResizeType.FIT)
+        self.assertEqual(ResizeType.get_next(ResizeType.FIT, -1), ResizeType.NONE)
+        self.assertEqual(ResizeType.get_next(ResizeType.FIT, 1, [ResizeType.ZOOM]), ResizeType.NONE)
         with self.assertRaises(ValueError):
-            resize_type.get_next_resize_type(ResizeType.ZOOM, 1, [ResizeType.ZOOM])
+            ResizeType.get_next(ResizeType.ZOOM, 1, [ResizeType.ZOOM])
 
 
 class ProgressBarGeometryTest(unittest.TestCase):

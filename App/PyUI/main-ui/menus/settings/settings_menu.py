@@ -18,7 +18,7 @@ from utils.user_prompt import UserPrompt
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
-from views.view_type import ViewType, get_next_view_type
+from views.view_type import ViewType
 from menus.common.bottom_bar import BottomBarHint
 from abc import ABC, abstractmethod
 
@@ -500,9 +500,9 @@ class SettingsMenu(ABC):
     
     def change_view_type(self, input, get_view_type_func, set_view_type_func):
         if input == ControllerInput.DPAD_LEFT:
-            next_view_type = get_next_view_type(get_view_type_func(), -1)
+            next_view_type = ViewType.get_next(get_view_type_func(), -1)
         elif input == ControllerInput.DPAD_RIGHT:
-            next_view_type = get_next_view_type(get_view_type_func(), +1)
+            next_view_type = ViewType.get_next(get_view_type_func(), +1)
         else:
             return  # No change for other inputs
 

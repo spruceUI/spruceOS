@@ -1,5 +1,5 @@
 
-from display.resize_type import get_next_resize_type
+from display.resize_type import ResizeType
 from menus.language.language import Language
 from menus.settings.theme.theme_settings_menu_common import ThemeSettingsMenuCommon
 from themes.theme import Theme
@@ -67,7 +67,7 @@ class ThemeSettingsSystemSelectMenu(ThemeSettingsMenuCommon):
                     primary_text=Language.img_mode(),
                     get_value_func=Theme.get_grid_system_selected_resize_type,
                     set_value_func=Theme.set_grid_system_selected_resize_type,
-                    get_next_enum_type=get_next_resize_type,
+                    get_next_enum_type=ResizeType.get_next,
                     enum_section="resizeTypes"
                 )
             ) 
@@ -103,7 +103,7 @@ class ThemeSettingsSystemSelectMenu(ThemeSettingsMenuCommon):
                     primary_text=Language.label("resizeType", "Resize Type"),
                     get_value_func=Theme.get_full_screen_grid_system_select_menu_resize_type,
                     set_value_func=Theme.set_full_screen_grid_system_select_menu_resize_type,
-                    get_next_enum_type=get_next_resize_type,
+                    get_next_enum_type=ResizeType.get_next,
                     enum_section="resizeTypes"
                 )
             )                
@@ -165,7 +165,7 @@ class ThemeSettingsSystemSelectMenu(ThemeSettingsMenuCommon):
                                     primary_text=Language.label("imageResizeType", "Image Resize Type"),
                                     get_value_func=Theme.get_carousel_system_resize_type,
                                     set_value_func=Theme.set_carousel_system_resize_type,
-                                    get_next_enum_type=get_next_resize_type,
+                                    get_next_enum_type=ResizeType.get_next,
                                     enum_section="resizeTypes"
                                 )               
             )

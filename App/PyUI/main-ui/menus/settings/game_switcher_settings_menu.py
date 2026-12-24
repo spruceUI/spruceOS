@@ -1,13 +1,13 @@
 
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
-from display.resize_type import ResizeType, get_next_resize_type
+from display.resize_type import ResizeType
 from menus.settings import settings_menu
 from themes.theme import Theme
 from utils.consts import GAME_SWITCHER
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
-from views.view_type import ViewType, get_next_view_type
+from views.view_type import ViewType
 
 
 from menus.language.language import Language
@@ -83,7 +83,7 @@ class GameSwitcherSettingsMenu(settings_menu.SettingsMenu):
                 primary_text=Language.view_type(),
                 get_value_func=Theme.get_view_type_for_game_switcher,
                 set_value_func=Theme.set_view_type_for_game_switcher,
-                get_next_enum_type=get_next_view_type,
+                get_next_enum_type=ViewType.get_next,
                 enum_section="viewTypes"
             )
         )
@@ -94,7 +94,7 @@ class GameSwitcherSettingsMenu(settings_menu.SettingsMenu):
                     primary_text=Language.full_screen_resize_type(),
                     get_value_func=Theme.get_resize_type_for_game_switcher,
                     set_value_func=Theme.set_resize_type_for_game_switcher,
-                    get_next_enum_type=get_next_resize_type,
+                    get_next_enum_type=ResizeType.get_next,
                     enum_section="resizeTypes"
                 )
             )
