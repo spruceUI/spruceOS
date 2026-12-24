@@ -152,3 +152,10 @@ git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' ':!App/PyUI/main-ui/devices' 
 git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' ':!App/PyUI/main-ui/mainui.py' ':!App/PyUI/main-ui/desktop.py' | grep -nE '^\+(def |\s*@(staticmethod|classmethod))'
 ```
 All three must print nothing, unless the user has agreed to an exception.
+
+CI runs the same checks on every pull request (`.github/scripts/pyui_rules.py`, from the
+`pyui` job in `.github/workflows/pr-checks.yml`), plus the unit tests. You can run them
+yourself from the repo root: `python .github/scripts/pyui_rules.py <base> HEAD`. For rule 3
+it checks the whole tree against `.github/pyui-rule3-allowlist.txt`. **Never edit that
+allowlist**, not even to make the check pass: for now only a human maintainer changes it. If
+the check fails, change the code to use instances.
