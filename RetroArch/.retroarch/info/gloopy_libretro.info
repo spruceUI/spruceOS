@@ -6,7 +6,7 @@ corename = "Gloopy"
 categories = "Emulator"
 license = "GPLv3"
 permissions = ""
-display_version = "1.2.0"
+display_version = "1.4.0"
 
 # Hardware Information
 manufacturer = "Casio"
@@ -29,13 +29,14 @@ hw_render = "false"
 needs_fullpath = "false"
 disk_control = "false"
 is_experimental = "false"
+description = "Casio Loopy emulator, a hard fork of LoopyMSE adapted to libretro. Emulates the console with CPU, bus and video timing measured on real hardware, the seal sticker printer (saved as PNG or BMP), the Loopy Mouse and the Wanwan Aijou Monogatari expansion audio."
 
 # Firmware / BIOS
 firmware_count = 2
 firmware0_desc = "loopy_bios.bin (Casio Loopy BIOS)"
 firmware0_path = "loopy_bios.bin"
-firmware0_opt = "false"
+firmware0_opt = "true"
 firmware1_desc = "loopy_soundbios.bin (Casio Loopy Sound BIOS)"
 firmware1_path = "loopy_soundbios.bin"
 firmware1_opt = "true"
-notes = "(!) loopy_bios.bin (md5): required|(!) loopy_soundbios.bin (md5): optional, needed for sound emulation|Wanwan Aijou Monogatari expansion PCM audio requires .wav files in a 'pcm' directory next to the ROM.|Gloopy is a fork of LoopyMSE by PSI and kasami."
+notes = "Original BIOS files are optional but highly recommended. If the original files are absent, Gloopy will fall back to its built-in BIOS and sound BIOS.|(!) loopy_bios.bin (md5): d527e3ed1bf9bd0661154c202a65c5bd|(!) loopy_soundbios.bin (md5): c0f1c899c9ca098663d046d60779711d|Wanwan Aijou Monogatari expansion PCM audio requires .wav files in a 'pcm' directory next to the ROM.|Gloopy is a fork of LoopyMSE by PSI, kasami and partlyhuman."
