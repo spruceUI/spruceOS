@@ -6,10 +6,10 @@ from display import sdl_backend
 
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from devices.charge.charge_status import ChargeStatus
-from devices.desktop.desktop_capture import capture_frame
+from devices.desktop.desktop_capture import DesktopCapture
 from devices.desktop.desktop_controller_interface import DesktopControllerInterface, DesktopQuit
 from devices.desktop.desktop_options import DesktopOptions
-from devices.desktop.desktop_script import format_script
+from devices.desktop.desktop_script import DesktopScript
 from devices.device_common import DeviceCommon
 from devices.miyoo.device_user_config import DeviceUserConfig
 from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
@@ -95,11 +95,11 @@ class DesktopDevice(DeviceCommon):
     def save_screenshot(self, name):
         """Save the frame on screen as <shots>/<name>.png (script shot: steps and F8)."""
         path = self.options.shots / f"{name}.png"
-        capture_frame(path)
+        DesktopCapture.capture_frame(path)
         PyUiLogger.get_logger().info(f"Captured {path}")
 
     def take_snapshot(self, path):
-        capture_frame(path)
+        DesktopCapture.capture_frame(path)
         return path
 
     # The panel settings are saved like on a handheld, and not applied.
@@ -141,7 +141,7 @@ class DesktopDevice(DeviceCommon):
         return self.controller_interface
 
     def _save_script_progress(self, steps):
-        self.options.script_state.write_text(format_script(steps), encoding="utf-8")
+        self.options.script_state.write_text(DesktopScript.format_script(steps), encoding="utf-8")
 
     def map_digital_input(self, sdl_input):
         return None

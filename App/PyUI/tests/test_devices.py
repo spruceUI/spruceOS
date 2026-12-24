@@ -551,7 +551,7 @@ class DesktopCaptureTest(unittest.TestCase):
     def test_needs_the_display(self):
         from display.display import Display
         with mock.patch.object(Display, "renderer", None), self.assertRaises(desktop_capture.CaptureError):
-            desktop_capture.capture_frame(str(TestSupport.temp_dir(self) / "x.png"))
+            desktop_capture.DesktopCapture.capture_frame(str(TestSupport.temp_dir(self) / "x.png"))
 
     def test_captures_the_render_target(self):
         from display.display import Display
@@ -561,10 +561,10 @@ class DesktopCaptureTest(unittest.TestCase):
         renderer = sdl2.SDL_CreateRenderer(window, -1, sdl2.SDL_RENDERER_SOFTWARE)
         self.addCleanup(sdl2.SDL_DestroyWindow, window)
         self.addCleanup(sdl2.SDL_DestroyRenderer, renderer)
-        self.assertEqual(desktop_capture._target_size(renderer), (32, 24))
+        self.assertEqual(desktop_capture.DesktopCapture._target_size(renderer), (32, 24))
         path = TestSupport.temp_dir(self) / "shots" / "frame.png"
         with mock.patch.object(Display, "renderer", SimpleNamespace(sdlrenderer=renderer)):
-            desktop_capture.capture_frame(str(path))
+            desktop_capture.DesktopCapture.capture_frame(str(path))
         self.assertEqual(path.read_bytes()[:4], b"\x89PNG")
 
 

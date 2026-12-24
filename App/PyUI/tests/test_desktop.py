@@ -14,23 +14,23 @@ from devices.desktop.desktop_script import Capture, Press, ScriptError, Wait
 
 class DesktopScriptTest(unittest.TestCase):
     def test_parses_buttons_shots_and_waits(self):
-        steps = desktop_script.parse_script(" Down, a ,, shot:games , wait:12, MENU")
+        steps = desktop_script.DesktopScript.parse_script(" Down, a ,, shot:games , wait:12, MENU")
         self.assertEqual(steps, [Press("DPAD_DOWN"), Press("A"), Capture("games"), Wait(12), Press("MENU")])
 
     def test_empty_script_has_no_steps(self):
-        self.assertEqual(desktop_script.parse_script(""), [])
-        self.assertEqual(desktop_script.parse_script(None), [])
+        self.assertEqual(desktop_script.DesktopScript.parse_script(""), [])
+        self.assertEqual(desktop_script.DesktopScript.parse_script(None), [])
 
     def test_every_button_round_trips(self):
-        text = ",".join(desktop_script.BUTTONS) + ",shot:x,wait:3"
-        steps = desktop_script.parse_script(text)
-        self.assertEqual(desktop_script.format_script(steps), text)
-        self.assertEqual(desktop_script.parse_script(desktop_script.format_script(steps)), steps)
+        text = ",".join(desktop_script.DesktopScript.BUTTONS) + ",shot:x,wait:3"
+        steps = desktop_script.DesktopScript.parse_script(text)
+        self.assertEqual(desktop_script.DesktopScript.format_script(steps), text)
+        self.assertEqual(desktop_script.DesktopScript.parse_script(desktop_script.DesktopScript.format_script(steps)), steps)
 
     def test_rejects_bad_tokens(self):
         for text in ("jump", "wait:0", "wait:x", "wait:", "shot:", "shot:a/b", "shot:a\\b"):
             with self.subTest(text=text), self.assertRaises(ScriptError):
-                desktop_script.parse_script(text)
+                desktop_script.DesktopScript.parse_script(text)
 
     def test_script_error_is_a_value_error(self):
         self.assertTrue(issubclass(ScriptError, ValueError))
@@ -38,24 +38,24 @@ class DesktopScriptTest(unittest.TestCase):
 
 class DesktopOptionsTest(unittest.TestCase):
     def test_parse_resolution(self):
-        self.assertEqual(desktop_options.parse_resolution("752X560"), (752, 560))
+        self.assertEqual(desktop_options.DesktopOptions.parse_resolution("752X560"), (752, 560))
         for text in ("640", "0x480", "axb", "640x-1"):
             with self.subTest(text=text), self.assertRaises(ValueError):
-                desktop_options.parse_resolution(text)
+                desktop_options.DesktopOptions.parse_resolution(text)
 
     def test_defaults_point_at_this_checkout(self):
-        root = desktop_options.SPRUCE_ROOT
+        root = desktop_options.DesktopOptions.SPRUCE_ROOT
         self.assertTrue((root / "App" / "PyUI" / "main-ui" / "mainui.py").is_file())
-        self.assertEqual(desktop_options.DEFAULT_DATA_DIR, Path.home() / ".pyui-desktop")
+        self.assertEqual(desktop_options.DesktopOptions.DEFAULT_DATA_DIR, Path.home() / ".pyui-desktop")
 
     def test_from_environ_defaults(self):
         options = DesktopOptions.from_environ({})
         self.assertEqual((options.width, options.height, options.scale), (640, 480, 1))
         self.assertFalse(options.headless)
-        self.assertEqual(options.sdcard, desktop_options.SPRUCE_ROOT)
-        self.assertEqual(options.roms, desktop_options.SPRUCE_ROOT / "Roms")
-        self.assertEqual(options.data, desktop_options.DEFAULT_DATA_DIR)
-        self.assertEqual(options.shots, desktop_options.DEFAULT_DATA_DIR / "screenshots" / "640x480")
+        self.assertEqual(options.sdcard, desktop_options.DesktopOptions.SPRUCE_ROOT)
+        self.assertEqual(options.roms, desktop_options.DesktopOptions.SPRUCE_ROOT / "Roms")
+        self.assertEqual(options.data, desktop_options.DesktopOptions.DEFAULT_DATA_DIR)
+        self.assertEqual(options.shots, desktop_options.DesktopOptions.DEFAULT_DATA_DIR / "screenshots" / "640x480")
         self.assertIsNone(options.script_state)
 
     def test_from_environ_reads_every_variable(self):
@@ -97,8 +97,8 @@ class DesktopLauncherTest(unittest.TestCase):
         args, rest = desktop.parse_arguments(["--res", "752x560", "--script", "a", "-msgDisplay", "Hi"])
         self.assertEqual(args.res, "752x560")
         self.assertEqual(rest, ["-msgDisplay", "Hi"])
-        self.assertEqual(args.sdcard, desktop_options.SPRUCE_ROOT)
-        self.assertEqual(args.data, desktop_options.DEFAULT_DATA_DIR)
+        self.assertEqual(args.sdcard, desktop_options.DesktopOptions.SPRUCE_ROOT)
+        self.assertEqual(args.data, desktop_options.DesktopOptions.DEFAULT_DATA_DIR)
 
     def test_parse_arguments_rejects_bad_input(self):
         for argv in (["--res", "big"], ["--script", "jump"], ["--headless"], ["--scale", "0"]):

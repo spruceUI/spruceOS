@@ -13,8 +13,8 @@ import time
 import warnings
 from pathlib import Path
 
-from devices.desktop.desktop_options import DEFAULT_DATA_DIR, SPRUCE_ROOT, DesktopOptions, parse_resolution
-from devices.desktop.desktop_script import ScriptError, parse_script
+from devices.desktop.desktop_options import DesktopOptions
+from devices.desktop.desktop_script import ScriptError, DesktopScript
 
 SD_ROOT = DesktopOptions.DEVICE_SD_ROOT
 # Keys of py-ui-config.json that are left out on the desktop: the CFW's scripts and lists of
@@ -47,11 +47,11 @@ def parse_arguments(argv):
     parser.add_argument("--theme", help="theme folder name; kept for later runs")
     parser.add_argument("--themes", type=Path,
                         help="folder of themes (default <sdcard>/Themes); kept for later runs")
-    parser.add_argument("--sdcard", type=Path, default=SPRUCE_ROOT,
+    parser.add_argument("--sdcard", type=Path, default=DesktopOptions.SPRUCE_ROOT,
                         help="read-only SD card: App/, Emu/, Themes/ (default: this SpruceOS checkout)")
     parser.add_argument("--roms", type=Path, help="ROMs folder (default <sdcard>/Roms)")
-    parser.add_argument("--data", type=Path, default=DEFAULT_DATA_DIR,
-                        help=f"where PyUI writes: Saves/, Collections/, logs/ (default {DEFAULT_DATA_DIR})")
+    parser.add_argument("--data", type=Path, default=DesktopOptions.DEFAULT_DATA_DIR,
+                        help=f"where PyUI writes: Saves/, Collections/, logs/ (default {DesktopOptions.DEFAULT_DATA_DIR})")
     parser.add_argument("--script", default="",
                         help='button presses to play, e.g. "down,a,shot:games,wait:12,b"')
     parser.add_argument("--headless", action="store_true",
@@ -60,8 +60,8 @@ def parse_arguments(argv):
     parser.add_argument("--out", type=Path, help="folder for screenshots (default <data>/screenshots/<WxH>)")
     args, mainui_args = parser.parse_known_args(argv)
     try:
-        parse_resolution(args.res)
-        script = parse_script(args.script)
+        DesktopOptions.parse_resolution(args.res)
+        script = DesktopScript.parse_script(args.script)
     except (ValueError, ScriptError) as e:
         parser.error(str(e))
     if args.headless and not script:
