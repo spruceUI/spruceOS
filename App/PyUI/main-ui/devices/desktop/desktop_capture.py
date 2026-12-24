@@ -12,8 +12,7 @@ class CaptureError(RuntimeError):
 
 
 class DesktopCapture:
-    @staticmethod
-    def capture_frame(path):
+    def capture_frame(self, path):
         """Save the frame PyUI last presented to path as a PNG, at the logical resolution.
 
         PyUI draws into an off-screen canvas and sets it back as the render target after
@@ -22,7 +21,7 @@ class DesktopCapture:
         if Display.renderer is None:
             raise CaptureError("PyUI's display is not initialised")
         renderer = Display.renderer.sdlrenderer
-        width, height = DesktopCapture._target_size(renderer)
+        width, height = self._target_size(renderer)
         pixel_format = sdl2.SDL_PIXELFORMAT_ARGB8888
         surface = sdl2.SDL_CreateRGBSurfaceWithFormat(0, width, height, 32, pixel_format)
         if not surface:
@@ -37,8 +36,7 @@ class DesktopCapture:
         finally:
             sdl2.SDL_FreeSurface(surface)
 
-    @staticmethod
-    def _target_size(renderer):
+    def _target_size(self, renderer):
         width, height = ctypes.c_int(), ctypes.c_int()
         target = sdl2.SDL_GetRenderTarget(renderer)
         if target:

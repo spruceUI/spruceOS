@@ -5,6 +5,34 @@ from pathlib import Path
 from devices.desktop.desktop_script import DesktopScript
 
 
+class DesktopResolution:
+    """A screen size written WIDTHxHEIGHT."""
+
+    def parse(self, text):
+        """"640x480" -> (640, 480)."""
+        try:
+            width, height = (int(part) for part in text.lower().split("x"))
+        except ValueError:
+            raise ValueError(f"expected WIDTHxHEIGHT, got {text!r}") from None
+        if width <= 0 or height <= 0:
+            raise ValueError(f"expected WIDTHxHEIGHT, got {text!r}")
+        return width, height
+
+
+class DesktopEnviron:
+    """Reads the PYUI_DESKTOP_* settings out of an environment."""
+
+    def __init__(self, environ):
+        self.environ = environ
+
+    def flag(self, name):
+        return self.environ.get(name, "").strip().lower() in ("1", "true", "yes")
+
+    def path(self, name, default):
+        value = self.environ.get(name)
+        return Path(value).expanduser().resolve() if value else default
+
+
 @dataclass(frozen=True)
 class DesktopOptions:
     """How the DESKTOP device runs.
@@ -42,17 +70,18 @@ class DesktopOptions:
     @classmethod
     def from_environ(cls, environ=None):
         environ = os.environ if environ is None else environ
-        width, height = DesktopOptions.parse_resolution(environ.get("PYUI_DESKTOP_RES", "640x480"))
+        settings = DesktopEnviron(environ)
+        width, height = DesktopResolution().parse(environ.get("PYUI_DESKTOP_RES", "640x480"))
         scale = int(environ.get("PYUI_DESKTOP_SCALE", "1"))
         if scale < 1:
             raise ValueError(f"PYUI_DESKTOP_SCALE must be 1 or more, got {scale}")
-        headless = DesktopOptions._flag(environ, "PYUI_DESKTOP_HEADLESS")
-        script = tuple(DesktopScript.parse_script(environ.get("PYUI_DESKTOP_SCRIPT", "")))
+        headless = settings.flag("PYUI_DESKTOP_HEADLESS")
+        script = tuple(DesktopScript().parse_script(environ.get("PYUI_DESKTOP_SCRIPT", "")))
         if headless and not script:
             # Nothing would ever press a button: it would wait for input forever.
             raise ValueError("PYUI_DESKTOP_HEADLESS needs a PYUI_DESKTOP_SCRIPT")
-        sdcard = DesktopOptions._path(environ, "PYUI_DESKTOP_SDCARD", DesktopOptions.SPRUCE_ROOT)
-        data = DesktopOptions._path(environ, "PYUI_DESKTOP_DATA", DesktopOptions.DEFAULT_DATA_DIR)
+        sdcard = settings.path("PYUI_DESKTOP_SDCARD", DesktopOptions.SPRUCE_ROOT)
+        data = settings.path("PYUI_DESKTOP_DATA", DesktopOptions.DEFAULT_DATA_DIR)
         return cls(
             width=width,
             height=height,
@@ -60,30 +89,10 @@ class DesktopOptions:
             theme=environ.get("PYUI_DESKTOP_THEME") or None,
             headless=headless,
             script=script,
-            exit_after_script=headless or DesktopOptions._flag(environ, "PYUI_DESKTOP_EXIT_AFTER_SCRIPT"),
+            exit_after_script=headless or settings.flag("PYUI_DESKTOP_EXIT_AFTER_SCRIPT"),
             sdcard=sdcard,
-            roms=DesktopOptions._path(environ, "PYUI_DESKTOP_ROMS", sdcard / "Roms"),
+            roms=settings.path("PYUI_DESKTOP_ROMS", sdcard / "Roms"),
             data=data,
-            shots=DesktopOptions._path(environ, "PYUI_DESKTOP_SHOTS", data / "screenshots" / f"{width}x{height}"),
-            script_state=DesktopOptions._path(environ, "PYUI_DESKTOP_SCRIPT_STATE", None),
+            shots=settings.path("PYUI_DESKTOP_SHOTS", data / "screenshots" / f"{width}x{height}"),
+            script_state=settings.path("PYUI_DESKTOP_SCRIPT_STATE", None),
         )
-
-    @staticmethod
-    def parse_resolution(text):
-        """"640x480" -> (640, 480)."""
-        try:
-            width, height = (int(part) for part in text.lower().split("x"))
-        except ValueError:
-            raise ValueError(f"expected WIDTHxHEIGHT, got {text!r}") from None
-        if width <= 0 or height <= 0:
-            raise ValueError(f"expected WIDTHxHEIGHT, got {text!r}")
-        return width, height
-
-    @staticmethod
-    def _flag(environ, name):
-        return environ.get(name, "").strip().lower() in ("1", "true", "yes")
-
-    @staticmethod
-    def _path(environ, name, default):
-        value = environ.get(name)
-        return Path(value).expanduser().resolve() if value else default

@@ -13,7 +13,7 @@ import time
 import warnings
 from pathlib import Path
 
-from devices.desktop.desktop_options import DesktopOptions
+from devices.desktop.desktop_options import DesktopOptions, DesktopResolution
 from devices.desktop.desktop_script import ScriptError, DesktopScript
 
 SD_ROOT = DesktopOptions.DEVICE_SD_ROOT
@@ -60,8 +60,8 @@ def parse_arguments(argv):
     parser.add_argument("--out", type=Path, help="folder for screenshots (default <data>/screenshots/<WxH>)")
     args, mainui_args = parser.parse_known_args(argv)
     try:
-        DesktopOptions.parse_resolution(args.res)
-        script = DesktopScript.parse_script(args.script)
+        DesktopResolution().parse(args.res)
+        script = DesktopScript().parse_script(args.script)
     except (ValueError, ScriptError) as e:
         parser.error(str(e))
     if args.headless and not script:

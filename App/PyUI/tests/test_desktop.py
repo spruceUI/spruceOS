@@ -14,23 +14,23 @@ from devices.desktop.desktop_script import Capture, Press, ScriptError, Wait
 
 class DesktopScriptTest(unittest.TestCase):
     def test_parses_buttons_shots_and_waits(self):
-        steps = desktop_script.DesktopScript.parse_script(" Down, a ,, shot:games , wait:12, MENU")
+        steps = desktop_script.DesktopScript().parse_script(" Down, a ,, shot:games , wait:12, MENU")
         self.assertEqual(steps, [Press("DPAD_DOWN"), Press("A"), Capture("games"), Wait(12), Press("MENU")])
 
     def test_empty_script_has_no_steps(self):
-        self.assertEqual(desktop_script.DesktopScript.parse_script(""), [])
-        self.assertEqual(desktop_script.DesktopScript.parse_script(None), [])
+        self.assertEqual(desktop_script.DesktopScript().parse_script(""), [])
+        self.assertEqual(desktop_script.DesktopScript().parse_script(None), [])
 
     def test_every_button_round_trips(self):
         text = ",".join(desktop_script.DesktopScript.BUTTONS) + ",shot:x,wait:3"
-        steps = desktop_script.DesktopScript.parse_script(text)
-        self.assertEqual(desktop_script.DesktopScript.format_script(steps), text)
-        self.assertEqual(desktop_script.DesktopScript.parse_script(desktop_script.DesktopScript.format_script(steps)), steps)
+        steps = desktop_script.DesktopScript().parse_script(text)
+        self.assertEqual(desktop_script.DesktopScript().format_script(steps), text)
+        self.assertEqual(desktop_script.DesktopScript().parse_script(desktop_script.DesktopScript().format_script(steps)), steps)
 
     def test_rejects_bad_tokens(self):
         for text in ("jump", "wait:0", "wait:x", "wait:", "shot:", "shot:a/b", "shot:a\\b"):
             with self.subTest(text=text), self.assertRaises(ScriptError):
-                desktop_script.DesktopScript.parse_script(text)
+                desktop_script.DesktopScript().parse_script(text)
 
     def test_script_error_is_a_value_error(self):
         self.assertTrue(issubclass(ScriptError, ValueError))
@@ -38,10 +38,10 @@ class DesktopScriptTest(unittest.TestCase):
 
 class DesktopOptionsTest(unittest.TestCase):
     def test_parse_resolution(self):
-        self.assertEqual(desktop_options.DesktopOptions.parse_resolution("752X560"), (752, 560))
+        self.assertEqual(desktop_options.DesktopResolution().parse("752X560"), (752, 560))
         for text in ("640", "0x480", "axb", "640x-1"):
             with self.subTest(text=text), self.assertRaises(ValueError):
-                desktop_options.DesktopOptions.parse_resolution(text)
+                desktop_options.DesktopResolution().parse(text)
 
     def test_defaults_point_at_this_checkout(self):
         root = desktop_options.DesktopOptions.SPRUCE_ROOT

@@ -24,8 +24,7 @@ class DesktopScript:
 
     _WAIT_PREFIX = "wait:"
 
-    @staticmethod
-    def parse_script(text):
+    def parse_script(self, text):
         """Parse "down, down, a, shot:game_select, wait:12" into Press/Capture/Wait steps.
 
         Tokens are button names (BUTTONS, case-insensitive), shot:<name> captures and
@@ -54,8 +53,7 @@ class DesktopScript:
             steps.append(Press(button))
         return steps
 
-    @staticmethod
-    def format_script(steps):
+    def format_script(self, steps):
         """Steps back as script text: parse_script(format_script(steps)) == steps."""
         tokens = {button: token for token, button in DesktopScript.BUTTONS.items()}
         text = []
