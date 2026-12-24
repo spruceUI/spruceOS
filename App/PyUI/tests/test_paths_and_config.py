@@ -79,6 +79,8 @@ class SharedSystemConfigTest(unittest.TestCase):
     def setUp(self):
         self.path = TestSupport.temp_dir(self) / "Saves" / "shared" / "shared-system.json"
         self.use_shared_path(str(self.path))
+        # The shared file needs no device file: skip the constructor, which reads one.
+        self.config = object.__new__(DeviceUserConfig)
 
     def use_shared_path(self, path):
         patcher = mock.patch.object(DeviceUserConfig, "SHARED_CONFIG_PATH", path)
@@ -86,30 +88,30 @@ class SharedSystemConfigTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_write_then_read(self):
-        DeviceUserConfig._write_shared({"timezone": "Europe/Paris"})
+        self.config._write_shared({"timezone": "Europe/Paris"})
         self.assertEqual(json.loads(self.path.read_text()), {"timezone": "Europe/Paris"})
-        self.assertEqual(DeviceUserConfig._read_shared(), {"timezone": "Europe/Paris"})
+        self.assertEqual(self.config._read_shared(), {"timezone": "Europe/Paris"})
 
     def test_the_path_comes_from_sharedSystemConfig(self):
         other = TestSupport.temp_dir(self) / "card-wide.json"
         self.use_shared_path(None)
         TestSupport.use_pyui_config(self, {"sharedSystemConfig": str(other)})
-        DeviceUserConfig._write_shared({"timezone": "UTC"})
+        self.config._write_shared({"timezone": "UTC"})
         self.assertEqual(json.loads(other.read_text()), {"timezone": "UTC"})
         self.assertFalse(self.path.exists())
 
     def test_missing_or_broken_file_reads_as_empty(self):
-        self.assertEqual(DeviceUserConfig._read_shared(), {})
+        self.assertEqual(self.config._read_shared(), {})
         self.path.parent.mkdir(parents=True)
         self.path.write_text("{broken")
-        self.assertEqual(DeviceUserConfig._read_shared(), {})
+        self.assertEqual(self.config._read_shared(), {})
 
     def test_time_zone_is_adopted_from_the_device_file(self):
         config = object.__new__(DeviceUserConfig)
         config.config, config.filepath = {"timezone": "Asia/Tokyo"}, "device.json"
         with mock.patch.object(DeviceUserConfig, "save_config", create=True):
             self.assertEqual(config.get_timezone(), "Asia/Tokyo")
-        self.assertEqual(DeviceUserConfig._read_shared().get("timezone"), "Asia/Tokyo")
+        self.assertEqual(self.config._read_shared().get("timezone"), "Asia/Tokyo")
         self.assertTrue(config.has_timezone())
 
 

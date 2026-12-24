@@ -333,13 +333,11 @@ class DeviceUserConfig:
     # this to use another.
     SHARED_CONFIG_PATH = None
 
-    @classmethod
-    def shared_config_path(cls):
-        return cls.SHARED_CONFIG_PATH or PyUiConfig.get_shared_system_config_path()
+    def shared_config_path(self):
+        return self.SHARED_CONFIG_PATH or PyUiConfig.get_shared_system_config_path()
 
-    @classmethod
-    def _read_shared(cls):
-        path = cls.shared_config_path()
+    def _read_shared(self):
+        path = self.shared_config_path()
         if not path:
             return {}
         try:
@@ -348,12 +346,11 @@ class DeviceUserConfig:
         except (OSError, json.JSONDecodeError):
             return {}
 
-    @classmethod
-    def _write_shared(cls, data):
+    def _write_shared(self, data):
         # Same care save_config takes: these devices get switched off mid-write,
         # and a half-written file would read back as no setting at all.
         import tempfile
-        path = cls.shared_config_path()
+        path = self.shared_config_path()
         if not path:
             return
         try:
