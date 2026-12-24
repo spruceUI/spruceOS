@@ -4,7 +4,7 @@ import os
 from devices.device import Device
 from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
-from utils.consts import GAME_SELECT
+from utils.consts import Consts
 from views.grid_or_list_entry import GridOrListEntry
 
 
@@ -55,4 +55,4 @@ class JustGamesMenu(RomsMenuCommon):
         return self._run_rom_selection("Game List")
 
     def prefer_savestate_screenshot(self):
-        return Device.get_device().get_system_config().use_savestate_screenshots(GAME_SELECT)
+        return Device.get_device().get_system_config().use_savestate_screenshots(Consts.GAME_SELECT)

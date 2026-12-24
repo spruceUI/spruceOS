@@ -6,7 +6,7 @@ from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
-from utils.consts import RECENTS
+from utils.consts import Consts
 from views.grid_or_list_entry import GridOrListEntry
 from typing import List
 
@@ -72,4 +72,4 @@ class RecentsMenu(RomsMenuCommon):
 
 
     def prefer_savestate_screenshot(self):
-        return Device.get_device().get_system_config().use_savestate_screenshots(RECENTS)
+        return Device.get_device().get_system_config().use_savestate_screenshots(Consts.RECENTS)

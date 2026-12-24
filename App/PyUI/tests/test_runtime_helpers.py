@@ -418,7 +418,7 @@ class RomsListSortTest(unittest.TestCase):
 
 class ConstsTest(unittest.TestCase):
     def test_screen_names(self):
-        self.assertEqual((consts.COLLECTIONS, consts.FAVORITES, consts.GAME_SELECT, consts.RECENTS, consts.GAME_SWITCHER),
+        self.assertEqual((consts.Consts.COLLECTIONS, consts.Consts.FAVORITES, consts.Consts.GAME_SELECT, consts.Consts.RECENTS, consts.Consts.GAME_SWITCHER),
                          ("Collections", "Favorites", "GameSelect", "Recents", "GameSwitcher"))
 
 

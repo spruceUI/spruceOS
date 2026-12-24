@@ -6,7 +6,7 @@ from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 from themes.theme import Theme
-from utils.consts import COLLECTIONS
+from utils.consts import Consts
 from utils.logger import PyUiLogger
 from utils.py_ui_state import PyUiState
 from views.grid_or_list_entry import GridOrListEntry
@@ -92,4 +92,4 @@ class CollectionsMenu(RomsMenuCommon):
             return None
         
     def prefer_savestate_screenshot(self):
-        return Device.get_device().get_system_config().use_savestate_screenshots(COLLECTIONS)
+        return Device.get_device().get_system_config().use_savestate_screenshots(Consts.COLLECTIONS)

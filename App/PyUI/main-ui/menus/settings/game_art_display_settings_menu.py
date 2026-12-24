@@ -3,7 +3,7 @@ from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from menus.language.language import Language
 from menus.settings import settings_menu
-from utils.consts import COLLECTIONS, FAVORITES, GAME_SELECT, GAME_SWITCHER, RECENTS
+from utils.consts import Consts
 from views.grid_or_list_entry import GridOrListEntry
 
 
@@ -19,7 +19,7 @@ class GameArtDisplaySettingsMenu(settings_menu.SettingsMenu):
     def build_options_list(self):
         option_list = []
         
-        for screen_type in [COLLECTIONS,FAVORITES,GAME_SELECT,RECENTS,GAME_SWITCHER]:
+        for screen_type in [Consts.COLLECTIONS,Consts.FAVORITES,Consts.GAME_SELECT,Consts.RECENTS,Consts.GAME_SWITCHER]:
             option_list.append(
                     GridOrListEntry(
                             primary_text=Language.screen_type_label(screen_type),

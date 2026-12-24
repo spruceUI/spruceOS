@@ -5,7 +5,7 @@ from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
-from utils.consts import FAVORITES
+from utils.consts import Consts
 from views.grid_or_list_entry import GridOrListEntry
 from menus.language.language import Language
 from views.rom_grid_or_list_entry import RomGridOrListEntry
@@ -61,4 +61,4 @@ class FavoritesMenu(RomsMenuCommon):
         return popup_options
         
     def prefer_savestate_screenshot(self):
-        return Device.get_device().get_system_config().use_savestate_screenshots(FAVORITES)
+        return Device.get_device().get_system_config().use_savestate_screenshots(Consts.FAVORITES)

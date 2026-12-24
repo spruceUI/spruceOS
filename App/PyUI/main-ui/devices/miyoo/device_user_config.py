@@ -3,7 +3,7 @@ import os
 import threading
 
 from controller.controller_inputs import ControllerInput
-from utils.consts import GAME_SWITCHER, RECENTS
+from utils.consts import Consts
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
@@ -303,7 +303,7 @@ class DeviceUserConfig:
 
     def use_savestate_screenshots(self, screen):
         default_value_if_missing = False
-        if(RECENTS == screen or GAME_SWITCHER == screen):
+        if(Consts.RECENTS == screen or Consts.GAME_SWITCHER == screen):
             default_value_if_missing = True
             
         return self.config.get("preferSaveStateScreenshots"+screen, default_value_if_missing)
