@@ -39,8 +39,6 @@ class LoadingScreensMode(str, Enum):
     ALWAYS = "Always"
 
 
-
-
 # Loading screens that can report progress. Values are the theme JSON keys
 # and wire arguments and must never change.
 class LoadingScreen(str, Enum):
@@ -50,18 +48,6 @@ class LoadingScreen(str, Enum):
     RAPROXY_CACHE = "raproxyCache"
     CHEATS_DOWNLOAD = "cheatsDownload"
     UPDATER_EXTRACTION = "updaterExtraction"
-
-
-
-# Default loading-screen values. A theme that declares loadingScreens (or any
-# theme when the themedLoadingScreens setting is Always) and SHIPS matching art
-# gets these automatically; any loadingScreens key (including a per-screen
-# override) wins over them. x/y are fractions of the screen; the percent color
-# comes from the theme's MESSAGE text color (white only as a fallback).
-DEFAULT_LOADING_PREFIX = "app_loading"
-_DEFAULT_PERCENT = {"x": 0.5, "y": 0.62}
-_DEFAULT_PRIMARY_Y = 0.25
-_DEFAULT_AUX_Y = 0.8
 
 
 @dataclass(frozen=True)
@@ -88,7 +74,7 @@ class ProgressReading:
     def __post_init__(self):
         if self.percent is None and self.current is not None and self.total is not None:
             object.__setattr__(
-                self, "percent", progress_renderer.percent_from_counts(self.current, self.total)
+                self, "percent", ProgressRenderer.get_instance().percent_from_counts(self.current, self.total)
             )
 
 
@@ -152,7 +138,7 @@ class ProgressRenderer:
                 return loading[key]
             return default
 
-        percent = dict(_DEFAULT_PERCENT)
+        percent = dict(ProgressRenderer._DEFAULT_PERCENT)
         for source in (loading.get("percent"), override.get("percent") if override else None):
             if isinstance(source, dict):
                 percent.update({k: v for k, v in source.items() if v is not None})
@@ -161,7 +147,7 @@ class ProgressRenderer:
             override is not None and "loadingPrefix" in override
         )
         return {
-            "loadingPrefix": field("loadingPrefix", DEFAULT_LOADING_PREFIX),
+            "loadingPrefix": field("loadingPrefix", ProgressRenderer.DEFAULT_LOADING_PREFIX),
             "useThemedArt": bool(field("useThemedArt", True)),
             "percent": percent,
             "prefixDeclared": prefix_declared,
@@ -368,8 +354,8 @@ class ProgressRenderer:
                 counts[prefix] = counts.get(prefix, 0) + 1
             if not counts:
                 return None
-            if DEFAULT_LOADING_PREFIX in counts:
-                return DEFAULT_LOADING_PREFIX
+            if ProgressRenderer.DEFAULT_LOADING_PREFIX in counts:
+                return ProgressRenderer.DEFAULT_LOADING_PREFIX
             return sorted(counts, key=lambda name: (-counts[name], name))[0]
         except Exception:
             return None
@@ -572,17 +558,17 @@ class ProgressRenderer:
         Display.write_message_multiline(
             Display.split_message(reading.text, FontPurpose.LIST,
                                   clip_to_device_width=True),
-            screen_h * _DEFAULT_PRIMARY_Y,
+            screen_h * ProgressRenderer._DEFAULT_PRIMARY_Y,
         )
 
         if reading.show_percent and reading.percent is not None:
             pct = (options or {}).get("percent") or {}
             try:
-                x = int(float(pct.get("x", _DEFAULT_PERCENT["x"])) * screen_w)
-                y = int(float(pct.get("y", _DEFAULT_PERCENT["y"])) * screen_h)
+                x = int(float(pct.get("x", ProgressRenderer._DEFAULT_PERCENT["x"])) * screen_w)
+                y = int(float(pct.get("y", ProgressRenderer._DEFAULT_PERCENT["y"])) * screen_h)
             except (TypeError, ValueError):
-                x = int(_DEFAULT_PERCENT["x"] * screen_w)
-                y = int(_DEFAULT_PERCENT["y"] * screen_h)
+                x = int(ProgressRenderer._DEFAULT_PERCENT["x"] * screen_w)
+                y = int(ProgressRenderer._DEFAULT_PERCENT["y"] * screen_h)
             color = self._percent_color(pct.get("color"))
             text = f"{reading.percent}%"
             font_size = pct.get("fontSize")
@@ -605,7 +591,7 @@ class ProgressRenderer:
 
         if reading.bottom_lines:
             step = max(1, int(screen_h * 0.045))
-            y = screen_h * _DEFAULT_AUX_Y
+            y = screen_h * ProgressRenderer._DEFAULT_AUX_Y
             for line in reading.bottom_lines:
                 if not line:
                     continue
@@ -618,7 +604,7 @@ class ProgressRenderer:
             Display.write_message_multiline(
                 Display.split_message(reading.bottom_text, FontPurpose.LIST,
                                       clip_to_device_width=True),
-                screen_h * _DEFAULT_AUX_Y,
+                screen_h * ProgressRenderer._DEFAULT_AUX_Y,
             )
         Display.present()
 
@@ -752,7 +738,6 @@ class ProgressRenderer:
         Display.present()
 
 
-
     def render_progress(self, reading: ProgressReading) -> None:
         """The ONE decision point: select a style and draw ``reading`` with it."""
         style = self.select_progress_style(reading)
@@ -774,5 +759,24 @@ class ProgressRenderer:
         else:
             legacy_display(payload)
 
+    _instance = None
 
-progress_renderer = ProgressRenderer()
+    @classmethod
+    def get_instance(cls):
+        """The one shared ProgressRenderer, made on first use."""
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance
+
+    # Default loading-screen values. A theme that declares loadingScreens (or any
+    # theme when the themedLoadingScreens setting is Always) and SHIPS matching art
+    # gets these automatically; any loadingScreens key (including a per-screen
+    # override) wins over them. x/y are fractions of the screen; the percent color
+    # comes from the theme's MESSAGE text color (white only as a fallback).
+    DEFAULT_LOADING_PREFIX = "app_loading"
+
+    _DEFAULT_PERCENT = {"x": 0.5, "y": 0.62}
+
+    _DEFAULT_PRIMARY_Y = 0.25
+
+    _DEFAULT_AUX_Y = 0.8

@@ -157,7 +157,7 @@ class RaproxyCli:
 
         cmd = PyUiConfig.get_raproxy_cli_cmd()
         seam = RaproxyCli._loading_renderer()
-        themed = seam.progress_renderer.begin_progress_run(seam.LoadingScreen.RAPROXY_CACHE)
+        themed = seam.ProgressRenderer.get_instance().begin_progress_run(seam.LoadingScreen.RAPROXY_CACHE)
         result = {}
         last_line = "Failed"
         try:
@@ -175,7 +175,7 @@ class RaproxyCli:
                         event_total = event.get("total", total)
                         kind, payload = RaproxyCli.raproxy_cache_update(
                             current, event_total, themed, event.get("current_label"))
-                        seam.progress_renderer.emit_progress(kind, payload, Display.display_message)
+                        seam.ProgressRenderer.get_instance().emit_progress(kind, payload, Display.display_message)
                     elif event.get("type") == "result":
                         result = event
         except Exception as e:

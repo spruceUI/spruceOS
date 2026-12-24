@@ -26,7 +26,7 @@ from utils.progress_renderer import (
     ProgressReading,
     LoadingScreen,
     ProgressStyle,
-    progress_renderer,
+    ProgressRenderer,
 )
 
 
@@ -53,7 +53,7 @@ class CheatDownloader:
         have = os.path.exists(self.zip_path)
         if not Device.get_device().is_wifi_enabled():
             return have
-        themed = progress_renderer.begin_progress_run(LoadingScreen.CHEATS_DOWNLOAD)
+        themed = ProgressRenderer.get_instance().begin_progress_run(LoadingScreen.CHEATS_DOWNLOAD)
         request = Request(CheatDownloader.CHEATS_URL)
         if have:
             request.add_header("If-Modified-Since",
@@ -78,7 +78,7 @@ class CheatDownloader:
                         if mb != shown:
                             shown = mb
                             kind, payload = CheatDownloader.cheats_download_update(done, total, themed)
-                            progress_renderer.emit_progress(kind, payload, self._message)
+                            ProgressRenderer.get_instance().emit_progress(kind, payload, self._message)
             if self.cancelled or (total and done != total):
                 os.remove(tmp)
                 return have and not self.cancelled

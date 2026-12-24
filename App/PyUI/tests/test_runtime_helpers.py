@@ -364,11 +364,11 @@ class SdlBackendTest(unittest.TestCase):
 
 class ProgressRendererTest(unittest.TestCase):
     def test_one_shared_renderer(self):
-        self.assertIsInstance(progress_renderer.progress_renderer, ProgressRenderer)
-        self.assertIs(progress_renderer.progress_renderer, progress_renderer.progress_renderer)
+        self.assertIsInstance(ProgressRenderer.get_instance(), ProgressRenderer)
+        self.assertIs(ProgressRenderer.get_instance(), ProgressRenderer.get_instance())
 
     def test_percent_from_counts(self):
-        percent = progress_renderer.progress_renderer.percent_from_counts
+        percent = ProgressRenderer.get_instance().percent_from_counts
         self.assertEqual(percent(1, 4), 25)
         self.assertEqual(percent(9, 4), 100)
         for current, total in ((1, 0), (1, None), ("x", 4), (1, float("nan")), (1, -3)):
@@ -381,9 +381,9 @@ class ProgressRendererTest(unittest.TestCase):
         self.assertIsNone(ProgressReading("x", current=3, total=0).percent)
 
     def test_defaults(self):
-        self.assertEqual(progress_renderer.DEFAULT_LOADING_PREFIX, "app_loading")
-        self.assertEqual(progress_renderer._DEFAULT_PERCENT, {"x": 0.5, "y": 0.62})
-        self.assertEqual((progress_renderer._DEFAULT_PRIMARY_Y, progress_renderer._DEFAULT_AUX_Y), (0.25, 0.8))
+        self.assertEqual(progress_renderer.ProgressRenderer.DEFAULT_LOADING_PREFIX, "app_loading")
+        self.assertEqual(progress_renderer.ProgressRenderer._DEFAULT_PERCENT, {"x": 0.5, "y": 0.62})
+        self.assertEqual((progress_renderer.ProgressRenderer._DEFAULT_PRIMARY_Y, progress_renderer.ProgressRenderer._DEFAULT_AUX_Y), (0.25, 0.8))
 
 
 class RomSelectOptionsBuilderTest(unittest.TestCase):

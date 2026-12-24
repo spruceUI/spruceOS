@@ -3,7 +3,7 @@ from display.display import Display
 from menus.language.language import Language
 from menus.settings.theme.theme_settings_menu_common import ThemeSettingsMenuCommon
 from themes.theme import Theme
-from utils.progress_renderer import LoadingScreensMode, progress_renderer
+from utils.progress_renderer import LoadingScreensMode, ProgressRenderer
 from views.grid_or_list_entry import GridOrListEntry
 
 
@@ -48,7 +48,7 @@ class ThemeSettingsMisc(ThemeSettingsMenuCommon):
             self.build_defined_list_entry(
                 primary_text=Language.themed_loading_screens(),
                 all_options=[m.value for m in LoadingScreensMode],
-                get_value_func=lambda: progress_renderer.loading_mode().value,
+                get_value_func=lambda: ProgressRenderer.get_instance().loading_mode().value,
                 set_value_func=Theme.set_themed_loading_screens,
             )
         )
