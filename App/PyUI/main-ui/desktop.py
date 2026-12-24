@@ -13,10 +13,10 @@ import time
 import warnings
 from pathlib import Path
 
-from devices.desktop.desktop_options import DEFAULT_DATA_DIR, SPRUCE_ROOT, parse_resolution
+from devices.desktop.desktop_options import DEFAULT_DATA_DIR, SPRUCE_ROOT, DesktopOptions, parse_resolution
 from devices.desktop.desktop_script import ScriptError, parse_script
 
-SD_ROOT = "/mnt/SDCARD/"
+SD_ROOT = DesktopOptions.DEVICE_SD_ROOT
 # Keys of py-ui-config.json that are left out on the desktop: the CFW's scripts and lists of
 # them. Every key ending in "Cmd" is dropped too.
 CFW_SCRIPT_KEYS = ("aboutEntries", "cfwTasks")

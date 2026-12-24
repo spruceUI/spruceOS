@@ -41,6 +41,10 @@ class DesktopOptions:
     SpruceOS checkout this PyUI is in), `data` takes everything PyUI writes (Saves/,
     Collections/), so running the desktop never changes the checkout.
     """
+    # Where the card is mounted on a handheld: paths under it in the CFW's configs are moved
+    # to the desktop's folders. Not a field (no annotation).
+    DEVICE_SD_ROOT = "/mnt/SDCARD/"
+
     width: int = 640
     height: int = 480
     scale: int = 1
