@@ -9,7 +9,7 @@ from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
 from utils.cached_exists import CachedExists
-from utils.idle_shutdown import IdleShutdown
+from utils.idle_shutdown import PausesIdleShutdown
 from utils.logger import PyUiLogger
 from menus.language.language import Language
 from utils.progress_renderer import (
@@ -289,7 +289,7 @@ class BoxArtResizer():
             Display.display_message(Language.label("allBoxartOptimized", "All boxart is optimized"), 2000)
 
     @classmethod
-    @IdleShutdown.pauses_idle_shutdown
+    @PausesIdleShutdown()
     def process_rom_folders(cls):
         """Search through ROM directories and scale images inside Imgs folders."""
         Display.display_message(Language.label("startingBoxartPatching", "Starting boxart patching"), 500)

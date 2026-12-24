@@ -19,7 +19,7 @@ from display.display import Display
 from menus.language.language import Language
 from utils.scrapers.ss_regions import SsRegions
 from utils.scrapers.box_art_scraper import BoxArtScraper
-from utils.idle_shutdown import IdleShutdown
+from utils.idle_shutdown import PausesIdleShutdown
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from utils.progress_renderer import (
@@ -114,7 +114,7 @@ class CheatDownloader:
     def _cheat_folder(self, system_name: str):
         return CheatDownloader.CHEAT_FOLDERS.get(system_name) or self.scraper.get_ra_alias(system_name)
 
-    @IdleShutdown.pauses_idle_shutdown
+    @PausesIdleShutdown()
     def run(self):
         if not self.cheats_dir or not self.zip_path:
             PyUiLogger.get_logger().warning("CheatDownloader: cheatsDir or cheatsZipPath is not configured")

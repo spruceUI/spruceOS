@@ -16,7 +16,7 @@ from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
 from utils.scrapers.name_matcher import GameNameMatcher
 from utils.scrapers.ss_systems import SsSystems
 from utils.cached_exists import CachedExists
-from utils.idle_shutdown import IdleShutdown
+from utils.idle_shutdown import PausesIdleShutdown
 from utils.logger import PyUiLogger
 from utils.progress_renderer import (
     ProgressReading,
@@ -497,7 +497,7 @@ class BoxArtScraper:
         PyUiLogger.get_logger().info(f"BoxartScraper: failed {fallback_url}.")
         return False
 
-    @IdleShutdown.pauses_idle_shutdown
+    @PausesIdleShutdown()
     def download_boxart_batch(
         self,
         sys_name: str,
@@ -668,7 +668,7 @@ class BoxArtScraper:
                 return False
         return True
             
-    @IdleShutdown.pauses_idle_shutdown
+    @PausesIdleShutdown()
     def scrape_boxart(self, max_workers=8):
         self.log_and_display_message(
             Language.label("scrapingBoxartPatient", "Scraping box art. Please be patient, especially with large libraries!")
