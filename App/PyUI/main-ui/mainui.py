@@ -27,7 +27,8 @@ from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from utils.py_ui_state import PyUiState
 from utils.time_logger import TimeLogger
-from utils import audio_reopen_signal, shutdown
+from utils.audio_reopen_signal import AudioReopenSignal
+from utils.shutdown import Shutdown
 
 
 
@@ -93,7 +94,7 @@ def start_background_threads():
     threading.Thread(target=Device.get_device().apply_audio_idle_release, name="AudioIdle", daemon=True).start()
 
     # spruce asks for a reopen of the audio output with SIGWINCH (a new route, the A30 waking)
-    audio_reopen_signal.listen(Device.get_device().get_audio_system().audio_reopen)
+    AudioReopenSignal.listen(Device.get_device().get_audio_system().audio_reopen)
 
 def run_first_frame_cmd():
     """Let the CFW start work it held back so it would not compete with PyUI's startup."""
@@ -213,7 +214,7 @@ def main():
 
         if main_ui_mode:
             # Before the slow part of startup, so a power-off during it still gets the farewell.
-            shutdown.listen()
+            Shutdown.listen()
 
         with TimeLogger.log_timing("Device initialization", PyUiLogger.get_logger()):
             DeviceFactory.initialize_device(args.device, main_ui_mode)
@@ -256,7 +257,7 @@ def main():
                                       apply_options=main_ui_mode)
         Controller.init()
         if main_ui_mode:
-            shutdown.arm(Display.present_farewell, Controller.controller_interface.signal_wakeup_fd())
+            Shutdown.arm(Display.present_farewell, Controller.controller_interface.signal_wakeup_fd())
 
         Device.get_device().perform_sdcard_ro_check()
 

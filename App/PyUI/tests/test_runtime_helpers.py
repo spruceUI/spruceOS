@@ -72,13 +72,13 @@ class IdleShutdownTest(unittest.TestCase):
 
 class ShutdownTest(unittest.TestCase):
     def setUp(self):
-        saved = (shutdown._requested, shutdown._ui_thread, shutdown._show_farewell)
+        saved = (shutdown.Shutdown._requested, shutdown.Shutdown._ui_thread, shutdown.Shutdown._show_farewell)
         self.addCleanup(self.restore, saved)
-        shutdown._requested, shutdown._ui_thread, shutdown._show_farewell = False, None, None
+        shutdown.Shutdown._requested, shutdown.Shutdown._ui_thread, shutdown.Shutdown._show_farewell = False, None, None
 
     @staticmethod
     def restore(saved):
-        shutdown._requested, shutdown._ui_thread, shutdown._show_farewell = saved
+        shutdown.Shutdown._requested, shutdown.Shutdown._ui_thread, shutdown.Shutdown._show_farewell = saved
 
     def farewell(self):
         self.shown.append(threading.get_ident())
@@ -86,60 +86,60 @@ class ShutdownTest(unittest.TestCase):
 
     def test_checkpoint_does_nothing_until_requested(self):
         self.shown = []
-        shutdown.arm(self.farewell)
-        shutdown.checkpoint()
+        shutdown.Shutdown.arm(self.farewell)
+        shutdown.Shutdown.checkpoint()
         self.assertEqual(self.shown, [])
 
     def test_request_shows_the_farewell_on_the_ui_thread_once(self):
         self.shown = []
-        shutdown.arm(self.farewell)
-        shutdown._note_request(None, None)
-        other = threading.Thread(target=shutdown.checkpoint)
+        shutdown.Shutdown.arm(self.farewell)
+        shutdown.Shutdown._note_request(None, None)
+        other = threading.Thread(target=shutdown.Shutdown.checkpoint)
         other.start()
         other.join()
         self.assertEqual(self.shown, [])  # not the UI thread
         with self.assertRaises(SystemExit):
-            shutdown.checkpoint()
+            shutdown.Shutdown.checkpoint()
         self.assertEqual(self.shown, [threading.get_ident()])
-        shutdown.checkpoint()  # the UI thread was released: never again
+        shutdown.Shutdown.checkpoint()  # the UI thread was released: never again
         self.assertEqual(len(self.shown), 1)
 
     def test_arm_after_the_request_shows_it_at_once(self):
         self.shown = []
-        shutdown._note_request(None, None)
+        shutdown.Shutdown._note_request(None, None)
         with self.assertRaises(SystemExit):
-            shutdown.arm(self.farewell)
+            shutdown.Shutdown.arm(self.farewell)
         self.assertEqual(len(self.shown), 1)
 
     def test_a_failing_farewell_is_logged_then_waits(self):
-        shutdown._note_request(None, None)
-        shutdown._ui_thread = threading.get_ident()
-        shutdown._show_farewell = mock.Mock(side_effect=RuntimeError("no display"))
+        shutdown.Shutdown._note_request(None, None)
+        shutdown.Shutdown._ui_thread = threading.get_ident()
+        shutdown.Shutdown._show_farewell = mock.Mock(side_effect=RuntimeError("no display"))
         with mock.patch("utils.shutdown.signal.pause", side_effect=SystemExit, create=True), \
                 self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"), self.assertRaises(SystemExit):
-            shutdown.checkpoint()
+            shutdown.Shutdown.checkpoint()
 
     def test_listen_handles_sigurg(self):
         with mock.patch("utils.shutdown.signal.signal") as handler, \
                 mock.patch.object(shutdown.signal, "SIGURG", 23, create=True):
-            shutdown.listen()
+            shutdown.Shutdown.listen()
         number, function = handler.call_args[0]
         self.assertEqual(number, 23)
         function(23, None)
-        self.assertTrue(shutdown._requested)
+        self.assertTrue(shutdown.Shutdown._requested)
 
     def test_arm_sets_the_wakeup_fd(self):
         self.shown = []
         with mock.patch("utils.shutdown.signal.set_wakeup_fd") as set_fd:
-            shutdown.arm(self.farewell, wakeup_fd=7)
+            shutdown.Shutdown.arm(self.farewell, wakeup_fd=7)
         set_fd.assert_called_once_with(7, warn_on_full_buffer=False)
 
 
 class AudioReopenSignalTest(unittest.TestCase):
     def setUp(self):
-        saved = audio_reopen_signal._pipe
+        saved = audio_reopen_signal.AudioReopenSignal._pipe
         self.addCleanup(setattr, audio_reopen_signal, "_pipe", saved)
-        audio_reopen_signal._pipe = None
+        audio_reopen_signal.AudioReopenSignal._pipe = None
         if not hasattr(os, "set_blocking"):  # Windows before Python 3.12
             patcher = mock.patch.object(os, "set_blocking", lambda fd, blocking: None, create=True)
             patcher.start()
@@ -149,8 +149,8 @@ class AudioReopenSignalTest(unittest.TestCase):
         reopened = []
         with mock.patch("utils.audio_reopen_signal.signal.signal") as handler, \
                 mock.patch.object(audio_reopen_signal.signal, "SIGWINCH", 28, create=True):
-            audio_reopen_signal.listen(lambda: reopened.append(threading.current_thread().name))
-            audio_reopen_signal.listen(lambda: None)  # a second call is ignored
+            audio_reopen_signal.AudioReopenSignal.listen(lambda: reopened.append(threading.current_thread().name))
+            audio_reopen_signal.AudioReopenSignal.listen(lambda: None)  # a second call is ignored
         self.assertEqual(handler.call_count, 1)
         number, function = handler.call_args[0]
         self.assertEqual(number, 28)
@@ -171,7 +171,7 @@ class AudioReopenSignalTest(unittest.TestCase):
         with mock.patch("utils.audio_reopen_signal.signal.signal") as handler, \
                 mock.patch.object(audio_reopen_signal.signal, "SIGWINCH", 28, create=True), \
                 self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
-            audio_reopen_signal.listen(reopen)
+            audio_reopen_signal.AudioReopenSignal.listen(reopen)
             function = handler.call_args[0][1]
             function(28, None)
             deadline = time.monotonic() + 2

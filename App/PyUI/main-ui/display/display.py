@@ -21,7 +21,7 @@ import ctypes
 
 from utils.py_ui_config import PyUiConfig
 from utils.time_logger import TimeLogger
-from utils import shutdown
+from utils.shutdown import Shutdown
 
 @dataclass
 class CachedImageTexture:
@@ -1305,7 +1305,7 @@ class Display:
     start = 0
     @classmethod
     def present(cls, fade=False):
-            shutdown.checkpoint()
+            Shutdown.checkpoint()
             present_start = time.perf_counter()
 
             if Theme.render_top_and_bottom_bar_last():
