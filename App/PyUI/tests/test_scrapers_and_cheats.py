@@ -131,34 +131,38 @@ class BoxArtProgressTest(unittest.TestCase):
 
 
 class CheatMatchingTest(unittest.TestCase):
+    def setUp(self):
+        # Matching and messages need no device: skip the constructor, which makes a scraper.
+        self.downloader = object.__new__(cheat_downloader.CheatDownloader)
+
     def test_title_key(self):
-        self.assertEqual(cheat_downloader.CheatDownloader.title_key("The Legend of Zelda II (USA) [!]"),
-                         cheat_downloader.CheatDownloader.title_key("Legend of Zelda 2, The"))
-        self.assertEqual(cheat_downloader.CheatDownloader.title_key("Solar Striker"), cheat_downloader.CheatDownloader.title_key("SolarStriker"))
-        self.assertEqual(cheat_downloader.CheatDownloader.title_key("Tom & Jerry"), "tomjerry")
-        self.assertEqual(cheat_downloader.CheatDownloader.title_key("(Beta)"), "")
+        self.assertEqual(self.downloader.title_key("The Legend of Zelda II (USA) [!]"),
+                         self.downloader.title_key("Legend of Zelda 2, The"))
+        self.assertEqual(self.downloader.title_key("Solar Striker"), self.downloader.title_key("SolarStriker"))
+        self.assertEqual(self.downloader.title_key("Tom & Jerry"), "tomjerry")
+        self.assertEqual(self.downloader.title_key("(Beta)"), "")
 
     def test_match_prefers_the_region_and_avoids_pre_release(self):
-        index = cheat_downloader.CheatDownloader.cheat_index(["Tetris (Japan)", "Tetris (USA)", "Tetris (Beta) (USA)",
+        index = self.downloader.cheat_index(["Tetris (Japan)", "Tetris (USA)", "Tetris (Beta) (USA)",
                                               "Tetris (Europe)"])
-        self.assertEqual(cheat_downloader.CheatDownloader.match_cheat("Tetris", index, "USA"), "Tetris (USA)")
-        self.assertEqual(cheat_downloader.CheatDownloader.match_cheat("Tetris (Japan)", index, "USA"), "Tetris (Japan)")
-        self.assertEqual(cheat_downloader.CheatDownloader.match_cheat("Tetris", index, "EUROPE"), "Tetris (Europe)")
+        self.assertEqual(self.downloader.match_cheat("Tetris", index, "USA"), "Tetris (USA)")
+        self.assertEqual(self.downloader.match_cheat("Tetris (Japan)", index, "USA"), "Tetris (Japan)")
+        self.assertEqual(self.downloader.match_cheat("Tetris", index, "EUROPE"), "Tetris (Europe)")
 
     def test_pre_release_only_when_nothing_else(self):
-        index = cheat_downloader.CheatDownloader.cheat_index(["Game (Proto)"])
-        self.assertEqual(cheat_downloader.CheatDownloader.match_cheat("Game (USA)", index, "USA"), "Game (Proto)")
+        index = self.downloader.cheat_index(["Game (Proto)"])
+        self.assertEqual(self.downloader.match_cheat("Game (USA)", index, "USA"), "Game (Proto)")
 
     def test_subtitle_match_only_when_unambiguous(self):
-        index = cheat_downloader.CheatDownloader.cheat_index(["Kwirk - He's A-maze-ing! (USA)"])
-        self.assertEqual(cheat_downloader.CheatDownloader.match_cheat("Kwirk (USA)", index, "USA"), "Kwirk - He's A-maze-ing! (USA)")
-        index = cheat_downloader.CheatDownloader.cheat_index(["Mega - One (USA)", "Mega - Two (USA)"])
-        self.assertIsNone(cheat_downloader.CheatDownloader.match_cheat("Mega (USA)", index, "USA"))
+        index = self.downloader.cheat_index(["Kwirk - He's A-maze-ing! (USA)"])
+        self.assertEqual(self.downloader.match_cheat("Kwirk (USA)", index, "USA"), "Kwirk - He's A-maze-ing! (USA)")
+        index = self.downloader.cheat_index(["Mega - One (USA)", "Mega - Two (USA)"])
+        self.assertIsNone(self.downloader.match_cheat("Mega (USA)", index, "USA"))
 
     def test_no_match(self):
-        index = cheat_downloader.CheatDownloader.cheat_index(["Tetris (USA)"])
-        self.assertIsNone(cheat_downloader.CheatDownloader.match_cheat("Pong", index, "USA"))
-        self.assertIsNone(cheat_downloader.CheatDownloader.match_cheat("(USA)", index, "USA"))
+        index = self.downloader.cheat_index(["Tetris (USA)"])
+        self.assertIsNone(self.downloader.match_cheat("Pong", index, "USA"))
+        self.assertIsNone(self.downloader.match_cheat("(USA)", index, "USA"))
 
     def test_region_words(self):
         self.assertEqual(cheat_downloader.CheatDownloader._REGION_WORDS["us"], "usa")
@@ -173,12 +177,12 @@ class CheatMatchingTest(unittest.TestCase):
 
     def test_progress_messages(self):
         mb = 1024 * 1024
-        self.assertEqual(cheat_downloader.CheatDownloader.build_cheats_download_legacy_message(3, 0), "Downloading cheats... 3 / ? MB")
-        self.assertEqual(cheat_downloader.CheatDownloader.build_cheats_download_legacy_message(3, 10 * mb), "Downloading cheats... 3 / 10 MB")
-        self.assertEqual(cheat_downloader.CheatDownloader.build_cheats_download_bottom_text(1, 2 * mb), "1 / 2 MB")
-        self.assertEqual(cheat_downloader.CheatDownloader.build_cheats_download_reading(mb, 4 * mb).percent, 25)
-        self.assertEqual(cheat_downloader.CheatDownloader.cheats_download_update(mb, 0, True)[0], ProgressStyle.LEGACY)
-        self.assertEqual(cheat_downloader.CheatDownloader.cheats_download_update(mb, 2 * mb, True)[0], ProgressStyle.THEMED)
+        self.assertEqual(self.downloader.build_cheats_download_legacy_message(3, 0), "Downloading cheats... 3 / ? MB")
+        self.assertEqual(self.downloader.build_cheats_download_legacy_message(3, 10 * mb), "Downloading cheats... 3 / 10 MB")
+        self.assertEqual(self.downloader.build_cheats_download_bottom_text(1, 2 * mb), "1 / 2 MB")
+        self.assertEqual(self.downloader.build_cheats_download_reading(mb, 4 * mb).percent, 25)
+        self.assertEqual(self.downloader.cheats_download_update(mb, 0, True)[0], ProgressStyle.LEGACY)
+        self.assertEqual(self.downloader.cheats_download_update(mb, 2 * mb, True)[0], ProgressStyle.THEMED)
 
 
 class CheatDownloaderRunTest(unittest.TestCase):
