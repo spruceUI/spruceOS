@@ -91,9 +91,9 @@ class ScreenScraperHelpersTest(unittest.TestCase):
             self.assertIsNone(RomHasher().hash("game.chd"))
 
     def test_system_ids(self):
-        self.assertIsInstance(ss_systems.SYSTEM_IDS, dict)
-        self.assertGreater(len(ss_systems.SYSTEM_IDS), 10)
-        self.assertTrue(all(isinstance(v, int) for v in ss_systems.SYSTEM_IDS.values()))
+        self.assertIsInstance(ss_systems.SsSystems.SYSTEM_IDS, dict)
+        self.assertGreater(len(ss_systems.SsSystems.SYSTEM_IDS), 10)
+        self.assertTrue(all(isinstance(v, int) for v in ss_systems.SsSystems.SYSTEM_IDS.values()))
 
     def test_manual_scraper_start_failure_messages(self):
         messages = manual_scraper.ManualScraper.START_FAILED_MESSAGES

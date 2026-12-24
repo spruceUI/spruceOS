@@ -9,7 +9,7 @@ from display.display import Display
 from menus.language.language import Language
 from utils.scrapers.ss_regions import SsRegions
 from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
-from utils.scrapers.ss_systems import SYSTEM_IDS
+from utils.scrapers.ss_systems import SsSystems
 from utils.logger import PyUiLogger
 
 
@@ -109,7 +109,7 @@ class ManualScraper:
         """ScreenScraper system id for a game system, or None when it has no match."""
         if game_system is None:
             return None
-        return SYSTEM_IDS.get(game_system.system_name.upper())
+        return SsSystems.SYSTEM_IDS.get(game_system.system_name.upper())
 
     def get_manual_path_for_rom(self, game_system, rom_path, rom_name):
         """Return the system-level manual path in the ROM root containing this game."""

@@ -14,7 +14,7 @@ from games.utils.box_art_resizer import BoxArtResizer
 from menus.language.language import Language
 from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
 from utils.scrapers.name_matcher import GameNameMatcher
-from utils.scrapers.ss_systems import SYSTEM_IDS
+from utils.scrapers.ss_systems import SsSystems
 from utils.cached_exists import CachedExists
 from utils.idle_shutdown import IdleShutdown
 from utils.logger import PyUiLogger
@@ -434,7 +434,7 @@ class BoxArtScraper:
         return head.startswith(b"\x89PNG") or head.startswith(b"\xff\xd8\xff")
 
     def _download_from_screenscraper(self, sys_name, rom_name, rom_path, image_path) -> bool:
-        system_id = SYSTEM_IDS.get(sys_name)
+        system_id = SsSystems.SYSTEM_IDS.get(sys_name)
         if system_id is None or not self.screenscraper.ready():
             return False
         width, height = Device.get_device().get_boxart_large_resize_dimensions()
@@ -525,7 +525,7 @@ class BoxArtScraper:
             return
 
         ra_name = self.get_ra_alias(sys_name)
-        if not ra_name and not (self.screenscraper.ready() and sys_name in SYSTEM_IDS):
+        if not ra_name and not (self.screenscraper.ready() and sys_name in SsSystems.SYSTEM_IDS):
             self.log_and_display_message(
                 Language.label("remoteSystemNotFound", "Remote system name not found - unable to download box art for {system}.").replace("{system}", sys_name)
             )
@@ -621,7 +621,7 @@ class BoxArtScraper:
         sys_imgs_dir = os.path.join(sys_path, Device.get_device().get_game_images_folder_name())
 
         ra_name = self.get_ra_alias(sys_name)
-        if not ra_name and not (self.screenscraper.ready() and sys_name in SYSTEM_IDS):
+        if not ra_name and not (self.screenscraper.ready() and sys_name in SsSystems.SYSTEM_IDS):
             PyUiLogger.get_logger().info(f"BoxartScraper: Remote system name not found - skipping {sys_name}.")
             return tasks
 
