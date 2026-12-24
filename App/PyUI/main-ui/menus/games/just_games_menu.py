@@ -3,7 +3,7 @@
 import os
 from devices.device import Device
 from menus.games.roms_menu_common import RomsMenuCommon
-from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
+from menus.games.utils.rom_select_options_builder import RomSelectOptions
 from utils.consts import Consts
 from views.grid_or_list_entry import GridOrListEntry
 
@@ -22,7 +22,7 @@ class JustGamesMenu(RomsMenuCommon):
         def _collect_roms_recursively(game_system, directory=None):
 
             """Recursively collect roms for a given game_system and directory."""
-            rom_list = RomSelectOptionsBuilder.get_instance().build_rom_list(
+            rom_list = RomSelectOptions.get_builder().build_rom_list(
                 game_system,
                 self.include_rom,
                 subfolder=directory, 

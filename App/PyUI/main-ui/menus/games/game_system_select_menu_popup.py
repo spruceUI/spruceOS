@@ -13,7 +13,7 @@ from menus.games.search_games_for_system_menu import SearchGamesForSystemMenu
 from menus.games.searched_roms_menu import SearchedRomsMenu
 from menus.games.utils.raproxy_cli import RaproxyCli
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
-from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
+from menus.games.utils.rom_select_options_builder import RomSelectOptions
 from menus.language.language import Language
 from menus.common.bottom_bar import BottomBarHint
 from themes.theme import Theme
@@ -62,7 +62,7 @@ class GameSystemSelectMenuPopup:
 
     def download_boxart(self, input, game_system : GameSystem):
         if (ControllerInput.A == input):
-            rom_select_options_builder = RomSelectOptionsBuilder.get_instance()
+            rom_select_options_builder = RomSelectOptions.get_builder()
 
             roms = rom_select_options_builder.build_rom_list(game_system, subfolder=None)
             rom_image_list = []

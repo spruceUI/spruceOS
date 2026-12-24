@@ -29,10 +29,16 @@ class RomSelectOptionsBuilder:
     _user_doesnt_want_to_resize = False
 
     def __init__(self):
-        self.roms_path = Device.get_device().get_roms_dir()
-        self.rom_utils : RomUtils= RomUtils(self.roms_path)
+        self._rom_utils: RomUtils = None
         # folder_name -> (xml path, mtime it was parsed at, MiyooGameList)
         self._game_list_cache: dict[str, tuple[str, float, MiyooGameList]] = {}
+
+    @property
+    def rom_utils(self) -> RomUtils:
+        """Made on first use: the shared builder exists before the device does."""
+        if self._rom_utils is None:
+            self._rom_utils = RomUtils(Device.get_device().get_roms_dir())
+        return self._rom_utils
 
     def get_game_list(self, folder_name) -> MiyooGameList:
         """The parsed gamelist for one system, reparsed when the file changes.
@@ -401,11 +407,17 @@ class RomSelectOptionsBuilder:
 
             return folder_rom_list + file_rom_list
 
-    _instance = None
 
-    @classmethod
-    def get_instance(cls):
-        """The one RomSelectOptionsBuilder, made on first use."""
-        if cls._instance is None:
-            cls._instance = cls()
-        return cls._instance
+class RomSelectOptions:
+    """Holds the one shared RomSelectOptionsBuilder, as Device holds the device:
+    RomSelectOptions.get_builder().build_rom_list(...). It starts with one, so every menu
+    shares its gamelist cache with no setup."""
+    _impl: RomSelectOptionsBuilder = RomSelectOptionsBuilder()
+
+    @staticmethod
+    def init(impl: RomSelectOptionsBuilder):
+        RomSelectOptions._impl = impl
+
+    @staticmethod
+    def get_builder() -> RomSelectOptionsBuilder:
+        return RomSelectOptions._impl

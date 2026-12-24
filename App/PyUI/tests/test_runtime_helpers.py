@@ -397,14 +397,27 @@ class ProgressRendererTest(unittest.TestCase):
 
 
 class RomSelectOptionsBuilderTest(unittest.TestCase):
-    def test_one_builder_made_on_first_use(self):
-        Builder = rom_select_options_builder.RomSelectOptionsBuilder
-        self.addCleanup(setattr, Builder, "_instance", Builder._instance)
-        Builder._instance = None
-        TestSupport.use_device(self, mock.Mock(**{"get_roms_dir.return_value": str(TestSupport.temp_dir(self))}))
-        first = Builder.get_instance()
+    def test_one_shared_builder(self):
+        Holder = rom_select_options_builder.RomSelectOptions
+        first = Holder.get_builder()
         self.assertIsInstance(first, rom_select_options_builder.RomSelectOptionsBuilder)
-        self.assertIs(Builder.get_instance(), first)
+        self.assertIs(Holder.get_builder(), first)
+
+    def test_the_holder_hands_out_what_init_set(self):
+        Holder = rom_select_options_builder.RomSelectOptions
+        self.addCleanup(Holder.init, Holder.get_builder())
+        builder = rom_select_options_builder.RomSelectOptionsBuilder()
+        Holder.init(builder)
+        self.assertIs(Holder.get_builder(), builder)
+
+    def test_the_device_is_read_on_first_use(self):
+        # The shared builder is made when the module loads, before any device exists.
+        TestSupport.use_device(self, None)
+        builder = rom_select_options_builder.RomSelectOptionsBuilder()
+        roms = str(TestSupport.temp_dir(self))
+        TestSupport.use_device(self, mock.Mock(**{"get_roms_dir.return_value": roms}))
+        self.assertIs(builder.rom_utils, builder.rom_utils)
+        self.assertEqual(builder.rom_utils.roms_path, roms)
 
 
 class RomsListSortTest(unittest.TestCase):
