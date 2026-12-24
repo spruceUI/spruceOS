@@ -1,10 +1,10 @@
 #!/bin/sh
 # Apply a service toggle (Enable Samba / Enable SSH / Enable WiFi File
-# Transfer / Enable Syncthing / RAOfflineProxy) immediately, instead of
+# Transfer / Enable Syncthing / Tailscale / RAOfflineProxy) immediately, instead of
 # waiting for networkservices.sh's own connect loop to notice on its next
 # wake, or for a reboot.
 #
-# Usage: networkServiceToggle.sh <samba|ssh|sftpgo|syncthing|raproxy> <True|False>
+# Usage: networkServiceToggle.sh <samba|ssh|sftpgo|syncthing|tailscale|raproxy> <True|False>
 #
 # Wired up as each setting's changeCmd. PyUI's set_menu_option() saves the
 # newly-selected value to spruce-config.json before running changeCmd (see
@@ -16,6 +16,7 @@
 . /mnt/SDCARD/spruce/scripts/network/sshFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/sftpgoFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/syncthingFunctions.sh
+. /mnt/SDCARD/spruce/scripts/network/tailscaleFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/darkhttpdFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/hostnameFunctions.sh
@@ -30,6 +31,7 @@ case "$SERVICE" in
     ssh)       PROC_NAME="$(get_ssh_service_name)" ;;
     sftpgo)    PROC_NAME="$(get_sftp_service_name)" ;;
     syncthing) PROC_NAME="syncthing" ;;
+    tailscale) PROC_NAME="tailscaled" ;;
     raproxy)   PROC_NAME="$RA_PROXY_PROC" ;;
     *)
         log_message "networkServiceToggle: unknown service '$SERVICE'"
@@ -43,6 +45,7 @@ start_service() {
         ssh)       start_ssh_process ;;
         sftpgo)    start_sftpgo_process ;;
         syncthing) start_syncthing_process ;;
+        tailscale) start_tailscale_process ;;
         raproxy)   start_raproxy_process ;;
     esac
 }
@@ -60,6 +63,7 @@ stop_service() {
         ssh)       stop_ssh_process ;;
         sftpgo)    stop_sftpgo_process ;;
         syncthing) stop_syncthing_process ;;
+        tailscale) stop_tailscale_process ;;
         raproxy)   stop_raproxy_process ;;
     esac
 }

@@ -128,7 +128,7 @@
             },
             "disableNetworkServicesInGame": {
                 "display": "Disable network services in game",
-                "description": "including samba, ssh, etc.",
+                "description": "Stops Tailscale, SSH, Samba and other network services",
                 "options": [
                     "True",
                     "False"
@@ -624,6 +624,20 @@
                 ],
                 "selected":"False",
                 "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh sftpgo"
+            },
+            "enableTailscale": {
+                "display": "Enable Tailscale",
+                "description": "Enable to show Tailscale Configuration below",
+                "warning": [
+                    "SECURITY RISK",
+                    "Every device on your tailnet can reach this one.",
+                    "SSH, Samba and file transfer run as root with default passwords.",
+                    "The login key is stored unencrypted on the SD card. Anyone with the card can join your tailnet.",
+                    "Enable Tailscale?"
+                ],
+                "options": ["True", "False"],
+                "selected": "False",
+                "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh tailscale"
             },
             "hostnameSource": {
                 "display": "Device name",
