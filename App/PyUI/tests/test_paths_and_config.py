@@ -294,11 +294,11 @@ class LaunchOptionTest(unittest.TestCase):
         return device
 
     def use_emu_folder(self, device):
-        pass
+        device.get_emu_dir.return_value = "/mnt/SDCARD/Emu/"
 
     def test_runs_the_app_from_the_emulator_folder(self):
         device = self.run_option({"launch": "fix.sh"})
-        folder = os.path.join("/mnt/SDCARD/Emu", "PORTS")
+        folder = os.path.join("/mnt/SDCARD/Emu/", "PORTS")
         rom = os.path.join(folder, "../../Roms", "PORTS", "Game.sh")
         device.run_app.assert_called_once_with(folder, os.path.join(folder, "fix.sh") + f' "{rom}"')
 
