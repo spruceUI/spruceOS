@@ -4,18 +4,31 @@ PyUI is the CFW's menu, not the CFW itself. It must not know where the CFW keeps
 which tools it ships, or which CPU it runs on. These rules apply to every Python file under
 `App/PyUI/`. They are not style preferences: a change that breaks one is wrong, however small.
 
+Python outside `App/PyUI/` (the CFW's own apps, such as `App/RAOfflineProxy` or `App/Cheevos`)
+is not bound by these rules. Code inside PyUI that talks to such an app is.
+
 Older code here predates these rules and breaks some of them. Don't copy it, and don't take it
 as permission. Don't rewrite unrelated old code to fix it unless asked; do follow the rules in
 every line you add or change.
 
-## 1. No hardcoded absolute paths to programs or scripts
+## 1. No hardcoded absolute paths to programs, scripts or data
 
-Run a program by its bare name and let `PATH` find it: `["qrencode", ...]`, never
-`["/mnt/SDCARD/.../bin/qrencode", ...]`. Putting the right binary on `PATH` is the CFW's job,
-done before PyUI starts.
+Python code never writes out an absolute path. A program PyUI runs comes from one of two places:
 
-Data locations (roms, saves, collections) come from the `Device` or the config
+- **`PATH`**, for a tool run by its bare name: `["qrencode", ...]`, never
+  `["/mnt/SDCARD/.../bin/qrencode", ...]`. Putting the right binary on `PATH` is the CFW's job,
+  done before PyUI starts.
+- **The CFW's config**, for a CFW script: a `...Cmd` key in `py-ui-config.json` (read through a
+  `PyUiConfig` getter, like `raproxyCliCmd` or `launchInPyUiCmd`), or a command key on an option in
+  `spruce-config.json` (see rule 5). Those JSON values may be full paths: the CFW owns those files.
+
+Data locations (roms, saves, emulators, apps, collections) come from the `Device` or the config
 (`PyUiConfig`, `CfwSystemConfig`), not from a literal path written in the code.
+
+**The one exception is `devices/`.** A `Device` subclass is where device-specific paths belong:
+its data folders, and the stock firmware's own tools (such as `/usr/miyoo/bin/miyoo_inputd`), which
+are not on the CFW's `PATH`. The rest of PyUI asks the `Device` for them. Rules 2 to 5 still apply
+inside `devices/`.
 
 Wrong:
 ```python
@@ -24,16 +37,19 @@ CLI = [f"/mnt/SDCARD/spruce/{BIN}/Tailscale/bin/tailscaled", "--socket=/tmp/tail
 
 ## 2. No references to spruce paths
 
-Python under `App/PyUI/` never names a path inside the CFW's tree: no `/mnt/SDCARD/spruce/...`,
-no `spruce/bin`, `spruce/bin64` or `spruce/scripts`, whether built up with `os.path.join` or
-an f-string. If PyUI must run a CFW script, that command comes from the CFW's config (see rule 5),
-or by bare name from `PATH`.
+Python under `App/PyUI/`, `devices/` included, never names a path inside the CFW's tree: no
+`/mnt/SDCARD/spruce/...`, no `spruce/bin`, `spruce/bin64` or `spruce/scripts`, and no CFW
+folders in `Saves/` (like `Saves/spruce`), whether built up with `os.path.join` or an f-string.
+If PyUI must run a CFW script or use a CFW file, it comes from the CFW's config (rule 1).
 
 ## 3. Classes only, no global functions
 
 Every function is a method of a class: an instance method, a `@classmethod` or a
 `@staticmethod`. No `def` at module level. Module-level constants and state belong on the
 class too, as class attributes.
+
+**The only exceptions are the entry points `main-ui/mainui.py` and `main-ui/desktop.py`.**
+Rule 3 does not apply to them; the other rules do.
 
 Wrong:
 ```python
@@ -86,9 +102,13 @@ If a feature needs something these keys can't express, add a new generic key to
 
 ## Before you finish
 
-Check your diff for each rule, for example:
+Check your diff for each rule, from the repo root:
 ```sh
-git diff -U0 -- App/PyUI | grep -nE '^\+.*(/mnt/SDCARD|spruce/|PLATFORM_ARCHITECTURE|armhf|aarch64|platform\.machine)'
-git diff -U0 -- App/PyUI | grep -nE '^\+def '
+# Rules 2 and 4, everywhere in PyUI:
+git diff -U0 -- 'App/PyUI/*.py' | grep -nE '^\+.*(spruce/|Saves/spruce|PLATFORM_ARCHITECTURE|armhf|aarch64|platform\.machine|os\.uname)'
+# Rule 1, outside devices/:
+git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/main-ui/devices' | grep -nE '^\+.*["'"'"']/(mnt|usr|bin|opt|media|userdata|root)/'
+# Rule 3, outside the entry points:
+git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/main-ui/mainui.py' ':!App/PyUI/main-ui/desktop.py' | grep -nE '^\+def '
 ```
-Both must print nothing, unless the user has agreed to an exception.
+All three must print nothing, unless the user has agreed to an exception.
