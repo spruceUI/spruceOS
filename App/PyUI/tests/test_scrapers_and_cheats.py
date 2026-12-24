@@ -104,25 +104,29 @@ class ScreenScraperHelpersTest(unittest.TestCase):
 
 
 class BoxArtProgressTest(unittest.TestCase):
+    def setUp(self):
+        # The messages need no device: skip the constructor, which reads the device's folders.
+        self.scraper = object.__new__(box_art_scraper.BoxArtScraper)
+
     def test_legacy_messages(self):
-        self.assertEqual(box_art_scraper.BoxArtScraper.build_boxart_scrape_legacy_message(2, 5), "Scraping box art... (2/5)")
-        self.assertEqual(box_art_scraper.BoxArtScraper.build_boxart_scrape_legacy_message(2, 5, 1),
+        self.assertEqual(self.scraper.build_boxart_scrape_legacy_message(2, 5), "Scraping box art... (2/5)")
+        self.assertEqual(self.scraper.build_boxart_scrape_legacy_message(2, 5, 1),
                          "Scraping box art... (2/5). Found 1 so far.")
 
     def test_count_line(self):
-        self.assertEqual(box_art_scraper.BoxArtScraper.build_boxart_scrape_count_line(2, 5), "2 / 5 checked")
-        self.assertEqual(box_art_scraper.BoxArtScraper.build_boxart_scrape_count_line(2, 5, 1), "2 / 5 checked \u00b7 1 found")
+        self.assertEqual(self.scraper.build_boxart_scrape_count_line(2, 5), "2 / 5 checked")
+        self.assertEqual(self.scraper.build_boxart_scrape_count_line(2, 5, 1), "2 / 5 checked \u00b7 1 found")
 
     def test_themed_reading_has_a_real_percent(self):
-        reading = box_art_scraper.BoxArtScraper.build_boxart_scrape_reading(1, 4, 0)
+        reading = self.scraper.build_boxart_scrape_reading(1, 4, 0)
         self.assertIsInstance(reading, ProgressReading)
         self.assertEqual(reading.percent, 25)
         self.assertEqual(reading.bottom_lines, ("1 / 4 checked \u00b7 0 found",))
 
     def test_update_falls_back_to_legacy_text(self):
-        self.assertEqual(box_art_scraper.BoxArtScraper.boxart_scrape_update(1, 4, False)[0], ProgressStyle.LEGACY)
-        self.assertEqual(box_art_scraper.BoxArtScraper.boxart_scrape_update(1, 4, True)[0], ProgressStyle.THEMED)
-        kind, payload = box_art_scraper.BoxArtScraper.boxart_scrape_update(1, 0, True)
+        self.assertEqual(self.scraper.boxart_scrape_update(1, 4, False)[0], ProgressStyle.LEGACY)
+        self.assertEqual(self.scraper.boxart_scrape_update(1, 4, True)[0], ProgressStyle.THEMED)
+        kind, payload = self.scraper.boxart_scrape_update(1, 0, True)
         self.assertEqual((kind, payload), (ProgressStyle.LEGACY, "Scraping box art... (1/0)"))
 
 
