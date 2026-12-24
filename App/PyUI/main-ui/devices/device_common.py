@@ -588,7 +588,7 @@ class DeviceCommon(AbstractDevice):
     def create_window(self, width, height):
         """The window Display draws into, given the display's current size: fullscreen on
         a handheld."""
-        return SdlBackend.Window("Minimal SDL2 GUI", size=(width, height), flags=sdl2.SDL_WINDOW_FULLSCREEN)
+        return SdlBackend.get_backend().Window("Minimal SDL2 GUI", size=(width, height), flags=sdl2.SDL_WINDOW_FULLSCREEN)
 
     def supports_volume(self):
         return True

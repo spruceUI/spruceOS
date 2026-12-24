@@ -12,7 +12,7 @@ from menus.common.bottom_bar import BottomBar
 from menus.common.top_bar import TopBar
 from menus.language.language import Language
 import sdl2
-from display.sdl_backend import SdlBackend
+from display.sdl_backend import SdlBackend, SdlBackendChoice
 import sdl2.sdlttf
 import sdl2.sdlimage
 from themes.theme import Theme
@@ -279,8 +279,11 @@ class Display:
 
     @classmethod
     def _init_display(cls):
-        with TimeLogger().log_timing(f"SDL video/events initialization ({SdlBackend.get_backend_name()})", PyUiLogger.get_logger()):
-            SdlBackend.init()
+        if SdlBackend.get_backend() is None:  # chosen once per process, re-inits keep it
+            SdlBackend.init(SdlBackendChoice().choose())
+        backend = SdlBackend.get_backend()
+        with TimeLogger().log_timing(f"SDL video/events initialization ({backend.NAME})", PyUiLogger.get_logger()):
+            backend.init()
 
         # After SDL initialization, never before: SDL_Init calls
         # SDL_GL_ResetAttributes and would wipe anything set earlier. Before
@@ -308,7 +311,7 @@ class Display:
 
         with TimeLogger().log_timing("SDL renderer", PyUiLogger.get_logger()):
             sdl2.SDL_SetHint(sdl2.SDL_HINT_RENDER_SCALE_QUALITY, b"2")
-            cls.renderer = SdlBackend.Renderer(cls.window, flags=sdl2.SDL_RENDERER_ACCELERATED)
+            cls.renderer = SdlBackend.get_backend().Renderer(cls.window, flags=sdl2.SDL_RENDERER_ACCELERATED)
 
     @classmethod
     def deinit_display(cls):

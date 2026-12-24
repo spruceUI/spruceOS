@@ -314,60 +314,56 @@ class ScriptAppTest(unittest.TestCase):
 
 class SdlBackendTest(unittest.TestCase):
     def setUp(self):
-        saved = (sdl_backend.SdlBackend._backend, sdl_backend.SdlBackend._backend_name)
-        self.addCleanup(self.restore, saved)
-        sdl_backend.SdlBackend._backend = sdl_backend.SdlBackend._backend_name = None
+        self.addCleanup(sdl_backend.SdlBackend.init, sdl_backend.SdlBackend.get_backend())
+        sdl_backend.SdlBackend.init(None)
         self.addCleanup(sdl2.SDL_Quit)
 
-    @staticmethod
-    def restore(saved):
-        sdl_backend.SdlBackend._backend, sdl_backend.SdlBackend._backend_name = saved
+    def choose(self):
+        return sdl_backend.SdlBackendChoice().choose()
 
     def open_window(self):
-        sdl_backend.SdlBackend.init()
-        window = sdl_backend.SdlBackend.Window("test", (64, 48), flags=sdl2.SDL_WINDOW_HIDDEN)
-        renderer = sdl_backend.SdlBackend.Renderer(window, flags=sdl2.SDL_RENDERER_SOFTWARE)
+        sdl_backend.SdlBackend.init(self.choose())
+        backend = sdl_backend.SdlBackend.get_backend()
+        backend.init()
+        window = backend.Window("test", (64, 48), flags=sdl2.SDL_WINDOW_HIDDEN)
+        renderer = backend.Renderer(window, flags=sdl2.SDL_RENDERER_SOFTWARE)
         return window, renderer
 
     def test_direct_backend_from_the_environment(self):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "direct"}):
             window, renderer = self.open_window()
-        self.assertEqual(sdl_backend.SdlBackend.get_backend_name(), "direct")
+        self.assertEqual(sdl_backend.SdlBackend.get_backend().NAME, "direct")
         self.assertEqual(type(window).__module__, "display.sdl_backend_direct")
         self.assertIsNotNone(renderer)
 
     def test_ext_backend_from_the_environment(self):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "ext"}):
             window, _ = self.open_window()
-        self.assertEqual(sdl_backend.SdlBackend.get_backend_name(), "ext")
+        self.assertEqual(sdl_backend.SdlBackend.get_backend().NAME, "ext")
         self.assertTrue(type(window).__module__.startswith("sdl2.ext"))
 
     def test_the_device_chooses_without_the_variable(self):
         TestSupport.use_device(self, mock.Mock(**{"get_sdl_backend.return_value": "direct"}))
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": ""}):
-            self.assertEqual(sdl_backend.SdlBackend.get_backend_name(), "direct")
+            self.assertEqual(self.choose().NAME, "direct")
 
     def test_errors(self):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "metal"}), self.assertRaises(ValueError):
-            sdl_backend.SdlBackend.get_backend_name()
+            self.choose()
         TestSupport.use_device(self, None)
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": ""}), self.assertRaises(RuntimeError):
-            sdl_backend.SdlBackend.get_backend_name()
+            self.choose()
 
     def test_direct_backend_reports_sdl_errors(self):
         from display.sdl_backend_direct import SdlBackendDirect
         with mock.patch("display.sdl_backend_direct.sdl2.SDL_CreateWindow", return_value=None), \
                 mock.patch("display.sdl_backend_direct.sdl2.SDL_GetError", return_value=b"no display"):
             with self.assertRaises(RuntimeError) as raised:
-                SdlBackendDirect.Window("t", (8, 8), flags=0)
+                SdlBackendDirect().Window("t", (8, 8), flags=0)
         self.assertIn("no display", str(raised.exception))
 
-    def test_the_choice_is_fixed_for_the_process(self):
-        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "direct"}):
-            sdl_backend.SdlBackend.get_backend_name()
-        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "ext"}):
-            self.assertEqual(sdl_backend.SdlBackend.get_backend_name(), "direct")
-
+    def test_nothing_is_held_until_display_sets_it(self):
+        self.assertIsNone(sdl_backend.SdlBackend.get_backend())
 
 class ProgressRendererTest(unittest.TestCase):
     def test_one_shared_renderer(self):
