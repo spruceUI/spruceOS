@@ -8,7 +8,7 @@ from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
 from utils.scrapers.ss_regions import SsRegions
-from utils.scrapers.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError
+from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
 from utils.scrapers.ss_systems import SYSTEM_IDS
 from utils.logger import PyUiLogger
 
@@ -18,11 +18,11 @@ MAX_MANUAL_BYTES = 128 * 1024 * 1024
 DOWNLOAD_TIMEOUT_S = 300
 
 START_FAILED_MESSAGES = {
-    LOGIN: ("manualScraperLoginRejected", "ScreenScraper rejected the login."),
-    QUOTA: ("manualScraperQuotaReached", "Today's ScreenScraper request limit has been reached."),
-    CLOSED: ("manualScraperClosed", "ScreenScraper is currently unavailable for this account."),
-    NETWORK: ("manualScraperNetworkError", "Could not connect to ScreenScraper."),
-    CLOCK: ("manualScraperClockError", "ScreenScraper's certificate was rejected; check the device date and time."),
+    ScreenScraperError.LOGIN: ("manualScraperLoginRejected", "ScreenScraper rejected the login."),
+    ScreenScraperError.QUOTA: ("manualScraperQuotaReached", "Today's ScreenScraper request limit has been reached."),
+    ScreenScraperError.CLOSED: ("manualScraperClosed", "ScreenScraper is currently unavailable for this account."),
+    ScreenScraperError.NETWORK: ("manualScraperNetworkError", "Could not connect to ScreenScraper."),
+    ScreenScraperError.CLOCK: ("manualScraperClockError", "ScreenScraper's certificate was rejected; check the device date and time."),
 }
 
 
@@ -168,7 +168,7 @@ class ManualScraper:
             self.client.start()
         except ScreenScraperError as error:
             self.client.stop(error.kind)
-            key, default = START_FAILED_MESSAGES.get(error.kind, START_FAILED_MESSAGES[NETWORK])
+            key, default = START_FAILED_MESSAGES.get(error.kind, START_FAILED_MESSAGES[ScreenScraperError.NETWORK])
             self._message(Language.label(key, default), duration=2000)
             return False
         self._client_started = True

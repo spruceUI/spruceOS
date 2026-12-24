@@ -27,49 +27,18 @@ from utils.scrapers.name_matcher import GameNameMatcher
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
-API = "https://api.screenscraper.fr/api2/"
-SOFTNAME = PyUiConfig.get_cfw_name()
-DEV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ss.bin")
-# Not protection (the key ships beside it): only keeps the developer login out of plain-text
-# searches of release archives. The workflows encode it the same way.
-DEV_KEY = PyUiConfig.get_ss_dev_key().encode("utf-8")
-USER_FILE = PyUiConfig.get_ss_user_file()
-HASH_LIMIT = 64 * 1024 * 1024
-TIMEOUT = 20
-BUSY_RETRIES = 5
-FAILURES_IN_A_ROW = 3
-
-# Why a run stops using ScreenScraper; the rest of the run uses libretro
-LOGIN = "login"        # user name/password (or our developer account) rejected
-QUOTA = "quota"        # today's request allowance is used up
-CLOSED = "closed"      # API closed, for everyone or for this kind of account
-NETWORK = "network"    # no connection to ScreenScraper
-CLOCK = "clock"        # TLS certificate rejected: almost always a wrong system clock
-
 
 class ScreenScraperError(Exception):
+    # Why a run stops using ScreenScraper (its kind); the rest of the run uses libretro
+    LOGIN = "login"        # user name/password (or our developer account) rejected
+    QUOTA = "quota"        # today's request allowance is used up
+    CLOSED = "closed"      # API closed, for everyone or for this kind of account
+    NETWORK = "network"    # no connection to ScreenScraper
+    CLOCK = "clock"        # TLS certificate rejected: almost always a wrong system clock
+
     def __init__(self, kind: str, detail: str = ""):
         super().__init__(f"{kind}: {detail}" if detail else kind)
         self.kind = kind
-
-
-def _load_dev(path: str) -> dict:
-    if not DEV_KEY:  # without the key ss.bin cannot be read: behave as if it was not there
-        return {}
-    try:
-        with open(path, "rb") as f:
-            raw = base64.b64decode(f.read())
-        data = json.loads(bytes(b ^ DEV_KEY[i % len(DEV_KEY)] for i, b in enumerate(raw)))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-def _encode_dev(credentials: dict) -> bytes:
-    """ss.bin's contents for the developer login; ScreenScraper._load_dev reads it back."""
-    if not DEV_KEY:
-        raise ValueError("ssDevKey is not set in the PyUI config")
-    raw = json.dumps(credentials).encode()
-    return base64.b64encode(bytes(b ^ DEV_KEY[i % len(DEV_KEY)] for i, b in enumerate(raw)))
 
 
 class RomHasher:
@@ -99,7 +68,7 @@ class RomHasher:
                     )
 
             size = os.path.getsize(path)
-            if size > HASH_LIMIT:
+            if size > ScreenScraper.HASH_LIMIT:
                 return None
 
             crc = 0
@@ -221,8 +190,8 @@ class ScreenScraperGame:
 
 class ScreenScraper:
     def __init__(self):
-        dev = _load_dev(DEV_FILE)
-        user = self._load(USER_FILE)
+        dev = ScreenScraper._load_dev(ScreenScraper.DEV_FILE)
+        user = self._load(ScreenScraper.USER_FILE)
         self.devid = str(dev.get("devid", ""))
         self.devpassword = str(dev.get("devpassword", ""))
         self.username = str(user.get("username", ""))
@@ -257,16 +226,16 @@ class ScreenScraper:
     # they need no ScreenScraper, whose constructor reads ss.bin and that same login file.
     @staticmethod
     def save_login(username: str, password: str):
-        os.makedirs(os.path.dirname(USER_FILE), exist_ok=True)
-        tmp = USER_FILE + ".tmp"
+        os.makedirs(os.path.dirname(ScreenScraper.USER_FILE), exist_ok=True)
+        tmp = ScreenScraper.USER_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"username": username, "password": password}, f)
-        os.replace(tmp, USER_FILE)
+        os.replace(tmp, ScreenScraper.USER_FILE)
 
     @staticmethod
     def sign_out():
         try:
-            os.remove(USER_FILE)
+            os.remove(ScreenScraper.USER_FILE)
         except FileNotFoundError:
             pass
 
@@ -280,7 +249,7 @@ class ScreenScraper:
         params = {
             "devid": self.devid,
             "devpassword": self.devpassword,
-            "softname": SOFTNAME,
+            "softname": ScreenScraper.SOFTNAME,
             "output": "json",
             "ssid": self.username,
             "sspassword": self.password,
@@ -294,10 +263,10 @@ class ScreenScraper:
         per_game: a timeout or unreadable reply gives None for this game; only several in a row
         stop the run.
         """
-        url = API + endpoint + "?" + self._params(**params)
-        for attempt in range(BUSY_RETRIES + 1):
+        url = ScreenScraper.API + endpoint + "?" + self._params(**params)
+        for attempt in range(ScreenScraper.BUSY_RETRIES + 1):
             try:
-                with urlopen(url, timeout=TIMEOUT) as response:
+                with urlopen(url, timeout=ScreenScraper.TIMEOUT) as response:
                     body = response.read()
                 data = json.loads(body.decode("utf-8", errors="replace"))
                 with self._stop_lock:
@@ -308,30 +277,30 @@ class ScreenScraper:
                     return None
                 if e.code == 429:
                     # every thread the account allows is busy: wait, then give this game up
-                    if attempt < BUSY_RETRIES:
+                    if attempt < ScreenScraper.BUSY_RETRIES:
                         time.sleep(2 + attempt)
                         continue
                     return None
                 if e.code == 403:
-                    raise ScreenScraperError(LOGIN, f"HTTP {e.code}")
+                    raise ScreenScraperError(ScreenScraperError.LOGIN, f"HTTP {e.code}")
                 if e.code in (430, 431):
-                    raise ScreenScraperError(QUOTA, f"HTTP {e.code}")
+                    raise ScreenScraperError(ScreenScraperError.QUOTA, f"HTTP {e.code}")
                 if e.code in (401, 423, 426):
-                    raise ScreenScraperError(CLOSED, f"HTTP {e.code}")
+                    raise ScreenScraperError(ScreenScraperError.CLOSED, f"HTTP {e.code}")
                 PyUiLogger.get_logger().info(f"ScreenScraper: {endpoint} HTTP {e.code}")
                 return None
             except URLError as e:
                 if isinstance(e.reason, ssl.SSLCertVerificationError):
-                    raise ScreenScraperError(CLOCK, str(e.reason))
-                raise ScreenScraperError(NETWORK, str(e.reason))
+                    raise ScreenScraperError(ScreenScraperError.CLOCK, str(e.reason))
+                raise ScreenScraperError(ScreenScraperError.NETWORK, str(e.reason))
             except (OSError, ValueError) as e:
                 if not per_game:
-                    raise ScreenScraperError(NETWORK, str(e))
+                    raise ScreenScraperError(ScreenScraperError.NETWORK, str(e))
                 with self._stop_lock:
                     self._failures += 1
                     failures = self._failures
-                if failures >= FAILURES_IN_A_ROW:
-                    raise ScreenScraperError(NETWORK, str(e))
+                if failures >= ScreenScraper.FAILURES_IN_A_ROW:
+                    raise ScreenScraperError(ScreenScraperError.NETWORK, str(e))
                 PyUiLogger.get_logger().info(f"ScreenScraper: {endpoint} failed ({e}), no result for this game")
                 return None
         return None
@@ -341,13 +310,13 @@ class ScreenScraper:
         data = self._get("ssuserInfos.php")
         user = (data or {}).get("response", {}).get("ssuser")
         if not isinstance(user, dict):
-            raise ScreenScraperError(LOGIN, "no user record")
+            raise ScreenScraperError(ScreenScraperError.LOGIN, "no user record")
         return user
 
     def start(self) -> dict:
         """Require both ScreenScraper logins and use the user's allowed thread count."""
         if not self.has_dev_credentials() or not self.signed_in():
-            raise ScreenScraperError(LOGIN, "developer and user credentials are required")
+            raise ScreenScraperError(ScreenScraperError.LOGIN, "developer and user credentials are required")
         user = self.account()
         try:
             self.threads = max(1, int(user.get("maxthreads", 1)))
@@ -488,3 +457,43 @@ class ScreenScraper:
         boxes.sort(key=lambda m: rank.get(m.get("region", ""), len(rank)))
         return boxes[0]["url"] + "&" + urlencode(
             {"maxwidth": max_width, "maxheight": max_height, "outputformat": "png"})
+
+    API = "https://api.screenscraper.fr/api2/"
+
+    SOFTNAME = PyUiConfig.get_cfw_name()
+
+    DEV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ss.bin")
+
+    # Not protection (the key ships beside it): only keeps the developer login out of plain-text
+    # searches of release archives. The workflows encode it the same way.
+    DEV_KEY = PyUiConfig.get_ss_dev_key().encode("utf-8")
+
+    USER_FILE = PyUiConfig.get_ss_user_file()
+
+    HASH_LIMIT = 64 * 1024 * 1024
+
+    TIMEOUT = 20
+
+    BUSY_RETRIES = 5
+
+    FAILURES_IN_A_ROW = 3
+
+    @staticmethod
+    def _load_dev(path: str) -> dict:
+        if not ScreenScraper.DEV_KEY:  # without the key ss.bin cannot be read: behave as if it was not there
+            return {}
+        try:
+            with open(path, "rb") as f:
+                raw = base64.b64decode(f.read())
+            data = json.loads(bytes(b ^ ScreenScraper.DEV_KEY[i % len(ScreenScraper.DEV_KEY)] for i, b in enumerate(raw)))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    @staticmethod
+    def _encode_dev(credentials: dict) -> bytes:
+        """ss.bin's contents for the developer login; ScreenScraper._load_dev reads it back."""
+        if not ScreenScraper.DEV_KEY:
+            raise ValueError("ssDevKey is not set in the PyUI config")
+        raw = json.dumps(credentials).encode()
+        return base64.b64encode(bytes(b ^ ScreenScraper.DEV_KEY[i % len(ScreenScraper.DEV_KEY)] for i, b in enumerate(raw)))

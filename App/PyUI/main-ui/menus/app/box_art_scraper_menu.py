@@ -4,7 +4,7 @@ from display.on_screen_keyboard import OnScreenKeyboard
 from menus.language.language import Language
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from utils.scrapers.box_art_scraper import BoxArtScraper
-from utils.scrapers.screenscraper import LOGIN, ScreenScraper, ScreenScraperError
+from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
 from utils.user_prompt import UserPrompt
 
 
@@ -60,7 +60,7 @@ class BoxArtScraperMenu:
         try:
             client.start()
         except ScreenScraperError as e:
-            if e.kind == LOGIN:
+            if e.kind == ScreenScraperError.LOGIN:
                 message = Language.label("screenscraperWrongLogin", "ScreenScraper did not accept that user name and password.")
             else:
                 message = Language.label("screenscraperCheckFailed", "Could not check the account with ScreenScraper. Try again later.")

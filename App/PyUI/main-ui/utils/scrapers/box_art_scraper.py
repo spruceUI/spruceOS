@@ -12,7 +12,7 @@ from devices.device import Device
 from display.display import Display
 from games.utils.box_art_resizer import BoxArtResizer
 from menus.language.language import Language
-from utils.scrapers.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError
+from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
 from utils.scrapers.name_matcher import GameNameMatcher
 from utils.scrapers.ss_systems import SYSTEM_IDS
 from utils.cached_exists import CachedExists
@@ -468,13 +468,13 @@ class BoxArtScraper:
             return
         self._stop_reported = True
         messages = {
-            LOGIN: Language.label("screenscraperLoginRejected", "ScreenScraper rejected the login. Using libretro box art."),
-            QUOTA: Language.label("screenscraperQuota", "Today's ScreenScraper limit is used up. Using libretro box art."),
-            CLOSED: Language.label("screenscraperClosed", "ScreenScraper is closed right now. Using libretro box art."),
-            NETWORK: Language.label("screenscraperUnreachable", "ScreenScraper could not be reached. Using libretro box art."),
-            CLOCK: Language.label("screenscraperClock", "ScreenScraper's certificate was rejected; check the date and time. Using libretro box art."),
+            ScreenScraperError.LOGIN: Language.label("screenscraperLoginRejected", "ScreenScraper rejected the login. Using libretro box art."),
+            ScreenScraperError.QUOTA: Language.label("screenscraperQuota", "Today's ScreenScraper limit is used up. Using libretro box art."),
+            ScreenScraperError.CLOSED: Language.label("screenscraperClosed", "ScreenScraper is closed right now. Using libretro box art."),
+            ScreenScraperError.NETWORK: Language.label("screenscraperUnreachable", "ScreenScraper could not be reached. Using libretro box art."),
+            ScreenScraperError.CLOCK: Language.label("screenscraperClock", "ScreenScraper's certificate was rejected; check the date and time. Using libretro box art."),
         }
-        self.log_and_display_message(messages.get(reason, messages[NETWORK]))
+        self.log_and_display_message(messages.get(reason, messages[ScreenScraperError.NETWORK]))
         time.sleep(3)
 
     def download_remote_image_for_system(self, sys_name: str, remote_image_name: str, image_path: str):
