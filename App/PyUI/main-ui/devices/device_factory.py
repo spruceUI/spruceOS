@@ -1,7 +1,7 @@
 """Create PyUI devices without importing the launcher or its menus."""
 
 from devices.device import Device
-from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MIYOO_MINI_FLIP_VARIABLES, MIYOO_MINI_PLUS, MIYOO_MINI_V1_V2_V3_VARIABLES, MIYOO_MINI_V4_VARIABLES
+from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MiyooMiniModels
 
 
 class DeviceFactory:
@@ -12,28 +12,28 @@ class DeviceFactory:
             Device.init(MiyooFlip(device, main_ui_mode))
         elif "MIYOO_MINI" == device:
             from devices.miyoo.mini.miyoo_mini_common import MiyooMiniCommon
-            Device.init(MiyooMiniCommon(device,main_ui_mode,MIYOO_MINI_V1_V2_V3_VARIABLES))
+            Device.init(MiyooMiniCommon(device,main_ui_mode,MiyooMiniModels.MIYOO_MINI_V1_V2_V3_VARIABLES))
         elif "MIYOO_MINI_V4" == device:
             from devices.miyoo.mini.miyoo_mini_common import MiyooMiniCommon
-            Device.init(MiyooMiniCommon(device,main_ui_mode,MIYOO_MINI_V4_VARIABLES))
+            Device.init(MiyooMiniCommon(device,main_ui_mode,MiyooMiniModels.MIYOO_MINI_V4_VARIABLES))
         elif "MIYOO_MINI_PLUS" == device:
             from devices.miyoo.mini.miyoo_mini_common import MiyooMiniCommon
-            Device.init(MiyooMiniCommon(device,main_ui_mode,MIYOO_MINI_PLUS))
+            Device.init(MiyooMiniCommon(device,main_ui_mode,MiyooMiniModels.MIYOO_MINI_PLUS))
         elif "MIYOO_MINI_FLIP" == device:
             from devices.miyoo.mini.miyoo_mini_common import MiyooMiniCommon
-            Device.init(MiyooMiniCommon(device,main_ui_mode,MIYOO_MINI_FLIP_VARIABLES))
+            Device.init(MiyooMiniCommon(device,main_ui_mode,MiyooMiniModels.MIYOO_MINI_FLIP_VARIABLES))
         elif "SPRIG_MIYOO_MINI" == device:
             from devices.miyoo.mini.sprig_miyoo_mini_common import SprigMiyooMiniCommon
-            Device.init(SprigMiyooMiniCommon(device, main_ui_mode,MIYOO_MINI_V1_V2_V3_VARIABLES))
+            Device.init(SprigMiyooMiniCommon(device, main_ui_mode,MiyooMiniModels.MIYOO_MINI_V1_V2_V3_VARIABLES))
         elif "SPRIG_MIYOO_MINI_V4" == device:
             from devices.miyoo.mini.sprig_miyoo_mini_common import SprigMiyooMiniCommon
-            Device.init(SprigMiyooMiniCommon(device, main_ui_mode,MIYOO_MINI_V4_VARIABLES))
+            Device.init(SprigMiyooMiniCommon(device, main_ui_mode,MiyooMiniModels.MIYOO_MINI_V4_VARIABLES))
         elif "SPRIG_MIYOO_MINI_PLUS" == device:
             from devices.miyoo.mini.sprig_miyoo_mini_common import SprigMiyooMiniCommon
-            Device.init(SprigMiyooMiniCommon(device, main_ui_mode,MIYOO_MINI_PLUS))
+            Device.init(SprigMiyooMiniCommon(device, main_ui_mode,MiyooMiniModels.MIYOO_MINI_PLUS))
         elif "SPRIG_MIYOO_MINI_FLIP" == device:
             from devices.miyoo.mini.sprig_miyoo_mini_common import SprigMiyooMiniCommon
-            Device.init(SprigMiyooMiniCommon(device, main_ui_mode,MIYOO_MINI_FLIP_VARIABLES))
+            Device.init(SprigMiyooMiniCommon(device, main_ui_mode,MiyooMiniModels.MIYOO_MINI_FLIP_VARIABLES))
         elif "TRIMUI_BRICK" == device or "SPRUCE_TRIMUI_BRICK" == device:
             from devices.trimui.trim_ui_brick import TrimUIBrick
             Device.init(TrimUIBrick(device,main_ui_mode))

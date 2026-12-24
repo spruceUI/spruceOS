@@ -413,7 +413,7 @@ class MiyooMiniPresetTest(unittest.TestCase):
             "MIYOO_MINI_FLIP_VARIABLES": (752, 560, True, "poweroff", "reboot", AxpTestMehthods, True, True),
         }
         for name, (width, height, wifi, poweroff, reboot, methods, volume, keymon) in cases.items():
-            preset = getattr(presets, name)
+            preset = getattr(presets.MiyooMiniModels, name)
             with self.subTest(preset=name):
                 self.assertIsInstance(preset, presets.MiyooMiniSpecificModelVariables)
                 self.assertEqual((preset.width, preset.height, preset.supports_wifi, preset.poweroff_cmd,
@@ -489,7 +489,7 @@ class DeviceFactoryTest(unittest.TestCase):
                 elif arguments == "name":
                     self.assertEqual(args, (name,))
                 else:
-                    self.assertEqual(args, (name, False, getattr(presets, arguments)))
+                    self.assertEqual(args, (name, False, getattr(presets.MiyooMiniModels, arguments)))
 
     def test_unknown_device(self):
         with self.assertRaises(RuntimeError):

@@ -21,47 +21,50 @@ class MiyooMiniSpecificModelVariables():
 # --- Constant model presets ---
 
         
-MIYOO_MINI_V1_V2_V3_VARIABLES = MiyooMiniSpecificModelVariables(
-    width=640,
-    height=480,
-    supports_wifi=False,
-    poweroff_cmd="reboot",
-    reboot_cmd=None,
-    get_charge_status=OgMiniMethods.get_charge_status,
-    get_battery_percent=OgMiniMethods.get_battery_percent,
-    supports_volume=False
-)
+class MiyooMiniModels:
+    MIYOO_MINI_V1_V2_V3_VARIABLES = MiyooMiniSpecificModelVariables(
+        width=640,
+        height=480,
+        supports_wifi=False,
+        poweroff_cmd="reboot",
+        reboot_cmd=None,
+        get_charge_status=OgMiniMethods.get_charge_status,
+        get_battery_percent=OgMiniMethods.get_battery_percent,
+        supports_volume=False
+    )
 
-MIYOO_MINI_V4_VARIABLES = MiyooMiniSpecificModelVariables(
-    width=752,
-    height=560,
-    supports_wifi=False,
-    poweroff_cmd="reboot",
-    reboot_cmd=None,
-    get_charge_status=OgMiniMethods.get_charge_status,
-    get_battery_percent=OgMiniMethods.get_battery_percent,
-    supports_volume=False
-)
+    MIYOO_MINI_V4_VARIABLES = MiyooMiniSpecificModelVariables(
+        width=752,
+        height=560,
+        supports_wifi=False,
+        poweroff_cmd="reboot",
+        reboot_cmd=None,
+        get_charge_status=OgMiniMethods.get_charge_status,
+        get_battery_percent=OgMiniMethods.get_battery_percent,
+        supports_volume=False
+    )
 
-MIYOO_MINI_PLUS = MiyooMiniSpecificModelVariables(
-    width=640,
-    height=480,
-    supports_wifi=True,
-    poweroff_cmd="poweroff",
-    reboot_cmd="reboot",
-    get_charge_status=AxpTestMehthods.get_charge_status,
-    get_battery_percent=AxpTestMehthods.get_battery_percent,
-    supports_volume=True
-)
+    MIYOO_MINI_PLUS = MiyooMiniSpecificModelVariables(
+        width=640,
+        height=480,
+        supports_wifi=True,
+        poweroff_cmd="poweroff",
+        reboot_cmd="reboot",
+        get_charge_status=AxpTestMehthods.get_charge_status,
+        get_battery_percent=AxpTestMehthods.get_battery_percent,
+        supports_volume=True
+    )
 
-MIYOO_MINI_FLIP_VARIABLES = MiyooMiniSpecificModelVariables(
-    width=752,
-    height=560,
-    supports_wifi=True,
-    poweroff_cmd="poweroff",
-    reboot_cmd="reboot",
-    get_charge_status=AxpTestMehthods.get_charge_status,
-    get_battery_percent=AxpTestMehthods.get_battery_percent,
-    supports_volume=True,
-    uses_keymon_volume=True
-)
+    MIYOO_MINI_FLIP_VARIABLES = MiyooMiniSpecificModelVariables(
+        width=752,
+        height=560,
+        supports_wifi=True,
+        poweroff_cmd="poweroff",
+        reboot_cmd="reboot",
+        get_charge_status=AxpTestMehthods.get_charge_status,
+        get_battery_percent=AxpTestMehthods.get_battery_percent,
+        supports_volume=True,
+        uses_keymon_volume=True
+    )
+
+
