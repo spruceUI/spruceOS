@@ -93,20 +93,20 @@ class AislpcProbeTest(unittest.TestCase):
         # BTN_SOUTH (304) is bit 48 of the second 64-bit word from the right.
         self.add_event(0, "pad", key_words=f"{1 << 48:x} 0 0 0 0")
         folder = self.sys.path("/sys/class/input/event0")
-        self.assertTrue(aislpc_device.AislpcDevice._has_key(folder, 304))
-        self.assertFalse(aislpc_device.AislpcDevice._has_key(folder, 305))
-        self.assertFalse(aislpc_device.AislpcDevice._has_key(self.sys.path("/sys/class/input/event9"), 304))
+        self.assertTrue(aislpc_device.AislpcHardware().has_key(folder, 304))
+        self.assertFalse(aislpc_device.AislpcHardware().has_key(folder, 305))
+        self.assertFalse(aislpc_device.AislpcHardware().has_key(self.sys.path("/sys/class/input/event9"), 304))
 
     def test_find_pad_by_name_then_by_capabilities(self):
         self.add_event(2, "keys")
         self.add_event(10, "gamepad", abs_bits="3", key_words=f"{1 << 48:x} 0 0 0 0")
         self.add_event(3, "Named Pad")
-        self.assertEqual(aislpc_device.AislpcDevice._find_pad(("Missing", "Named Pad")), "/dev/input/event3")
-        self.assertEqual(aislpc_device.AislpcDevice._find_pad(("Missing",)), "/dev/input/event10")
+        self.assertEqual(aislpc_device.AislpcHardware().find_pad(("Missing", "Named Pad")), "/dev/input/event3")
+        self.assertEqual(aislpc_device.AislpcHardware().find_pad(("Missing",)), "/dev/input/event10")
 
     def test_find_pad_with_nothing_usable(self):
         self.add_event(0, "keys")
-        self.assertIsNone(aislpc_device.AislpcDevice._find_pad(("Missing",)))
+        self.assertIsNone(aislpc_device.AislpcHardware().find_pad(("Missing",)))
 
     def test_panel_mode_skips_hdmi_and_disconnected(self):
         self.sys.write("/sys/class/drm/card0-HDMI-A-1/status", "connected\n")
@@ -114,18 +114,18 @@ class AislpcProbeTest(unittest.TestCase):
         self.sys.write("/sys/class/drm/card0-DSI-1/status", "connected\n")
         self.sys.write("/sys/class/drm/card0-DSI-1/modes", "1280x720p\n")
         self.sys.write("/sys/class/drm/card0-DSI-2/status", "disconnected\n")
-        self.assertEqual(aislpc_device.AislpcDevice._panel_mode(), (1280, 720))
+        self.assertEqual(aislpc_device.AislpcHardware().panel_mode(), (1280, 720))
 
     def test_panel_mode_default(self):
-        self.assertEqual(aislpc_device.AislpcDevice._panel_mode(), (640, 480))
+        self.assertEqual(aislpc_device.AislpcHardware().panel_mode(), (640, 480))
 
     def test_battery_dir(self):
         self.sys.write("/sys/class/power_supply/ac/type", "Mains\n")
         self.sys.write("/sys/class/power_supply/bat0/type", "Battery\n")
-        self.assertEqual(Path(aislpc_device.AislpcDevice._battery_dir()), self.sys.path("/sys/class/power_supply/bat0"))
+        self.assertEqual(Path(aislpc_device.AislpcHardware().battery_dir()), self.sys.path("/sys/class/power_supply/bat0"))
 
     def test_battery_dir_default(self):
-        self.assertEqual(str(aislpc_device.AislpcDevice._battery_dir()).replace("\\", "/"),
+        self.assertEqual(str(aislpc_device.AislpcHardware().battery_dir()).replace("\\", "/"),
                          str(self.sys.path("/sys/class/power_supply/battery")).replace("\\", "/"))
 
     MODETEST_OUTPUT = (
@@ -142,12 +142,12 @@ class AislpcProbeTest(unittest.TestCase):
 
     def test_read_panel_finds_the_panel_connector(self):
         with mock.patch.object(aislpc_device.subprocess, "run", return_value=SimpleNamespace(stdout=self.MODETEST_OUTPUT)) as run:
-            self.assertEqual(aislpc_device.AislpcDevice._read_panel(), ("90", frozenset({"brightness", "contrast"})))
+            self.assertEqual(aislpc_device.AislpcHardware().read_panel(), ("90", frozenset({"brightness", "contrast"})))
         self.assertEqual(run.call_args[0][0], ["modetest", "-c"])
 
     def test_read_panel_without_modetest(self):
         with mock.patch.object(aislpc_device.subprocess, "run", side_effect=OSError()):
-            self.assertEqual(aislpc_device.AislpcDevice._read_panel(), (None, frozenset()))
+            self.assertEqual(aislpc_device.AislpcHardware().read_panel(), (None, frozenset()))
 
     def test_calibration_writes_the_scaled_value(self):
         saved = AislpcPanelCalibration._panel
