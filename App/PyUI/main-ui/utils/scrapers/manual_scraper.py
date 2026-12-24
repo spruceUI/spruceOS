@@ -7,7 +7,7 @@ from urllib.request import urlopen
 from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
-from utils.scrapers import ss_regions
+from utils.scrapers.ss_regions import SsRegions
 from utils.scrapers.screenscraper import CLOCK, CLOSED, LOGIN, NETWORK, QUOTA, ScreenScraper, ScreenScraperError
 from utils.scrapers.ss_systems import SYSTEM_IDS
 from utils.logger import PyUiLogger
@@ -232,7 +232,7 @@ class ManualScraper:
         """Manuals of a ScreenScraperGame (None gives none), best region first:
         the ROM name's, then spruce's preferred one."""
         preferred_region = Device.get_device().get_system_config().get_preferred_region()
-        rank = {key: i for i, key in enumerate(ss_regions.priorities(rom_name, preferred_region))}
+        rank = {key: i for i, key in enumerate(SsRegions.priorities(rom_name, preferred_region))}
         manuals = game.manuals if game is not None else []
         return sorted(manuals, key=lambda manual: rank.get(manual.get("region", ""), len(rank)))
 

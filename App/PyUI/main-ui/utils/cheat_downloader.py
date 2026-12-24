@@ -17,9 +17,9 @@ from urllib.request import Request, urlopen
 from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
-from utils.scrapers import ss_regions
+from utils.scrapers.ss_regions import SsRegions
 from utils.scrapers.box_art_scraper import BoxArtScraper
-from utils.idle_shutdown import pauses_idle_shutdown
+from utils.idle_shutdown import IdleShutdown
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from utils.progress_renderer import (
@@ -49,7 +49,7 @@ PREFERRED_REGIONS = {
     "wor": ["world", "usa", "europe"],
 }
 _REGION_WORDS = {}
-for _word, _key in ss_regions.NAME_REGIONS.items():
+for _word, _key in SsRegions.NAME_REGIONS.items():
     _REGION_WORDS.setdefault(_key, _word)
 
 
@@ -141,7 +141,7 @@ def match_cheat(rom_name: str, index, spruce_region: str):
 
 def _region_order(rom_name: str, spruce_region) -> list:
     """Regions named in the ROM's own tags first, then spruce's preferred region."""
-    keys = ss_regions.regions_in_name(rom_name) + [ss_regions.key_for_spruce(spruce_region)]
+    keys = SsRegions.regions_in_name(rom_name) + [SsRegions.key_for_spruce(spruce_region)]
     order = []
     for k in keys:
         for region in PREFERRED_REGIONS.get(k, [_REGION_WORDS[k]]):
@@ -242,7 +242,7 @@ class CheatDownloader:
     def _cheat_folder(self, system_name: str):
         return CHEAT_FOLDERS.get(system_name) or self.scraper.get_ra_alias(system_name)
 
-    @pauses_idle_shutdown
+    @IdleShutdown.pauses_idle_shutdown
     def run(self):
         if not self.cheats_dir or not self.zip_path:
             PyUiLogger.get_logger().warning("CheatDownloader: cheatsDir or cheatsZipPath is not configured")

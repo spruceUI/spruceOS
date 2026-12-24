@@ -38,7 +38,7 @@ class IdleShutdownTest(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def job(self):
-        @idle_shutdown.pauses_idle_shutdown
+        @idle_shutdown.IdleShutdown.pauses_idle_shutdown
         def scrape(value):
             self.events.append(("job", value))
             if value == "fail":

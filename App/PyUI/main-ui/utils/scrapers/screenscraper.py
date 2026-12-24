@@ -22,7 +22,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from utils.scrapers import ss_regions
+from utils.scrapers.ss_regions import SsRegions
 from utils.scrapers.name_matcher import GameNameMatcher
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
@@ -483,7 +483,7 @@ class ScreenScraper:
                  and m.get("type") == "box-2D" and m.get("url")]
         if not boxes:
             return None
-        order = ss_regions.priorities(rom_name, spruce_region)
+        order = SsRegions.priorities(rom_name, spruce_region)
         rank = {key: i for i, key in enumerate(order)}
         boxes.sort(key=lambda m: rank.get(m.get("region", ""), len(rank)))
         return boxes[0]["url"] + "&" + urlencode(
