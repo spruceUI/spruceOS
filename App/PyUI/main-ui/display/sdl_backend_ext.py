@@ -2,10 +2,12 @@
 
 from sdl2 import ext
 
-Window = ext.Window
-Renderer = ext.Renderer
 
+class SdlBackendExt:
+    Window = ext.Window
+    Renderer = ext.Renderer
 
-def init():
-    """Keep the same video/events-only initialization as the direct backend."""
-    return ext.init(controller=False)
+    @staticmethod
+    def init():
+        """Keep the same video/events-only initialization as the direct backend."""
+        return ext.init(controller=False)

@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 import sdl2
-from display import sdl_backend
+from display.sdl_backend import SdlBackend
 
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from devices.charge.charge_status import ChargeStatus
@@ -87,7 +87,7 @@ class DesktopDevice(DeviceCommon):
         # A normal window at the device's size times the zoom, not a fullscreen one the size
         # of the monitor. Display stretches its canvas over the whole window.
         scale = self.options.scale
-        return sdl_backend.Window(
+        return SdlBackend.Window(
             f"PyUI {self.options.width}x{self.options.height}",
             size=(self.options.width * scale, self.options.height * scale),
             flags=sdl2.SDL_WINDOW_SHOWN)

@@ -315,51 +315,51 @@ class ScriptAppTest(unittest.TestCase):
 
 class SdlBackendTest(unittest.TestCase):
     def setUp(self):
-        saved = (sdl_backend._backend, sdl_backend._backend_name)
+        saved = (sdl_backend.SdlBackend._backend, sdl_backend.SdlBackend._backend_name)
         self.addCleanup(self.restore, saved)
-        sdl_backend._backend = sdl_backend._backend_name = None
+        sdl_backend.SdlBackend._backend = sdl_backend.SdlBackend._backend_name = None
         self.addCleanup(sdl2.SDL_Quit)
 
     @staticmethod
     def restore(saved):
-        sdl_backend._backend, sdl_backend._backend_name = saved
+        sdl_backend.SdlBackend._backend, sdl_backend.SdlBackend._backend_name = saved
 
     def open_window(self):
-        sdl_backend.init()
-        window = sdl_backend.Window("test", (64, 48), flags=sdl2.SDL_WINDOW_HIDDEN)
-        renderer = sdl_backend.Renderer(window, flags=sdl2.SDL_RENDERER_SOFTWARE)
+        sdl_backend.SdlBackend.init()
+        window = sdl_backend.SdlBackend.Window("test", (64, 48), flags=sdl2.SDL_WINDOW_HIDDEN)
+        renderer = sdl_backend.SdlBackend.Renderer(window, flags=sdl2.SDL_RENDERER_SOFTWARE)
         return window, renderer
 
     def test_direct_backend_from_the_environment(self):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "direct"}):
             window, renderer = self.open_window()
-        self.assertEqual(sdl_backend.get_backend_name(), "direct")
+        self.assertEqual(sdl_backend.SdlBackend.get_backend_name(), "direct")
         self.assertEqual(type(window).__module__, "display.sdl_backend_direct")
         self.assertIsNotNone(renderer)
 
     def test_ext_backend_from_the_environment(self):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "ext"}):
             window, _ = self.open_window()
-        self.assertEqual(sdl_backend.get_backend_name(), "ext")
+        self.assertEqual(sdl_backend.SdlBackend.get_backend_name(), "ext")
         self.assertTrue(type(window).__module__.startswith("sdl2.ext"))
 
     def test_the_device_chooses_without_the_variable(self):
         TestSupport.use_device(self, mock.Mock(**{"get_sdl_backend.return_value": "direct"}))
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": ""}):
-            self.assertEqual(sdl_backend.get_backend_name(), "direct")
+            self.assertEqual(sdl_backend.SdlBackend.get_backend_name(), "direct")
 
     def test_errors(self):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "metal"}), self.assertRaises(ValueError):
-            sdl_backend.get_backend_name()
+            sdl_backend.SdlBackend.get_backend_name()
         TestSupport.use_device(self, None)
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": ""}), self.assertRaises(RuntimeError):
-            sdl_backend.get_backend_name()
+            sdl_backend.SdlBackend.get_backend_name()
 
     def test_the_choice_is_fixed_for_the_process(self):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "direct"}):
-            sdl_backend.get_backend_name()
+            sdl_backend.SdlBackend.get_backend_name()
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "ext"}):
-            self.assertEqual(sdl_backend.get_backend_name(), "direct")
+            self.assertEqual(sdl_backend.SdlBackend.get_backend_name(), "direct")
 
 
 class ProgressRendererTest(unittest.TestCase):

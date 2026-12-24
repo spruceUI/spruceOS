@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 import sdl2
-from display import sdl_backend
+from display.sdl_backend import SdlBackend
 from audio.audio_player_none import AudioPlayerNone
 from controller.controller_inputs import ControllerInput
 from menus.language.language import Language
@@ -588,7 +588,7 @@ class DeviceCommon(AbstractDevice):
     def create_window(self, width, height):
         """The window Display draws into, given the display's current size: fullscreen on
         a handheld."""
-        return sdl_backend.Window("Minimal SDL2 GUI", size=(width, height), flags=sdl2.SDL_WINDOW_FULLSCREEN)
+        return SdlBackend.Window("Minimal SDL2 GUI", size=(width, height), flags=sdl2.SDL_WINDOW_FULLSCREEN)
 
     def supports_volume(self):
         return True
