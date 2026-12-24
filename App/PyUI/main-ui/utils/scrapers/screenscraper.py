@@ -188,9 +188,37 @@ class ScreenScraperGame:
         ]
 
 
+class SsDevLogin:
+    """PyUI's ScreenScraper developer login, kept in ss.bin beside this module."""
+
+    FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ss.bin")
+
+    # Not protection (the key ships beside it): only keeps the developer login out of plain-text
+    # searches of release archives. The workflows encode it the same way.
+    KEY = PyUiConfig.get_ss_dev_key().encode("utf-8")
+
+    def load(self, path: str = None) -> dict:
+        if not SsDevLogin.KEY:  # without the key ss.bin cannot be read: behave as if it was not there
+            return {}
+        try:
+            with open(path or SsDevLogin.FILE, "rb") as f:
+                raw = base64.b64decode(f.read())
+            data = json.loads(bytes(b ^ SsDevLogin.KEY[i % len(SsDevLogin.KEY)] for i, b in enumerate(raw)))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def encode(self, credentials: dict) -> bytes:
+        """ss.bin's contents for the developer login; load() reads it back."""
+        if not SsDevLogin.KEY:
+            raise ValueError("ssDevKey is not set in the PyUI config")
+        raw = json.dumps(credentials).encode()
+        return base64.b64encode(bytes(b ^ SsDevLogin.KEY[i % len(SsDevLogin.KEY)] for i, b in enumerate(raw)))
+
+
 class ScreenScraper:
     def __init__(self):
-        dev = ScreenScraper._load_dev(ScreenScraper.DEV_FILE)
+        dev = SsDevLogin().load()
         user = self._load(ScreenScraper.USER_FILE)
         self.devid = str(dev.get("devid", ""))
         self.devpassword = str(dev.get("devpassword", ""))
@@ -462,12 +490,6 @@ class ScreenScraper:
 
     SOFTNAME = PyUiConfig.get_cfw_name()
 
-    DEV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ss.bin")
-
-    # Not protection (the key ships beside it): only keeps the developer login out of plain-text
-    # searches of release archives. The workflows encode it the same way.
-    DEV_KEY = PyUiConfig.get_ss_dev_key().encode("utf-8")
-
     USER_FILE = PyUiConfig.get_ss_user_file()
 
     HASH_LIMIT = 64 * 1024 * 1024
@@ -477,23 +499,3 @@ class ScreenScraper:
     BUSY_RETRIES = 5
 
     FAILURES_IN_A_ROW = 3
-
-    @staticmethod
-    def _load_dev(path: str) -> dict:
-        if not ScreenScraper.DEV_KEY:  # without the key ss.bin cannot be read: behave as if it was not there
-            return {}
-        try:
-            with open(path, "rb") as f:
-                raw = base64.b64decode(f.read())
-            data = json.loads(bytes(b ^ ScreenScraper.DEV_KEY[i % len(ScreenScraper.DEV_KEY)] for i, b in enumerate(raw)))
-            return data if isinstance(data, dict) else {}
-        except (OSError, ValueError):
-            return {}
-
-    @staticmethod
-    def _encode_dev(credentials: dict) -> bytes:
-        """ss.bin's contents for the developer login; ScreenScraper._load_dev reads it back."""
-        if not ScreenScraper.DEV_KEY:
-            raise ValueError("ssDevKey is not set in the PyUI config")
-        raw = json.dumps(credentials).encode()
-        return base64.b64encode(bytes(b ^ ScreenScraper.DEV_KEY[i % len(ScreenScraper.DEV_KEY)] for i, b in enumerate(raw)))

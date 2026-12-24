@@ -51,23 +51,23 @@ class ScreenScraperHelpersTest(unittest.TestCase):
     def test_settings(self):
         self.assertEqual(screenscraper.ScreenScraper.API, "https://api.screenscraper.fr/api2/")
         self.assertEqual(screenscraper.ScreenScraper.HASH_LIMIT, 64 * 1024 * 1024)
-        self.assertEqual(os.path.basename(screenscraper.ScreenScraper.DEV_FILE), "ss.bin")
+        self.assertEqual(os.path.basename(screenscraper.SsDevLogin.FILE), "ss.bin")
         self.assertTrue(screenscraper.ScreenScraper.SOFTNAME)
 
     def test_developer_login_round_trips(self):
-        if not screenscraper.ScreenScraper.DEV_KEY:
+        if not screenscraper.SsDevLogin.KEY:
             self.skipTest("ssDevKey is not set in py-ui-config.json")
         path = TestSupport.temp_dir(self) / "ss.bin"
         credentials = {"devid": "someone", "devpassword": "secret"}
-        path.write_bytes(screenscraper.ScreenScraper._encode_dev(credentials))
+        path.write_bytes(screenscraper.SsDevLogin().encode(credentials))
         self.assertNotIn(b"secret", path.read_bytes())
-        self.assertEqual(screenscraper.ScreenScraper._load_dev(str(path)), credentials)
+        self.assertEqual(screenscraper.SsDevLogin().load(str(path)), credentials)
 
     def test_load_dev_without_a_readable_file(self):
         folder = TestSupport.temp_dir(self)
-        self.assertEqual(screenscraper.ScreenScraper._load_dev(str(folder / "missing.bin")), {})
+        self.assertEqual(screenscraper.SsDevLogin().load(str(folder / "missing.bin")), {})
         (folder / "junk.bin").write_bytes(b"!!not base64!!")
-        self.assertEqual(screenscraper.ScreenScraper._load_dev(str(folder / "junk.bin")), {})
+        self.assertEqual(screenscraper.SsDevLogin().load(str(folder / "junk.bin")), {})
 
     def test_hash_of_a_plain_rom_is_its_crc(self):
         path = TestSupport.temp_dir(self) / "game.gb"
