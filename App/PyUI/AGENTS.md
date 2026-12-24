@@ -7,6 +7,10 @@ which tools it ships, or which CPU it runs on. These rules apply to every Python
 Python outside `App/PyUI/` (the CFW's own apps, such as `App/RAOfflineProxy` or `App/Cheevos`)
 is not bound by these rules. Code inside PyUI that talks to such an app is.
 
+The unit tests in `App/PyUI/tests/` are not bound by these rules either. They pin the paths and
+commands the code resolves to, so they name them literally; and `unittest` wants module-level
+helpers in places. They still test through the code's own classes, never around them.
+
 Older code here predates these rules and breaks some of them. Don't copy it, and don't take it
 as permission. Don't rewrite unrelated old code to fix it unless asked; do follow the rules in
 every line you add or change.
@@ -109,11 +113,11 @@ If a feature needs something these keys can't express, add a new generic key to
 
 Check your diff for each rule, from the repo root:
 ```sh
-# Rules 2 and 4, everywhere in PyUI:
-git diff -U0 -- 'App/PyUI/*.py' | grep -nE '^\+.*(spruce/|Saves/spruce|PLATFORM_ARCHITECTURE|armhf|aarch64|platform\.machine|os\.uname)'
-# Rule 1, outside devices/:
-git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/main-ui/devices' | grep -nE '^\+.*["'"'"']/(mnt|usr|bin|opt|media|userdata|root)/'
-# Rule 3, outside the entry points:
-git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/main-ui/mainui.py' ':!App/PyUI/main-ui/desktop.py' | grep -nE '^\+def '
+# Rules 2 and 4, everywhere in PyUI but the tests:
+git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' | grep -nE '^\+.*(spruce/|Saves/spruce|PLATFORM_ARCHITECTURE|armhf|aarch64|platform\.machine|os\.uname)'
+# Rule 1, outside devices/ and the tests:
+git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' ':!App/PyUI/main-ui/devices' | grep -nE '^\+.*["'"'"']/(mnt|usr|bin|opt|media|userdata|root)/'
+# Rule 3, outside the entry points and the tests:
+git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' ':!App/PyUI/main-ui/mainui.py' ':!App/PyUI/main-ui/desktop.py' | grep -nE '^\+def '
 ```
 All three must print nothing, unless the user has agreed to an exception.
