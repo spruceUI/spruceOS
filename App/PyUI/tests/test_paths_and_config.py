@@ -369,6 +369,23 @@ class MainArgumentsTest(unittest.TestCase):
 
 
 class PyUiConfigTest(unittest.TestCase):
+    def test_cfw_file_and_command_getters(self):
+        TestSupport.use_pyui_config(self, {
+            "syncTimeCmd": "sync", "cheatsDir": "/c", "cheatsZipPath": "/c.zip", "cheevosAppDir": "/app",
+            "cheevosIdentifyWorkDir": "/w", "cheevosIdentificationsFile": "/i.json",
+            "sharedSystemConfig": "/shared.json", "retroarchLogFile": "/ra.log"})
+        self.assertEqual((PyUiConfig.get_sync_time_cmd(), PyUiConfig.get_cheats_dir(), PyUiConfig.get_cheats_zip_path()),
+                         ("sync", "/c", "/c.zip"))
+        self.assertEqual((PyUiConfig.get_cheevos_app_dir(), PyUiConfig.get_cheevos_identify_work_dir(),
+                          PyUiConfig.get_cheevos_identifications_file()), ("/app", "/w", "/i.json"))
+        self.assertEqual(PyUiConfig.get_shared_system_config_path(), "/shared.json")
+        self.assertEqual(PyUiConfig.get_retroarch_log_args(), ["--log-file", "/ra.log"])
+
+    def test_unset_getters(self):
+        TestSupport.use_pyui_config(self, {"retroarchLogFile": None, "syncTimeCmd": None})
+        self.assertEqual(PyUiConfig.get_retroarch_log_args(), [])
+        self.assertIsNone(PyUiConfig.get_sync_time_cmd())
+
     def test_reads_the_shipped_config(self):
         TestSupport.use_pyui_config(self, {"realtimeMessagePort": 1234})
         self.assertEqual(PyUiConfig.get_realtime_message_port(), 1234)

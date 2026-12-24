@@ -242,6 +242,31 @@ class CheevosProgressTest(unittest.TestCase):
         self.assertEqual(args[0], str(self.app_dir / "identify-rom.sh"))
         self.assertEqual(args[1:], ["--path", os.path.abspath("/roms/a.gb"), "--work-dir", "/scratch", "--json"])
 
+    def run_helper_until(self, *, last_input=None, deadline_passed=False):
+        process = mock.Mock(pid=4321)
+        process.poll.return_value = None
+        process.communicate.return_value = ("", None)
+        times = iter([0, 1000] if deadline_passed else [0] + [1] * 10)
+        with mock.patch.object(cheevos_progress.subprocess, "Popen", return_value=process), \
+                mock.patch.object(cheevos_progress.Display, "display_message"), \
+                mock.patch.object(cheevos_progress.Controller, "get_input"), \
+                mock.patch.object(cheevos_progress.Controller, "last_input", return_value=last_input), \
+                mock.patch.object(cheevos_progress.time, "monotonic", side_effect=lambda: next(times)), \
+                mock.patch.object(cheevos_progress.os, "killpg", create=True) as killpg, \
+                mock.patch.object(cheevos_progress.signal, "SIGKILL", 9, create=True):
+            result = cheevos_progress.CheevosProgress._run_helper("/roms/a.gb", "/scratch")
+        return result, killpg
+
+    def test_b_cancels_the_lookup_and_stops_the_helper(self):
+        result, killpg = self.run_helper_until(last_input=cheevos_progress.ControllerInput.B)
+        self.assertEqual(result, {"status": "cancelled"})
+        killpg.assert_called_once_with(4321, cheevos_progress.signal.SIGTERM)
+
+    def test_a_slow_lookup_times_out_and_stops_the_helper(self):
+        result, killpg = self.run_helper_until(deadline_passed=True)
+        self.assertEqual(result, {"status": "error", "reason": "timeout"})
+        killpg.assert_called_once()
+
     def test_error_messages(self):
         self.assertIn("No known", cheevos_progress.CheevosProgress._error_message({"status": "no_match"}))
         self.assertIn("Sign in", cheevos_progress.CheevosProgress._error_message({"status": "error", "reason": "auth"}))

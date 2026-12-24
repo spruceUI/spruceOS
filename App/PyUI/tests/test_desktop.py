@@ -48,6 +48,29 @@ class DesktopOptionsTest(unittest.TestCase):
         self.assertTrue((root / "App" / "PyUI" / "main-ui" / "mainui.py").is_file())
         self.assertEqual(desktop_options.DesktopOptions.DEFAULT_DATA_DIR, Path.home() / ".pyui-desktop")
 
+    def test_from_environ_reads_flags_and_paths(self):
+        folder = TestSupport.temp_dir(self)
+        options = desktop_options.DesktopOptions.from_environ({
+            "PYUI_DESKTOP_RES": "800x600", "PYUI_DESKTOP_SCALE": "2",
+            "PYUI_DESKTOP_EXIT_AFTER_SCRIPT": "Yes", "PYUI_DESKTOP_SDCARD": str(folder / "card"),
+            "PYUI_DESKTOP_DATA": str(folder / "data"), "PYUI_DESKTOP_THEME": "Dark"})
+        self.assertEqual((options.width, options.height, options.scale, options.theme), (800, 600, 2, "Dark"))
+        self.assertTrue(options.exit_after_script)
+        self.assertFalse(options.headless)
+        self.assertEqual(options.sdcard, (folder / "card").resolve())
+        self.assertEqual(options.roms, (folder / "card").resolve() / "Roms")
+        self.assertEqual(options.shots, (folder / "data").resolve() / "screenshots" / "800x600")
+        self.assertIsNone(options.script_state)
+
+    def test_headless_needs_a_script_and_runs_at_scale_one(self):
+        with self.assertRaises(ValueError):
+            desktop_options.DesktopOptions.from_environ({"PYUI_DESKTOP_HEADLESS": "1"})
+        options = desktop_options.DesktopOptions.from_environ(
+            {"PYUI_DESKTOP_HEADLESS": "true", "PYUI_DESKTOP_SCRIPT": "A", "PYUI_DESKTOP_SCALE": "3"})
+        self.assertEqual((options.headless, options.scale, options.exit_after_script), (True, 1, True))
+        with self.assertRaises(ValueError):
+            desktop_options.DesktopOptions.from_environ({"PYUI_DESKTOP_SCALE": "0"})
+
     def test_from_environ_defaults(self):
         options = DesktopOptions.from_environ({})
         self.assertEqual((options.width, options.height, options.scale), (640, 480, 1))

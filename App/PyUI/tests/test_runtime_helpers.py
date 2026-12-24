@@ -354,6 +354,14 @@ class SdlBackendTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": ""}), self.assertRaises(RuntimeError):
             sdl_backend.SdlBackend.get_backend_name()
 
+    def test_direct_backend_reports_sdl_errors(self):
+        from display.sdl_backend_direct import SdlBackendDirect
+        with mock.patch("display.sdl_backend_direct.sdl2.SDL_CreateWindow", return_value=None), \
+                mock.patch("display.sdl_backend_direct.sdl2.SDL_GetError", return_value=b"no display"):
+            with self.assertRaises(RuntimeError) as raised:
+                SdlBackendDirect.Window("t", (8, 8), flags=0)
+        self.assertIn("no display", str(raised.exception))
+
     def test_the_choice_is_fixed_for_the_process(self):
         with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "direct"}):
             sdl_backend.SdlBackend.get_backend_name()
