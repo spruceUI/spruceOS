@@ -13,6 +13,7 @@
     "cheevosRemoveCmd":"/mnt/SDCARD/spruce/scripts/raproxyRemoveCached.sh",
     "raproxyCliCmd":"/mnt/SDCARD/spruce/scripts/raproxyCli.sh",
     "activityLogPath":"/mnt/SDCARD/Saves/spruce/activity.jsonl",
+    "cfwConfigPath":"/mnt/SDCARD/Saves/spruce/spruce-config.json",
     "sharedSystemConfig":"/mnt/SDCARD/Saves/spruce/shared-system.json",
     "screensaverTimeoutSec": 120,
     "poweroffCmd":"/mnt/SDCARD/spruce/scripts/save_poweroff.sh",

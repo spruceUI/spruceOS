@@ -136,6 +136,7 @@ class DesktopLauncherTest(unittest.TestCase):
             "aboutEntries": [1],
             "cfwTasks": [2],
             "plain": 3,
+            "cfwConfigPath": desktop.SD_ROOT + "Saves/spruce/spruce-config.json",
         })
         TestSupport.write_json(sdcard / "Saves" / "spruce" / "spruce-config.json",
                                {"menuOptions": {"A": {"x": {"changeCmd": "c", "selected": "1"}}}})
@@ -143,8 +144,9 @@ class DesktopLauncherTest(unittest.TestCase):
 
     def test_prepare_pyui_config_moves_paths_and_drops_scripts(self):
         sdcard, data = self._card()
-        path = desktop.prepare_pyui_config(sdcard, data)
+        path, returned = desktop.prepare_pyui_config(sdcard, data)
         config = json.loads(Path(path).read_text(encoding="utf-8"))
+        self.assertEqual(returned, config)
         self.assertEqual(config["themeDir"], str(sdcard / "Themes/"))
         self.assertEqual(config["logDir"], str(data / "Saves/logs"))
         self.assertEqual(config["plain"], 3)
@@ -153,7 +155,7 @@ class DesktopLauncherTest(unittest.TestCase):
 
     def test_prepare_pyui_config_keeps_saved_settings_and_theme_override(self):
         sdcard, data = self._card()
-        path = Path(desktop.prepare_pyui_config(sdcard, data))
+        path = Path(desktop.prepare_pyui_config(sdcard, data)[0])
         saved = json.loads(path.read_text(encoding="utf-8"))
         saved["plain"] = 4
         path.write_text(json.dumps(saved), encoding="utf-8")
@@ -162,15 +164,28 @@ class DesktopLauncherTest(unittest.TestCase):
         self.assertEqual(config["plain"], 4)
         self.assertTrue(config["themeDir"].startswith(str(sdcard / "MyThemes")))
 
+    def test_prepare_pyui_config_picks_up_keys_added_since(self):
+        sdcard, data = self._card()
+        path = Path(desktop.prepare_pyui_config(sdcard, data)[0])
+        shipped = sdcard / "App" / "PyUI" / "py-ui-config.json"
+        TestSupport.write_json(shipped, {**json.loads(shipped.read_text(encoding="utf-8")), "newKey": 7})
+        _, config = desktop.prepare_pyui_config(sdcard, data)
+        self.assertEqual(config["newKey"], 7)
+
     def test_prepare_cfw_config(self):
         sdcard, data = self._card()
-        path = desktop.prepare_cfw_config(sdcard, data)
+        _, pyui_config = desktop.prepare_pyui_config(sdcard, data)
+        path = desktop.prepare_cfw_config(sdcard, data, pyui_config)
+        self.assertEqual(Path(path), data / "Saves" / "spruce" / "spruce-config.json")
         config = json.loads(Path(path).read_text(encoding="utf-8"))
         self.assertEqual(config, {"menuOptions": {"A": {"x": {"selected": "1"}}}})
 
     def test_prepare_cfw_config_without_one_on_the_card(self):
         folder = TestSupport.temp_dir(self)
-        self.assertIsNone(desktop.prepare_cfw_config(folder / "card", folder / "data"))
+        data = folder / "data"
+        config = {"cfwConfigPath": str(data / "Saves" / "cfw.json")}
+        self.assertIsNone(desktop.prepare_cfw_config(folder / "card", data, config))
+        self.assertIsNone(desktop.prepare_cfw_config(folder / "card", data, {}))
 
 
 if __name__ == "__main__":
