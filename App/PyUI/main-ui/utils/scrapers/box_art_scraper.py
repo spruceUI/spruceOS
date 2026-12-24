@@ -26,56 +26,6 @@ from utils.progress_renderer import (
 )
 
 
-def build_boxart_scrape_legacy_message(count, total, found=None):
-    """The exact pre-ticket message, byte-for-byte, for themes without art."""
-    if found is None:
-        return (Language.label("scrapingBoxartProgress", "Scraping box art... ({count}/{total})")
-                .replace("{count}", str(count))
-                .replace("{total}", str(total)))
-    return (Language.label("scrapingBoxartProgressFound", "Scraping box art... ({count}/{total}). Found {found} so far.")
-            .replace("{count}", str(count))
-            .replace("{total}", str(total))
-            .replace("{found}", str(found)))
-
-
-def build_boxart_scrape_count_line(count, total, found=None):
-    """The bottom line: items checked first, then how many produced art."""
-    if found is None:
-        template = Language.label("scrapingBoxartCount",
-                                  "{count} / {total} checked")
-    else:
-        template = Language.label("scrapingBoxartCountFound",
-                                  "{count} / {total} checked \u00b7 {found} found")
-        template = template.replace("{found}", str(found))
-    return template.replace("{count}", str(count)).replace("{total}", str(total))
-
-
-def build_boxart_scrape_reading(count, total, found=None):
-    """Real count/total percent; the count and found total share one bottom line."""
-    bottom = build_boxart_scrape_count_line(count, total, found)
-    return ProgressReading(
-        text=Language.label("scrapingBoxartTitle", "Scraping box art..."),
-        current=count,
-        total=total,
-        bottom_text=bottom,
-        loading_screen=LoadingScreen.BOXART_SCRAPE,
-        show_percent=False,
-        bottom_lines=(bottom,),
-    )
-
-
-def boxart_scrape_update(count, total, themed, found=None):
-    """Return a ProgressStyle and the exact legacy message or themed reading.
-
-    An unknown total never becomes a fabricated 100%: it keeps the old text.
-    """
-    if themed:
-        reading = build_boxart_scrape_reading(count, total, found)
-        if reading.percent is not None:
-            return (ProgressStyle.THEMED, reading)
-    return (ProgressStyle.LEGACY, build_boxart_scrape_legacy_message(count, total, found))
-
-
 class BoxArtScraper:
     """
     Box art scraper with fuzzy matching algorithm.
@@ -153,7 +103,7 @@ class BoxArtScraper:
     def _emit_boxart_scrape_progress(self, count, total, found=None):
         """One decision point for both scrape loops' progress messages."""
         themed = progress_renderer.is_themed_loading_screen(LoadingScreen.BOXART_SCRAPE)
-        kind, payload = boxart_scrape_update(count, total, themed, found)
+        kind, payload = BoxArtScraper.boxart_scrape_update(count, total, themed, found)
         progress_renderer.emit_progress(kind, payload, self.log_and_display_message)
 
     def is_wifi_connected(self) -> bool:
@@ -773,3 +723,53 @@ class BoxArtScraper:
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
+
+    @staticmethod
+    def build_boxart_scrape_legacy_message(count, total, found=None):
+        """The exact pre-ticket message, byte-for-byte, for themes without art."""
+        if found is None:
+            return (Language.label("scrapingBoxartProgress", "Scraping box art... ({count}/{total})")
+                    .replace("{count}", str(count))
+                    .replace("{total}", str(total)))
+        return (Language.label("scrapingBoxartProgressFound", "Scraping box art... ({count}/{total}). Found {found} so far.")
+                .replace("{count}", str(count))
+                .replace("{total}", str(total))
+                .replace("{found}", str(found)))
+
+    @staticmethod
+    def build_boxart_scrape_count_line(count, total, found=None):
+        """The bottom line: items checked first, then how many produced art."""
+        if found is None:
+            template = Language.label("scrapingBoxartCount",
+                                      "{count} / {total} checked")
+        else:
+            template = Language.label("scrapingBoxartCountFound",
+                                      "{count} / {total} checked \u00b7 {found} found")
+            template = template.replace("{found}", str(found))
+        return template.replace("{count}", str(count)).replace("{total}", str(total))
+
+    @staticmethod
+    def build_boxart_scrape_reading(count, total, found=None):
+        """Real count/total percent; the count and found total share one bottom line."""
+        bottom = BoxArtScraper.build_boxart_scrape_count_line(count, total, found)
+        return ProgressReading(
+            text=Language.label("scrapingBoxartTitle", "Scraping box art..."),
+            current=count,
+            total=total,
+            bottom_text=bottom,
+            loading_screen=LoadingScreen.BOXART_SCRAPE,
+            show_percent=False,
+            bottom_lines=(bottom,),
+        )
+
+    @staticmethod
+    def boxart_scrape_update(count, total, themed, found=None):
+        """Return a ProgressStyle and the exact legacy message or themed reading.
+
+        An unknown total never becomes a fabricated 100%: it keeps the old text.
+        """
+        if themed:
+            reading = BoxArtScraper.build_boxart_scrape_reading(count, total, found)
+            if reading.percent is not None:
+                return (ProgressStyle.THEMED, reading)
+        return (ProgressStyle.LEGACY, BoxArtScraper.build_boxart_scrape_legacy_message(count, total, found))

@@ -400,11 +400,11 @@ class RomSelectOptionsBuilderTest(unittest.TestCase):
 class RomsListSortTest(unittest.TestCase):
     def test_sort_key_moves_articles_when_asked(self):
         with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=True):
-            self.assertEqual(roms_list_manager.sort_key_for_text("The Game"), "game, the")
-            self.assertEqual(roms_list_manager.sort_key_for_text("An Apple"), "apple, an")
-            self.assertEqual(roms_list_manager.sort_key_for_text("Theatre"), "theatre")
+            self.assertEqual(roms_list_manager.RomsListManager.sort_key_for_text("The Game"), "game, the")
+            self.assertEqual(roms_list_manager.RomsListManager.sort_key_for_text("An Apple"), "apple, an")
+            self.assertEqual(roms_list_manager.RomsListManager.sort_key_for_text("Theatre"), "theatre")
         with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=False):
-            self.assertEqual(roms_list_manager.sort_key_for_text("The Game"), "the game")
+            self.assertEqual(roms_list_manager.RomsListManager.sort_key_for_text("The Game"), "the game")
 
     def test_entry_sort_key(self):
         with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=False):
@@ -413,7 +413,7 @@ class RomsListSortTest(unittest.TestCase):
 
     def test_resolved_path(self):
         folder = TestSupport.temp_dir(self)
-        self.assertEqual(roms_list_manager._resolved_path(str(folder / "a" / ".." / "b.gb")), str((folder / "b.gb").resolve()))
+        self.assertEqual(roms_list_manager.RomsListManager._resolved_path(str(folder / "a" / ".." / "b.gb")), str((folder / "b.gb").resolve()))
 
 
 class ConstsTest(unittest.TestCase):
