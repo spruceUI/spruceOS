@@ -246,21 +246,21 @@ class RG351PTest(unittest.TestCase):
     def test_prefers_the_proxy_pad(self):
         self.add_event(1, rg351p.RG351P.PAD_NAME, "usb-1")
         self.add_event(2, "keyboard")
-        self.assertEqual(rg351p.RG351P.find_pad_node(), "/dev/input/event1")
+        self.assertEqual(rg351p.RG351PPad().find_pad_node(), "/dev/input/event1")
         self.add_event(5, rg351p.RG351P.PAD_NAME, rg351p.RG351P.PROXY_PHYS)
-        self.assertEqual(rg351p.RG351P.find_pad_node(), "/dev/input/event5")
-        self.assertTrue(rg351p.RG351P._is_proxy_node("/dev/input/event5"))
-        self.assertFalse(rg351p.RG351P._is_proxy_node("/dev/input/event1"))
-        self.assertFalse(rg351p.RG351P._is_proxy_node("/dev/input/event9"))
+        self.assertEqual(rg351p.RG351PPad().find_pad_node(), "/dev/input/event5")
+        self.assertTrue(rg351p.RG351PPad().is_proxy_node("/dev/input/event5"))
+        self.assertFalse(rg351p.RG351PPad().is_proxy_node("/dev/input/event1"))
+        self.assertFalse(rg351p.RG351PPad().is_proxy_node("/dev/input/event9"))
 
     def test_no_pad(self):
-        self.assertIsNone(rg351p.RG351P.find_pad_node())
+        self.assertIsNone(rg351p.RG351PPad().find_pad_node())
         self.add_event(2, "keyboard")
-        self.assertIsNone(rg351p.RG351P.wait_for_pad_node(tries=2, interval=0))
+        self.assertIsNone(rg351p.RG351PPad().wait_for_pad_node(tries=2, interval=0))
 
     def test_wait_for_pad_node(self):
         self.add_event(1, rg351p.RG351P.PAD_NAME)
-        self.assertEqual(rg351p.RG351P.wait_for_pad_node(tries=1, interval=0), "/dev/input/event1")
+        self.assertEqual(rg351p.RG351PPad().wait_for_pad_node(tries=1, interval=0), "/dev/input/event1")
 
     def test_read_abs_range(self):
         def ioctl(fd, request, buf):
@@ -269,10 +269,10 @@ class RG351PTest(unittest.TestCase):
 
         with mock.patch.object(os, "open", return_value=99), mock.patch.object(os, "close"), \
                 mock.patch.object(rg351p.fcntl, "ioctl", ioctl, create=True):
-            self.assertEqual(rg351p.RG351P.read_abs_range("/dev/input/event1", 3), (-1800, 1800))
+            self.assertEqual(rg351p.RG351PPad().read_abs_range("/dev/input/event1", 3), (-1800, 1800))
         with mock.patch.object(os, "open", side_effect=OSError()):
-            self.assertIsNone(rg351p.RG351P.read_abs_range("/dev/input/event1", 3))
-        self.assertIsNone(rg351p.RG351P.read_abs_range(None, 3))
+            self.assertIsNone(rg351p.RG351PPad().read_abs_range("/dev/input/event1", 3))
+        self.assertIsNone(rg351p.RG351PPad().read_abs_range(None, 3))
 
     def test_read_abs_range_empty_axis(self):
         def ioctl(fd, request, buf):
@@ -280,7 +280,7 @@ class RG351PTest(unittest.TestCase):
 
         with mock.patch.object(os, "open", return_value=99), mock.patch.object(os, "close"), \
                 mock.patch.object(rg351p.fcntl, "ioctl", ioctl, create=True):
-            self.assertIsNone(rg351p.RG351P.read_abs_range("/dev/input/event1", 0))
+            self.assertIsNone(rg351p.RG351PPad().read_abs_range("/dev/input/event1", 0))
 
     def test_constants(self):
         self.assertEqual(rg351p.RG351P.PAD_NAME, "OpenSimHardware OSH PB Controller")
