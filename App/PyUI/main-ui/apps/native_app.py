@@ -30,8 +30,7 @@ from utils.logger import PyUiLogger
 
 
 class NativeApp:
-    @staticmethod
-    def run(folder, entry, **kwargs):
+    def run(self, folder, entry, **kwargs):
         """Call the app's entry point with kwargs (e.g. game_id) and return when it closes."""
         folder = os.path.abspath(folder)
         module_name, _, function_name = entry.partition(":")
@@ -50,17 +49,16 @@ class NativeApp:
             function = None
             if folder in sys.path:
                 sys.path.remove(folder)
-            NativeApp._unload(folder, loaded_before)
+            self._unload(folder, loaded_before)
             Display.clear_cache(include_fonts=False)
             Controller.clear_input_queue()
 
-    @staticmethod
-    def _unload(folder, loaded_before):
+    def _unload(self, folder, loaded_before):
         """Drop what was imported from the app's folder, then give the freed memory back."""
         prefix = folder + os.sep
         dropped = [
             name for name in set(sys.modules) - loaded_before
-            if NativeApp._comes_from(sys.modules[name], prefix)
+            if self._comes_from(sys.modules[name], prefix)
         ]
         for name in dropped:
             del sys.modules[name]
@@ -74,17 +72,15 @@ class NativeApp:
             del linecache.cache[path]
         re.purge()
         gc.collect()
-        NativeApp._trim_heap()
+        self._trim_heap()
         PyUiLogger.get_logger().info(f"Unloaded {len(dropped)} modules from {folder}")
 
-    @staticmethod
-    def _comes_from(module, prefix):
+    def _comes_from(self, module, prefix):
         """Whether a module (or package) was loaded from under prefix."""
         paths = [getattr(module, "__file__", None)] + list(getattr(module, "__path__", None) or [])
         return any(isinstance(path, str) and path.startswith(prefix) for path in paths)
 
-    @staticmethod
-    def _trim_heap():
+    def _trim_heap(self):
         """Return free heap pages to the system: glibc keeps them for the process otherwise."""
         try:
             ctypes.CDLL(None).malloc_trim(0)

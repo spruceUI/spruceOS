@@ -29,28 +29,25 @@ class ScriptApp:
 
     HOSTED_ENV = "PYUI_HOSTS_MESSAGES"
 
-    @classmethod
-    def run(cls, folder, launch, *args):
+    def run(self, folder, launch, *args):
         """Run a script with its arguments and show its messages. False if PyUI can't host it."""
         runner = PyUiConfig.get_launch_in_pyui_cmd()
         if not runner or not os.path.isfile(runner):
             return False
-        if cls._host(["sh", runner, folder, launch, *args], launch) is None:
+        if self._host(["sh", runner, folder, launch, *args], launch) is None:
             return False
         # A trigger left for PyUI's next start (Game Nursery's box art): that start is now.
         from menus.main_menu import MainMenu  # here: the main menu imports the Apps menu
         MainMenu.check_for_boxart_resizing()
         return True
 
-    @classmethod
-    def run_command(cls, command):
+    def run_command(self, command):
         """Run a command (a list of arguments) and show its messages, without the CFW's app
         runner: for a settings action (a menu option's "actionCmd"), not an app, so no activity
         tracking. Its exit status, or None if PyUI can't host it."""
-        return cls._host(command, command[0])
+        return self._host(command, command[0])
 
-    @classmethod
-    def _host(cls, command, name):
+    def _host(self, command, name):
         """Run command with PyUI listening on the message port. Its exit status, or None if the
         port isn't configured or another writer holds it."""
         logger = PyUiLogger.get_logger()
@@ -66,8 +63,8 @@ class ScriptApp:
             listener.stop()
             return None
 
-        env = cls._launcher_environment()
-        env[cls.HOSTED_ENV] = "1"
+        env = self._launcher_environment()
+        env[self.HOSTED_ENV] = "1"
         process = subprocess.Popen(
             command, env=env,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -81,8 +78,7 @@ class ScriptApp:
             Controller.clear_input_queue()
         return status
 
-    @staticmethod
-    def _launcher_environment():
+    def _launcher_environment(self):
         """The environment the CFW gives the commands it runs.
 
         PyUI's launch.sh sets PyUI's own libraries, preloads and SDL drivers before starting it

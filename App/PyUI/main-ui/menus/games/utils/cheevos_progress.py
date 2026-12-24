@@ -232,6 +232,6 @@ class CheevosProgress:
             Display.display_message(CheevosProgress._error_message({}), duration_ms=3500)
             return
         # Inside PyUI, like the Apps menu; B comes back to this game menu.
-        NativeApp.run(PyUiConfig.get_cheevos_app_dir(), entry, game_id=game_id)
+        NativeApp().run(PyUiConfig.get_cheevos_app_dir(), entry, game_id=game_id)
 
 

@@ -362,7 +362,7 @@ class SettingsMenu(ABC):
             return
         if command:
             # PyUI shows the command's messages while it runs; run it plainly if it can't.
-            if ScriptApp.run_command(command) is None:
+            if ScriptApp().run_command(command) is None:
                 try:
                     subprocess.run(command, stdin=subprocess.DEVNULL,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -42,9 +42,9 @@ class AppMenu:
         launch = app.get_launch()
         folder = app.get_folder()
         if app.get_pyui_entry():
-            NativeApp.run(folder, app.get_pyui_entry())
+            NativeApp().run(folder, app.get_pyui_entry())
             return
-        if app.get_launch_in_pyui() and ScriptApp.run(folder, launch):
+        if app.get_launch_in_pyui() and ScriptApp().run(folder, launch):
             return
         Display.deinit_display()
         Device.get_device().run_app(folder,launch)

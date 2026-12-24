@@ -202,7 +202,7 @@ class NativeAppTest(unittest.TestCase):
         for target, value in (("apps.native_app.Display.clear_cache", lambda include_fonts=True: None),
                               ("apps.native_app.Display.display_message", lambda text, ms=0: self.messages.append(text)),
                               ("apps.native_app.Controller.clear_input_queue", lambda: None),
-                              ("apps.native_app.NativeApp._trim_heap", lambda: None)):
+                              ("apps.native_app.NativeApp._trim_heap", lambda app: None)):
             patcher = mock.patch(target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -211,7 +211,7 @@ class NativeAppTest(unittest.TestCase):
 
     def test_runs_the_entry_point_then_unloads_the_app(self):
         import builtins
-        native_app.NativeApp.run(str(self.folder), "myapp_entry:start", game_id=7)
+        native_app.NativeApp().run(str(self.folder), "myapp_entry:start", game_id=7)
         self.assertEqual(builtins._pyui_test_native_call, ({"game_id": 7}, "helped"))
         for name in ("myapp_entry", "myapp_pkg", "myapp_pkg.helper"):
             self.assertNotIn(name, sys.modules)
@@ -220,21 +220,21 @@ class NativeAppTest(unittest.TestCase):
 
     def test_a_failing_app_shows_a_message_and_is_unloaded_too(self):
         with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
-            native_app.NativeApp.run(str(self.folder), "myapp_entry:broken")
+            native_app.NativeApp().run(str(self.folder), "myapp_entry:broken")
         self.assertEqual(self.messages, ["The app stopped after an error."])
         self.assertNotIn("myapp_entry", sys.modules)
         self.assertNotIn(str(self.folder), sys.path)
 
     def test_comes_from(self):
         module = mock.Mock(__file__=os.path.join("/a", "b", "c.py"), __path__=None)
-        self.assertTrue(native_app.NativeApp._comes_from(module, os.path.join("/a", "b") + os.sep))
-        self.assertFalse(native_app.NativeApp._comes_from(module, os.path.join("/x") + os.sep))
+        self.assertTrue(native_app.NativeApp()._comes_from(module, os.path.join("/a", "b") + os.sep))
+        self.assertFalse(native_app.NativeApp()._comes_from(module, os.path.join("/x") + os.sep))
         package = mock.Mock(__file__=None, __path__=[os.path.join("/a", "pkg")])
-        self.assertTrue(native_app.NativeApp._comes_from(package, os.path.join("/a") + os.sep))
+        self.assertTrue(native_app.NativeApp()._comes_from(package, os.path.join("/a") + os.sep))
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "malloc_trim is looked up in the running C library")
     def test_trim_heap_never_raises(self):
-        native_app.NativeApp._trim_heap()
+        native_app.NativeApp()._trim_heap()
 
 
 class ScriptAppTest(unittest.TestCase):
@@ -271,20 +271,20 @@ class ScriptAppTest(unittest.TestCase):
     def test_run_command_returns_the_exit_status_with_the_hosted_flag_set(self):
         out = TestSupport.temp_dir(self) / "env.txt"
         code = f"import os; open({str(out)!r}, 'w').write(os.environ.get('PYUI_HOSTS_MESSAGES', '')); raise SystemExit(3)"
-        self.assertEqual(ScriptApp.run_command([sys.executable, "-c", code]), 3)
+        self.assertEqual(ScriptApp().run_command([sys.executable, "-c", code]), 3)
         self.assertEqual(out.read_text(), "1")
         self.assertEqual(ScriptApp.HOSTED_ENV, "PYUI_HOSTS_MESSAGES")
         self.assertTrue(ScriptAppTest.FakeListener.instances[0].hosted)
 
     def test_without_a_port_nothing_runs(self):
         TestSupport.use_pyui_config(self, {"realtimeMessagePort": None})
-        self.assertIsNone(ScriptApp.run_command([sys.executable, "-c", "raise SystemExit(1)"]))
+        self.assertIsNone(ScriptApp().run_command([sys.executable, "-c", "raise SystemExit(1)"]))
         self.assertEqual(ScriptAppTest.FakeListener.instances, [])
 
     def test_a_taken_port_runs_nothing(self):
         ScriptAppTest.FakeListener.bind_error = OSError("in use")
         with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
-            self.assertIsNone(ScriptApp.run_command([sys.executable, "-c", "raise SystemExit(1)"]))
+            self.assertIsNone(ScriptApp().run_command([sys.executable, "-c", "raise SystemExit(1)"]))
         self.assertTrue(ScriptAppTest.FakeListener.instances[0].stopped)
 
     def test_run_goes_through_the_cfw_runner(self):
@@ -293,24 +293,24 @@ class ScriptAppTest(unittest.TestCase):
         TestSupport.use_pyui_config(self, {"realtimeMessagePort": 50980, "launchInPyUiCmd": str(runner)})
         with mock.patch.object(ScriptApp, "_host", return_value=0) as host, \
                 mock.patch("menus.main_menu.MainMenu.check_for_boxart_resizing") as resize:
-            self.assertTrue(ScriptApp.run("/apps/X", "launch.sh", "--flag"))
+            self.assertTrue(ScriptApp().run("/apps/X", "launch.sh", "--flag"))
         self.assertEqual(host.call_args[0], (["sh", str(runner), "/apps/X", "launch.sh", "--flag"], "launch.sh"))
         resize.assert_called_once()
 
     def test_run_without_a_runner_or_a_port(self):
         TestSupport.use_pyui_config(self, {"launchInPyUiCmd": ""})
-        self.assertFalse(ScriptApp.run("/apps/X", "launch.sh"))
+        self.assertFalse(ScriptApp().run("/apps/X", "launch.sh"))
         runner = TestSupport.temp_dir(self) / "runner.sh"
         runner.write_text("")
         TestSupport.use_pyui_config(self, {"launchInPyUiCmd": str(runner), "realtimeMessagePort": None})
-        self.assertFalse(ScriptApp.run("/apps/X", "launch.sh"))
+        self.assertFalse(ScriptApp().run("/apps/X", "launch.sh"))
 
     def test_launcher_environment_is_the_parents(self):
         environ = b"A=1\0PATH=/bin\0BROKEN\0"
         with mock.patch("builtins.open", mock.mock_open(read_data=environ)):
-            self.assertEqual(ScriptApp._launcher_environment(), {"A": "1", "PATH": "/bin"})
+            self.assertEqual(ScriptApp()._launcher_environment(), {"A": "1", "PATH": "/bin"})
         with mock.patch("builtins.open", side_effect=OSError()):
-            self.assertEqual(ScriptApp._launcher_environment(), dict(os.environ))
+            self.assertEqual(ScriptApp()._launcher_environment(), dict(os.environ))
 
 
 class SdlBackendTest(unittest.TestCase):
