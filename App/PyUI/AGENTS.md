@@ -46,19 +46,30 @@ Python under `App/PyUI/`, `devices/` included, never names a path inside the CFW
 folders in `Saves/` (like `Saves/spruce`), whether built up with `os.path.join` or an f-string.
 If PyUI must run a CFW script or use a CFW file, it comes from the CFW's config (rule 1).
 
-## 3. Classes only, no global functions
+## 3. Classes and instances, no global functions
 
-Every function is a method of a class: an instance method, a `@classmethod` or a
-`@staticmethod`. No `def` at module level. Module-level constants and state belong on the
-class too, as class attributes.
+Every function is a method of a class, and an instance method: callers make an object and
+call it. No `def` at module level. Module-level constants and state belong on the class too, as
+class attributes.
+
+**A static or class method is allowed only to delegate to an implementation, the way `Device`
+does.** A holder keeps one shared object and has nothing but `init(impl)` and a getter; all the
+logic lives on the object it hands out, and callers go through it:
+`Device.get_device().get_roms_dir()`. A class with no state is still instantiated
+(`ProgressBarGeometry().compute(...)`), and a decorator is an object too
+(`@Throttle(seconds=15)`).
+
+Older classes that are static throughout (`Theme`, `Language`, `Display`, `PyUiConfig`,
+`Controller`...) predate this. A getter added to one follows that class for now; don't make
+new classes like them.
 
 **The only exceptions are the entry points `main-ui/mainui.py` and `main-ui/desktop.py`.**
 Rule 3 does not apply to them; the other rules do.
 
 Apps outside PyUI import some PyUI names directly (for example
 `devices.device_factory.initialize_device`). When a function they import moves into a class,
-keep a one-line module-level alias to it (`initialize_device = DeviceFactory.initialize_device`)
-with a comment naming who needs it. PyUI's own code uses the class.
+keep a one-line module-level alias to it with a comment naming who needs it. PyUI's own code
+uses the class.
 
 Wrong:
 ```python
@@ -66,6 +77,11 @@ SOCKET = "/tmp/tailscaled.sock"
 
 def status():
     ...
+
+class ServiceStatus:
+    @classmethod
+    def status(cls):
+        ...
 ```
 
 Right:
@@ -73,9 +89,24 @@ Right:
 class ServiceStatus:
     SOCKET = "/tmp/service.sock"
 
-    @classmethod
-    def status(cls):
+    def status(self):
         ...
+
+ServiceStatus().status()
+```
+
+A shared object, like `Device`:
+```python
+class Service:
+    _impl: ServiceStatus = None
+
+    @staticmethod
+    def init(impl: ServiceStatus):
+        Service._impl = impl
+
+    @staticmethod
+    def get_service() -> ServiceStatus:
+        return Service._impl
 ```
 
 ## 4. Never check the platform architecture
@@ -117,7 +148,7 @@ Check your diff for each rule, from the repo root:
 git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' | grep -nE '^\+.*(spruce/|Saves/spruce|PLATFORM_ARCHITECTURE|armhf|aarch64|platform\.machine|os\.uname)'
 # Rule 1, outside devices/ and the tests:
 git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' ':!App/PyUI/main-ui/devices' | grep -nE '^\+.*["'"'"']/(mnt|usr|bin|opt|media|userdata|root)/'
-# Rule 3, outside the entry points and the tests:
-git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' ':!App/PyUI/main-ui/mainui.py' ':!App/PyUI/main-ui/desktop.py' | grep -nE '^\+def '
+# Rule 3, outside the entry points and the tests (check any static or class method is a holder):
+git diff -U0 -- 'App/PyUI/*.py' ':!App/PyUI/tests' ':!App/PyUI/main-ui/mainui.py' ':!App/PyUI/main-ui/desktop.py' | grep -nE '^\+(def |\s*@(staticmethod|classmethod))'
 ```
 All three must print nothing, unless the user has agreed to an exception.
