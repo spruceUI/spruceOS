@@ -626,9 +626,15 @@
                 "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh sftpgo"
             },
             "enableTailscale": {
-                "devices": ["ANBERNIC_RGXX", "DARKMOSS"],
                 "display": "Enable Tailscale",
                 "description": "Enable to show Tailscale Configuration below",
+                "warning": [
+                    "SECURITY RISK",
+                    "Every device on your tailnet can reach this one.",
+                    "SSH, Samba and file transfer run as root with default passwords.",
+                    "The login key is stored unencrypted on the SD card. Anyone with the card can join your tailnet.",
+                    "Enable Tailscale?"
+                ],
                 "options": ["True", "False"],
                 "selected": "False",
                 "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh tailscale"

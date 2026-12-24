@@ -5,13 +5,19 @@ if [ "$PLATFORM_ARCHITECTURE" = "armhf" ]; then
 else
     TS_DAEMON=/mnt/SDCARD/spruce/bin64/Tailscale/bin/tailscaled
 fi
-TS_DIR=/mnt/SDCARD/Persistent/tailscale
+TS_DIR=/mnt/SDCARD/Saves/tailscale
 
 start_tailscale_process() (
     umask 077
     mkdir -p "$TS_DIR" || return 1
     export SSL_CERT_FILE=/mnt/SDCARD/spruce/etc/ca-certificates.crt
+    modprobe tun 2>/dev/null
+    mkdir -p /dev/net
+    [ -c /dev/net/tun ] || mknod /dev/net/tun c 10 200 2>/dev/null
+    tun=tailscale0
+    ( : </dev/net/tun ) 2>/dev/null || tun=userspace-networking
     "$TS_DAEMON" --statedir="$TS_DIR" --socket=/tmp/tailscaled.sock \
+        --tun="$tun" --no-logs-no-support \
         </dev/null >/dev/null 2>&1 &
 )
 

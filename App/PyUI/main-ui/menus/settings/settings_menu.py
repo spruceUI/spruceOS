@@ -1,12 +1,17 @@
 import os
 import sys
+import time
+from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
+from display.display import Display
+from display.font_purpose import FontPurpose
 from display.on_screen_keyboard import OnScreenKeyboard
 from menus.language.language import Language
 from themes.theme import Theme
 from utils.cfw_system_config import CfwSystemConfig
 from utils.logger import PyUiLogger
+from utils.user_prompt import UserPrompt
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
@@ -226,12 +231,32 @@ class SettingsMenu(ABC):
                                         entry_name=name, 
                                         category=category,
                                         all_options=self.resolve_options_for_device(option),
-                                        current_value=selected_value,update_value=CfwSystemConfig.set_menu_option,
+                                        current_value=selected_value,update_value=self.update_with_warning(option, display_name),
                                         display_name=display_name
                                         : self.change_indexed_array_option_for_menu_options_list(category, entry_name, input_value, all_options, current_value, update_value, display_name)
                             )
                         )
         return option_list
+
+    def update_with_warning(self, option, title):
+        warning = option.get('warning')
+        if not warning:
+            return CfwSystemConfig.set_menu_option
+
+        def update(category, name, value):
+            if value == "True":
+                lines = []
+                for line in warning:
+                    lines.extend(Display.split_message(
+                        Language.menu_option_description(line), FontPurpose.LIST, clip_to_device_width=True))
+                while Controller.still_held_down():
+                    Controller.controller_interface.force_refresh()
+                    time.sleep(0.01)
+                Controller.clear_last_input()
+                if not UserPrompt.prompt_yes_no(title, lines):
+                    return
+            CfwSystemConfig.set_menu_option(category, name, value)
+        return update
 
     def theme_overrides(self, file_name):
         theme_path = Theme.get_theme_path()

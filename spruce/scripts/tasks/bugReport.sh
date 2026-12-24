@@ -452,7 +452,7 @@ SCANEOF
             # No wireless interface found - now the full listing is the point,
             # since the interface may exist under a name we did not expect.
             echo "--- ifconfig -a ---"
-            ifconfig -a 2>&1 | redact_mac | redact_ip6 | sed 's/^/  /'
+            ifconfig -a 2>&1 | awk -v RS= -v ORS='\n\n' '!/^tailscale/' | redact_mac | redact_ip6 | sed 's/^/  /'
         fi
     fi
 
@@ -468,7 +468,7 @@ SCANEOF
         ip addr show "$_if" 2>/dev/null | grep -v '^ *inet6 \|^ *valid_lft' \
             | redact_mac | sed 's/^/  /'
         echo "  ipv6 addresses : $(ip addr show "$_if" 2>/dev/null | grep -c '^ *inet6 ') (values withheld)"
-        echo "  routes:"; ip route 2>/dev/null | sed 's/^/    /'
+        echo "  routes:"; ip route 2>/dev/null | grep -v tailscale | sed 's/^/    /'
     fi
     # Capture first: a pipeline ending in head/sed exits 0 on empty input, so
     # the usual `... || echo none` never fires and the field prints blank.

@@ -1,5 +1,8 @@
 Tailscale 1.102.3 (Linux ARM and ARM64)
 https://github.com/tailscale/tailscale
+Built from source as one combined tailscaled (CLI via TS_BE_CLI=1), stripped:
+featuretags --min --add=osrouter,netstack,iptables,portmapper,ipnbus,listenrawdisco,useroutes,bakedroots
+plus ts_include_cli. arm64, and arm with GOARM=7.
 
 BSD 3-Clause License
 
