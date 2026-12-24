@@ -148,6 +148,32 @@ class CfwSettingsMenuTest(unittest.TestCase):
         self.assertIsNone(CfwSystemConfig.get_menu_option(CATEGORY, ("nope", "x")))
 
 
+class EnumEntryTest(unittest.TestCase):
+    """Left and right on an enum row step its value, wrapping, and save it."""
+
+    def setUp(self):
+        self.saved = []
+        self.menu = object.__new__(CfwSettingsMenuTest.Top)
+
+    def entry(self, current):
+        return self.menu.build_enum_entry("Resize", lambda: current, self.saved.append)
+
+    def test_left_and_right_step_and_wrap(self):
+        from display.resize_type import ResizeType
+        entry = self.entry(ResizeType.FIT)
+        self.assertEqual(entry.get_value_text(), "<    FIT    >")
+        entry.get_value()(ControllerInput.DPAD_RIGHT)
+        entry.get_value()(ControllerInput.DPAD_LEFT)
+        entry.get_value()(ControllerInput.A)
+        self.assertEqual(self.saved, [ResizeType.ZOOM, ResizeType.NONE])
+
+    def test_view_type_row_skips_popup(self):
+        from views.view_type import ViewType
+        self.menu.change_view_type(ControllerInput.DPAD_RIGHT, lambda: ViewType.TEXT_ONLY, self.saved.append)
+        self.menu.change_view_type(ControllerInput.DPAD_LEFT, lambda: ViewType.ICON_AND_DESC, self.saved.append)
+        self.assertEqual(self.saved, [ViewType.CAROUSEL, ViewType.CAROUSEL])
+
+
 class OptionCommandTest(unittest.TestCase):
     """valueCmd / visibleCmd really run, with their output and exit status."""
 

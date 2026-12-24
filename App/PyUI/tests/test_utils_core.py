@@ -183,23 +183,23 @@ class EnumStepperTest(unittest.TestCase):
     def test_view_type_skips_popup_by_default_and_wraps(self):
         self.assertEqual([v.name for v in ViewType],
                          ["ICON_AND_DESC", "FULLSCREEN_GRID", "GRID", "TEXT_AND_IMAGE", "TEXT_ONLY", "POPUP", "CAROUSEL"])
-        self.assertEqual(ViewType.get_next(ViewType.TEXT_ONLY, 1), ViewType.CAROUSEL)
-        self.assertEqual(ViewType.get_next(ViewType.CAROUSEL, 1), ViewType.ICON_AND_DESC)
-        self.assertEqual(ViewType.get_next(ViewType.ICON_AND_DESC, -1), ViewType.CAROUSEL)
+        self.assertEqual(ViewType.TEXT_ONLY.get_next(1), ViewType.CAROUSEL)
+        self.assertEqual(ViewType.CAROUSEL.get_next(1), ViewType.ICON_AND_DESC)
+        self.assertEqual(ViewType.ICON_AND_DESC.get_next(-1), ViewType.CAROUSEL)
 
     def test_view_type_with_an_explicit_exclusion(self):
-        self.assertEqual(ViewType.get_next(ViewType.TEXT_ONLY, 1, []), ViewType.POPUP)
-        self.assertEqual(ViewType.get_next(ViewType.GRID, 1, [ViewType.TEXT_AND_IMAGE]), ViewType.TEXT_ONLY)
+        self.assertEqual(ViewType.TEXT_ONLY.get_next(1, []), ViewType.POPUP)
+        self.assertEqual(ViewType.GRID.get_next(1, [ViewType.TEXT_AND_IMAGE]), ViewType.TEXT_ONLY)
         with self.assertRaises(ValueError):
-            ViewType.get_next(ViewType.POPUP, 1)
+            ViewType.POPUP.get_next(1)
 
     def test_resize_type(self):
         self.assertEqual([r.name for r in ResizeType], ["FIT", "ZOOM", "NONE"])
-        self.assertEqual(ResizeType.get_next(ResizeType.NONE, 1), ResizeType.FIT)
-        self.assertEqual(ResizeType.get_next(ResizeType.FIT, -1), ResizeType.NONE)
-        self.assertEqual(ResizeType.get_next(ResizeType.FIT, 1, [ResizeType.ZOOM]), ResizeType.NONE)
+        self.assertEqual(ResizeType.NONE.get_next(1), ResizeType.FIT)
+        self.assertEqual(ResizeType.FIT.get_next(-1), ResizeType.NONE)
+        self.assertEqual(ResizeType.FIT.get_next(1, [ResizeType.ZOOM]), ResizeType.NONE)
         with self.assertRaises(ValueError):
-            ResizeType.get_next(ResizeType.ZOOM, 1, [ResizeType.ZOOM])
+            ResizeType.ZOOM.get_next(1, [ResizeType.ZOOM])
 
 
 class ProgressBarGeometryTest(unittest.TestCase):

@@ -83,7 +83,6 @@ class GameSwitcherSettingsMenu(settings_menu.SettingsMenu):
                 primary_text=Language.view_type(),
                 get_value_func=Theme.get_view_type_for_game_switcher,
                 set_value_func=Theme.set_view_type_for_game_switcher,
-                get_next_enum_type=ViewType.get_next,
                 enum_section="viewTypes"
             )
         )
@@ -94,7 +93,6 @@ class GameSwitcherSettingsMenu(settings_menu.SettingsMenu):
                     primary_text=Language.full_screen_resize_type(),
                     get_value_func=Theme.get_resize_type_for_game_switcher,
                     set_value_func=Theme.set_resize_type_for_game_switcher,
-                    get_next_enum_type=ResizeType.get_next,
                     enum_section="resizeTypes"
                 )
             )
