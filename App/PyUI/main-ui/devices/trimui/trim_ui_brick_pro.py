@@ -11,7 +11,7 @@ from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBin
 from devices.trimui.trim_ui_device import TrimUIDevice
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
-from utils import throttle
+from utils.throttle import Throttle
 
 from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
@@ -66,7 +66,7 @@ class TrimUIBrickPro(TrimUIDevice):
         self._set_hue_to_config()
             
     #Untested
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def is_hdmi_connected(self):
         return False
 

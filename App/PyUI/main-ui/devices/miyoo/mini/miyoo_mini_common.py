@@ -23,7 +23,7 @@ from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from menus.games.utils.rom_info import RomInfo
-from utils import throttle
+from utils.throttle import Throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.py_ui_config import PyUiConfig
 from menus.language.language import Language
@@ -319,7 +319,7 @@ class MiyooMiniCommon(MiyooDevice):
     def is_lid_closed(self):
         return False
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def is_hdmi_connected(self):
         return False
 

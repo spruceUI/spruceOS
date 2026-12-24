@@ -13,7 +13,7 @@ from devices.trimui.trim_ui_device import TrimUIDevice
 from devices.miyoo_trim_mapping_provider import MiyooTrimKeyMappingProvider
 from devices.utils.file_watcher import FileWatcher
 from display.display import Display
-from utils import throttle
+from utils.throttle import Throttle
 from utils.config_copier import ConfigCopier
 
 from utils.ffmpeg_image_utils import FfmpegImageUtils
@@ -70,7 +70,7 @@ class TrimUISmartProS(TrimUIDevice):
         self._set_lumination_to_config()
 
     #Untested
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def is_hdmi_connected(self):
         return False
 

@@ -10,7 +10,7 @@ from display.display import Display
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 
 from devices.device_common import DeviceCommon
@@ -159,7 +159,7 @@ class RocknixDevice(DeviceCommon):
     def enable_wifi(self):
         pass
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def get_charge_status(self):
         return ChargeStatus.DISCONNECTED
     

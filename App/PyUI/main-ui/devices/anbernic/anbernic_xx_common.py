@@ -16,7 +16,7 @@ from display.display import Display
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
@@ -26,7 +26,7 @@ from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.utils.process_runner import ProcessRunner
-from utils import throttle
+from utils.throttle import Throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
@@ -230,7 +230,7 @@ class AnbernicXXCommon(DeviceCommon):
     def is_wifi_enabled(self):
         return self.system_config.is_wifi_enabled()
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def get_charge_status(self):
         status_file = Path("/sys/class/power_supply/axp2202-battery/status")
         try:
@@ -243,7 +243,7 @@ class AnbernicXXCommon(DeviceCommon):
             # battery info not available
             return ChargeStatus.DISCONNECTED    
         
-    @throttle.limit_refresh(15)
+    @Throttle.limit_refresh(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/axp2202-battery/capacity", "r") as f:
             return int(f.read().strip()) 
@@ -412,7 +412,7 @@ class AnbernicXXCommon(DeviceCommon):
         except (FileNotFoundError, IOError) as e:
             return False
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def is_hdmi_connected(self):
         # /sys/class/switch/hdmi/state
         # HDMI=0

@@ -15,7 +15,7 @@ from games.utils.device_specific.muos_game_system_utils import MuosGameSystemUti
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 
 from devices.device_common import DeviceCommon
@@ -183,7 +183,7 @@ class MuosDevice(DeviceCommon):
         return 0
 
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def get_charge_status(self):
         try:
             ac_online = self.execute_based_on_muos_config("/opt/muos/device/config/battery/charger")
@@ -197,7 +197,7 @@ class MuosDevice(DeviceCommon):
         
         return ChargeStatus.DISCONNECTED
     
-    @throttle.limit_refresh(15)
+    @Throttle.limit_refresh(15)
     def get_battery_percent(self):
         return self.execute_based_on_muos_config("/opt/muos/device/config/battery/capacity")
 

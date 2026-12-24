@@ -8,7 +8,7 @@ from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.rocknix.rocknix_device import RocknixDevice
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 
 class RocknixRgds(RocknixDevice):
@@ -86,13 +86,13 @@ class RocknixRgds(RocknixDevice):
     def screen_rotation(self):
         return 0
 
-    @throttle.limit_refresh(15)
+    @Throttle.limit_refresh(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/battery/capacity", "r") as f:
             return int(f.read().strip()) 
         return 0
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def get_charge_status(self):
         #Probably need to find the power and not just usb
         with open("/sys/class/power_supply/charger/online", "r") as f:

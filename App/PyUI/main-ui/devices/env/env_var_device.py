@@ -22,7 +22,7 @@ from devices.utils.process_runner import ProcessRunner
 from display.display import Display
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from games.utils.game_entry import GameEntry
@@ -230,7 +230,7 @@ class EnvVarDevice(DeviceCommon):
         return self.system_config.is_wifi_enabled()
 
     # "1" (a USB online node), Charging or Full counts as charging.
-    @throttle.limit_refresh(5, background=True)
+    @Throttle.limit_refresh(5, background=True)
     def get_charge_status(self):
         try:
             status = self._read_status("CHARGE_STATUS_PATH", "CHARGE_STATUS_CMD")
@@ -242,7 +242,7 @@ class EnvVarDevice(DeviceCommon):
         return ChargeStatus.DISCONNECTED
 
     # A failed read keeps the last good percentage.
-    @throttle.limit_refresh(15, background=True)
+    @Throttle.limit_refresh(15, background=True)
     def get_battery_percent(self):
         try:
             percent = self._read_status("BATTERY_PERCENT_PATH", "BATTERY_PERCENT_CMD")
@@ -288,7 +288,7 @@ class EnvVarDevice(DeviceCommon):
         return self._check_wifi_support()
 
     # The command's answer is cached for 30 s.
-    @throttle.limit_refresh(30, background=True)
+    @Throttle.limit_refresh(30, background=True)
     def _check_wifi_support(self):
         cmd = self._cmd("CHECK_WIFI_SUPPORT_CMD")
         if not cmd:
@@ -442,7 +442,7 @@ class EnvVarDevice(DeviceCommon):
         except:
             return False
 
-    @throttle.limit_refresh(5, background=True)
+    @Throttle.limit_refresh(5, background=True)
     def is_hdmi_connected(self):
         cmd = self._cmd("HDMI_STATUS_CMD")
         if not cmd:
@@ -516,7 +516,7 @@ class EnvVarDevice(DeviceCommon):
         return os.environ.get("REQUIRES_SURFACE_FORMAT_CONVERSION", "false").lower() == "true"
 
     # Frees the image cache once available memory drops below this many MB.
-    @throttle.limit_refresh(1)
+    @Throttle.limit_refresh(1)
     def post_present_operations(self):
         threshold_mb = os.environ.get("CLEAR_DISPLAY_CACHE_BELOW_MB")
         if threshold_mb:

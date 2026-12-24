@@ -18,7 +18,7 @@ from display.display import Display
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
@@ -169,7 +169,7 @@ class DarkmossDevice(DeviceCommon):
     def screen_rotation(self):
         return 0
 
-    @throttle.limit_refresh(15)
+    @Throttle.limit_refresh(15)
     def get_battery_percent(self):
         if self.BATTERYPLUS_PERCENT_FILE:
             try:
@@ -185,7 +185,7 @@ class DarkmossDevice(DeviceCommon):
         except (OSError, ValueError):
             return 0
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def get_charge_status(self):
         try:
             with open("/sys/class/power_supply/battery/status", "r") as f:

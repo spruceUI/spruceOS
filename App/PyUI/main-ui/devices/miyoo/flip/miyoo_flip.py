@@ -19,7 +19,7 @@ from devices.utils.process_runner import ProcessRunner
 from display.display import Display
 from menus.games.utils.rom_info import RomInfo
 import sdl2
-from utils import throttle
+from utils.throttle import Throttle
 from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
@@ -148,7 +148,7 @@ class MiyooFlip(MiyooDevice):
         except (FileNotFoundError, IOError) as e:
             return False
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def is_hdmi_connected(self):
         try:
             # Read the HDMI status from the file
@@ -233,7 +233,7 @@ class MiyooFlip(MiyooDevice):
     def take_snapshot(self, path):
         return None
         
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def get_charge_status(self):
         # The charger reports a PC port under usb, so either node counts.
         for node in ("/sys/class/power_supply/usb/online", "/sys/class/power_supply/ac/online"):
@@ -245,7 +245,7 @@ class MiyooFlip(MiyooDevice):
                 continue
         return ChargeStatus.DISCONNECTED
     
-    @throttle.limit_refresh(15)
+    @Throttle.limit_refresh(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/battery/capacity", "r") as f:
             return int(f.read().strip()) 
@@ -345,7 +345,7 @@ class MiyooFlip(MiyooDevice):
             return "Unknown"
 
 
-    @throttle.limit_refresh(1)
+    @Throttle.limit_refresh(1)
     def post_present_operations(self):
         self.clear_display_cache_if_memory_full("MemAvailable", 100)
 

@@ -17,7 +17,7 @@ from display.display import Display
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-from utils import throttle
+from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
@@ -371,14 +371,14 @@ class AislpcDevice(DeviceCommon):
     def is_hdmi_connected(self):
         return False
 
-    @throttle.limit_refresh(15)
+    @Throttle.limit_refresh(15)
     def get_battery_percent(self):
         try:
             return int((self._battery / "capacity").read_text().strip())
         except (OSError, ValueError):
             return 0
 
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def get_charge_status(self):
         try:
             status = (self._battery / "status").read_text().strip()

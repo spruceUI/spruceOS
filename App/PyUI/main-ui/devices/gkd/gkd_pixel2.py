@@ -13,7 +13,7 @@ from devices.gkd.usb_wifi_menu import USBWifiMenu
 from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBinaryHelper
 from devices.utils.file_watcher import FileWatcher
 from menus.settings.timezone_menu import TimezoneMenu
-from utils import throttle
+from utils.throttle import Throttle
 
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 
@@ -50,7 +50,7 @@ class GKDPixel2(GKDDevice):
         self._set_hue_to_config()
 
     #Untested
-    @throttle.limit_refresh(5)
+    @Throttle.limit_refresh(5)
     def is_hdmi_connected(self):
         return False
 
