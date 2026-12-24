@@ -74,7 +74,7 @@ class ProgressReading:
     def __post_init__(self):
         if self.percent is None and self.current is not None and self.total is not None:
             object.__setattr__(
-                self, "percent", ProgressRenderer.get_instance().percent_from_counts(self.current, self.total)
+                self, "percent", Progress.get_renderer().percent_from_counts(self.current, self.total)
             )
 
 
@@ -759,15 +759,6 @@ class ProgressRenderer:
         else:
             legacy_display(payload)
 
-    _instance = None
-
-    @classmethod
-    def get_instance(cls):
-        """The one shared ProgressRenderer, made on first use."""
-        if cls._instance is None:
-            cls._instance = cls()
-        return cls._instance
-
     # Default loading-screen values. A theme that declares loadingScreens (or any
     # theme when the themedLoadingScreens setting is Always) and SHIPS matching art
     # gets these automatically; any loadingScreens key (including a per-screen
@@ -780,3 +771,18 @@ class ProgressRenderer:
     _DEFAULT_PRIMARY_Y = 0.25
 
     _DEFAULT_AUX_Y = 0.8
+
+
+class Progress:
+    """Holds the one shared ProgressRenderer, as Device holds the device:
+    Progress.get_renderer().render_progress(...). It starts with one, so its font and
+    screen caches are shared by every caller with no setup."""
+    _impl: ProgressRenderer = ProgressRenderer()
+
+    @staticmethod
+    def init(impl: ProgressRenderer):
+        Progress._impl = impl
+
+    @staticmethod
+    def get_renderer() -> ProgressRenderer:
+        return Progress._impl

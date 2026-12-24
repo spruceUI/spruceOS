@@ -20,7 +20,7 @@ from display import sdl_backend
 from menus.games.utils import roms_list_manager, rom_select_options_builder
 from menus.games.utils.roms_list_manager import RomsListEntry
 from utils import audio_reopen_signal, consts, idle_shutdown, progress_renderer, shutdown
-from utils.progress_renderer import ProgressReading, ProgressRenderer
+from utils.progress_renderer import Progress, ProgressReading, ProgressRenderer
 
 
 class IdleShutdownTest(unittest.TestCase):
@@ -365,13 +365,20 @@ class SdlBackendTest(unittest.TestCase):
     def test_nothing_is_held_until_display_sets_it(self):
         self.assertIsNone(sdl_backend.SdlBackend.get_backend())
 
+
 class ProgressRendererTest(unittest.TestCase):
     def test_one_shared_renderer(self):
-        self.assertIsInstance(ProgressRenderer.get_instance(), ProgressRenderer)
-        self.assertIs(ProgressRenderer.get_instance(), ProgressRenderer.get_instance())
+        self.assertIsInstance(Progress.get_renderer(), ProgressRenderer)
+        self.assertIs(Progress.get_renderer(), Progress.get_renderer())
+
+    def test_the_holder_hands_out_what_init_set(self):
+        self.addCleanup(Progress.init, Progress.get_renderer())
+        renderer = ProgressRenderer()
+        Progress.init(renderer)
+        self.assertIs(Progress.get_renderer(), renderer)
 
     def test_percent_from_counts(self):
-        percent = ProgressRenderer.get_instance().percent_from_counts
+        percent = Progress.get_renderer().percent_from_counts
         self.assertEqual(percent(1, 4), 25)
         self.assertEqual(percent(9, 4), 100)
         for current, total in ((1, 0), (1, None), ("x", 4), (1, float("nan")), (1, -3)):

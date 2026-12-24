@@ -22,7 +22,7 @@ from utils.progress_renderer import (
     ProgressReading,
     LoadingScreen,
     ProgressStyle,
-    ProgressRenderer,
+    Progress,
 )
 
 
@@ -102,9 +102,9 @@ class BoxArtScraper:
 
     def _emit_boxart_scrape_progress(self, count, total, found=None):
         """One decision point for both scrape loops' progress messages."""
-        themed = ProgressRenderer.get_instance().is_themed_loading_screen(LoadingScreen.BOXART_SCRAPE)
+        themed = Progress.get_renderer().is_themed_loading_screen(LoadingScreen.BOXART_SCRAPE)
         kind, payload = self.boxart_scrape_update(count, total, themed, found)
-        ProgressRenderer.get_instance().emit_progress(kind, payload, self.log_and_display_message)
+        Progress.get_renderer().emit_progress(kind, payload, self.log_and_display_message)
 
     def is_wifi_connected(self) -> bool:
         """Check network connectivity by pinging Cloudflare."""
@@ -512,7 +512,7 @@ class BoxArtScraper:
         """
         if(not self.check_wifi()):
             return
-        ProgressRenderer.get_instance().begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
+        Progress.get_renderer().begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
         if len(roms_and_paths) > 1:
             self.start_screenscraper()
 
@@ -560,7 +560,7 @@ class BoxArtScraper:
 
     def run_scraper_tasks(self, max_workers, tasks):
         downloaded_files = []
-        ProgressRenderer.get_instance().begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
+        Progress.get_renderer().begin_progress_run(LoadingScreen.BOXART_SCRAPE)  # gate cached for one run only
         # Run tasks concurrently
         count = 0
         success_count = 0

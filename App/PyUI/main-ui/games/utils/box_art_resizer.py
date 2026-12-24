@@ -16,7 +16,7 @@ from utils.progress_renderer import (
     ProgressReading,
     LoadingScreen,
     ProgressStyle,
-    ProgressRenderer,
+    Progress,
 )
 
 
@@ -142,9 +142,9 @@ class BoxArtResizer():
 
         now = time.time()
         if now - cls._last_display_time >= 1.0:
-            themed = ProgressRenderer.get_instance().is_themed_loading_screen(LoadingScreen.OPTIMIZE_ART)
+            themed = Progress.get_renderer().is_themed_loading_screen(LoadingScreen.OPTIMIZE_ART)
             kind, payload = cls.optimize_art_update(full_path, themed)
-            ProgressRenderer.get_instance().emit_progress(kind, payload, Display.display_message_multiline)
+            Progress.get_renderer().emit_progress(kind, payload, Display.display_message_multiline)
             cls._last_display_time = now
 
         try:
@@ -263,7 +263,7 @@ class BoxArtResizer():
         cls.scan_count = len(image_list)
         cls.patched_count = 0
         cls.total_count = sum(1 for path in image_list if cls._needs_optimization(path))
-        ProgressRenderer.get_instance().begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
+        Progress.get_renderer().begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
         # Like process_rom_folders: without these the monitor thread exits at once (B can't abort)
         # and an earlier abort would stop this run at the first image. A single image (game menu)
         # is quick, so it is not watched and no key press can be taken from the menu.
@@ -297,7 +297,7 @@ class BoxArtResizer():
         # Pre-scan once up front: the old loop only knew each base path's
         # running count, which cannot produce an honest increasing percent.
         cls.total_count = sum(cls._candidate_images_in(p) for p in rom_paths)
-        ProgressRenderer.get_instance().begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
+        Progress.get_renderer().begin_progress_run(LoadingScreen.OPTIMIZE_ART)  # gate cached for one run only
         cls._aborted = False
         cls._monitoring = True
         cls.scan_count = 0
