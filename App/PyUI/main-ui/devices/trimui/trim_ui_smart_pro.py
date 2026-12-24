@@ -55,7 +55,7 @@ class TrimUISmartPro(TrimUIDevice):
         self._set_hue_to_config()
 
     #Untested
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         return False
 

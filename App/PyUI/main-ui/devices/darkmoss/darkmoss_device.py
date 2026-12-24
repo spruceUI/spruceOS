@@ -169,7 +169,7 @@ class DarkmossDevice(DeviceCommon):
     def screen_rotation(self):
         return 0
 
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         if self.BATTERYPLUS_PERCENT_FILE:
             try:
@@ -185,7 +185,7 @@ class DarkmossDevice(DeviceCommon):
         except (OSError, ValueError):
             return 0
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         try:
             with open("/sys/class/power_supply/battery/status", "r") as f:

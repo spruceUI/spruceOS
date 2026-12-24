@@ -183,7 +183,7 @@ class MuosDevice(DeviceCommon):
         return 0
 
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         try:
             ac_online = self.execute_based_on_muos_config("/opt/muos/device/config/battery/charger")
@@ -197,7 +197,7 @@ class MuosDevice(DeviceCommon):
         
         return ChargeStatus.DISCONNECTED
     
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         return self.execute_based_on_muos_config("/opt/muos/device/config/battery/capacity")
 

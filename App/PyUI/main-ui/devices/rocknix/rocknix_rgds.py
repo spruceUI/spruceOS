@@ -86,13 +86,13 @@ class RocknixRgds(RocknixDevice):
     def screen_rotation(self):
         return 0
 
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/battery/capacity", "r") as f:
             return int(f.read().strip()) 
         return 0
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         #Probably need to find the power and not just usb
         with open("/sys/class/power_supply/charger/online", "r") as f:

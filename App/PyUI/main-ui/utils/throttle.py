@@ -3,7 +3,7 @@ import time
 from functools import partial, wraps
 
 class Throttle:
-    """limit_refresh(), a caching decorator: @Throttle.limit_refresh(seconds)."""
+    """A caching decorator: @Throttle(seconds) caches what the function returns."""
 
     # The clock cache ages are measured on. CLOCK_BOOTTIME keeps counting while the device
     # is suspended, which time.monotonic() does not on Linux: after waking, the battery would
@@ -11,18 +11,16 @@ class Throttle:
     # or the saved time sets the clock. Hosts without it, such as the desktop, use monotonic.
     _clock = None
 
-    @classmethod
-    def _elapsed(cls):
-        if cls._clock is None:
+    def _elapsed(self):
+        if Throttle._clock is None:
             try:
                 time.clock_gettime(time.CLOCK_BOOTTIME)
-                cls._clock = partial(time.clock_gettime, time.CLOCK_BOOTTIME)
+                Throttle._clock = partial(time.clock_gettime, time.CLOCK_BOOTTIME)
             except (AttributeError, OSError):
-                cls._clock = time.monotonic
-        return cls._clock()
+                Throttle._clock = time.monotonic
+        return Throttle._clock()
 
-    @staticmethod
-    def limit_refresh(    seconds=15, fast_seconds=None, fast_while=None, background=False):
+    def __init__(self, seconds=15, fast_seconds=None, fast_while=None, background=False):
         """Cache the result for `seconds`.
 
         fast_while names an attribute on the first argument (self or cls) holding a
@@ -39,75 +37,79 @@ class Throttle:
         is running the call stays due, so a change asked for meanwhile is read by the
         next refresh. Only the first call, with nothing cached, waits for the result.
         """
-        def decorator(func):
+        self.seconds = seconds
+        self.fast_seconds = fast_seconds
+        self.fast_while = fast_while
+        self.background = background
 
-            # Detect classmethod and unwrap
-            is_classmethod = isinstance(func, classmethod)
-            if is_classmethod:
-                orig_func = func.__func__
-            else:
-                orig_func = func
+    def __call__(self, func):
+        seconds, fast_seconds, fast_while, background = self.seconds, self.fast_seconds, self.fast_while, self.background
 
-            last_called = [0]
-            last_result = [None]
-            has_result = [False]
-            refreshing = [False]
-            lock = threading.Lock()
+        # Detect classmethod and unwrap
+        is_classmethod = isinstance(func, classmethod)
+        if is_classmethod:
+            orig_func = func.__func__
+        else:
+            orig_func = func
 
-            def refresh_in_background(args, kwargs):
+        last_called = [0]
+        last_result = [None]
+        has_result = [False]
+        refreshing = [False]
+        lock = threading.Lock()
+
+        def refresh_in_background(args, kwargs):
+            try:
+                last_result[0] = orig_func(*args, **kwargs)
+            except Exception as e:
+                from utils.logger import PyUiLogger
+                PyUiLogger.get_logger().error(f"Background refresh of {getattr(orig_func, '__name__', 'a cached read')} failed: {e}")
+            finally:
+                with lock:
+                    refreshing[0] = False
+
+        @wraps(orig_func)
+        def wrapper(*args, **kwargs):
+            now = self._elapsed()
+            window = seconds
+            if fast_while and fast_seconds is not None and args:
                 try:
-                    last_result[0] = orig_func(*args, **kwargs)
-                except Exception as e:
-                    from utils.logger import PyUiLogger
-                    PyUiLogger.get_logger().error(f"Background refresh of {getattr(orig_func, '__name__', 'a cached read')} failed: {e}")
-                finally:
+                    if getattr(args[0], fast_while, 0) > time.time():
+                        window = fast_seconds
+                except Exception:
+                    pass
+            # A cold boot can still be at epoch + a few seconds. The first read must
+            # run even then, and NTP must not extend or expire a duration cache.
+            if (not has_result[0] or now - last_called[0] >= window
+                    or getattr(wrapper, "_force_refresh", False)):
+                if background and has_result[0]:
                     with lock:
-                        refreshing[0] = False
+                        if not refreshing[0]:
+                            refreshing[0] = True
+                            last_called[0] = now
+                            wrapper._force_refresh = False
+                            threading.Thread(target=refresh_in_background, args=(args, kwargs), daemon=True).start()
+                else:
+                    # The Wi-Fi warm-up and first frame can arrive together. Only
+                    # one initial read runs; both callers need its actual result.
+                    with lock:
+                        now = self._elapsed()
+                        if (not has_result[0] or now - last_called[0] >= window
+                                or getattr(wrapper, "_force_refresh", False)):
+                            last_result[0] = orig_func(*args, **kwargs)
+                            last_called[0] = now
+                            has_result[0] = True
+                            wrapper._force_refresh = False
+            return last_result[0]
 
-            @wraps(orig_func)
-            def wrapper(*args, **kwargs):
-                now = Throttle._elapsed()
-                window = seconds
-                if fast_while and fast_seconds is not None and args:
-                    try:
-                        if getattr(args[0], fast_while, 0) > time.time():
-                            window = fast_seconds
-                    except Exception:
-                        pass
-                # A cold boot can still be at epoch + a few seconds. The first read must
-                # run even then, and NTP must not extend or expire a duration cache.
-                if (not has_result[0] or now - last_called[0] >= window
-                        or getattr(wrapper, "_force_refresh", False)):
-                    if background and has_result[0]:
-                        with lock:
-                            if not refreshing[0]:
-                                refreshing[0] = True
-                                last_called[0] = now
-                                wrapper._force_refresh = False
-                                threading.Thread(target=refresh_in_background, args=(args, kwargs), daemon=True).start()
-                    else:
-                        # The Wi-Fi warm-up and first frame can arrive together. Only
-                        # one initial read runs; both callers need its actual result.
-                        with lock:
-                            now = Throttle._elapsed()
-                            if (not has_result[0] or now - last_called[0] >= window
-                                    or getattr(wrapper, "_force_refresh", False)):
-                                last_result[0] = orig_func(*args, **kwargs)
-                                last_called[0] = now
-                                has_result[0] = True
-                                wrapper._force_refresh = False
-                return last_result[0]
+        # Add method to force refresh
+        def force():
+            wrapper._force_refresh = True
 
-            # Add method to force refresh
-            def force():
-                wrapper._force_refresh = True
+        wrapper.force_refresh = force
 
-            wrapper.force_refresh = force
+        # If it was a classmethod, return it wrapped back as classmethod
+        if is_classmethod:
+            return classmethod(wrapper)
 
-            # If it was a classmethod, return it wrapped back as classmethod
-            if is_classmethod:
-                return classmethod(wrapper)
-
-            return wrapper
-
-        return decorator
+        return wrapper

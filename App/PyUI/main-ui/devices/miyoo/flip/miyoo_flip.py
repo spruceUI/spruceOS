@@ -148,7 +148,7 @@ class MiyooFlip(MiyooDevice):
         except (FileNotFoundError, IOError) as e:
             return False
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         try:
             # Read the HDMI status from the file
@@ -233,7 +233,7 @@ class MiyooFlip(MiyooDevice):
     def take_snapshot(self, path):
         return None
         
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         # The charger reports a PC port under usb, so either node counts.
         for node in ("/sys/class/power_supply/usb/online", "/sys/class/power_supply/ac/online"):
@@ -245,7 +245,7 @@ class MiyooFlip(MiyooDevice):
                 continue
         return ChargeStatus.DISCONNECTED
     
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/battery/capacity", "r") as f:
             return int(f.read().strip()) 
@@ -345,7 +345,7 @@ class MiyooFlip(MiyooDevice):
             return "Unknown"
 
 
-    @Throttle.limit_refresh(1)
+    @Throttle(1)
     def post_present_operations(self):
         self.clear_display_cache_if_memory_full("MemAvailable", 100)
 

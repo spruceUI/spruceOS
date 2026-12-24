@@ -308,7 +308,7 @@ class MiyooMiniCommon(MiyooDevice):
     def is_lid_closed(self):
         return False
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         return False
 

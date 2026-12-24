@@ -211,7 +211,7 @@ class AnbernicXXCommon(DeviceCommon):
     def is_wifi_enabled(self):
         return self.system_config.is_wifi_enabled()
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         status_file = Path("/sys/class/power_supply/axp2202-battery/status")
         try:
@@ -224,7 +224,7 @@ class AnbernicXXCommon(DeviceCommon):
             # battery info not available
             return ChargeStatus.DISCONNECTED    
         
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/axp2202-battery/capacity", "r") as f:
             return int(f.read().strip()) 
@@ -393,7 +393,7 @@ class AnbernicXXCommon(DeviceCommon):
         except (FileNotFoundError, IOError) as e:
             return False
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         # /sys/class/switch/hdmi/state
         # HDMI=0

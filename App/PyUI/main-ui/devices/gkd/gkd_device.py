@@ -184,7 +184,7 @@ class GKDDevice(DeviceCommon):
 
         return Language.label("wifiStatusOff", "Off")
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         with open("/sys/class/power_supply/battery/status", "r") as f:
             status = f.read().strip()
@@ -194,7 +194,7 @@ class GKDDevice(DeviceCommon):
         else:
             return ChargeStatus.DISCONNECTED
 
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/battery/capacity", "r") as f:
             return int(f.read().strip())
@@ -292,7 +292,7 @@ class GKDDevice(DeviceCommon):
     def check_for_button_remap(self, input):
         return self.button_remapper.get_mappping(input)
 
-    @Throttle.limit_refresh(1)
+    @Throttle(1)
     def post_present_operations(self):
         self.clear_display_cache_if_memory_full("MemAvailable", 100)
 

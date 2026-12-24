@@ -60,7 +60,7 @@ class MiniloongPocket1(DarkmossDevice):
     def get_scale_factor(self):
         return 2 if self.is_hdmi_connected() else 1.5
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         try:
             with open("/sys/class/drm/card0-HDMI-A-1/status") as f:
@@ -79,7 +79,7 @@ class MiniloongPocket1(DarkmossDevice):
         except OSError as e:
             PyUiLogger.get_logger().error(f"Miniloong: backlight write failed: {e}")
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         for node in ("/sys/class/power_supply/usb/online", "/sys/class/power_supply/ac/online"):
             try:

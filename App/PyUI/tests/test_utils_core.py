@@ -19,7 +19,7 @@ class ThrottleTest(unittest.TestCase):
     def test_caches_for_the_window_then_reads_again(self):
         calls = []
 
-        @Throttle.limit_refresh(seconds=0.05)
+        @Throttle(seconds=0.05)
         def read():
             calls.append(1)
             return len(calls)
@@ -31,7 +31,7 @@ class ThrottleTest(unittest.TestCase):
     def test_force_refresh_drops_the_value_once(self):
         calls = []
 
-        @Throttle.limit_refresh(seconds=100)
+        @Throttle(seconds=100)
         def read():
             calls.append(1)
             return len(calls)
@@ -44,7 +44,7 @@ class ThrottleTest(unittest.TestCase):
         class Source:
             reads = 0
 
-            @Throttle.limit_refresh(seconds=100)
+            @Throttle(seconds=100)
             @classmethod
             def value(cls):
                 cls.reads += 1
@@ -59,7 +59,7 @@ class ThrottleTest(unittest.TestCase):
             fast_until = 0
             reads = 0
 
-            @Throttle.limit_refresh(seconds=100, fast_seconds=0.01, fast_while="fast_until")
+            @Throttle(seconds=100, fast_seconds=0.01, fast_while="fast_until")
             def value(self):
                 Source.reads += 1
                 return Source.reads
@@ -76,7 +76,7 @@ class ThrottleTest(unittest.TestCase):
         release = threading.Event()
         calls = []
 
-        @Throttle.limit_refresh(seconds=0, background=True)
+        @Throttle(seconds=0, background=True)
         def read():
             calls.append(1)
             if len(calls) == 1:
@@ -99,7 +99,7 @@ class ThrottleTest(unittest.TestCase):
     def test_background_refresh_failure_is_logged_and_keeps_the_value(self):
         calls = []
 
-        @Throttle.limit_refresh(seconds=0, background=True)
+        @Throttle(seconds=0, background=True)
         def read():
             calls.append(1)
             if len(calls) > 1:
@@ -118,7 +118,7 @@ class ThrottleTest(unittest.TestCase):
     def test_concurrent_first_reads_run_once(self):
         calls = []
 
-        @Throttle.limit_refresh(seconds=100)
+        @Throttle(seconds=100)
         def read():
             calls.append(1)
             time.sleep(0.05)

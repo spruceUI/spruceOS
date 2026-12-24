@@ -284,7 +284,7 @@ class DeviceCommon(AbstractDevice):
                     return
                 self._bt_apply_again = False
 
-    @Throttle.limit_refresh(10, background=True)
+    @Throttle(10, background=True)
     def _bluetooth_status(self):
         out = self._bluetooth_cmd("status", timeout=15) or ""
         return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
@@ -349,7 +349,7 @@ class DeviceCommon(AbstractDevice):
     # ~0.2 s on an A133P. Read on the UI thread, that stalled one frame per refresh
     # (every second while a change settles), and Controller.get_input drops a key
     # pressed during a frame longer than 0.2 s: typing a WiFi password lost keys.
-    @Throttle.limit_refresh(10, fast_seconds=1, fast_while="_wifi_settle_until", background=True)
+    @Throttle(10, fast_seconds=1, fast_while="_wifi_settle_until", background=True)
     def _wifi_status(self):
         """`wifiCmd status` as a dict of its key=value lines."""
         out = self._wifi_cmd("status", timeout=15)
@@ -464,7 +464,7 @@ class DeviceCommon(AbstractDevice):
         self._run_wifi_script("connect", stdin_text=f"{ssid}\n{password or ''}\n")
 
     # Deadline (time.time()) until which the WiFi status cache refreshes every
-    # second instead of every 10 s; see utils/Throttle.limit_refresh.
+    # second instead of every 10 s; see Throttle in utils/throttle.py.
     _wifi_settle_until = 0.0
 
     def note_wifi_change(self, settle_seconds=60):
@@ -1217,7 +1217,7 @@ class DeviceCommon(AbstractDevice):
         return FfmpegImageUtils()
 
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         return False
     

@@ -366,14 +366,14 @@ class AislpcDevice(DeviceCommon):
     def is_hdmi_connected(self):
         return False
 
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         try:
             return int((self._battery / "capacity").read_text().strip())
         except (OSError, ValueError):
             return 0
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         try:
             status = (self._battery / "status").read_text().strip()

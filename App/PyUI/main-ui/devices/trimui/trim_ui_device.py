@@ -166,7 +166,7 @@ class TrimUIDevice(DeviceCommon):
     def is_wifi_enabled(self):
         return self.system_config.is_wifi_enabled()
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         #Probably need to find the power and not just usb
         with open("/sys/class/power_supply/axp2202-usb/online", "r") as f:
@@ -177,7 +177,7 @@ class TrimUIDevice(DeviceCommon):
         else:
             return ChargeStatus.DISCONNECTED
     
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/axp2202-battery/capacity", "r") as f:
             return int(f.read().strip()) 
@@ -296,7 +296,7 @@ class TrimUIDevice(DeviceCommon):
         self.sync_hw_clock()
         return True
 
-    @Throttle.limit_refresh(1)
+    @Throttle(1)
     def post_present_operations(self):
         self.clear_display_cache_if_memory_full("MemAvailable", 100)        
 

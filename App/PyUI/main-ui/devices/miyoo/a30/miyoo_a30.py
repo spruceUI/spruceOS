@@ -107,7 +107,7 @@ class MiyooA30(MiyooDevice):
     def is_lid_closed(self):
         return False
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         return False
 
@@ -200,7 +200,7 @@ class MiyooA30(MiyooDevice):
         return None
     
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         with open("/sys/class/power_supply/ac/online", "r") as f:
             ac_online = int(f.read().strip())
@@ -210,7 +210,7 @@ class MiyooA30(MiyooDevice):
         else:
             return ChargeStatus.DISCONNECTED
     
-    @Throttle.limit_refresh(15)
+    @Throttle(15)
     def get_battery_percent(self):
         with open("/sys/class/power_supply/battery/capacity", "r") as f:
             return int(f.read().strip()) 
@@ -309,7 +309,7 @@ class MiyooA30(MiyooDevice):
             PyUiLogger.get_logger().error(f"Could not read FW version : {e}")
             return "Unknown"
 
-    @Throttle.limit_refresh(1)
+    @Throttle(1)
     def post_present_operations(self):
         # Since we don't have available but free, should we lower it to 50?
         self.clear_display_cache_if_memory_full("MemFree", 100)        

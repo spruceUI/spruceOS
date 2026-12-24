@@ -6,7 +6,7 @@ from utils.throttle import Throttle
 
 class OgMiniMethods():
     
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     @staticmethod
     def get_charge_status():
         try:
@@ -24,7 +24,7 @@ class OgMiniMethods():
             return ChargeStatus.DISCONNECTED
 
 
-    @Throttle.limit_refresh(15, background=True)
+    @Throttle(15, background=True)
     @staticmethod
     def get_battery_percent():
         try:

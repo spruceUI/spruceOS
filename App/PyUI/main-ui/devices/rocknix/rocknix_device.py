@@ -159,7 +159,7 @@ class RocknixDevice(DeviceCommon):
     def enable_wifi(self):
         pass
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def get_charge_status(self):
         return ChargeStatus.DISCONNECTED
     

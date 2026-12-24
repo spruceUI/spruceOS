@@ -101,7 +101,7 @@ class MuosAnbernicRGXX(MuosDevice):
         except (FileNotFoundError, IOError) as e:
             return False
 
-    @Throttle.limit_refresh(5)
+    @Throttle(5)
     def is_hdmi_connected(self):
         return False
     
