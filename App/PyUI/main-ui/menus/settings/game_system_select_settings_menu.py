@@ -8,7 +8,6 @@ from views.grid_or_list_entry import GridOrListEntry
 
 from menus.language.language import Language
 
-GAME_SYSTEM_SORT_MODE_OPTIONS = ["Alphabetical","SortOrderKey","Custom"]
 
 class GameSystemSelectSettingsMenu(settings_menu.SettingsMenu):
     def __init__(self):
@@ -16,16 +15,16 @@ class GameSystemSelectSettingsMenu(settings_menu.SettingsMenu):
     
     def change_game_system_sort_mode(self, input):
         if (ControllerInput.DPAD_LEFT == input):
-            UserConfig.set_game_system_sort_mode(self.get_next_entry(UserConfig.game_system_sort_mode(),GAME_SYSTEM_SORT_MODE_OPTIONS,-1))
+            UserConfig.set_game_system_sort_mode(self.get_next_entry(UserConfig.game_system_sort_mode(),GameSystemSelectSettingsMenu.GAME_SYSTEM_SORT_MODE_OPTIONS,-1))
         elif (ControllerInput.DPAD_RIGHT == input):
-            UserConfig.set_game_system_sort_mode(self.get_next_entry(UserConfig.game_system_sort_mode(),GAME_SYSTEM_SORT_MODE_OPTIONS,+1))
+            UserConfig.set_game_system_sort_mode(self.get_next_entry(UserConfig.game_system_sort_mode(),GameSystemSelectSettingsMenu.GAME_SYSTEM_SORT_MODE_OPTIONS,+1))
         elif (ControllerInput.A == input):
             selected_index = ListOfOptionsSelectionMenu().get_selected_option_index(
-                GAME_SYSTEM_SORT_MODE_OPTIONS,
+                GameSystemSelectSettingsMenu.GAME_SYSTEM_SORT_MODE_OPTIONS,
                 Language.label("gameSystemSortModeTitle", "Game System Sort Mode"),
                 label_func=Language.game_system_sort_mode_label)
             if(selected_index is not None):
-                UserConfig.set_game_system_sort_mode(GAME_SYSTEM_SORT_MODE_OPTIONS[selected_index])
+                UserConfig.set_game_system_sort_mode(GameSystemSelectSettingsMenu.GAME_SYSTEM_SORT_MODE_OPTIONS[selected_index])
 
         self.theme_changed = True
         self.theme_ever_changed = True
@@ -166,3 +165,5 @@ class GameSystemSelectSettingsMenu(settings_menu.SettingsMenu):
             )
 
         return option_list
+
+    GAME_SYSTEM_SORT_MODE_OPTIONS = ["Alphabetical","SortOrderKey","Custom"]

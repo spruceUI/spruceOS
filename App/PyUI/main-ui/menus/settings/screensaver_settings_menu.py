@@ -12,16 +12,6 @@ from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
 
-COLOR_PALETTE = [
-    "#FFFFFF", "#66F7FF", "#FF4FD8", "#FFE66D", "#80FF72",
-    "#FF9F1C", "#FF4040", "#AAAAAA", "#000000",
-]
-
-LAYOUT_KEYS = ("x", "y", "fontSize")
-ANALOG_LAYOUT_Y = {"clock": 0.4, "date": 0.82, "battery": 0.9}
-ANALOG_RADIUS = 0.3
-
-
 class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
     def __init__(self):
         super().__init__()
@@ -76,7 +66,7 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
 
         # Each style keeps its own layout, so switching back restores the old one.
         layouts = ss.get("clockLayouts", {})
-        layouts[old_style] = [{k: w[k] for k in LAYOUT_KEYS if k in w} for w in widgets]
+        layouts[old_style] = [{k: w[k] for k in ScreenSaverSettingsMenu.LAYOUT_KEYS if k in w} for w in widgets]
         saved = layouts.get(new_style)
         if saved and len(saved) == len(widgets):
             for widget, layout in zip(widgets, saved):
@@ -95,12 +85,12 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
     def _apply_analog_layout(self, widgets):
         from devices.device import Device
         device = Device.get_device()
-        radius = min(device.screen_width(), device.screen_height()) * ANALOG_RADIUS
+        radius = min(device.screen_width(), device.screen_height()) * ScreenSaverSettingsMenu.ANALOG_RADIUS
         for widget in widgets:
             wtype = widget.get("type")
-            if wtype in ANALOG_LAYOUT_Y:
+            if wtype in ScreenSaverSettingsMenu.ANALOG_LAYOUT_Y:
                 widget["x"] = 0.5
-                widget["y"] = ANALOG_LAYOUT_Y[wtype]
+                widget["y"] = ScreenSaverSettingsMenu.ANALOG_LAYOUT_Y[wtype]
             if wtype == "clock":
                 widget["fontSize"] = max(10, int(radius / Theme._default_multiplier))
 
@@ -230,10 +220,10 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
     def _next_palette_color(self, color, direction):
         color = color.upper()
         try:
-            index = COLOR_PALETTE.index(color)
+            index = ScreenSaverSettingsMenu.COLOR_PALETTE.index(color)
         except ValueError:
             index = 0
-        return COLOR_PALETTE[(index + direction) % len(COLOR_PALETTE)]
+        return ScreenSaverSettingsMenu.COLOR_PALETTE[(index + direction) % len(ScreenSaverSettingsMenu.COLOR_PALETTE)]
 
     def _next_battery_style(self, current):
         styles = ["percent", "blocks", "bar", "pill", "segments"]
@@ -270,11 +260,11 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             current = Theme._data.get("screensaver", {}).get("bgColor", "#000000")
 
             try:
-                index = COLOR_PALETTE.index(current)
+                index = ScreenSaverSettingsMenu.COLOR_PALETTE.index(current)
             except ValueError:
                 index = 0
 
-            new_color = COLOR_PALETTE[(index - 1) % len(COLOR_PALETTE)]
+            new_color = ScreenSaverSettingsMenu.COLOR_PALETTE[(index - 1) % len(ScreenSaverSettingsMenu.COLOR_PALETTE)]
             self._set_screensaver_prop("bgColor", new_color)
             return
 
@@ -282,11 +272,11 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             current = Theme._data.get("screensaver", {}).get("bgColor", "#000000")
 
             try:
-                index = COLOR_PALETTE.index(current)
+                index = ScreenSaverSettingsMenu.COLOR_PALETTE.index(current)
             except ValueError:
                 index = 0
 
-            new_color = COLOR_PALETTE[(index + 1) % len(COLOR_PALETTE)]
+            new_color = ScreenSaverSettingsMenu.COLOR_PALETTE[(index + 1) % len(ScreenSaverSettingsMenu.COLOR_PALETTE)]
             self._set_screensaver_prop("bgColor", new_color)
             return        
         elif ControllerInput.A == input:
@@ -526,3 +516,14 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         )
 
         return option_list
+
+    COLOR_PALETTE = [
+        "#FFFFFF", "#66F7FF", "#FF4FD8", "#FFE66D", "#80FF72",
+        "#FF9F1C", "#FF4040", "#AAAAAA", "#000000",
+    ]
+
+    LAYOUT_KEYS = ("x", "y", "fontSize")
+
+    ANALOG_LAYOUT_Y = {"clock": 0.4, "date": 0.82, "battery": 0.9}
+
+    ANALOG_RADIUS = 0.3

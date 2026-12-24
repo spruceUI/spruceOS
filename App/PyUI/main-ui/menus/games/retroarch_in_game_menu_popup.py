@@ -10,7 +10,6 @@ from views.view_type import ViewType
 
 from menus.language.language import Language
 
-CONTINUE_RUNNING = True
 
 class RetroarchInGameMenuPopup:
     def __init__(self):
@@ -117,3 +116,5 @@ class RetroarchInGameMenuPopup:
         else:
             self.send_cmd_to_ra(b'PAUSE_TOGGLE')
             return True
+
+    CONTINUE_RUNNING = True
