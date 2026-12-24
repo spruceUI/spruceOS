@@ -360,7 +360,8 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
     def _find_bg_images(self):
         user_dir = Path(__file__).resolve().parent.parent.parent.parent
         os.makedirs(user_dir, exist_ok=True)
-        paths = [user_dir, Theme.get_theme_path(), "/mnt/SDCARD/App/PyUI/main-ui/themes"]
+        main_ui_themes = Path(__file__).resolve().parent.parent.parent / "themes"
+        paths = [user_dir, Theme.get_theme_path(), str(main_ui_themes)]
         images = []
         exts = (".png", ".jpg", ".jpeg", ".bmp", ".gif")
         for base in paths:

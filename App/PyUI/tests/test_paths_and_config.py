@@ -324,7 +324,8 @@ class ScreensaverImagesTest(unittest.TestCase):
         self.assertEqual(looked[1:], ["/theme", self.expected_bundled_themes()])
 
     def expected_bundled_themes(self):
-        return "/mnt/SDCARD/App/PyUI/main-ui/themes"
+        # PyUI's own main-ui/themes: /mnt/SDCARD/App/PyUI/main-ui/themes on a card.
+        return str(TestSupport.MAIN_UI / "themes").replace("\\", "/")
 
 
 class MainArgumentsTest(unittest.TestCase):
