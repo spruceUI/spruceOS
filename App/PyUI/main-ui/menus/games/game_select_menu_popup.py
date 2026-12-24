@@ -293,11 +293,12 @@ class GameSelectMenuPopup:
                         value=lambda input_value, rom_info=rom_info: manual_flow.delete(input_value)
                     ))
 
-        if not os.path.isdir(rom_info.rom_file_path) and CheevosProgress.available():
+        cheevos = CheevosProgress()
+        if not os.path.isdir(rom_info.rom_file_path) and cheevos.available():
             popup_options.append(GridOrListEntry(
                 primary_text=Language.label("viewAchievementProgress", "View achievement progress"),
                 value=lambda input_value, rom_info=rom_info: (
-                    CheevosProgress.show_progress(rom_info) if input_value == ControllerInput.A else None
+                    cheevos.show_progress(rom_info) if input_value == ControllerInput.A else None
                 )
             ))
 

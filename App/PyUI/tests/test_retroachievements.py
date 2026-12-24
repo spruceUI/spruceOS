@@ -161,9 +161,9 @@ class CheevosProgressTest(unittest.TestCase):
         self.install({"pyuiEntry": "main:run", "gameProgress": 2})
         TestSupport.use_pyui_config(self, {"cheevosAppDir": None, "cheevosIdentifyWorkDir": None,
                                            "cheevosIdentificationsFile": None})
-        self.assertFalse(cheevos_progress.CheevosProgress.available())
-        self.assertIsNone(cheevos_progress.CheevosProgress._saved_match("/roms/a.gb"))
-        self.assertEqual(cheevos_progress.CheevosProgress.identify("/roms/a.gb"), {"status": "error", "reason": "unavailable"})
+        self.assertFalse(cheevos_progress.CheevosProgress().available())
+        self.assertIsNone(cheevos_progress.CheevosProgress()._saved_match("/roms/a.gb"))
+        self.assertEqual(cheevos_progress.CheevosProgress().identify("/roms/a.gb"), {"status": "error", "reason": "unavailable"})
 
     def install(self, config, helper=True):
         (self.app_dir / "config.json").write_text(json.dumps(config) if not isinstance(config, str) else config)
@@ -171,20 +171,20 @@ class CheevosProgressTest(unittest.TestCase):
             (self.app_dir / "identify-rom.sh").write_text("")
 
     def test_available_needs_the_entry_the_contract_and_the_helper(self):
-        self.assertFalse(cheevos_progress.CheevosProgress.available())
+        self.assertFalse(cheevos_progress.CheevosProgress().available())
         self.install({"pyuiEntry": "main:run", "gameProgress": 2})
-        self.assertTrue(cheevos_progress.CheevosProgress.available())
+        self.assertTrue(cheevos_progress.CheevosProgress().available())
         self.install({"pyuiEntry": "main:run", "gameProgress": 1})
-        self.assertFalse(cheevos_progress.CheevosProgress.available())
+        self.assertFalse(cheevos_progress.CheevosProgress().available())
         self.install({"pyuiEntry": "", "gameProgress": 2})
-        self.assertFalse(cheevos_progress.CheevosProgress.available())
+        self.assertFalse(cheevos_progress.CheevosProgress().available())
         self.install({"pyuiEntry": "main:run", "gameProgress": True})
-        self.assertFalse(cheevos_progress.CheevosProgress.available())
+        self.assertFalse(cheevos_progress.CheevosProgress().available())
         self.install("not json")
-        self.assertFalse(cheevos_progress.CheevosProgress.available())
+        self.assertFalse(cheevos_progress.CheevosProgress().available())
         os.remove(self.app_dir / "identify-rom.sh")
         self.install({"pyuiEntry": "main:run", "gameProgress": 2}, helper=False)
-        self.assertFalse(cheevos_progress.CheevosProgress.available())
+        self.assertFalse(cheevos_progress.CheevosProgress().available())
 
     def test_constants(self):
         self.assertEqual(cheevos_progress.CheevosProgress.IDENTIFY_CONTRACT, 2)
@@ -197,29 +197,29 @@ class CheevosProgressTest(unittest.TestCase):
     def test_saved_match(self):
         path = os.path.abspath("/roms/GB/game.gb")
         self.save({path: {"result": {"status": "matched", "game_id": 42}}})
-        self.assertEqual(cheevos_progress.CheevosProgress._saved_match("/roms/GB/game.gb"), 42)
-        self.assertIsNone(cheevos_progress.CheevosProgress._saved_match("/roms/GB/other.gb"))
+        self.assertEqual(cheevos_progress.CheevosProgress()._saved_match("/roms/GB/game.gb"), 42)
+        self.assertIsNone(cheevos_progress.CheevosProgress()._saved_match("/roms/GB/other.gb"))
         self.save({path: {"result": {"status": "matched", "game_id": 2_000_000_000}}})
-        self.assertIsNone(cheevos_progress.CheevosProgress._saved_match("/roms/GB/game.gb"))
+        self.assertIsNone(cheevos_progress.CheevosProgress()._saved_match("/roms/GB/game.gb"))
         self.save({path: {"result": {"status": "matched", "game_id": 42}}}, version=9)
-        self.assertIsNone(cheevos_progress.CheevosProgress._saved_match("/roms/GB/game.gb"))
+        self.assertIsNone(cheevos_progress.CheevosProgress()._saved_match("/roms/GB/game.gb"))
         self.save({path: {"result": {"status": "no_match"}}})
-        self.assertIsNone(cheevos_progress.CheevosProgress._saved_match("/roms/GB/game.gb"))
+        self.assertIsNone(cheevos_progress.CheevosProgress()._saved_match("/roms/GB/game.gb"))
 
     def test_identify_uses_the_cache_then_the_saved_match_then_the_helper(self):
         with mock.patch.object(cheevos_progress.CheevosCacheManager, "game_id_for_path", return_value=7):
-            self.assertEqual(cheevos_progress.CheevosProgress.identify("/x.gb"), {"status": "matched", "game_id": 7})
+            self.assertEqual(cheevos_progress.CheevosProgress().identify("/x.gb"), {"status": "matched", "game_id": 7})
         path = os.path.abspath("/roms/a.gb")
         self.save({path: {"result": {"status": "matched", "game_id": 9}}})
-        self.assertEqual(cheevos_progress.CheevosProgress.identify("/roms/a.gb"), {"status": "matched", "game_id": 9})
+        self.assertEqual(cheevos_progress.CheevosProgress().identify("/roms/a.gb"), {"status": "matched", "game_id": 9})
         with mock.patch.object(cheevos_progress.CheevosProgress, "_run_helper", return_value={"status": "no_match"}) as helper:
-            self.assertEqual(cheevos_progress.CheevosProgress.identify("/roms/b.gb"), {"status": "no_match"})
+            self.assertEqual(cheevos_progress.CheevosProgress().identify("/roms/b.gb"), {"status": "no_match"})
         scratch = helper.call_args[0][1]
         self.assertTrue(scratch.startswith(str(self.work_dir)))
         self.assertFalse(os.path.exists(scratch))  # the scratch folder is removed afterwards
 
     def test_parse_result(self):
-        parse = cheevos_progress.CheevosProgress._parse_result
+        parse = cheevos_progress.CheevosProgress()._parse_result
         self.assertEqual(parse('{"status": "matched", "game_id": 5}'), {"status": "matched", "game_id": 5})
         self.assertEqual(parse('{"status": "no_match"}'), {"status": "no_match"})
         self.assertEqual(parse('{"status": "error", "reason": "auth"}'), {"status": "error", "reason": "auth"})
@@ -230,14 +230,14 @@ class CheevosProgressTest(unittest.TestCase):
 
     def test_run_helper_when_it_will_not_start(self):
         with mock.patch.object(cheevos_progress.subprocess, "Popen", side_effect=OSError()):
-            self.assertEqual(cheevos_progress.CheevosProgress._run_helper("/a.gb", "/tmp/x"), {"status": "error", "reason": "unavailable"})
+            self.assertEqual(cheevos_progress.CheevosProgress()._run_helper("/a.gb", "/tmp/x"), {"status": "error", "reason": "unavailable"})
 
     def test_run_helper_reads_its_json(self):
         process = mock.Mock()
         process.poll.side_effect = [0, 0]
         process.communicate.return_value = ('{"status": "matched", "game_id": 3}', None)
         with mock.patch.object(cheevos_progress.subprocess, "Popen", return_value=process) as popen:
-            self.assertEqual(cheevos_progress.CheevosProgress._run_helper("/roms/a.gb", "/scratch"), {"status": "matched", "game_id": 3})
+            self.assertEqual(cheevos_progress.CheevosProgress()._run_helper("/roms/a.gb", "/scratch"), {"status": "matched", "game_id": 3})
         args = popen.call_args[0][0]
         self.assertEqual(args[0], str(self.app_dir / "identify-rom.sh"))
         self.assertEqual(args[1:], ["--path", os.path.abspath("/roms/a.gb"), "--work-dir", "/scratch", "--json"])
@@ -254,7 +254,7 @@ class CheevosProgressTest(unittest.TestCase):
                 mock.patch.object(cheevos_progress.time, "monotonic", side_effect=lambda: next(times)), \
                 mock.patch.object(cheevos_progress.os, "killpg", create=True) as killpg, \
                 mock.patch.object(cheevos_progress.signal, "SIGKILL", 9, create=True):
-            result = cheevos_progress.CheevosProgress._run_helper("/roms/a.gb", "/scratch")
+            result = cheevos_progress.CheevosProgress()._run_helper("/roms/a.gb", "/scratch")
         return result, killpg
 
     def test_b_cancels_the_lookup_and_stops_the_helper(self):
@@ -268,15 +268,15 @@ class CheevosProgressTest(unittest.TestCase):
         killpg.assert_called_once()
 
     def test_error_messages(self):
-        self.assertIn("No known", cheevos_progress.CheevosProgress._error_message({"status": "no_match"}))
-        self.assertIn("Sign in", cheevos_progress.CheevosProgress._error_message({"status": "error", "reason": "auth"}))
-        self.assertIn("Update Cheevos", cheevos_progress.CheevosProgress._error_message({}))
+        self.assertIn("No known", cheevos_progress.CheevosProgress()._error_message({"status": "no_match"}))
+        self.assertIn("Sign in", cheevos_progress.CheevosProgress()._error_message({"status": "error", "reason": "auth"}))
+        self.assertIn("Update Cheevos", cheevos_progress.CheevosProgress()._error_message({}))
 
     def test_show_progress_opens_cheevos_for_the_game(self):
         self.install({"pyuiEntry": "main:run", "gameProgress": 2})
         with mock.patch.object(cheevos_progress.CheevosProgress, "identify", return_value={"status": "matched", "game_id": 11}), \
                 mock.patch.object(cheevos_progress.NativeApp, "run") as run:
-            cheevos_progress.CheevosProgress.show_progress(SimpleNamespace(rom_file_path="/roms/a.gb"))
+            cheevos_progress.CheevosProgress().show_progress(SimpleNamespace(rom_file_path="/roms/a.gb"))
         run.assert_called_once_with(str(self.app_dir), "main:run", game_id=11)
 
     def test_show_progress_explains_a_failure(self):
@@ -284,14 +284,14 @@ class CheevosProgressTest(unittest.TestCase):
         with mock.patch.object(cheevos_progress.CheevosProgress, "identify", return_value={"status": "error", "reason": "offline"}), \
                 mock.patch.object(cheevos_progress.Display, "display_message", lambda text, duration_ms=0: shown.append(text)), \
                 mock.patch.object(cheevos_progress.NativeApp, "run") as run:
-            cheevos_progress.CheevosProgress.show_progress(SimpleNamespace(rom_file_path="/roms/a.gb"))
+            cheevos_progress.CheevosProgress().show_progress(SimpleNamespace(rom_file_path="/roms/a.gb"))
         run.assert_not_called()
         self.assertEqual(shown, ["Connect to Wi-Fi to identify this game."])
 
     def test_show_progress_when_cancelled(self):
         with mock.patch.object(cheevos_progress.CheevosProgress, "identify", return_value={"status": "cancelled"}), \
                 mock.patch.object(cheevos_progress.Display, "display_message") as shown:
-            cheevos_progress.CheevosProgress.show_progress(SimpleNamespace(rom_file_path="/roms/a.gb"))
+            cheevos_progress.CheevosProgress().show_progress(SimpleNamespace(rom_file_path="/roms/a.gb"))
         shown.assert_not_called()
 
 

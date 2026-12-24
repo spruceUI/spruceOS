@@ -36,8 +36,7 @@ class CheevosProgress:
     # Above this, RA's ID is virtual (a hash it hasn't marked compatible); the helper decodes it.
     VIRTUAL_GAME_ID_BASE = 1_000_000_000
 
-    @staticmethod
-    def _config():
+    def _config(self):
         """Cheevos's config.json, or None when it is missing or malformed."""
         app_dir = PyUiConfig.get_cheevos_app_dir()
         if not app_dir:
@@ -49,25 +48,22 @@ class CheevosProgress:
             return None
         return config if isinstance(config, dict) else None
 
-    @staticmethod
-    def _entry(config):
+    def _entry(self, config):
         """Cheevos's entry point inside PyUI (apps/native_app.py), or None."""
         entry = config.get("pyuiEntry") if config is not None else None
         return entry if isinstance(entry, str) and entry else None
 
-    @staticmethod
-    def available():
+    def available(self):
         """Require a Cheevos package that ships the identification helper and opens one game."""
-        config = CheevosProgress._config()
+        config = self._config()
         return (
-            CheevosProgress._entry(config) is not None
+            self._entry(config) is not None
             and type(config.get("gameProgress")) is int
             and config["gameProgress"] >= CheevosProgress.IDENTIFY_CONTRACT
             and os.path.isfile(os.path.join(PyUiConfig.get_cheevos_app_dir(), CheevosProgress.IDENTIFY_SCRIPT_NAME))
         )
 
-    @staticmethod
-    def _stop(process):
+    def _stop(self, process):
         """Stop the helper's whole process group without leaving an orphaned lookup."""
         try:
             os.killpg(process.pid, signal.SIGTERM)
@@ -78,18 +74,16 @@ class CheevosProgress:
         except ProcessLookupError:
             process.communicate()
 
-    @staticmethod
-    def identify(path):
+    def identify(self, path):
         """Trust Spruce's loaded mapping, then Cheevos's saved matches; the helper does the rest."""
         game_id = CheevosCacheManager.game_id_for_path(path)
         if not (type(game_id) is int and game_id > 0):
-            game_id = CheevosProgress._saved_match(path)
+            game_id = self._saved_match(path)
         if type(game_id) is int and game_id > 0:
             return {"status": "matched", "game_id": game_id}
-        return CheevosProgress._identify_with_helper(path)
+        return self._identify_with_helper(path)
 
-    @staticmethod
-    def _saved_match(path):
+    def _saved_match(self, path):
         """Read the match Cheevos saved for this path; misses and saving stay with the helper."""
         saved_identifications = PyUiConfig.get_cheevos_identifications_file()
         if not saved_identifications:
@@ -111,8 +105,7 @@ class CheevosProgress:
             return game_id
         return None
 
-    @staticmethod
-    def _identify_with_helper(path):
+    def _identify_with_helper(self, path):
         """Own the helper's scratch so cancellation also cleans up after a forced kill."""
         work_dir = PyUiConfig.get_cheevos_identify_work_dir()
         if not work_dir:
@@ -120,12 +113,11 @@ class CheevosProgress:
         try:
             os.makedirs(work_dir, exist_ok=True)
             with tempfile.TemporaryDirectory(prefix="lookup-", dir=work_dir) as scratch:
-                return CheevosProgress._run_helper(path, scratch)
+                return self._run_helper(path, scratch)
         except OSError:
             return {"status": "error", "reason": "unavailable"}
 
-    @staticmethod
-    def _parse_result(output):
+    def _parse_result(self, output):
         """Accept only the helper's documented results; anything else is a failed lookup."""
         try:
             result = json.loads(output)
@@ -142,8 +134,7 @@ class CheevosProgress:
             return {"status": "error", "reason": result["reason"]}
         return {"status": "error", "reason": "unavailable"}
 
-    @staticmethod
-    def _run_helper(path, scratch):
+    def _run_helper(self, path, scratch):
         """Keep Spruce responsive while resolving a ROM; B aborts before any handoff."""
         try:
             process = subprocess.Popen(
@@ -168,15 +159,14 @@ class CheevosProgress:
                     return {"status": "error", "reason": "timeout"}
             output, _ = process.communicate()
             # The helper's JSON keeps its reason whatever its exit status; a crash has none.
-            return CheevosProgress._parse_result(output)
+            return self._parse_result(output)
         except OSError:
             return {"status": "error", "reason": "unavailable"}
         finally:
             if process.poll() is None:
-                CheevosProgress._stop(process)
+                self._stop(process)
 
-    @staticmethod
-    def _error_message(result):
+    def _error_message(self, result):
         """Translate stable resolver outcomes without exposing backend error strings."""
         if result.get("status") == "no_match":
             return Language.label(
@@ -217,19 +207,18 @@ class CheevosProgress:
         )
         return Language.label(key, fallback)
 
-    @staticmethod
-    def show_progress(rom_info):
+    def show_progress(self, rom_info):
         """Launch Cheevos only after the resolver returns a valid RA game ID."""
-        result = CheevosProgress.identify(rom_info.rom_file_path)
+        result = self.identify(rom_info.rom_file_path)
         if result.get("status") == "cancelled":
             return
         game_id = result.get("game_id")
         if result.get("status") != "matched" or type(game_id) is not int or game_id <= 0:
-            Display.display_message(CheevosProgress._error_message(result), duration_ms=3500)
+            Display.display_message(self._error_message(result), duration_ms=3500)
             return
-        entry = CheevosProgress._entry(CheevosProgress._config())
+        entry = self._entry(self._config())
         if entry is None:
-            Display.display_message(CheevosProgress._error_message({}), duration_ms=3500)
+            Display.display_message(self._error_message({}), duration_ms=3500)
             return
         # Inside PyUI, like the Apps menu; B comes back to this game menu.
         NativeApp().run(PyUiConfig.get_cheevos_app_dir(), entry, game_id=game_id)
