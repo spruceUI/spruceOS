@@ -1,0 +1,425 @@
+"""Idle shutdown, the power-off and audio-reopen signals, in-process and hosted apps, the SDL
+backend, the progress renderer, the ROM options builder and the ROM list's sort keys."""
+import os
+import signal
+import sys
+import threading
+import time
+import unittest
+from unittest import mock
+
+import sdl2
+
+from tests.support import TestSupport
+
+TestSupport.use_pyui_config(unittest.TestCase())
+
+from apps import native_app, script_app
+from display import sdl_backend
+from menus.games.utils import roms_list_manager, rom_select_options_builder
+from menus.games.utils.roms_list_manager import RomsListEntry
+from utils import audio_reopen_signal, consts, idle_shutdown, progress_renderer, shutdown
+from utils.progress_renderer import ProgressReading, ProgressRenderer
+
+
+class IdleShutdownTest(unittest.TestCase):
+    def setUp(self):
+        self.events = []
+        hook = TestSupport.temp_dir(self) / "long_task.sh"
+        hook.write_text("")
+        TestSupport.use_pyui_config(self, {"longTaskCmd": str(hook)})
+        self.hook = str(hook)
+        for target, value in (
+                ("utils.idle_shutdown.subprocess.run", lambda args, **kw: self.events.append(("run", args[1:]))),
+                ("controller.controller.Controller.hold_screensaver", lambda hold: self.events.append(("hold", hold)))):
+            patcher = mock.patch(target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def job(self):
+        @idle_shutdown.pauses_idle_shutdown
+        def scrape(value):
+            self.events.append(("job", value))
+            if value == "fail":
+                raise RuntimeError(value)
+            return value * 2
+        return scrape
+
+    def test_wraps_the_job_in_start_and_end(self):
+        self.assertEqual(self.job()("ab"), "abab")
+        name = self.events[0][1][2]
+        self.assertTrue(name.endswith("scrape"))
+        self.assertEqual(self.events, [("run", [self.hook, "start", name]), ("hold", True), ("job", "ab"),
+                                       ("hold", False), ("run", [self.hook, "end", name])])
+
+    def test_releases_when_the_job_fails(self):
+        with self.assertRaises(RuntimeError):
+            self.job()("fail")
+        self.assertEqual([e[0] for e in self.events], ["run", "hold", "job", "hold", "run"])
+        self.assertEqual(self.events[-1][1][1], "end")
+
+    def test_without_a_hook_only_holds_the_screensaver(self):
+        TestSupport.use_pyui_config(self, {"longTaskCmd": ""})
+        self.job()("x")
+        self.assertEqual(self.events, [("hold", True), ("job", "x"), ("hold", False)])
+
+    def test_a_failing_hook_is_logged(self):
+        with mock.patch("utils.idle_shutdown.subprocess.run", side_effect=OSError("no sh")), \
+                self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.job()("x")
+
+
+class ShutdownTest(unittest.TestCase):
+    def setUp(self):
+        saved = (shutdown._requested, shutdown._ui_thread, shutdown._show_farewell)
+        self.addCleanup(self.restore, saved)
+        shutdown._requested, shutdown._ui_thread, shutdown._show_farewell = False, None, None
+
+    @staticmethod
+    def restore(saved):
+        shutdown._requested, shutdown._ui_thread, shutdown._show_farewell = saved
+
+    def farewell(self):
+        self.shown.append(threading.get_ident())
+        raise SystemExit  # stands in for the shell killing PyUI
+
+    def test_checkpoint_does_nothing_until_requested(self):
+        self.shown = []
+        shutdown.arm(self.farewell)
+        shutdown.checkpoint()
+        self.assertEqual(self.shown, [])
+
+    def test_request_shows_the_farewell_on_the_ui_thread_once(self):
+        self.shown = []
+        shutdown.arm(self.farewell)
+        shutdown._note_request(None, None)
+        other = threading.Thread(target=shutdown.checkpoint)
+        other.start()
+        other.join()
+        self.assertEqual(self.shown, [])  # not the UI thread
+        with self.assertRaises(SystemExit):
+            shutdown.checkpoint()
+        self.assertEqual(self.shown, [threading.get_ident()])
+        shutdown.checkpoint()  # the UI thread was released: never again
+        self.assertEqual(len(self.shown), 1)
+
+    def test_arm_after_the_request_shows_it_at_once(self):
+        self.shown = []
+        shutdown._note_request(None, None)
+        with self.assertRaises(SystemExit):
+            shutdown.arm(self.farewell)
+        self.assertEqual(len(self.shown), 1)
+
+    def test_a_failing_farewell_is_logged_then_waits(self):
+        shutdown._note_request(None, None)
+        shutdown._ui_thread = threading.get_ident()
+        shutdown._show_farewell = mock.Mock(side_effect=RuntimeError("no display"))
+        with mock.patch("utils.shutdown.signal.pause", side_effect=SystemExit, create=True), \
+                self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"), self.assertRaises(SystemExit):
+            shutdown.checkpoint()
+
+    def test_listen_handles_sigurg(self):
+        with mock.patch("utils.shutdown.signal.signal") as handler, \
+                mock.patch.object(shutdown.signal, "SIGURG", 23, create=True):
+            shutdown.listen()
+        number, function = handler.call_args[0]
+        self.assertEqual(number, 23)
+        function(23, None)
+        self.assertTrue(shutdown._requested)
+
+    def test_arm_sets_the_wakeup_fd(self):
+        self.shown = []
+        with mock.patch("utils.shutdown.signal.set_wakeup_fd") as set_fd:
+            shutdown.arm(self.farewell, wakeup_fd=7)
+        set_fd.assert_called_once_with(7, warn_on_full_buffer=False)
+
+
+class AudioReopenSignalTest(unittest.TestCase):
+    def setUp(self):
+        saved = audio_reopen_signal._pipe
+        self.addCleanup(setattr, audio_reopen_signal, "_pipe", saved)
+        audio_reopen_signal._pipe = None
+        if not hasattr(os, "set_blocking"):  # Windows before Python 3.12
+            patcher = mock.patch.object(os, "set_blocking", lambda fd, blocking: None, create=True)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_listen_reopens_on_each_request_on_a_thread(self):
+        reopened = []
+        with mock.patch("utils.audio_reopen_signal.signal.signal") as handler, \
+                mock.patch.object(audio_reopen_signal.signal, "SIGWINCH", 28, create=True):
+            audio_reopen_signal.listen(lambda: reopened.append(threading.current_thread().name))
+            audio_reopen_signal.listen(lambda: None)  # a second call is ignored
+        self.assertEqual(handler.call_count, 1)
+        number, function = handler.call_args[0]
+        self.assertEqual(number, 28)
+        function(28, None)
+        deadline = time.monotonic() + 2
+        while not reopened and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(reopened, ["AudioReopen"])
+
+    def test_a_failing_reopen_is_logged_and_the_thread_keeps_serving(self):
+        calls = []
+
+        def reopen():
+            calls.append(1)
+            if len(calls) == 1:
+                raise RuntimeError("busy")
+
+        with mock.patch("utils.audio_reopen_signal.signal.signal") as handler, \
+                mock.patch.object(audio_reopen_signal.signal, "SIGWINCH", 28, create=True), \
+                self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            audio_reopen_signal.listen(reopen)
+            function = handler.call_args[0][1]
+            function(28, None)
+            deadline = time.monotonic() + 2
+            while not calls and time.monotonic() < deadline:
+                time.sleep(0.01)
+        function(28, None)
+        deadline = time.monotonic() + 2
+        while len(calls) < 2 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(len(calls), 2)
+
+
+class NativeAppTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = TestSupport.temp_dir(self) / "MyApp"
+        (self.folder / "myapp_pkg").mkdir(parents=True)
+        (self.folder / "myapp_pkg" / "__init__.py").write_text("")
+        (self.folder / "myapp_pkg" / "helper.py").write_text("VALUE = 'helped'\n")
+        (self.folder / "myapp_entry.py").write_text(
+            "import myapp_pkg.helper\n"
+            "CALLS = []\n"
+            "def start(**kwargs):\n"
+            "    import builtins\n"
+            "    builtins._pyui_test_native_call = (kwargs, myapp_pkg.helper.VALUE)\n"
+            "def broken(**kwargs):\n"
+            "    raise RuntimeError('app bug')\n")
+        self.messages = []
+        for target, value in (("apps.native_app.Display.clear_cache", lambda include_fonts=True: None),
+                              ("apps.native_app.Display.display_message", lambda text, ms=0: self.messages.append(text)),
+                              ("apps.native_app.Controller.clear_input_queue", lambda: None),
+                              ("apps.native_app._trim_heap", lambda: None)):
+            patcher = mock.patch(target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        import builtins
+        self.addCleanup(lambda: builtins.__dict__.pop("_pyui_test_native_call", None))
+
+    def test_runs_the_entry_point_then_unloads_the_app(self):
+        import builtins
+        native_app.run(str(self.folder), "myapp_entry:start", game_id=7)
+        self.assertEqual(builtins._pyui_test_native_call, ({"game_id": 7}, "helped"))
+        for name in ("myapp_entry", "myapp_pkg", "myapp_pkg.helper"):
+            self.assertNotIn(name, sys.modules)
+        self.assertNotIn(str(self.folder), sys.path)
+        self.assertEqual(self.messages, [])
+
+    def test_a_failing_app_shows_a_message_and_is_unloaded_too(self):
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            native_app.run(str(self.folder), "myapp_entry:broken")
+        self.assertEqual(self.messages, ["The app stopped after an error."])
+        self.assertNotIn("myapp_entry", sys.modules)
+        self.assertNotIn(str(self.folder), sys.path)
+
+    def test_comes_from(self):
+        module = mock.Mock(__file__=os.path.join("/a", "b", "c.py"), __path__=None)
+        self.assertTrue(native_app._comes_from(module, os.path.join("/a", "b") + os.sep))
+        self.assertFalse(native_app._comes_from(module, os.path.join("/x") + os.sep))
+        package = mock.Mock(__file__=None, __path__=[os.path.join("/a", "pkg")])
+        self.assertTrue(native_app._comes_from(package, os.path.join("/a") + os.sep))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "malloc_trim is looked up in the running C library")
+    def test_trim_heap_never_raises(self):
+        native_app._trim_heap()
+
+
+class ScriptAppTest(unittest.TestCase):
+    class FakeListener:
+        instances = []
+        bind_error = None
+
+        def __init__(self, port, hosted=False):
+            self.port, self.hosted, self.stopped = port, hosted, False
+            ScriptAppTest.FakeListener.instances.append(self)
+
+        def bind(self):
+            if ScriptAppTest.FakeListener.bind_error:
+                raise ScriptAppTest.FakeListener.bind_error
+
+        def stop(self):
+            self.stopped = True
+
+        def start(self, until):
+            deadline = time.monotonic() + 10
+            while not until() and time.monotonic() < deadline:
+                time.sleep(0.01)
+
+    def setUp(self):
+        ScriptAppTest.FakeListener.instances = []
+        ScriptAppTest.FakeListener.bind_error = None
+        TestSupport.use_pyui_config(self, {"realtimeMessagePort": 50980})
+        for target, value in (("apps.script_app.RealtimeMessageNetworkListener", ScriptAppTest.FakeListener),
+                              ("apps.script_app.Controller.clear_input_queue", lambda: None)):
+            patcher = mock.patch(target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_run_command_returns_the_exit_status_with_the_hosted_flag_set(self):
+        out = TestSupport.temp_dir(self) / "env.txt"
+        code = f"import os; open({str(out)!r}, 'w').write(os.environ.get('PYUI_HOSTS_MESSAGES', '')); raise SystemExit(3)"
+        self.assertEqual(script_app.run_command([sys.executable, "-c", code]), 3)
+        self.assertEqual(out.read_text(), "1")
+        self.assertEqual(script_app.HOSTED_ENV, "PYUI_HOSTS_MESSAGES")
+        self.assertTrue(ScriptAppTest.FakeListener.instances[0].hosted)
+
+    def test_without_a_port_nothing_runs(self):
+        TestSupport.use_pyui_config(self, {"realtimeMessagePort": None})
+        self.assertIsNone(script_app.run_command([sys.executable, "-c", "raise SystemExit(1)"]))
+        self.assertEqual(ScriptAppTest.FakeListener.instances, [])
+
+    def test_a_taken_port_runs_nothing(self):
+        ScriptAppTest.FakeListener.bind_error = OSError("in use")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            self.assertIsNone(script_app.run_command([sys.executable, "-c", "raise SystemExit(1)"]))
+        self.assertTrue(ScriptAppTest.FakeListener.instances[0].stopped)
+
+    def test_run_goes_through_the_cfw_runner(self):
+        runner = TestSupport.temp_dir(self) / "run_app_in_pyui.sh"
+        runner.write_text("")
+        TestSupport.use_pyui_config(self, {"realtimeMessagePort": 50980, "launchInPyUiCmd": str(runner)})
+        with mock.patch("apps.script_app._host", return_value=0) as host, \
+                mock.patch("menus.main_menu.MainMenu.check_for_boxart_resizing") as resize:
+            self.assertTrue(script_app.run("/apps/X", "launch.sh", "--flag"))
+        self.assertEqual(host.call_args[0], (["/bin/sh", str(runner), "/apps/X", "launch.sh", "--flag"], "launch.sh"))
+        resize.assert_called_once()
+
+    def test_run_without_a_runner_or_a_port(self):
+        TestSupport.use_pyui_config(self, {"launchInPyUiCmd": ""})
+        self.assertFalse(script_app.run("/apps/X", "launch.sh"))
+        runner = TestSupport.temp_dir(self) / "runner.sh"
+        runner.write_text("")
+        TestSupport.use_pyui_config(self, {"launchInPyUiCmd": str(runner), "realtimeMessagePort": None})
+        self.assertFalse(script_app.run("/apps/X", "launch.sh"))
+
+    def test_launcher_environment_is_the_parents(self):
+        environ = b"A=1\0PATH=/bin\0BROKEN\0"
+        with mock.patch("builtins.open", mock.mock_open(read_data=environ)):
+            self.assertEqual(script_app._launcher_environment(), {"A": "1", "PATH": "/bin"})
+        with mock.patch("builtins.open", side_effect=OSError()):
+            self.assertEqual(script_app._launcher_environment(), dict(os.environ))
+
+
+class SdlBackendTest(unittest.TestCase):
+    def setUp(self):
+        saved = (sdl_backend._backend, sdl_backend._backend_name)
+        self.addCleanup(self.restore, saved)
+        sdl_backend._backend = sdl_backend._backend_name = None
+        self.addCleanup(sdl2.SDL_Quit)
+
+    @staticmethod
+    def restore(saved):
+        sdl_backend._backend, sdl_backend._backend_name = saved
+
+    def open_window(self):
+        sdl_backend.init()
+        window = sdl_backend.Window("test", (64, 48), flags=sdl2.SDL_WINDOW_HIDDEN)
+        renderer = sdl_backend.Renderer(window, flags=sdl2.SDL_RENDERER_SOFTWARE)
+        return window, renderer
+
+    def test_direct_backend_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "direct"}):
+            window, renderer = self.open_window()
+        self.assertEqual(sdl_backend.get_backend_name(), "direct")
+        self.assertEqual(type(window).__module__, "display.sdl_backend_direct")
+        self.assertIsNotNone(renderer)
+
+    def test_ext_backend_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "ext"}):
+            window, _ = self.open_window()
+        self.assertEqual(sdl_backend.get_backend_name(), "ext")
+        self.assertTrue(type(window).__module__.startswith("sdl2.ext"))
+
+    def test_the_device_chooses_without_the_variable(self):
+        TestSupport.use_device(self, mock.Mock(**{"get_sdl_backend.return_value": "direct"}))
+        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": ""}):
+            self.assertEqual(sdl_backend.get_backend_name(), "direct")
+
+    def test_errors(self):
+        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "metal"}), self.assertRaises(ValueError):
+            sdl_backend.get_backend_name()
+        TestSupport.use_device(self, None)
+        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": ""}), self.assertRaises(RuntimeError):
+            sdl_backend.get_backend_name()
+
+    def test_the_choice_is_fixed_for_the_process(self):
+        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "direct"}):
+            sdl_backend.get_backend_name()
+        with mock.patch.dict(os.environ, {"PYUI_SDL_BACKEND": "ext"}):
+            self.assertEqual(sdl_backend.get_backend_name(), "direct")
+
+
+class ProgressRendererTest(unittest.TestCase):
+    def test_one_shared_renderer(self):
+        self.assertIsInstance(progress_renderer.progress_renderer, ProgressRenderer)
+        self.assertIs(progress_renderer.progress_renderer, progress_renderer.progress_renderer)
+
+    def test_percent_from_counts(self):
+        percent = progress_renderer.progress_renderer.percent_from_counts
+        self.assertEqual(percent(1, 4), 25)
+        self.assertEqual(percent(9, 4), 100)
+        for current, total in ((1, 0), (1, None), ("x", 4), (1, float("nan")), (1, -3)):
+            with self.subTest(current=current, total=total):
+                self.assertIsNone(percent(current, total))
+
+    def test_reading_works_out_its_percent(self):
+        self.assertEqual(ProgressReading("x", current=3, total=6).percent, 50)
+        self.assertEqual(ProgressReading("x", percent=10, current=3, total=6).percent, 10)
+        self.assertIsNone(ProgressReading("x", current=3, total=0).percent)
+
+    def test_defaults(self):
+        self.assertEqual(progress_renderer.DEFAULT_LOADING_PREFIX, "app_loading")
+        self.assertEqual(progress_renderer._DEFAULT_PERCENT, {"x": 0.5, "y": 0.62})
+        self.assertEqual((progress_renderer._DEFAULT_PRIMARY_Y, progress_renderer._DEFAULT_AUX_Y), (0.25, 0.8))
+
+
+class RomSelectOptionsBuilderTest(unittest.TestCase):
+    def test_one_builder_made_on_first_use(self):
+        saved = rom_select_options_builder._rom_select_options_builder_instance
+        self.addCleanup(setattr, rom_select_options_builder, "_rom_select_options_builder_instance", saved)
+        rom_select_options_builder._rom_select_options_builder_instance = None
+        TestSupport.use_device(self, mock.Mock(**{"get_roms_dir.return_value": str(TestSupport.temp_dir(self))}))
+        first = rom_select_options_builder.get_rom_select_options_builder()
+        self.assertIsInstance(first, rom_select_options_builder.RomSelectOptionsBuilder)
+        self.assertIs(rom_select_options_builder.get_rom_select_options_builder(), first)
+
+
+class RomsListSortTest(unittest.TestCase):
+    def test_sort_key_moves_articles_when_asked(self):
+        with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=True):
+            self.assertEqual(roms_list_manager.sort_key_for_text("The Game"), "game, the")
+            self.assertEqual(roms_list_manager.sort_key_for_text("An Apple"), "apple, an")
+            self.assertEqual(roms_list_manager.sort_key_for_text("Theatre"), "theatre")
+        with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=False):
+            self.assertEqual(roms_list_manager.sort_key_for_text("The Game"), "the game")
+
+    def test_entry_sort_key(self):
+        with mock.patch("menus.games.utils.roms_list_manager.UserConfig.get_ignore_articles_when_sorting", return_value=False):
+            self.assertEqual(RomsListEntry("/r/GB/Zelda.gb", "GB").get_sort_key(), "zelda.gb")
+            self.assertEqual(RomsListEntry("/r/GB/z.gb", "GB", "Alpha").get_sort_key(), "alpha")
+
+    def test_resolved_path(self):
+        folder = TestSupport.temp_dir(self)
+        self.assertEqual(roms_list_manager._resolved_path(str(folder / "a" / ".." / "b.gb")), str((folder / "b.gb").resolve()))
+
+
+class ConstsTest(unittest.TestCase):
+    def test_screen_names(self):
+        self.assertEqual((consts.COLLECTIONS, consts.FAVORITES, consts.GAME_SELECT, consts.RECENTS, consts.GAME_SWITCHER),
+                         ("Collections", "Favorites", "GameSelect", "Recents", "GameSwitcher"))
+
+
+if __name__ == "__main__":
+    unittest.main()

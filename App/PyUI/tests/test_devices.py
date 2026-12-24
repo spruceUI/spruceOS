@@ -1,0 +1,572 @@
+"""Device helpers: sysfs and DRM probing, pad tables, model presets and the device factory."""
+import builtins
+import os
+import struct
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+import sdl2
+
+from tests.support import TestSupport
+
+TestSupport.use_pyui_config(unittest.TestCase())
+
+from controller import key_watcher, key_watcher_controller, touch_watcher
+from controller.controller_inputs import ControllerInput
+from controller.key_state import KeyState
+from controller.key_watcher import KeyWatcher
+from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
+from devices import device_factory, miyoo_trim_mapping_provider
+from devices.aislpc import aislpc_device
+from devices.aislpc.aislpc_device import AislpcKeyMappingProvider, AislpcPanelCalibration, TriggerAxis
+from devices.anbernic import anbernic_xx_common
+from devices.anbernic.anbernic_xx_common import AnbernicXXCommon
+from devices.darkmoss import darkmoss_common, rg351p
+from devices.darkmoss.darkmoss_common import DarkmossPanelCalibration
+from devices.desktop import desktop_capture, desktop_controller_interface
+from devices.desktop.desktop_controller_interface import DesktopControllerInterface, DesktopQuit, ScriptFinished
+from devices.desktop.desktop_script import Capture, Press, Wait
+from devices.env import env_var_device
+from devices.env.env_var_device import EnvVarDevice
+from devices.miyoo.mini import miyoo_mini_flip_specific_model_variables as presets
+from devices.miyoo.mini.axp_test_methods import AxpTestMehthods
+from devices.miyoo.mini.og_mini_methods import OgMiniMethods
+from devices.miyoo_trim_mapping_provider import MiyooTrimKeyMappingProvider
+
+
+class FakeSysfs:
+    """Paths under /sys, /dev and /etc served from a folder, for code that probes the device."""
+
+    PREFIXES = ("/sys/", "/etc/", "/home/")
+
+    def __init__(self, test_case):
+        self.root = TestSupport.temp_dir(test_case)
+        self.test_case = test_case
+
+    def path(self, device_path):
+        return self.root / device_path.lstrip("/")
+
+    def write(self, device_path, text):
+        path = self.path(device_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def map(self, path):
+        text = str(path).replace("\\", "/")
+        if text.startswith(self.PREFIXES):
+            return str(self.path(text))
+        return path
+
+    def patch(self, module):
+        """Route module's open(), Path() and os.listdir() of device paths here."""
+        real_open, real_path, real_listdir = builtins.open, Path, os.listdir
+        patches = [
+            mock.patch.object(module, "open", lambda p, *a, **k: real_open(self.map(p), *a, **k), create=True),
+            mock.patch.object(os, "listdir", lambda p=".": real_listdir(self.map(p))),
+        ]
+        if hasattr(module, "Path"):
+            patches.append(mock.patch.object(module, "Path", lambda p, *a: real_path(self.map(p), *a)))
+        for patcher in patches:
+            patcher.start()
+            self.test_case.addCleanup(patcher.stop)
+
+
+class AislpcProbeTest(unittest.TestCase):
+    def setUp(self):
+        self.sys = FakeSysfs(self)
+        self.sys.patch(aislpc_device)
+
+    def add_event(self, number, name, abs_bits="0", key_words=""):
+        base = f"/sys/class/input/event{number}/device/"
+        self.sys.write(base + "name", name + "\n")
+        self.sys.write(base + "capabilities/abs", abs_bits + "\n")
+        self.sys.write(base + "capabilities/key", key_words + "\n")
+
+    def test_constants(self):
+        self.assertEqual(aislpc_device.MODETEST, "modetest")
+        self.assertEqual(aislpc_device.PANEL_PROPERTIES, ("brightness", "contrast", "saturation", "hue"))
+        self.assertEqual(aislpc_device.BTN_SOUTH, 304)
+
+    def test_has_key_reads_the_capability_bitmap(self):
+        # BTN_SOUTH (304) is bit 48 of the second 64-bit word from the right.
+        self.add_event(0, "pad", key_words=f"{1 << 48:x} 0 0 0 0")
+        folder = self.sys.path("/sys/class/input/event0")
+        self.assertTrue(aislpc_device._has_key(folder, 304))
+        self.assertFalse(aislpc_device._has_key(folder, 305))
+        self.assertFalse(aislpc_device._has_key(self.sys.path("/sys/class/input/event9"), 304))
+
+    def test_find_pad_by_name_then_by_capabilities(self):
+        self.add_event(2, "keys")
+        self.add_event(10, "gamepad", abs_bits="3", key_words=f"{1 << 48:x} 0 0 0 0")
+        self.add_event(3, "Named Pad")
+        self.assertEqual(aislpc_device._find_pad(("Missing", "Named Pad")), "/dev/input/event3")
+        self.assertEqual(aislpc_device._find_pad(("Missing",)), "/dev/input/event10")
+
+    def test_find_pad_with_nothing_usable(self):
+        self.add_event(0, "keys")
+        self.assertIsNone(aislpc_device._find_pad(("Missing",)))
+
+    def test_panel_mode_skips_hdmi_and_disconnected(self):
+        self.sys.write("/sys/class/drm/card0-HDMI-A-1/status", "connected\n")
+        self.sys.write("/sys/class/drm/card0-HDMI-A-1/modes", "1920x1080\n")
+        self.sys.write("/sys/class/drm/card0-DSI-1/status", "connected\n")
+        self.sys.write("/sys/class/drm/card0-DSI-1/modes", "1280x720p\n")
+        self.sys.write("/sys/class/drm/card0-DSI-2/status", "disconnected\n")
+        self.assertEqual(aislpc_device._panel_mode(), (1280, 720))
+
+    def test_panel_mode_default(self):
+        self.assertEqual(aislpc_device._panel_mode(), (640, 480))
+
+    def test_battery_dir(self):
+        self.sys.write("/sys/class/power_supply/ac/type", "Mains\n")
+        self.sys.write("/sys/class/power_supply/bat0/type", "Battery\n")
+        self.assertEqual(Path(aislpc_device._battery_dir()), self.sys.path("/sys/class/power_supply/bat0"))
+
+    def test_battery_dir_default(self):
+        self.assertEqual(str(aislpc_device._battery_dir()).replace("\\", "/"),
+                         str(self.sys.path("/sys/class/power_supply/battery")).replace("\\", "/"))
+
+    MODETEST_OUTPUT = (
+        "Connectors:\n"
+        "id\tencoder\tstatus\t\tname\t\tsize (mm)\tmodes\tencoders\n"
+        "70\t0\tconnected\tHDMI-A-1\t0x0\t1\t69\n"
+        "\t5 brightness:\n"
+        "90\t89\tconnected\tDSI-1\t60x120\t1\t89\n"
+        "\t12 brightness:\n"
+        "\t13 contrast:\n"
+        "\t14 other:\n"
+        "100\t0\tconnected\tDSI-2\t0x0\t1\t99\n"
+        "\t15 hue:\n")
+
+    def test_read_panel_finds_the_panel_connector(self):
+        with mock.patch.object(aislpc_device.subprocess, "run", return_value=SimpleNamespace(stdout=self.MODETEST_OUTPUT)) as run:
+            self.assertEqual(aislpc_device._read_panel(), ("90", frozenset({"brightness", "contrast"})))
+        self.assertEqual(run.call_args[0][0], ["modetest", "-c"])
+
+    def test_read_panel_without_modetest(self):
+        with mock.patch.object(aislpc_device.subprocess, "run", side_effect=OSError()):
+            self.assertEqual(aislpc_device._read_panel(), (None, frozenset()))
+
+    def test_calibration_writes_the_scaled_value(self):
+        saved = AislpcPanelCalibration._panel
+        self.addCleanup(setattr, AislpcPanelCalibration, "_panel", saved)
+        AislpcPanelCalibration._panel = ("90", frozenset({"brightness"}))
+        calibration = AislpcPanelCalibration(SimpleNamespace(brightness=10, contrast=7))
+        self.assertTrue(calibration.supports("brightness"))
+        self.assertFalse(calibration.supports("contrast"))
+        with mock.patch.object(aislpc_device.subprocess, "run") as run:
+            calibration.apply_all()
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args[0][0], ["modetest", "-w", "90:brightness:50"])
+
+
+class AislpcInputTest(unittest.TestCase):
+    def test_trigger_axis_presses_and_releases_with_hysteresis(self):
+        trigger = TriggerAxis(ControllerInput.L2, 100)
+        self.assertIsNone(trigger.get_mapped_events(80))
+        self.assertEqual(trigger.get_mapped_events(100), [InputResult(ControllerInput.L2, KeyState.PRESS)])
+        self.assertIsNone(trigger.get_mapped_events(120))
+        self.assertIsNone(trigger.get_mapped_events(60))
+        self.assertEqual(trigger.get_mapped_events(50), [InputResult(ControllerInput.L2, KeyState.RELEASE)])
+
+    def test_mapping_provider(self):
+        press = [InputResult(ControllerInput.A, KeyState.PRESS)]
+        provider = AislpcKeyMappingProvider({KeyEvent(1, 305, 1): press}, 900, {2: (ControllerInput.L2, 100)})
+        self.assertEqual(provider.get_mapped_events(KeyEvent(1, 305, 1)), press)
+        self.assertEqual(provider.get_mapped_events(KeyEvent(3, 2, 200)), [InputResult(ControllerInput.L2, KeyState.PRESS)])
+        self.assertIsNone(provider.get_mapped_events(KeyEvent(3, 9, 5)))
+        self.assertTrue(any(r.controller_input == ControllerInput.LEFT_STICK_RIGHT
+                            for r in provider.get_mapped_events(KeyEvent(3, 0, 5000)) or []))
+
+
+class DarkmossTest(unittest.TestCase):
+    def setUp(self):
+        self.sys = FakeSysfs(self)
+        self.sys.patch(darkmoss_common)
+
+    def test_fw_version_from_os_release(self):
+        self.sys.write("/etc/os-release", 'OS_NAME="DARKMOSS"\nOS_VERSION="v1.2"\n')
+        self.assertEqual(darkmoss_common.darkmoss_fw_version(), "dArkMoss v1.2")
+
+    def test_fw_version_falls_back_to_the_version_file(self):
+        self.sys.write("/etc/os-release", 'OS_NAME="DARKMOSS"\n')
+        self.sys.write("/home/ark/.config/.VERSION", "2024-05-01\n")
+        self.assertEqual(darkmoss_common.darkmoss_fw_version(), "dArkMoss 2024-05-01")
+        os.remove(self.sys.path("/home/ark/.config/.VERSION"))
+        self.assertEqual(darkmoss_common.darkmoss_fw_version(), "dArkMoss")
+
+    def test_fw_version_on_another_os(self):
+        self.assertIsNone(darkmoss_common.darkmoss_fw_version())
+        self.sys.write("/etc/os-release", 'OS_NAME="ARKOS"\n')
+        self.assertIsNone(darkmoss_common.darkmoss_fw_version())
+
+    PANEL_TOOL_OUTPUT = (
+        "Card /dev/dri/card0\n"
+        "Connector: 77\n"
+        "  property (5): brightness = 50\n"
+        "Connector: 130\n"
+        "  mode 640x480\n"
+        "  property (6): contrast = 50\n"
+        "  property (7): hue = 50\n"
+        "  property (8): other = 1\n")
+
+    def test_read_panel(self):
+        with mock.patch.object(darkmoss_common.subprocess, "run",
+                               return_value=SimpleNamespace(stdout=self.PANEL_TOOL_OUTPUT)) as run:
+            self.assertEqual(darkmoss_common._read_panel(), ("/dev/dri/card0", "130", frozenset({"contrast", "hue"})))
+        self.assertEqual(run.call_args[0][0], [darkmoss_common.PANEL_DRM_TOOL, "list"])
+        with mock.patch.object(darkmoss_common.subprocess, "run", side_effect=OSError()):
+            self.assertEqual(darkmoss_common._read_panel(), (None, None, frozenset()))
+
+    def test_calibration(self):
+        saved = DarkmossPanelCalibration._panel
+        self.addCleanup(setattr, DarkmossPanelCalibration, "_panel", saved)
+        DarkmossPanelCalibration._panel = ("card0", "130", frozenset({"hue"}))
+        calibration = DarkmossPanelCalibration(SimpleNamespace(hue=4, contrast=9))
+        self.assertTrue(calibration.supports("hue"))
+        with mock.patch.object(darkmoss_common.subprocess, "run") as run:
+            calibration.apply_all()
+        self.assertEqual(run.call_args[0][0], [darkmoss_common.PANEL_DRM_TOOL, "set", "card0", "130", "hue", "20"])
+        self.assertEqual(darkmoss_common.PANEL_DRM_TOOL, "/usr/local/bin/panel_drm_tool")
+
+
+class RG351PTest(unittest.TestCase):
+    def setUp(self):
+        self.sys = FakeSysfs(self)
+        self.sys.patch(rg351p)
+
+    def add_event(self, number, name, phys=None):
+        base = f"/sys/class/input/event{number}/device/"
+        self.sys.write(base + "name", name + "\n")
+        if phys is not None:
+            self.sys.write(base + "phys", phys + "\n")
+
+    def test_prefers_the_proxy_pad(self):
+        self.add_event(1, rg351p.PAD_NAME, "usb-1")
+        self.add_event(2, "keyboard")
+        self.assertEqual(rg351p.find_pad_node(), "/dev/input/event1")
+        self.add_event(5, rg351p.PAD_NAME, rg351p.PROXY_PHYS)
+        self.assertEqual(rg351p.find_pad_node(), "/dev/input/event5")
+        self.assertTrue(rg351p._is_proxy_node("/dev/input/event5"))
+        self.assertFalse(rg351p._is_proxy_node("/dev/input/event1"))
+        self.assertFalse(rg351p._is_proxy_node("/dev/input/event9"))
+
+    def test_no_pad(self):
+        self.assertIsNone(rg351p.find_pad_node())
+        self.add_event(2, "keyboard")
+        self.assertIsNone(rg351p.wait_for_pad_node(tries=2, interval=0))
+
+    def test_wait_for_pad_node(self):
+        self.add_event(1, rg351p.PAD_NAME)
+        self.assertEqual(rg351p.wait_for_pad_node(tries=1, interval=0), "/dev/input/event1")
+
+    def test_read_abs_range(self):
+        def ioctl(fd, request, buf):
+            self.assertEqual(request, rg351p.EVIOCGABS_BASE + 3)
+            buf[:] = struct.pack(rg351p.ABSINFO_FORMAT, 0, -1800, 1800, 0, 0, 0)
+
+        with mock.patch.object(os, "open", return_value=99), mock.patch.object(os, "close"), \
+                mock.patch.object(rg351p.fcntl, "ioctl", ioctl, create=True):
+            self.assertEqual(rg351p.read_abs_range("/dev/input/event1", 3), (-1800, 1800))
+        with mock.patch.object(os, "open", side_effect=OSError()):
+            self.assertIsNone(rg351p.read_abs_range("/dev/input/event1", 3))
+        self.assertIsNone(rg351p.read_abs_range(None, 3))
+
+    def test_read_abs_range_empty_axis(self):
+        def ioctl(fd, request, buf):
+            buf[:] = struct.pack(rg351p.ABSINFO_FORMAT, 0, 0, 0, 0, 0, 0)
+
+        with mock.patch.object(os, "open", return_value=99), mock.patch.object(os, "close"), \
+                mock.patch.object(rg351p.fcntl, "ioctl", ioctl, create=True):
+            self.assertIsNone(rg351p.read_abs_range("/dev/input/event1", 0))
+
+    def test_constants(self):
+        self.assertEqual(rg351p.PAD_NAME, "OpenSimHardware OSH PB Controller")
+        self.assertEqual(rg351p.PROXY_PHYS, "rg351p-padproxy")
+        self.assertEqual(struct.calcsize(rg351p.ABSINFO_FORMAT), 24)
+        self.assertTrue(hasattr(rg351p._FD_SWAP_LOCK, "acquire"))
+
+    def test_fd_swap_closes_the_old_fd_and_forgets_held_keys(self):
+        watcher = object.__new__(rg351p.RG351PKeyWatcher)
+        import threading
+        watcher.lock = threading.Lock()
+        watcher.held_controller_inputs = {"A": 1}
+        watcher.mapping_provider = mock.Mock(thumb_pressed_as={"x": 1})
+        watcher.fd = 10  # first assignment: nothing to close
+        with mock.patch.object(os, "close") as close:
+            watcher.fd = 11
+        close.assert_called_once_with(10)
+        self.assertEqual(watcher.held_controller_inputs, {})
+        watcher.mapping_provider.reset_chord_state.assert_called_once()
+        self.assertEqual(watcher.mapping_provider.thumb_pressed_as, {})
+        self.assertEqual(watcher.fd, 11)
+
+
+class KeyWatcherTest(unittest.TestCase):
+    def watcher(self, events):
+        watcher = object.__new__(KeyWatcher)
+        watcher.event_path, watcher.held_keys, watcher.repeat_interval, watcher.fd = "/dev/input/event0", {}, 0.2, 5
+        data = [struct.pack(key_watcher.EVENT_FORMAT, 0, 0, *event) for event in events]
+        patches = (mock.patch.object(key_watcher.select, "select", lambda r, w, x, t: (r, [], [])),
+                   mock.patch.object(os, "read", lambda fd, n: data.pop(0)))
+        for patcher in patches:
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return watcher
+
+    def test_constants(self):
+        self.assertEqual(key_watcher.EVENT_FORMAT, "llHHI")
+        self.assertEqual(key_watcher.EVENT_SIZE, struct.calcsize("llHHI"))
+        self.assertEqual((key_watcher.EV_KEY, key_watcher.KEY_PRESS, key_watcher.KEY_RELEASE, key_watcher.KEY_REPEAT),
+                         (1, 1, 0, 2))
+        self.assertEqual((key_watcher_controller.KEY_PRESS, key_watcher_controller.KEY_RELEASE,
+                          key_watcher_controller.KEY_REPEAT), (1, 0, 2))
+
+    def test_reads_presses_repeats_and_releases(self):
+        watcher = self.watcher([(1, 115, 1), (1, 115, 2), (1, 115, 0), (3, 0, 5)])
+        self.assertEqual(watcher.read_keyboard_input(0), (115, True))
+        self.assertIn(115, watcher.held_keys)
+        self.assertEqual(watcher.read_keyboard_input(0), (115, True))
+        self.assertEqual(watcher.read_keyboard_input(0), (115, False))
+        self.assertEqual(watcher.held_keys, {})
+        self.assertEqual(watcher.read_keyboard_input(0), (None, None))
+
+    def test_a_node_that_does_not_open(self):
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            watcher = KeyWatcher(str(TestSupport.temp_dir(self) / "missing-event"))
+        self.assertIsNone(watcher.fd)
+        self.assertIsNone(watcher.poll_keyboard())
+
+
+class TouchWatcherTest(unittest.TestCase):
+    def test_constants(self):
+        self.assertEqual((touch_watcher.EV_SYN, touch_watcher.EV_KEY, touch_watcher.EV_ABS), (0, 1, 3))
+        self.assertEqual((touch_watcher.BTN_TOUCH, touch_watcher.ABS_MT_SLOT, touch_watcher.ABS_MT_POSITION_X,
+                          touch_watcher.ABS_MT_POSITION_Y, touch_watcher.ABS_MT_TRACKING_ID), (0x14a, 0x2f, 0x35, 0x36, 0x39))
+        self.assertEqual((touch_watcher.ABS_X, touch_watcher.ABS_Y, touch_watcher.SYN_REPORT), (0, 1, 0))
+        self.assertEqual((touch_watcher.TAP_MAX_MOVE_PX, touch_watcher.SWIPE_STEP_PX, touch_watcher.MENU_LONG_PRESS_MAX_MOVE_PX,
+                          touch_watcher.DOUBLE_TAP_MAX_DISTANCE_PX, touch_watcher.EDGE_SCROLL_MIN_MARGIN_PX), (24, 90, 48, 48, 24))
+
+
+class MappingProviderTest(unittest.TestCase):
+    def test_miyoo_trim_sticks_use_the_deadzone(self):
+        self.assertEqual(miyoo_trim_mapping_provider.DEADZONE, 16000)
+        provider = MiyooTrimKeyMappingProvider()
+        self.assertEqual(provider.get_mapped_events(KeyEvent(1, 315, 1)), [InputResult(ControllerInput.START, KeyState.PRESS)])
+        right = provider.get_mapped_events(KeyEvent(3, 3, 20000)) or []
+        self.assertTrue(any(r.controller_input == ControllerInput.RIGHT_STICK_RIGHT and r.key_state == KeyState.PRESS
+                            for r in right))
+        provider.get_mapped_events(KeyEvent(3, 3, 0))
+        self.assertFalse(any(r.key_state == KeyState.PRESS for r in provider.get_mapped_events(KeyEvent(3, 3, 15000)) or []))
+
+
+class EnvVarDeviceTest(unittest.TestCase):
+    def test_names_the_missing_variables(self):
+        self.assertIn("ROMS_PATH", env_var_device.REQUIRED_ENV_VARS)
+        self.assertEqual(len(env_var_device.REQUIRED_ENV_VARS), 16)
+        with mock.patch.dict(os.environ, {name: "" for name in env_var_device.REQUIRED_ENV_VARS}):
+            with self.assertRaises(RuntimeError) as raised:
+                EnvVarDevice(True)
+        for name in env_var_device.REQUIRED_ENV_VARS:
+            self.assertIn(name, str(raised.exception))
+
+
+class AnbernicTest(unittest.TestCase):
+    class Model(AnbernicXXCommon):
+        def screen_width(self):
+            return 640
+
+        def screen_height(self):
+            return 480
+
+    def device(self, rgb, lid):
+        device = object.__new__(AnbernicTest.Model)
+        device.device_name, device.has_rgb_rings, device.has_lid_wake = "ANBERNIC_RG40XXH", rgb, lid
+        return device
+
+    def test_device_names_carry_the_family_tokens(self):
+        self.assertEqual(self.device(False, False).get_device_names(), ["ANBERNIC_RG40XXH", "ANBERNIC_RGXX"])
+        self.assertEqual(self.device(True, True).get_device_names(),
+                         ["ANBERNIC_RG40XXH", "ANBERNIC_RGXX", "ANBERNIC_RGXX_RGB", "ANBERNIC_RGXX_LID_WAKE"])
+
+    def test_constants(self):
+        self.assertEqual(anbernic_xx_common.ANBERNIC_XX_RGB_TARGETS, ("rg40xx", "rgcubexx"))
+        self.assertEqual(anbernic_xx_common.ANBERNIC_XX_OS_SLEEP, "/sys/class/power_supply/axp2202-battery/os_sleep")
+
+    def test_usable_config(self):
+        folder = TestSupport.temp_dir(self)
+        (folder / "empty.json").write_text("")
+        (folder / "full.json").write_text("{}")
+        self.assertFalse(AnbernicXXCommon._is_usable_config(folder / "empty.json"))
+        self.assertFalse(AnbernicXXCommon._is_usable_config(folder / "none.json"))
+        self.assertTrue(AnbernicXXCommon._is_usable_config(str(folder / "full.json")))
+
+
+class MiyooMiniPresetTest(unittest.TestCase):
+    def test_presets(self):
+        cases = {
+            "MIYOO_MINI_V1_V2_V3_VARIABLES": (640, 480, False, "reboot", None, OgMiniMethods, False, False),
+            "MIYOO_MINI_V4_VARIABLES": (752, 560, False, "reboot", None, OgMiniMethods, False, False),
+            "MIYOO_MINI_PLUS": (640, 480, True, "poweroff", "reboot", AxpTestMehthods, True, False),
+            "MIYOO_MINI_FLIP_VARIABLES": (752, 560, True, "poweroff", "reboot", AxpTestMehthods, True, True),
+        }
+        for name, (width, height, wifi, poweroff, reboot, methods, volume, keymon) in cases.items():
+            preset = getattr(presets, name)
+            with self.subTest(preset=name):
+                self.assertIsInstance(preset, presets.MiyooMiniSpecificModelVariables)
+                self.assertEqual((preset.width, preset.height, preset.supports_wifi, preset.poweroff_cmd,
+                                  preset.reboot_cmd, preset.supports_volume, preset.uses_keymon_volume),
+                                 (width, height, wifi, poweroff, reboot, volume, keymon))
+                self.assertIs(preset.get_charge_status, methods.get_charge_status)
+                self.assertIs(preset.get_battery_percent, methods.get_battery_percent)
+
+
+class DeviceFactoryTest(unittest.TestCase):
+    # device name -> (module, class, constructor arguments after the device name, or None if it
+    # takes only main_ui_mode / only the name)
+    CASES = [
+        ("MIYOO_FLIP", "devices.miyoo.flip.miyoo_flip", "MiyooFlip", "name+mode"),
+        ("SPRUCE_MIYOO_FLIP", "devices.miyoo.flip.miyoo_flip", "MiyooFlip", "name+mode"),
+        ("MIYOO_MINI", "devices.miyoo.mini.miyoo_mini_common", "MiyooMiniCommon", "MIYOO_MINI_V1_V2_V3_VARIABLES"),
+        ("MIYOO_MINI_V4", "devices.miyoo.mini.miyoo_mini_common", "MiyooMiniCommon", "MIYOO_MINI_V4_VARIABLES"),
+        ("MIYOO_MINI_PLUS", "devices.miyoo.mini.miyoo_mini_common", "MiyooMiniCommon", "MIYOO_MINI_PLUS"),
+        ("MIYOO_MINI_FLIP", "devices.miyoo.mini.miyoo_mini_common", "MiyooMiniCommon", "MIYOO_MINI_FLIP_VARIABLES"),
+        ("SPRIG_MIYOO_MINI", "devices.miyoo.mini.sprig_miyoo_mini_common", "SprigMiyooMiniCommon", "MIYOO_MINI_V1_V2_V3_VARIABLES"),
+        ("SPRIG_MIYOO_MINI_V4", "devices.miyoo.mini.sprig_miyoo_mini_common", "SprigMiyooMiniCommon", "MIYOO_MINI_V4_VARIABLES"),
+        ("SPRIG_MIYOO_MINI_PLUS", "devices.miyoo.mini.sprig_miyoo_mini_common", "SprigMiyooMiniCommon", "MIYOO_MINI_PLUS"),
+        ("SPRIG_MIYOO_MINI_FLIP", "devices.miyoo.mini.sprig_miyoo_mini_common", "SprigMiyooMiniCommon", "MIYOO_MINI_FLIP_VARIABLES"),
+        ("TRIMUI_BRICK", "devices.trimui.trim_ui_brick", "TrimUIBrick", "name+mode"),
+        ("SPRUCE_TRIMUI_BRICK_PRO", "devices.trimui.trim_ui_brick_pro", "TrimUIBrickPro", "name+mode"),
+        ("TRIMUI_SMART_PRO", "devices.trimui.trim_ui_smart_pro", "TrimUISmartPro", "name+mode"),
+        ("TRIMUI_SMART_PRO_S", "devices.trimui.trim_ui_smart_pro_s", "TrimUISmartProS", "name+mode"),
+        ("MIYOO_A30", "devices.miyoo.a30.miyoo_a30", "MiyooA30", "name+mode"),
+        ("ANBERNIC_RGXX720480", "devices.anbernic.anbernic_xx_720_x_480", "Anbernic720x480", "mode"),
+        ("ANBERNIC_RG28XX", "devices.anbernic.anbernic_rg28xx", "AnbernicRG28xx", "mode"),
+        ("MINILOONG_POCKET1", "devices.darkmoss.miniloong_pocket1", "MiniloongPocket1", "name+mode"),
+        ("ANBERNIC_RGCUBEXX", "devices.anbernic.anbernic_rgcubexx", "AnbernicRGCubeXX", "mode"),
+        ("ANBERNIC_RGXX640480", "devices.anbernic.anbernic_xx_640_x_480", "Anbernic640x480", "mode"),
+        ("ANBERNIC_MUOS", "devices.muos.muos_anbernic_rgxx", "MuosAnbernicRGXX", "name"),
+        ("ROCKNIX_RGDS", "devices.rocknix.rocknix_rgds", "RocknixRgds", "name"),
+        ("RG353M", "devices.darkmoss.rg353m", "Rg353m", "name"),
+        ("E5PLUS", "devices.darkmoss.e5plus", "E5Plus", "name"),
+        ("RGB30", "devices.darkmoss.rgb30", "Rgb30", "name"),
+        ("RGB20SX", "devices.darkmoss.rgb20sx", "Rgb20sx", "name"),
+        ("A10MINI", "devices.darkmoss.a10mini", "A10Mini", "name"),
+        ("A10MINIV4", "devices.darkmoss.a10miniv4", "A10MiniV4", "name"),
+        ("MAGICX_XU_MINI_M", "devices.darkmoss.xumini", "XuMiniM", "name"),
+        ("MAGICX_XU10", "devices.darkmoss.xu10", "Xu10", "name"),
+        ("G350", "devices.darkmoss.g350", "G350", "name"),
+        ("POWKIDDY_V10", "devices.darkmoss.v10", "V10", "name"),
+        ("ANBERNIC_RG351P", "devices.darkmoss.rg351p", "RG351P", "name"),
+        ("AISLPC_POCKET_AIS", "devices.aislpc.pocket_ais", "PocketAIS", "name"),
+        ("GKD_PIXEL2_DARKMOSS", "devices.darkmoss.pixel2", "Pixel2DarkMoss", "name"),
+        ("GKD_PIXEL2", "devices.gkd.gkd_pixel2", "GKDPixel2", "name+mode"),
+        ("ENV_VAR", "devices.env.env_var_device", "EnvVarDevice", "mode"),
+        ("DESKTOP", "devices.desktop.desktop_device", "DesktopDevice", "mode"),
+    ]
+
+    def initialize(self, name, mode=True):
+        device_factory.initialize_device(name, mode)
+
+    def test_each_device_name_builds_its_class(self):
+        import importlib
+        from devices.device import Device
+        saved = Device._impl
+        self.addCleanup(Device.init, saved)
+        for name, module_name, class_name, arguments in self.CASES:
+            with self.subTest(device=name):
+                module = importlib.import_module(module_name)
+                with mock.patch.object(module, class_name) as device_class:
+                    self.initialize(name, False)
+                self.assertIs(Device.get_device(), device_class.return_value)
+                args = device_class.call_args[0]
+                if arguments == "name+mode":
+                    self.assertEqual(args, (name, False))
+                elif arguments == "mode":
+                    self.assertEqual(args, (False,))
+                elif arguments == "name":
+                    self.assertEqual(args, (name,))
+                else:
+                    self.assertEqual(args, (name, False, getattr(presets, arguments)))
+
+    def test_unknown_device(self):
+        with self.assertRaises(RuntimeError):
+            self.initialize("TOASTER", True)
+
+
+class DesktopControllerTest(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(DesktopControllerInterface, "init_controller", lambda self: None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_tables(self):
+        module = desktop_controller_interface
+        self.assertEqual(module.KEYBOARD[sdl2.SDL_SCANCODE_X], ControllerInput.A)
+        self.assertEqual(module.GAMEPAD[sdl2.SDL_CONTROLLER_BUTTON_B], ControllerInput.A)
+        self.assertEqual((module.QUIT_KEY, module.SCREENSHOT_KEY), (sdl2.SDL_SCANCODE_ESCAPE, sdl2.SDL_SCANCODE_F8))
+        self.assertEqual(module.WAIT_TICK_MS, 83)
+        self.assertEqual(module._INPUT_EVENTS, (sdl2.SDL_KEYDOWN, sdl2.SDL_KEYUP, sdl2.SDL_CONTROLLERBUTTONDOWN))
+
+    @staticmethod
+    def key_event(scancode, repeat=0):
+        event = sdl2.SDL_Event()
+        event.type = sdl2.SDL_KEYDOWN
+        event.key.repeat = repeat
+        event.key.keysym.scancode = scancode
+        return event
+
+    def test_translate(self):
+        shots = []
+        interface = DesktopControllerInterface(on_capture=shots.append)
+        self.assertEqual(interface._translate(self.key_event(sdl2.SDL_SCANCODE_Z)), ControllerInput.B)
+        self.assertIsNone(interface._translate(self.key_event(sdl2.SDL_SCANCODE_Z, repeat=1)))
+        self.assertIsNone(interface._translate(self.key_event(sdl2.SDL_SCANCODE_F8)))
+        self.assertEqual(len(shots), 1)
+        with self.assertRaises(DesktopQuit):
+            interface._translate(self.key_event(sdl2.SDL_SCANCODE_ESCAPE))
+        quit_event = sdl2.SDL_Event()
+        quit_event.type = sdl2.SDL_QUIT
+        with self.assertRaises(DesktopQuit):
+            interface._translate(quit_event)
+
+    def test_script_steps(self):
+        shots, progress = [], []
+        interface = DesktopControllerInterface(script=[Capture("a"), Press("B"), Wait(2)], on_capture=shots.append,
+                                               exit_when_script_ends=True, on_script_progress=progress.append)
+        with mock.patch("controller.controller.Controller.request_redraw"), mock.patch("time.sleep"):
+            self.assertEqual(interface._next_scripted(0), ControllerInput.B)
+            self.assertIsNone(interface._next_scripted(0))
+            self.assertIsNone(interface._next_scripted(0))
+            with self.assertRaises(ScriptFinished):
+                interface._next_scripted(0)
+        self.assertEqual(shots, ["a"])
+        self.assertEqual(progress[0], [Press("B"), Wait(2)])
+        self.assertEqual(progress[2], [Wait(1)])
+
+
+class DesktopCaptureTest(unittest.TestCase):
+    def test_needs_the_display(self):
+        from display.display import Display
+        with mock.patch.object(Display, "renderer", None), self.assertRaises(desktop_capture.CaptureError):
+            desktop_capture.capture_frame(str(TestSupport.temp_dir(self) / "x.png"))
+
+    def test_captures_the_render_target(self):
+        from display.display import Display
+        sdl2.SDL_Init(sdl2.SDL_INIT_VIDEO)
+        self.addCleanup(sdl2.SDL_Quit)
+        window = sdl2.SDL_CreateWindow(b"t", 0, 0, 32, 24, sdl2.SDL_WINDOW_HIDDEN)
+        renderer = sdl2.SDL_CreateRenderer(window, -1, sdl2.SDL_RENDERER_SOFTWARE)
+        self.addCleanup(sdl2.SDL_DestroyWindow, window)
+        self.addCleanup(sdl2.SDL_DestroyRenderer, renderer)
+        self.assertEqual(desktop_capture._target_size(renderer), (32, 24))
+        path = TestSupport.temp_dir(self) / "shots" / "frame.png"
+        with mock.patch.object(Display, "renderer", SimpleNamespace(sdlrenderer=renderer)):
+            desktop_capture.capture_frame(str(path))
+        self.assertEqual(path.read_bytes()[:4], b"\x89PNG")
+
+
+if __name__ == "__main__":
+    unittest.main()

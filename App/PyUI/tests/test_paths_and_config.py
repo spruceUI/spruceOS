@@ -1,0 +1,314 @@
+"""Where PyUI finds the CFW's commands and files, and the ROM, emulator and app folders."""
+import json
+import os
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from tests.support import TestSupport
+
+TestSupport.use_pyui_config(unittest.TestCase())
+
+import mainui
+from apps.miyoo.miyoo_app_finder import MiyooAppFinder
+from apps.muos import muos_app_config
+from apps.muos.muos_app_config import MuosAppConfig
+from apps.muos.muos_app_finder import MuosAppFinder
+from controller.controller_inputs import ControllerInput
+from devices.miyoo.device_user_config import DeviceUserConfig
+from games.utils.device_specific import miyoo_trim_game_system_utils
+from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+from games.utils.device_specific.muos_game_system_utils import MuosGameSystemUtils
+from menus.games import file_based_game_system_config
+from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
+from menus.settings import time_settings_menu
+from menus.settings.time_settings_menu import TimeSettingsMenu
+from utils.py_ui_config import PyUiConfig
+from utils.scrapers.boxart_library import BoxArtLibrary
+
+
+class TimeSyncTest(unittest.TestCase):
+    """Turning on network time, or automatic time zones, runs the CFW's time sync at once."""
+
+    def setUp(self):
+        TestSupport.use_pyui_config(self)
+        self.menu = object.__new__(TimeSettingsMenu)
+        self.popen = mock.patch.object(time_settings_menu.subprocess, "Popen").start()
+        self.addCleanup(mock.patch.stopall)
+
+    def expected_sync_command(self):
+        return ["/mnt/SDCARD/spruce/scripts/network/syncTime.sh"]
+
+    def test_enabling_network_time_runs_the_sync(self):
+        with mock.patch.object(time_settings_menu.UserConfig, "sync_time_via_network", return_value=False), \
+                mock.patch.object(time_settings_menu.UserConfig, "set_sync_time_via_network") as set_sync:
+            self.menu.change_sync_time_via_network_setting(ControllerInput.A)
+        set_sync.assert_called_once_with(True)
+        self.assertEqual(self.popen.call_args[0][0], self.expected_sync_command())
+
+    def test_disabling_network_time_runs_nothing(self):
+        with mock.patch.object(time_settings_menu.UserConfig, "sync_time_via_network", return_value=True), \
+                mock.patch.object(time_settings_menu.UserConfig, "set_sync_time_via_network"):
+            self.menu.change_sync_time_via_network_setting(ControllerInput.A)
+            self.menu.change_sync_time_via_network_setting(ControllerInput.B)
+        self.popen.assert_not_called()
+
+    def test_automatic_time_zone_runs_the_sync(self):
+        config = mock.Mock(**{"get_timezone_mode.return_value": "manual"})
+        TestSupport.use_device(self, mock.Mock(**{"get_system_config.return_value": config}))
+        self.menu.change_timezone_mode_setting(ControllerInput.DPAD_RIGHT)
+        config.set_timezone_mode.assert_called_once_with("auto")
+        self.assertEqual(self.popen.call_args[0][0], self.expected_sync_command())
+
+    def test_a_sync_that_will_not_start_is_logged(self):
+        self.popen.side_effect = OSError("missing")
+        with mock.patch.object(time_settings_menu.UserConfig, "sync_time_via_network", return_value=False), \
+                mock.patch.object(time_settings_menu.UserConfig, "set_sync_time_via_network"), \
+                self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.menu.change_sync_time_via_network_setting(ControllerInput.A)
+
+
+class SharedSystemConfigTest(unittest.TestCase):
+    """The card-wide settings file the devices share (the time zone)."""
+
+    def setUp(self):
+        self.path = TestSupport.temp_dir(self) / "Saves" / "shared" / "shared-system.json"
+        self.use_shared_path(str(self.path))
+
+    def use_shared_path(self, path):
+        patcher = mock.patch.object(DeviceUserConfig, "SHARED_CONFIG_PATH", path)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_write_then_read(self):
+        DeviceUserConfig._write_shared({"timezone": "Europe/Paris"})
+        self.assertEqual(json.loads(self.path.read_text()), {"timezone": "Europe/Paris"})
+        self.assertEqual(DeviceUserConfig._read_shared(), {"timezone": "Europe/Paris"})
+
+    def test_missing_or_broken_file_reads_as_empty(self):
+        self.assertEqual(DeviceUserConfig._read_shared(), {})
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text("{broken")
+        self.assertEqual(DeviceUserConfig._read_shared(), {})
+
+    def test_time_zone_is_adopted_from_the_device_file(self):
+        config = object.__new__(DeviceUserConfig)
+        config.config, config.filepath = {"timezone": "Asia/Tokyo"}, "device.json"
+        with mock.patch.object(DeviceUserConfig, "save_config", create=True):
+            self.assertEqual(config.get_timezone(), "Asia/Tokyo")
+        self.assertEqual(DeviceUserConfig._read_shared().get("timezone"), "Asia/Tokyo")
+        self.assertTrue(config.has_timezone())
+
+
+class GameSystemFoldersTest(unittest.TestCase):
+    def exists(self, *present):
+        real = os.path.exists
+        return lambda path: path in present or (not str(path).startswith(("/mnt/", "/media/")) and real(path))
+
+    def miyoo_trim_utils(self, present):
+        with mock.patch.object(miyoo_trim_game_system_utils.os.path, "exists", self.exists(*present)):
+            return MiyooTrimGameSystemUtils()
+
+    def test_miyoo_trim_folders(self):
+        utils = self.miyoo_trim_utils({"/mnt/SDCARD/Emu/"})
+        self.assertEqual((utils.roms_paths, utils.emu_path), (["/mnt/SDCARD/Roms/"], "/mnt/SDCARD/Emu/"))
+
+    def test_miyoo_trim_folders_with_emus_and_a_second_card(self):
+        utils = self.miyoo_trim_utils({"/media/sdcard1/Roms/"})
+        self.assertEqual(utils.roms_paths, ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"])
+        self.assertEqual(utils.emu_path, "/mnt/SDCARD/Emus/")
+
+    def test_muos_folders(self):
+        utils = MuosGameSystemUtils(["GB"])
+        self.assertEqual((utils.roms_path, utils.emu_path, utils.muos_systems), ("/mnt/union/ROMS/", "/mnt/SDCARD/Emu/", ["GB"]))
+
+    def test_file_based_config_reads_the_given_folder(self):
+        folder = TestSupport.temp_dir(self) / "GB"
+        TestSupport.write_json(folder / "config.json", {"label": "Game Boy", "icon": "gb.png"})
+        config = FileBasedGameSystemConfig("GB", str(folder))
+        self.assertEqual((config.get_emu_folder(), config.get_icon()), (str(folder), "gb.png"))
+
+    def default_emu_folder(self, present):
+        with mock.patch.object(file_based_game_system_config.os.path, "exists", lambda path: path in present), \
+                mock.patch.object(FileBasedGameSystemConfig, "reload_config"):
+            return FileBasedGameSystemConfig("GB").get_emu_folder()
+
+    def test_file_based_config_default_folder(self):
+        self.assertEqual(self.default_emu_folder({"/mnt/SDCARD/Emu/GB"}), "/mnt/SDCARD/Emu/GB")
+        self.assertEqual(self.default_emu_folder(set()), "/mnt/SDCARD/Emus/GB")
+
+
+class BoxArtFoldersTest(unittest.TestCase):
+    def roms_dirs(self, roms_dir, secondary_exists):
+        TestSupport.use_device(self, mock.Mock(**{"get_roms_dir.return_value": roms_dir}))
+        with mock.patch("utils.scrapers.boxart_library.os.path.isdir", lambda path: secondary_exists):
+            return BoxArtLibrary._get_roms_dirs()
+
+    def test_library_scans_the_device_roms_and_the_second_card(self):
+        self.assertEqual(self.roms_dirs("/mnt/SDCARD/Roms/", True), ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"])
+        self.assertEqual(self.roms_dirs("/mnt/SDCARD/Roms/", False), ["/mnt/SDCARD/Roms/"])
+
+    def test_library_when_the_device_fails(self):
+        TestSupport.use_device(self, mock.Mock(**{"get_roms_dir.side_effect": RuntimeError("no")}))
+        with mock.patch("utils.scrapers.boxart_library.os.path.isdir", lambda path: False), \
+                self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.assertEqual(BoxArtLibrary._get_roms_dirs(), [])
+
+    def test_resizer_scans_both_cards(self):
+        from games.utils.box_art_resizer import BoxArtResizer
+        scanned = []
+        with mock.patch.object(BoxArtResizer, "_candidate_images_in", side_effect=lambda p: scanned.append(p) or 0), \
+                mock.patch("games.utils.box_art_resizer.Display.display_message"), \
+                mock.patch("utils.progress_renderer.ProgressRenderer.begin_progress_run"), \
+                mock.patch.object(BoxArtResizer, "monitor_for_input"), \
+                mock.patch("games.utils.box_art_resizer.os.path.exists", return_value=False), \
+                mock.patch("controller.controller.Controller.hold_screensaver"):
+            TestSupport.use_pyui_config(self, {"longTaskCmd": ""})
+            self.use_resizer_device()
+            BoxArtResizer.process_rom_folders()
+        self.assertEqual(scanned, self.expected_resizer_folders())
+
+    def use_resizer_device(self):
+        pass
+
+    def expected_resizer_folders(self):
+        return ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"]
+
+
+class AppFoldersTest(unittest.TestCase):
+    def make_app(self, folder, name, config=True, launch=None):
+        app = folder / name
+        app.mkdir(parents=True)
+        if config:
+            TestSupport.write_json(app / "config.json", {"label": name, "launch": "launch.sh"})
+        if launch is not None:
+            (app / "mux_launch.sh").write_text(launch, encoding="utf-8")
+        return app
+
+    def test_miyoo_finder_lists_folders_with_a_config(self):
+        folder = TestSupport.temp_dir(self)
+        self.make_app(folder, "One")
+        self.make_app(folder, "NoConfig", config=False)
+        (folder / "file.txt").write_text("")
+        apps = MiyooAppFinder(str(folder) + os.sep).get_apps()
+        self.assertEqual([a.get_label() for a in apps], ["One"])
+
+    def test_miyoo_finder_falls_back_to_apps(self):
+        with mock.patch("apps.miyoo.miyoo_app_finder.CachedExists.exists", return_value=False):
+            self.assertEqual(MiyooAppFinder().app_dir, "/mnt/SDCARD/Apps/")
+        with mock.patch("apps.miyoo.miyoo_app_finder.CachedExists.exists", return_value=True):
+            self.assertEqual(MiyooAppFinder().app_dir, "/mnt/SDCARD/App/")
+
+    def test_muos_finder_and_config(self):
+        folder = TestSupport.temp_dir(self)
+        self.make_app(folder, "Tool", config=False, launch="#!/bin/sh\n# HELP: Does things\n# ICON: tool\n")
+        self.make_app(folder, "Bare", config=False, launch="#!/bin/sh\n")
+        self.make_app(folder, "NotAnApp", config=False)
+        finder = MuosAppFinder()
+        self.assertEqual(finder.app_dir, "/mnt/mmc/MUOS/application/")
+        finder.app_dir = str(folder)
+        apps = sorted(finder.get_apps(), key=lambda a: a.get_label())
+        self.assertEqual([a.get_label() for a in apps], ["Bare", "Tool"])
+        glyphs = "/opt/muos/default/MUOS/theme/active/1280x720/glyph/muxapp/"
+        self.assertEqual(muos_app_config.GLYPH_BASE, glyphs)
+        self.assertEqual(apps[1].get_icon(), os.path.join(glyphs, "tool.png"))
+        self.assertEqual(apps[1].get_description(), "Does things")
+        self.assertEqual(apps[0].get_icon(), glyphs + "app.png")
+
+
+class CatalogueBoxArtTest(unittest.TestCase):
+    def test_muos_catalogue_folders_are_tried(self):
+        from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
+        builder = object.__new__(RomSelectOptionsBuilder)
+        tried = []
+        builder.first_existing = lambda base: tried.append(base.replace("\\", "/")) and None
+        self.use_catalogue_device()
+        rom_info = SimpleNamespace(rom_file_path="/mnt/SDCARD/Roms/GB/Game.gb",
+                                   game_system=SimpleNamespace(game_system_config=SimpleNamespace(system_name="Nintendo Game Boy")))
+        with mock.patch("menus.games.utils.rom_select_options_builder.RomFileNameUtils.get_rom_name_without_extensions",
+                        return_value="Game"), \
+                mock.patch("menus.games.utils.rom_select_options_builder.CachedExists.exists", return_value=False):
+            self.assertIsNone(builder.get_image_path(rom_info))
+        for folder in self.expected_catalogue_folders():
+            self.assertIn(f"{folder}Nintendo Game Boy/box/Game", tried)
+
+    def use_catalogue_device(self):
+        TestSupport.use_device(self, mock.Mock(**{"get_game_images_folder_name.return_value": "Imgs",
+                                                   "get_roms_dir.return_value": "/mnt/SDCARD/Roms/"}))
+
+    def expected_catalogue_folders(self):
+        return ["/mnt/sdcard/MUOS/info/catalogue/", "/mnt/mmc/MUOS/info/catalogue/"]
+
+
+class LaunchOptionTest(unittest.TestCase):
+    """A launch option runs from the system's emulator folder, given the ROM the Miyoo way."""
+
+    def run_option(self, launch_option):
+        from menus.games.game_config_menu import GameConfigMenu
+        game_system = SimpleNamespace(folder_name="PORTS", game_system_config=mock.Mock())
+        menu = GameConfigMenu(game_system, SimpleNamespace(rom_file_path="/mnt/SDCARD/Roms/PORTS/Game.sh"), None)
+        device = TestSupport.use_device(self, mock.Mock())
+        self.use_emu_folder(device)
+        with mock.patch("menus.games.game_config_menu.Display"), \
+                mock.patch("menus.games.game_config_menu.os.path.isfile", return_value=False):
+            menu.run_launch_option(ControllerInput.A, launch_option)
+        return device
+
+    def use_emu_folder(self, device):
+        pass
+
+    def test_runs_the_app_from_the_emulator_folder(self):
+        device = self.run_option({"launch": "fix.sh"})
+        folder = os.path.join("/mnt/SDCARD/Emu", "PORTS")
+        rom = os.path.join(folder, "../../Roms", "PORTS", "Game.sh")
+        device.run_app.assert_called_once_with(folder, os.path.join(folder, "fix.sh") + f' "{rom}"')
+
+    def test_only_a_press_of_a_runs_it(self):
+        from menus.games.game_config_menu import GameConfigMenu
+        menu = GameConfigMenu(SimpleNamespace(folder_name="GB", game_system_config=mock.Mock()),
+                              SimpleNamespace(rom_file_path="/r/GB/a.gb"), None)
+        device = TestSupport.use_device(self, mock.Mock())
+        menu.run_launch_option(ControllerInput.B, {"launch": "x.sh"})
+        device.run_app.assert_not_called()
+
+
+class ScreensaverImagesTest(unittest.TestCase):
+    def test_looks_in_the_user_folder_the_theme_and_pyui_s_own_themes(self):
+        from menus.settings.screensaver_settings_menu import ScreenSaverSettingsMenu
+        menu = object.__new__(ScreenSaverSettingsMenu)
+        looked = []
+        with mock.patch("menus.settings.screensaver_settings_menu.Theme.get_theme_path", return_value="/theme"), \
+                mock.patch("menus.settings.screensaver_settings_menu.os.makedirs"), \
+                mock.patch("menus.settings.screensaver_settings_menu.os.path.exists",
+                           side_effect=lambda p: looked.append(str(p).replace("\\", "/")) and False):
+            self.assertEqual(menu._find_bg_images(), [])
+        self.assertEqual(looked[1:], ["/theme", self.expected_bundled_themes()])
+
+    def expected_bundled_themes(self):
+        return "/mnt/SDCARD/App/PyUI/main-ui/themes"
+
+
+class MainArgumentsTest(unittest.TestCase):
+    def parse(self, argv):
+        with mock.patch.object(sys, "argv", ["mainui.py", *argv]):
+            return mainui.parse_arguments()
+
+    def test_paths_and_device(self):
+        args = self.parse(["-logDir", "/logs", "-pyUiConfig", "/cfg.json", "-device", "TRIMUI_BRICK"])
+        self.assertEqual((args.logDir, args.pyUiConfig, args.device), ("/logs", "/cfg.json", "TRIMUI_BRICK"))
+
+    def test_defaults(self):
+        args = self.parse([])
+        self.assertEqual((args.logDir, args.pyUiConfig), ("/mnt/SDCARD/pyui/logs/", "/mnt/SDCARD/Saves/pyui-config.json"))
+        self.assertEqual(args.device, "MIYOO_FLIP")
+
+
+class PyUiConfigTest(unittest.TestCase):
+    def test_reads_the_shipped_config(self):
+        TestSupport.use_pyui_config(self, {"realtimeMessagePort": 1234})
+        self.assertEqual(PyUiConfig.get_realtime_message_port(), 1234)
+
+
+if __name__ == "__main__":
+    unittest.main()
