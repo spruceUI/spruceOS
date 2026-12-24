@@ -204,6 +204,10 @@ class PyUiConfig:
         return cls.get("longTaskCmd",None)
 
     @classmethod
+    def get_sync_time_cmd(cls):
+        return cls.get("syncTimeCmd",None)
+
+    @classmethod
     def get_launch_in_pyui_cmd(cls):
         return cls.get("launchInPyUiCmd",None)
 

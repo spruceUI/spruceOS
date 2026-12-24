@@ -1,4 +1,5 @@
 
+import shlex
 import subprocess
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -6,6 +7,7 @@ from devices.miyoo.user_config import UserConfig
 from menus.settings import settings_menu
 from menus.settings.set_time_menu import SetTimeMenu
 from utils.logger import PyUiLogger
+from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
 
 
@@ -34,14 +36,21 @@ class TimeSettingsMenu(settings_menu.SettingsMenu):
                 system_config.set_timezone_mode("manual")
             else:
                 system_config.set_timezone_mode("auto")
-                # Detect now rather than at the next network-up. syncTime.sh
+                # Detect now rather than at the next network-up. The sync command
                 # runs the same code networkservices.sh does, detached because
                 # it talks to the network; PyUI picks the result up from the
                 # shared config file.
-                try:
-                    subprocess.Popen(["/mnt/SDCARD/spruce/scripts/network/syncTime.sh"])
-                except Exception as e:
-                    PyUiLogger.get_logger().error(f"Failed to launch timezone detection: {e}")
+                self.launch_sync_time("timezone detection")
+
+    def launch_sync_time(self, purpose):
+        """Start the CFW's time sync ("syncTimeCmd"), detached: it talks to the network."""
+        cmd = PyUiConfig.get_sync_time_cmd()
+        if not cmd:
+            return
+        try:
+            subprocess.Popen(shlex.split(cmd))
+        except Exception as e:
+            PyUiLogger.get_logger().error(f"Failed to launch {purpose}: {e}")
 
     def change_24_hour_clock_setting(self, input):
         if (ControllerInput.DPAD_LEFT == input or ControllerInput.DPAD_RIGHT == input or ControllerInput.A == input):
@@ -60,10 +69,7 @@ class TimeSettingsMenu(settings_menu.SettingsMenu):
                 # many seconds and the menu must not freeze on it. The script
                 # re-reads the toggle and does nothing if the clock is already
                 # right, so a stray launch is harmless.
-                try:
-                    subprocess.Popen(["/mnt/SDCARD/spruce/scripts/network/syncTime.sh"])
-                except Exception as e:
-                    PyUiLogger.get_logger().error(f"Failed to launch time sync: {e}")
+                self.launch_sync_time("time sync")
 
 
     def change_am_pm_setting(self, input):
