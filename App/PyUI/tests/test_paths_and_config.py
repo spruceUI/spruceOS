@@ -166,19 +166,28 @@ class GameSystemFoldersTest(unittest.TestCase):
 
 
 class BoxArtFoldersTest(unittest.TestCase):
+    def use_card_device(self, roms_dir="/mnt/SDCARD/Roms/"):
+        device = GameSystemFoldersTest.device()
+        device.get_roms_dir = lambda: roms_dir
+        return TestSupport.use_device(self, device)
+
     def roms_dirs(self, roms_dir, secondary_exists):
-        TestSupport.use_device(self, mock.Mock(**{"get_roms_dir.return_value": roms_dir}))
-        with mock.patch("utils.scrapers.boxart_library.os.path.isdir", lambda path: secondary_exists):
+        self.use_card_device(roms_dir)
+        with mock.patch("devices.device_common.os.path.isdir", lambda path: secondary_exists):
             return BoxArtLibrary._get_roms_dirs()
+
+    def test_the_device_lists_its_roms_folders_once(self):
+        device = self.use_card_device("/media/sdcard1/Roms/")
+        with mock.patch("devices.device_common.os.path.isdir", lambda path: True):
+            self.assertEqual(device.get_roms_dirs(), ["/media/sdcard1/Roms/"])
 
     def test_library_scans_the_device_roms_and_the_second_card(self):
         self.assertEqual(self.roms_dirs("/mnt/SDCARD/Roms/", True), ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"])
         self.assertEqual(self.roms_dirs("/mnt/SDCARD/Roms/", False), ["/mnt/SDCARD/Roms/"])
 
     def test_library_when_the_device_fails(self):
-        TestSupport.use_device(self, mock.Mock(**{"get_roms_dir.side_effect": RuntimeError("no")}))
-        with mock.patch("utils.scrapers.boxart_library.os.path.isdir", lambda path: False), \
-                self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+        TestSupport.use_device(self, mock.Mock(**{"get_roms_dirs.side_effect": RuntimeError("no")}))
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
             self.assertEqual(BoxArtLibrary._get_roms_dirs(), [])
 
     def test_resizer_scans_both_cards(self):
@@ -196,7 +205,10 @@ class BoxArtFoldersTest(unittest.TestCase):
         self.assertEqual(scanned, self.expected_resizer_folders())
 
     def use_resizer_device(self):
-        pass
+        self.use_card_device()
+        patcher = mock.patch("devices.device_common.os.path.isdir", lambda path: True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def expected_resizer_folders(self):
         return ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"]

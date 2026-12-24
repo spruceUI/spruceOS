@@ -764,6 +764,12 @@ class DeviceCommon(AbstractDevice):
         """A second card's ROM folder, when one is mounted."""
         return [self.SECONDARY_ROMS_DIR] if os.path.isdir(self.SECONDARY_ROMS_DIR) else []
 
+    def get_roms_dirs(self):
+        """Every folder of ROM system folders: get_roms_dir(), then a second card's."""
+        dirs = [self.get_roms_dir()]
+        dirs += [d for d in self.get_secondary_roms_dirs() if d not in dirs]
+        return dirs
+
     def get_emu_dir(self):
         """The folder of emulator (system) folders: Emu, or Emus on a card that uses that name."""
         for emu_dir in self.EMU_DIRS:

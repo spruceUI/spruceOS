@@ -293,7 +293,7 @@ class BoxArtResizer():
     def process_rom_folders(cls):
         """Search through ROM directories and scale images inside Imgs folders."""
         Display.display_message(Language.label("startingBoxartPatching", "Starting boxart patching"), 500)
-        rom_paths = ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"]
+        rom_paths = Device.get_device().get_roms_dirs()
         # Pre-scan once up front: the old loop only knew each base path's
         # running count, which cannot produce an honest increasing percent.
         cls.total_count = sum(cls._candidate_images_in(p) for p in rom_paths)
