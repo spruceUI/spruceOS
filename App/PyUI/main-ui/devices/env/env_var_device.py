@@ -28,23 +28,9 @@ from utils.logger import PyUiLogger
 from games.utils.game_entry import GameEntry
 
 
-# The launcher cannot start without these; every other variable is optional.
-REQUIRED_ENV_VARS = (
-    # Configs
-    "DEFAULT_CFG_PATH", "SYSTEM_CFG_PATH", "PYUI_DEVICE_NAMES", 
-    # Paths
-    "ROMS_PATH", "FAVORITES_PATH", "RECENTS_PATH", "APPS_CONFIG_PATH", "COLLECTIONS_PATH", "STATE_PATH",
-    # Screen
-    "SCREEN_WIDTH", "SCREEN_HEIGHT", "SCREEN_ROTATION",
-    # Controller
-    "CONTROLLER_EVENT_PATH", "CONTROLLER_KEY_MAPPINGS", "CONTROLLER_EVENT_FORMAT",
-    # MISC SETUPS
-    "ROM_SETUP"
-)
-
 class EnvVarDevice(DeviceCommon):
     def __init__(self, main_ui_mode):
-        missing = [name for name in REQUIRED_ENV_VARS if not os.environ.get(name)]
+        missing = [name for name in EnvVarDevice.REQUIRED_ENV_VARS if not os.environ.get(name)]
         if missing:
             raise RuntimeError(f"EnvVarDevice needs these environment variables: {', '.join(missing)}")
 
@@ -584,3 +570,17 @@ class EnvVarDevice(DeviceCommon):
 
     def get_image_for_activity(self, activity):
         return self.rom_app_setup.get_image_for_activity(activity)
+
+    # The launcher cannot start without these; every other variable is optional.
+    REQUIRED_ENV_VARS = (
+        # Configs
+        "DEFAULT_CFG_PATH", "SYSTEM_CFG_PATH", "PYUI_DEVICE_NAMES", 
+        # Paths
+        "ROMS_PATH", "FAVORITES_PATH", "RECENTS_PATH", "APPS_CONFIG_PATH", "COLLECTIONS_PATH", "STATE_PATH",
+        # Screen
+        "SCREEN_WIDTH", "SCREEN_HEIGHT", "SCREEN_ROTATION",
+        # Controller
+        "CONTROLLER_EVENT_PATH", "CONTROLLER_KEY_MAPPINGS", "CONTROLLER_EVENT_FORMAT",
+        # MISC SETUPS
+        "ROM_SETUP"
+    )

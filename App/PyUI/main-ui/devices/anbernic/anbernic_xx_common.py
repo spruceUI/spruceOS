@@ -33,33 +33,14 @@ from utils.py_ui_config import PyUiConfig
 
 from devices.device_common import DeviceCommon
 
-# Family token every Anbernic RG XX model answers to in addition to its own
-# model name. The XX line is one hardware platform in every way that decides
-# whether an app or a setting is offered - same H700 SoC, same controls, same
-# userland - so app and emulator configs name this rather than listing each
-# model. Models still differ in panel and layout; that stays with the per-model
-# classes below (screen_width/screen_height/screen_rotation) and the per-model
-# platform cfgs on the shell side.
-ANBERNIC_XX_FAMILY = "ANBERNIC_RGXX"
-
-# Only the three models with RGB rings around the sticks. Kept in step with
-# device_names() in helperFunctions.sh.
-ANBERNIC_XX_RGB = "ANBERNIC_RGXX_RGB"
-ANBERNIC_XX_RGB_TARGETS = ("rg40xx", "rgcubexx")
-
-# Only the clamshells whose kernel can let the lid wake them (BaseOS's os_sleep).
-# Kept in step with xx_lid_wake_supported() in the shell's xx_lid_wake.sh.
-ANBERNIC_XX_LID_WAKE = "ANBERNIC_RGXX_LID_WAKE"
-ANBERNIC_XX_OS_SLEEP = "/sys/class/power_supply/axp2202-battery/os_sleep"
-
 
 class AnbernicXXCommon(DeviceCommon):
     def __init__(self, main_ui_mode):
         self.audio_player = AudioPlayerDelegateSdl2()
         baseos_target = self._read_baseos_target()
-        self.has_rgb_rings = baseos_target.startswith(ANBERNIC_XX_RGB_TARGETS)
+        self.has_rgb_rings = baseos_target.startswith(AnbernicXXCommon.ANBERNIC_XX_RGB_TARGETS)
         # Every clamshell target ends in "sp", as in the shell's has_lid().
-        self.has_lid_wake = baseos_target.endswith("sp") and os.access(ANBERNIC_XX_OS_SLEEP, os.W_OK)
+        self.has_lid_wake = baseos_target.endswith("sp") and os.access(AnbernicXXCommon.ANBERNIC_XX_OS_SLEEP, os.W_OK)
         # device_name is set by the subclass before it calls up here. This used
         # to assign a model name unconditionally, which ran *after* the subclass
         # and so made every XX model report itself as that one model - no config
@@ -449,11 +430,11 @@ class AnbernicXXCommon(DeviceCommon):
     def get_device_names(self):
         # Model name first so anything reading the first entry still gets the
         # specific device; the family token is what configs are written against.
-        names = [self.device_name, ANBERNIC_XX_FAMILY]
+        names = [self.device_name, AnbernicXXCommon.ANBERNIC_XX_FAMILY]
         if self.has_rgb_rings:
-            names.append(ANBERNIC_XX_RGB)
+            names.append(AnbernicXXCommon.ANBERNIC_XX_RGB)
         if self.has_lid_wake:
-            names.append(ANBERNIC_XX_LID_WAKE)
+            names.append(AnbernicXXCommon.ANBERNIC_XX_LID_WAKE)
         return names
 
     @staticmethod
@@ -472,3 +453,24 @@ class AnbernicXXCommon(DeviceCommon):
 
     def uses_deinit_v2(self):
         return True
+
+    # Family token every Anbernic RG XX model answers to in addition to its own
+    # model name. The XX line is one hardware platform in every way that decides
+    # whether an app or a setting is offered - same H700 SoC, same controls, same
+    # userland - so app and emulator configs name this rather than listing each
+    # model. Models still differ in panel and layout; that stays with the per-model
+    # classes below (screen_width/screen_height/screen_rotation) and the per-model
+    # platform cfgs on the shell side.
+    ANBERNIC_XX_FAMILY = "ANBERNIC_RGXX"
+
+    # Only the three models with RGB rings around the sticks. Kept in step with
+    # device_names() in helperFunctions.sh.
+    ANBERNIC_XX_RGB = "ANBERNIC_RGXX_RGB"
+
+    ANBERNIC_XX_RGB_TARGETS = ("rg40xx", "rgcubexx")
+
+    # Only the clamshells whose kernel can let the lid wake them (BaseOS's os_sleep).
+    # Kept in step with xx_lid_wake_supported() in the shell's xx_lid_wake.sh.
+    ANBERNIC_XX_LID_WAKE = "ANBERNIC_RGXX_LID_WAKE"
+
+    ANBERNIC_XX_OS_SLEEP = "/sys/class/power_supply/axp2202-battery/os_sleep"

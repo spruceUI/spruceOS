@@ -3,7 +3,6 @@ from controller.key_state import KeyState
 from controller.key_watcher_controller import HorizontalStickAxis, VerticalStickAxis
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 
-DEADZONE=16000
 class MiyooTrimKeyMappingProvider:
     def __init__(self):
         self.key_mappings = {}  
@@ -57,6 +56,8 @@ class MiyooTrimKeyMappingProvider:
         if mappings is None and key_event.event_type == 3:
             axis = self.STICK_AXES.get(key_event.code)
             if axis is not None:
-                return axis.get_mapped_events(key_event.value, DEADZONE)
+                return axis.get_mapped_events(key_event.value, MiyooTrimKeyMappingProvider.DEADZONE)
 
         return mappings
+
+    DEADZONE=16000

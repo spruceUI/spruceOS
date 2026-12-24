@@ -352,7 +352,7 @@ class TouchWatcherTest(unittest.TestCase):
 
 class MappingProviderTest(unittest.TestCase):
     def test_miyoo_trim_sticks_use_the_deadzone(self):
-        self.assertEqual(miyoo_trim_mapping_provider.DEADZONE, 16000)
+        self.assertEqual(miyoo_trim_mapping_provider.MiyooTrimKeyMappingProvider.DEADZONE, 16000)
         provider = MiyooTrimKeyMappingProvider()
         self.assertEqual(provider.get_mapped_events(KeyEvent(1, 315, 1)), [InputResult(ControllerInput.START, KeyState.PRESS)])
         right = provider.get_mapped_events(KeyEvent(3, 3, 20000)) or []
@@ -364,12 +364,12 @@ class MappingProviderTest(unittest.TestCase):
 
 class EnvVarDeviceTest(unittest.TestCase):
     def test_names_the_missing_variables(self):
-        self.assertIn("ROMS_PATH", env_var_device.REQUIRED_ENV_VARS)
-        self.assertEqual(len(env_var_device.REQUIRED_ENV_VARS), 16)
-        with mock.patch.dict(os.environ, {name: "" for name in env_var_device.REQUIRED_ENV_VARS}):
+        self.assertIn("ROMS_PATH", env_var_device.EnvVarDevice.REQUIRED_ENV_VARS)
+        self.assertEqual(len(env_var_device.EnvVarDevice.REQUIRED_ENV_VARS), 16)
+        with mock.patch.dict(os.environ, {name: "" for name in env_var_device.EnvVarDevice.REQUIRED_ENV_VARS}):
             with self.assertRaises(RuntimeError) as raised:
                 EnvVarDevice(True)
-        for name in env_var_device.REQUIRED_ENV_VARS:
+        for name in env_var_device.EnvVarDevice.REQUIRED_ENV_VARS:
             self.assertIn(name, str(raised.exception))
 
 
@@ -392,8 +392,8 @@ class AnbernicTest(unittest.TestCase):
                          ["ANBERNIC_RG40XXH", "ANBERNIC_RGXX", "ANBERNIC_RGXX_RGB", "ANBERNIC_RGXX_LID_WAKE"])
 
     def test_constants(self):
-        self.assertEqual(anbernic_xx_common.ANBERNIC_XX_RGB_TARGETS, ("rg40xx", "rgcubexx"))
-        self.assertEqual(anbernic_xx_common.ANBERNIC_XX_OS_SLEEP, "/sys/class/power_supply/axp2202-battery/os_sleep")
+        self.assertEqual(anbernic_xx_common.AnbernicXXCommon.ANBERNIC_XX_RGB_TARGETS, ("rg40xx", "rgcubexx"))
+        self.assertEqual(anbernic_xx_common.AnbernicXXCommon.ANBERNIC_XX_OS_SLEEP, "/sys/class/power_supply/axp2202-battery/os_sleep")
 
     def test_usable_config(self):
         folder = TestSupport.temp_dir(self)
@@ -503,7 +503,7 @@ class DesktopControllerTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_tables(self):
-        module = desktop_controller_interface
+        module = desktop_controller_interface.DesktopControllerInterface
         self.assertEqual(module.KEYBOARD[sdl2.SDL_SCANCODE_X], ControllerInput.A)
         self.assertEqual(module.GAMEPAD[sdl2.SDL_CONTROLLER_BUTTON_B], ControllerInput.A)
         self.assertEqual((module.QUIT_KEY, module.SCREENSHOT_KEY), (sdl2.SDL_SCANCODE_ESCAPE, sdl2.SDL_SCANCODE_F8))
