@@ -637,7 +637,38 @@
                 ],
                 "options": ["True", "False"],
                 "selected": "False",
-                "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh tailscale"
+                "changeCmd": "/mnt/SDCARD/spruce/scripts/applySetting/networkServiceToggle.sh tailscale",
+                "subMenu": {
+                    "display": "Tailscale Configuration",
+                    "description": "Sign in and see this device on your tailnet",
+                    "showWhen": "True",
+                    "options": {
+                        "connection": {
+                            "display": "Connection",
+                            "type": "info",
+                            "valueCmd": "/mnt/SDCARD/spruce/scripts/network/tailscaleMenu.sh state"
+                        },
+                        "ipAddress": {
+                            "display": "IP address",
+                            "type": "info",
+                            "valueCmd": "/mnt/SDCARD/spruce/scripts/network/tailscaleMenu.sh ip",
+                            "visibleCmd": "/mnt/SDCARD/spruce/scripts/network/tailscaleMenu.sh running"
+                        },
+                        "signIn": {
+                            "display": "Sign in with QR code",
+                            "type": "action",
+                            "actionCmd": "/mnt/SDCARD/spruce/scripts/network/tailscaleMenu.sh login",
+                            "visibleCmd": "/mnt/SDCARD/spruce/scripts/network/tailscaleMenu.sh needs_login"
+                        },
+                        "logOut": {
+                            "display": "Log out",
+                            "type": "action",
+                            "confirm": ["Log out of Tailscale?"],
+                            "actionCmd": "/mnt/SDCARD/spruce/scripts/network/tailscaleMenu.sh logout",
+                            "visibleCmd": "/mnt/SDCARD/spruce/scripts/network/tailscaleMenu.sh running"
+                        }
+                    }
+                }
             },
             "hostnameSource": {
                 "display": "Device name",

@@ -57,19 +57,43 @@ class CfwSystemConfig():
 
     @classmethod
     def get_menu_option(cls, category, name):
-        """Return a specific menu option by category and name, or None if not found."""
-        return cls._data.get('menuOptions', {}).get(category, {}).get(name)
+        """Return a specific menu option by category and name, or None if not found.
+
+        name is an option's key, or for an option nested in a "subMenu" the path of keys
+        to it: ("enableService", "signIn") is
+        menuOptions[category].enableService.subMenu.options.signIn.
+        """
+        path = cls.option_path(name)
+        option = cls._data.get('menuOptions', {}).get(category, {}).get(path[0])
+        for key in path[1:]:
+            if not isinstance(option, dict):
+                return None
+            option = cls.sub_menu_options(option).get(key)
+        return option
+
+    @staticmethod
+    def option_path(name):
+        """An option's name as a tuple of keys, whether given as one key or a path."""
+        return tuple(name) if isinstance(name, (list, tuple)) else (name,)
+
+    @staticmethod
+    def sub_menu_options(option):
+        """The options nested in an option's "subMenu", or {} when it has none."""
+        sub_menu = option.get('subMenu')
+        if not isinstance(sub_menu, dict):
+            return {}
+        options = sub_menu.get('options')
+        return options if isinstance(options, dict) else {}
 
 
     @classmethod
     def set_menu_option(cls, category, name, selected_value):
         """
-        Update a specific menu option's selected value by category and name.
+        Update a specific menu option's selected value by category and name (a key, or
+        a path of keys for a nested option, as get_menu_option takes).
         """
-        menu_options = cls._data.get('menuOptions', {}).get(category, {})
-        if name in menu_options:
-            option = menu_options[name]
-
+        option = cls.get_menu_option(category, name)
+        if option is not None:
             option['selected'] = selected_value
 
             cls.save_config()
