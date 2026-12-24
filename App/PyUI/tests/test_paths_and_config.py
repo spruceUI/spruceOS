@@ -1,4 +1,6 @@
 """Where PyUI finds the CFW's commands and files, and the ROM, emulator and app folders."""
+import contextlib
+import io
 import json
 import os
 import sys
@@ -341,10 +343,14 @@ class MainArgumentsTest(unittest.TestCase):
         args = self.parse(["-logDir", "/logs", "-pyUiConfig", "/cfg.json", "-device", "TRIMUI_BRICK"])
         self.assertEqual((args.logDir, args.pyUiConfig, args.device), ("/logs", "/cfg.json", "TRIMUI_BRICK"))
 
-    def test_defaults(self):
-        args = self.parse([])
-        self.assertEqual((args.logDir, args.pyUiConfig), ("/mnt/SDCARD/pyui/logs/", "/mnt/SDCARD/Saves/pyui-config.json"))
-        self.assertEqual(args.device, "MIYOO_FLIP")
+    def test_log_dir_and_config_are_required(self):
+        for argv in ([], ["-logDir", "/logs"], ["-pyUiConfig", "/cfg.json"]):
+            with self.subTest(argv=argv), self.assertRaises(SystemExit), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.parse(argv)
+
+    def test_default_device(self):
+        self.assertEqual(self.parse(["-logDir", "/l", "-pyUiConfig", "/c"]).device, "MIYOO_FLIP")
 
 
 class PyUiConfigTest(unittest.TestCase):

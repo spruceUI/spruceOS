@@ -33,8 +33,9 @@ from utils import audio_reopen_signal, shutdown
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument('-logDir', type=str, default='/mnt/SDCARD/pyui/logs/', help='Directory to store logs')
-    parser.add_argument('-pyUiConfig', type=str, default='/mnt/SDCARD/Saves/pyui-config.json', help='Location of PyUI config')
+    # The CFW's launcher (and desktop.py) always passes these.
+    parser.add_argument('-logDir', type=str, required=True, help='Directory to store logs')
+    parser.add_argument('-pyUiConfig', type=str, required=True, help='Location of PyUI config')
     parser.add_argument('-device', type=str, default='MIYOO_FLIP', help='The device type (MIYOO_FLIP or TRIMUI_BRICK)')
     parser.add_argument('-cfwConfig', type=str, default=None, help='Path to the systems json config')
     parser.add_argument('-msgDisplay', type=str, default=None, help='A message to display and then exit')
