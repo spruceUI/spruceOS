@@ -94,7 +94,7 @@ def start_background_threads():
     threading.Thread(target=Device.get_device().apply_audio_idle_release, name="AudioIdle", daemon=True).start()
 
     # spruce asks for a reopen of the audio output with SIGWINCH (a new route, the A30 waking)
-    AudioReopenSignal.listen(Device.get_device().get_audio_system().audio_reopen)
+    AudioReopenSignal().listen(Device.get_device().get_audio_system().audio_reopen)
 
 def run_first_frame_cmd():
     """Let the CFW start work it held back so it would not compete with PyUI's startup."""

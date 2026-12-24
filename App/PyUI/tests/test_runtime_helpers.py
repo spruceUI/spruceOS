@@ -137,9 +137,7 @@ class ShutdownTest(unittest.TestCase):
 
 class AudioReopenSignalTest(unittest.TestCase):
     def setUp(self):
-        saved = audio_reopen_signal.AudioReopenSignal._pipe
-        self.addCleanup(setattr, audio_reopen_signal, "_pipe", saved)
-        audio_reopen_signal.AudioReopenSignal._pipe = None
+        self.signal = audio_reopen_signal.AudioReopenSignal()
         if not hasattr(os, "set_blocking"):  # Windows before Python 3.12
             patcher = mock.patch.object(os, "set_blocking", lambda fd, blocking: None, create=True)
             patcher.start()
@@ -149,8 +147,8 @@ class AudioReopenSignalTest(unittest.TestCase):
         reopened = []
         with mock.patch("utils.audio_reopen_signal.signal.signal") as handler, \
                 mock.patch.object(audio_reopen_signal.signal, "SIGWINCH", 28, create=True):
-            audio_reopen_signal.AudioReopenSignal.listen(lambda: reopened.append(threading.current_thread().name))
-            audio_reopen_signal.AudioReopenSignal.listen(lambda: None)  # a second call is ignored
+            self.signal.listen(lambda: reopened.append(threading.current_thread().name))
+            self.signal.listen(lambda: None)  # a second call is ignored
         self.assertEqual(handler.call_count, 1)
         number, function = handler.call_args[0]
         self.assertEqual(number, 28)
@@ -171,7 +169,7 @@ class AudioReopenSignalTest(unittest.TestCase):
         with mock.patch("utils.audio_reopen_signal.signal.signal") as handler, \
                 mock.patch.object(audio_reopen_signal.signal, "SIGWINCH", 28, create=True), \
                 self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
-            audio_reopen_signal.AudioReopenSignal.listen(reopen)
+            self.signal.listen(reopen)
             function = handler.call_args[0][1]
             function(28, None)
             deadline = time.monotonic() + 2

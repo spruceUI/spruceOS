@@ -12,29 +12,27 @@ from utils.logger import PyUiLogger
 
 
 class AudioReopenSignal:
-    _pipe = None
+    def __init__(self):
+        self._pipe = None
 
-    @classmethod
-    def _note_request(cls, signum, frame):
+    def _note_request(self, signum, frame):
         try:
-            os.write(cls._pipe[1], b"r")
+            os.write(self._pipe[1], b"r")
         except OSError:
             pass  # the pipe is full: a reopen is already waiting
 
-    @classmethod
-    def listen(cls, reopen):
+    def listen(self, reopen):
         """The menu only, on the main thread: call reopen() on a thread after each request (a burst makes one)."""
-        if cls._pipe is not None:
+        if self._pipe is not None:
             return
-        cls._pipe = os.pipe()
-        os.set_blocking(cls._pipe[1], False)
-        threading.Thread(target=cls._serve, args=(reopen,), name="AudioReopen", daemon=True).start()
-        signal.signal(signal.SIGWINCH, cls._note_request)
+        self._pipe = os.pipe()
+        os.set_blocking(self._pipe[1], False)
+        threading.Thread(target=self._serve, args=(reopen,), name="AudioReopen", daemon=True).start()
+        signal.signal(signal.SIGWINCH, self._note_request)
 
-    @classmethod
-    def _serve(cls, reopen):
+    def _serve(self, reopen):
         while True:
-            os.read(cls._pipe[0], 64)
+            os.read(self._pipe[0], 64)
             try:
                 reopen()
             except Exception as e:
