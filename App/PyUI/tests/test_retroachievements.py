@@ -17,9 +17,9 @@ from utils.progress_renderer import ProgressReading, ProgressStyle
 class RaproxyCliTest(unittest.TestCase):
     def setUp(self):
         TestSupport.use_pyui_config(self, {"raproxyCliCmd": "raproxy"})
-        saved = raproxy_cli._watched
-        self.addCleanup(setattr, raproxy_cli, "_watched", saved)
-        raproxy_cli._watched = None
+        saved = raproxy_cli.RaproxyCli._watched
+        self.addCleanup(setattr, raproxy_cli.RaproxyCli, "_watched", saved)
+        raproxy_cli.RaproxyCli._watched = None
         self.calls = []
         self.outputs = {}
 
@@ -34,44 +34,44 @@ class RaproxyCliTest(unittest.TestCase):
 
     def test_run_returns_stdout_or_none(self):
         self.outputs["status"] = (0, "fine\n")
-        self.assertEqual(raproxy_cli.run("status"), "fine\n")
+        self.assertEqual(raproxy_cli.RaproxyCli.run("status"), "fine\n")
         self.assertEqual(self.calls[-1], ["raproxy", "status"])
         self.outputs["status"] = (2, "")
         with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
-            self.assertIsNone(raproxy_cli.run("status"))
+            self.assertIsNone(raproxy_cli.RaproxyCli.run("status"))
         TestSupport.use_pyui_config(self, {"raproxyCliCmd": ""})
-        self.assertIsNone(raproxy_cli.run("status"))
+        self.assertIsNone(raproxy_cli.RaproxyCli.run("status"))
 
     def test_run_logs_a_command_that_will_not_start(self):
         with mock.patch.object(raproxy_cli.subprocess, "run", side_effect=OSError("missing")), \
                 self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
-            self.assertIsNone(raproxy_cli.run("status"))
+            self.assertIsNone(raproxy_cli.RaproxyCli.run("status"))
 
     def test_run_json_takes_the_last_json_line(self):
         self.outputs["games"] = (0, 'log line\n{"a": 1}\nnot json\n')
-        self.assertEqual(raproxy_cli.run_json("games"), {"a": 1})
+        self.assertEqual(raproxy_cli.RaproxyCli.run_json("games"), {"a": 1})
         self.outputs["games"] = (0, "nothing\n")
-        self.assertIsNone(raproxy_cli.run_json("games"))
+        self.assertIsNone(raproxy_cli.RaproxyCli.run_json("games"))
 
     def test_enabled_needs_the_command_and_the_setting(self):
         with mock.patch.object(raproxy_cli.CfwSystemConfig, "get_selected_value", return_value="True") as selected:
-            self.assertTrue(raproxy_cli.enabled())
+            self.assertTrue(raproxy_cli.RaproxyCli.enabled())
         selected.assert_called_with("RetroAchievements Settings", "enableOfflineProxy")
         with mock.patch.object(raproxy_cli.CfwSystemConfig, "get_selected_value", return_value="False"):
-            self.assertFalse(raproxy_cli.enabled())
+            self.assertFalse(raproxy_cli.RaproxyCli.enabled())
 
     def test_rom_key(self):
-        self.assertEqual(raproxy_cli.rom_key("/mnt/SDCARD/Roms/GB/game.gb"), "/GB/game.gb")
-        self.assertEqual(raproxy_cli.rom_key("C:\\Roms\\GB\\game.gb"), "/GB/game.gb")
+        self.assertEqual(raproxy_cli.RaproxyCli.rom_key("/mnt/SDCARD/Roms/GB/game.gb"), "/GB/game.gb")
+        self.assertEqual(raproxy_cli.RaproxyCli.rom_key("C:\\Roms\\GB\\game.gb"), "/GB/game.gb")
 
     def test_watched_folders_are_read_once_and_kept_in_step(self):
         folder = os.path.abspath("/roms/GB")
         self.outputs["watched-folders"] = (0, json.dumps([{"path": folder}, "junk"]))
-        self.assertTrue(raproxy_cli.is_watched("/roms/GB"))
-        self.assertFalse(raproxy_cli.is_watched("/roms/NES"))
+        self.assertTrue(raproxy_cli.RaproxyCli.is_watched("/roms/GB"))
+        self.assertFalse(raproxy_cli.RaproxyCli.is_watched("/roms/NES"))
         self.assertEqual(sum(1 for c in self.calls if c[1] == "watched-folders"), 1)
-        self.assertTrue(raproxy_cli.unwatch_folder("/roms/GB"))
-        self.assertFalse(raproxy_cli.is_watched("/roms/GB"))
+        self.assertTrue(raproxy_cli.RaproxyCli.unwatch_folder("/roms/GB"))
+        self.assertFalse(raproxy_cli.RaproxyCli.is_watched("/roms/GB"))
         self.assertEqual(self.calls[-1], ["raproxy", "unwatch-folder", "--path", folder])
 
     def test_watch_folder_asks_first_when_told_to(self):
@@ -80,35 +80,35 @@ class RaproxyCliTest(unittest.TestCase):
                                                           "newly_queued": 3, "eta_minutes": 120}))
         with mock.patch("display.display.Display.display_message"), \
                 mock.patch("utils.user_prompt.UserPrompt.prompt_yes_no", return_value=False) as prompt:
-            self.assertFalse(raproxy_cli.watch_folder("/roms/NES", "Keep offline"))
+            self.assertFalse(raproxy_cli.RaproxyCli.watch_folder("/roms/NES", "Keep offline"))
         lines = prompt.call_args[0][1]
         self.assertEqual(lines[0], "Up to 5 games to cache.")
         self.assertEqual(lines[1], "This happens in the background over about 2 hours.")
         self.assertFalse(any(c[1] == "watch-folder" for c in self.calls))
         with mock.patch("display.display.Display.display_message"), \
                 mock.patch("utils.user_prompt.UserPrompt.prompt_yes_no", return_value=True):
-            self.assertTrue(raproxy_cli.watch_folder("/roms/NES", "Keep offline"))
-        self.assertTrue(raproxy_cli.is_watched("/roms/NES"))
+            self.assertTrue(raproxy_cli.RaproxyCli.watch_folder("/roms/NES", "Keep offline"))
+        self.assertTrue(raproxy_cli.RaproxyCli.is_watched("/roms/NES"))
 
     def test_toggle_watch(self):
         self.outputs["watched-folders"] = (0, "[]")
         with mock.patch("display.display.Display.display_message"):
-            raproxy_cli.toggle_watch("/roms/SNES", "t")
-            self.assertTrue(raproxy_cli.is_watched("/roms/SNES"))
-            raproxy_cli.toggle_watch("/roms/SNES", "t")
-        self.assertFalse(raproxy_cli.is_watched("/roms/SNES"))
+            raproxy_cli.RaproxyCli.toggle_watch("/roms/SNES", "t")
+            self.assertTrue(raproxy_cli.RaproxyCli.is_watched("/roms/SNES"))
+            raproxy_cli.RaproxyCli.toggle_watch("/roms/SNES", "t")
+        self.assertFalse(raproxy_cli.RaproxyCli.is_watched("/roms/SNES"))
 
     def test_duration_text(self):
-        self.assertEqual(raproxy_cli._duration_text(45), "45 minutes")
-        self.assertEqual(raproxy_cli._duration_text(150), "2 hours")
+        self.assertEqual(raproxy_cli.RaproxyCli._duration_text(45), "45 minutes")
+        self.assertEqual(raproxy_cli.RaproxyCli._duration_text(150), "2 hours")
 
     def test_progress_messages(self):
-        self.assertEqual(raproxy_cli.build_raproxy_cache_legacy_message(1, 3), "Caching 1 of 3...")
-        reading = raproxy_cli.build_raproxy_cache_reading(1, 4, "Zelda")
+        self.assertEqual(raproxy_cli.RaproxyCli.build_raproxy_cache_legacy_message(1, 3), "Caching 1 of 3...")
+        reading = raproxy_cli.RaproxyCli.build_raproxy_cache_reading(1, 4, "Zelda")
         self.assertIsInstance(reading, ProgressReading)
         self.assertEqual((reading.percent, reading.bottom_text), (25, "Zelda"))
-        self.assertEqual(raproxy_cli.raproxy_cache_update(1, 4, True)[0], ProgressStyle.THEMED)
-        self.assertEqual(raproxy_cli.raproxy_cache_update(1, 0, True), (ProgressStyle.LEGACY, "Caching 1 of 0..."))
+        self.assertEqual(raproxy_cli.RaproxyCli.raproxy_cache_update(1, 4, True)[0], ProgressStyle.THEMED)
+        self.assertEqual(raproxy_cli.RaproxyCli.raproxy_cache_update(1, 0, True), (ProgressStyle.LEGACY, "Caching 1 of 0..."))
 
     def smart_cache(self, status, lines):
         self.outputs["smart-cache-status"] = (0, json.dumps(status))
@@ -118,7 +118,7 @@ class RaproxyCliTest(unittest.TestCase):
         with mock.patch("display.display.Display.display_message", lambda text, *a, **k: shown.append(text)), \
                 mock.patch.object(raproxy_cli.subprocess, "Popen", return_value=process) as popen, \
                 mock.patch("utils.progress_renderer.ProgressRenderer.begin_progress_run", return_value=False):
-            message = raproxy_cli.run_smart_cache("Cache")
+            message = raproxy_cli.RaproxyCli.run_smart_cache("Cache")
         return message, shown, popen
 
     def test_smart_cache_reports_the_result(self):
@@ -137,7 +137,7 @@ class RaproxyCliTest(unittest.TestCase):
     def test_smart_cache_with_nothing_to_do(self):
         with mock.patch("display.display.Display.display_message"):
             self.outputs["smart-cache-status"] = (0, json.dumps({"total_candidates": 0}))
-            self.assertEqual(raproxy_cli.run_smart_cache("Cache"), "No recently played games found")
+            self.assertEqual(raproxy_cli.RaproxyCli.run_smart_cache("Cache"), "No recently played games found")
 
 
 class CheevosProgressTest(unittest.TestCase):

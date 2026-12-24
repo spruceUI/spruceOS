@@ -1,7 +1,7 @@
 import threading
 from typing import List
 
-from menus.games.utils import raproxy_cli
+from menus.games.utils.raproxy_cli import RaproxyCli
 from menus.games.utils.rom_info import RomInfo
 
 
@@ -31,7 +31,7 @@ class CheevosCacheManager:
 
     @classmethod
     def refresh(cls):
-        games = raproxy_cli.run_json("cached-games", "--json") if raproxy_cli.enabled() else None
+        games = RaproxyCli.run_json("cached-games", "--json") if RaproxyCli.enabled() else None
         entries = [
             CheevosCacheEntry(g.get("game_id"), g.get("title"), g.get("unlocks"), g.get("rom_path"))
             for g in games or [] if isinstance(g, dict) and g.get("game_id") is not None
@@ -44,7 +44,7 @@ class CheevosCacheManager:
     def is_cached(cls, rom_info: RomInfo) -> bool:
         cls.initialize()
         cls._loaded.wait(5)
-        return bool(cls._rom_paths) and raproxy_cli.rom_key(rom_info.rom_file_path) in cls._rom_paths
+        return bool(cls._rom_paths) and RaproxyCli.rom_key(rom_info.rom_file_path) in cls._rom_paths
 
     @classmethod
     def get_cached(cls) -> List[CheevosCacheEntry]:
@@ -57,7 +57,7 @@ class CheevosCacheManager:
         """Reuse loaded path mappings without waiting for or starting a CLI lookup."""
         if not cls._loaded.is_set():
             return None
-        key = raproxy_cli.rom_key(path)
+        key = RaproxyCli.rom_key(path)
         matches = {
             entry.game_id for entry in cls._entries
             if entry.rom_path == key
