@@ -11,6 +11,10 @@ cd "$GAMEDIR"
 export XDG_DATA_HOME="$GAMEDIR/conf/"
 export LD_LIBRARY_PATH="$MOONDIR/libs:$LD_LIBRARY_PATH"
 
+if [ "$PLATFORM_FAMILY" = "h700" ]; then
+    export_sdl_gamecontroller_map
+fi
+
 echo 1 > /tmp/stay_awake
 
 chmod +x ./love
