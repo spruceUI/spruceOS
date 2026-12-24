@@ -7,8 +7,7 @@ class DarkmossCommon:
 
     PANEL_PROPERTIES = ("brightness", "contrast", "saturation", "hue")
 
-    @staticmethod
-    def darkmoss_fw_version():
+    def darkmoss_fw_version(self):
         """The dArkMoss version for the About screen.
 
         dArkMoss stamps OS_VERSION into os-release at build time: the release tag
@@ -35,8 +34,7 @@ class DarkmossCommon:
                 version = ""
         return f"dArkMoss {version}".strip() if version else "dArkMoss"
 
-    @staticmethod
-    def _read_panel():
+    def _read_panel(self):
         """(card, connector, colour properties) of the connector driving the panel,
         or (None, None, empty set) when the base has no panel_drm_tool or the
         panel exposes none of them. dArkOS's panel_set.sh hard-codes 130, which is
@@ -78,7 +76,7 @@ class DarkmossPanelCalibration:
 
     def _panel_info(self):
         if DarkmossPanelCalibration._panel is None:
-            DarkmossPanelCalibration._panel = DarkmossCommon._read_panel()
+            DarkmossPanelCalibration._panel = DarkmossCommon()._read_panel()
         return DarkmossPanelCalibration._panel
 
     def supports(self, name):

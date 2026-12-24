@@ -206,7 +206,7 @@ class DarkmossDevice(DeviceCommon):
         pass
 
     def get_fw_version(self):
-        return DarkmossCommon.darkmoss_fw_version() or "Unknown"
+        return DarkmossCommon().darkmoss_fw_version() or "Unknown"
 
     def should_scale_screen(self):
         return self.is_hdmi_connected()

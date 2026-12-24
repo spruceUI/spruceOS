@@ -188,19 +188,19 @@ class DarkmossTest(unittest.TestCase):
 
     def test_fw_version_from_os_release(self):
         self.sys.write("/etc/os-release", 'OS_NAME="DARKMOSS"\nOS_VERSION="v1.2"\n')
-        self.assertEqual(darkmoss_common.DarkmossCommon.darkmoss_fw_version(), "dArkMoss v1.2")
+        self.assertEqual(darkmoss_common.DarkmossCommon().darkmoss_fw_version(), "dArkMoss v1.2")
 
     def test_fw_version_falls_back_to_the_version_file(self):
         self.sys.write("/etc/os-release", 'OS_NAME="DARKMOSS"\n')
         self.sys.write("/home/ark/.config/.VERSION", "2024-05-01\n")
-        self.assertEqual(darkmoss_common.DarkmossCommon.darkmoss_fw_version(), "dArkMoss 2024-05-01")
+        self.assertEqual(darkmoss_common.DarkmossCommon().darkmoss_fw_version(), "dArkMoss 2024-05-01")
         os.remove(self.sys.path("/home/ark/.config/.VERSION"))
-        self.assertEqual(darkmoss_common.DarkmossCommon.darkmoss_fw_version(), "dArkMoss")
+        self.assertEqual(darkmoss_common.DarkmossCommon().darkmoss_fw_version(), "dArkMoss")
 
     def test_fw_version_on_another_os(self):
-        self.assertIsNone(darkmoss_common.DarkmossCommon.darkmoss_fw_version())
+        self.assertIsNone(darkmoss_common.DarkmossCommon().darkmoss_fw_version())
         self.sys.write("/etc/os-release", 'OS_NAME="ARKOS"\n')
-        self.assertIsNone(darkmoss_common.DarkmossCommon.darkmoss_fw_version())
+        self.assertIsNone(darkmoss_common.DarkmossCommon().darkmoss_fw_version())
 
     PANEL_TOOL_OUTPUT = (
         "Card /dev/dri/card0\n"
@@ -215,10 +215,10 @@ class DarkmossTest(unittest.TestCase):
     def test_read_panel(self):
         with mock.patch.object(darkmoss_common.subprocess, "run",
                                return_value=SimpleNamespace(stdout=self.PANEL_TOOL_OUTPUT)) as run:
-            self.assertEqual(darkmoss_common.DarkmossCommon._read_panel(), ("/dev/dri/card0", "130", frozenset({"contrast", "hue"})))
+            self.assertEqual(darkmoss_common.DarkmossCommon()._read_panel(), ("/dev/dri/card0", "130", frozenset({"contrast", "hue"})))
         self.assertEqual(run.call_args[0][0], [darkmoss_common.DarkmossCommon.PANEL_DRM_TOOL, "list"])
         with mock.patch.object(darkmoss_common.subprocess, "run", side_effect=OSError()):
-            self.assertEqual(darkmoss_common.DarkmossCommon._read_panel(), (None, None, frozenset()))
+            self.assertEqual(darkmoss_common.DarkmossCommon()._read_panel(), (None, None, frozenset()))
 
     def test_calibration(self):
         saved = DarkmossPanelCalibration._panel
