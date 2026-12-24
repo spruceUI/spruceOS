@@ -222,10 +222,13 @@ class CheatDownloaderRunTest(unittest.TestCase):
         self.use_folders()
 
     def use_folders(self):
-        for name, value in (("CHEATS_DIR", str(self.cheats_dir)), ("ZIP_PATH", str(self.zip_path))):
-            patcher = mock.patch.object(cheat_downloader, name, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        TestSupport.use_pyui_config(self, {"cheatsDir": str(self.cheats_dir), "cheatsZipPath": str(self.zip_path)})
+
+    def test_does_nothing_without_the_folders_configured(self):
+        TestSupport.use_pyui_config(self, {"cheatsDir": None, "cheatsZipPath": None})
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            CheatDownloader().run()
+        self.assertEqual(self.messages[-1], "Cheat downloads are not available.")
 
     def test_writes_matches_and_keeps_existing_cheats(self):
         CheatDownloader().run()

@@ -21,6 +21,7 @@ from utils.scrapers import ss_regions
 from utils.scrapers.box_art_scraper import BoxArtScraper
 from utils.idle_shutdown import pauses_idle_shutdown
 from utils.logger import PyUiLogger
+from utils.py_ui_config import PyUiConfig
 from utils.progress_renderer import (
     ProgressReading,
     LoadingScreen,
@@ -29,8 +30,6 @@ from utils.progress_renderer import (
 )
 
 CHEATS_URL = "https://buildbot.libretro.com/assets/frontend/cheats.zip"
-CHEATS_DIR = "/mnt/SDCARD/RetroArch/.retroarch/cheats"
-ZIP_PATH = "/mnt/SDCARD/Saves/spruce/cheats.zip"
 TIMEOUT = 30
 
 # rumble patches, not cheats
@@ -163,6 +162,10 @@ class CheatDownloader:
     def __init__(self):
         self.scraper = BoxArtScraper()
         self.cancelled = False
+        # Where RetroArch reads cheat files, and where the downloaded set is kept: the CFW's
+        # folders, so they come from its config.
+        self.cheats_dir = PyUiConfig.get_cheats_dir()
+        self.zip_path = PyUiConfig.get_cheats_zip_path()
 
     def _message(self, text: str, duration_ms: int = 0):
         PyUiLogger.get_logger().info(f"CheatDownloader: {text}")
@@ -175,20 +178,20 @@ class CheatDownloader:
 
     def _download(self) -> bool:
         """Fetch cheats.zip unless the cached copy is current. True when a zip is there to use."""
-        have = os.path.exists(ZIP_PATH)
+        have = os.path.exists(self.zip_path)
         if not Device.get_device().is_wifi_enabled():
             return have
         themed = progress_renderer.begin_progress_run(LoadingScreen.CHEATS_DOWNLOAD)
         request = Request(CHEATS_URL)
         if have:
             request.add_header("If-Modified-Since",
-                               time.strftime("%a, %d %b %Y %H:%M:%S GMT", time.gmtime(os.path.getmtime(ZIP_PATH))))
-        tmp = ZIP_PATH + ".tmp"
+                               time.strftime("%a, %d %b %Y %H:%M:%S GMT", time.gmtime(os.path.getmtime(self.zip_path))))
+        tmp = self.zip_path + ".tmp"
         try:
             with urlopen(request, timeout=TIMEOUT) as response:
                 total = int(response.headers.get("Content-Length") or 0)
                 modified = response.headers.get("Last-Modified")
-                os.makedirs(os.path.dirname(ZIP_PATH), exist_ok=True)
+                os.makedirs(os.path.dirname(self.zip_path), exist_ok=True)
                 done, shown = 0, -1
                 with open(tmp, "wb") as out:
                     while True:
@@ -207,10 +210,10 @@ class CheatDownloader:
             if self.cancelled or (total and done != total):
                 os.remove(tmp)
                 return have and not self.cancelled
-            os.replace(tmp, ZIP_PATH)
+            os.replace(tmp, self.zip_path)
             if modified:
                 stamp = parsedate_to_datetime(modified).timestamp()
-                os.utime(ZIP_PATH, (stamp, stamp))
+                os.utime(self.zip_path, (stamp, stamp))
             return True
         except Exception as e:
             # 304 Not Modified arrives as an HTTPError: the cached zip is current
@@ -220,11 +223,10 @@ class CheatDownloader:
                 os.remove(tmp)
             return have
 
-    @staticmethod
-    def _has_cheats(folder: str, rom_name: str) -> bool:
+    def _has_cheats(self, folder: str, rom_name: str) -> bool:
         """A cheat file the user may have made or edited: never overwritten."""
-        return (os.path.exists(os.path.join(CHEATS_DIR, folder, rom_name + ".cht"))
-                or os.path.exists(os.path.join(CHEATS_DIR, rom_name + ".cht")))
+        return (os.path.exists(os.path.join(self.cheats_dir, folder, rom_name + ".cht"))
+                or os.path.exists(os.path.join(self.cheats_dir, rom_name + ".cht")))
 
     @staticmethod
     def _roms(game_system) -> list:
@@ -242,6 +244,10 @@ class CheatDownloader:
 
     @pauses_idle_shutdown
     def run(self):
+        if not self.cheats_dir or not self.zip_path:
+            PyUiLogger.get_logger().warning("CheatDownloader: cheatsDir or cheatsZipPath is not configured")
+            self._message(Language.label("cheatsUnavailable", "Cheat downloads are not available."), 3000)
+            return
         have_zip = self._download()
         if self.cancelled:
             self._message(Language.label("cheatsStopped", "Stopped."), 2000)
@@ -253,10 +259,10 @@ class CheatDownloader:
         self._message(Language.label("cheatsMatching", "Matching cheats to your games..."))
         added = already = 0
         try:
-            archive = zipfile.ZipFile(ZIP_PATH)
+            archive = zipfile.ZipFile(self.zip_path)
         except (OSError, zipfile.BadZipFile) as e:
             PyUiLogger.get_logger().warning(f"CheatDownloader: bad zip: {e}")
-            os.remove(ZIP_PATH)
+            os.remove(self.zip_path)
             self._message(Language.label("cheatsNoDownload", "Could not download the cheat list. Connect to Wi-Fi and try again."), 3000)
             return
 
@@ -287,7 +293,7 @@ class CheatDownloader:
                     match = match_cheat(rom_name, index, region)
                     if not match:
                         continue
-                    target_dir = os.path.join(CHEATS_DIR, folder)
+                    target_dir = os.path.join(self.cheats_dir, folder)
                     os.makedirs(target_dir, exist_ok=True)
                     target = os.path.join(target_dir, rom_name + ".cht")
                     tmp = target + ".tmp"

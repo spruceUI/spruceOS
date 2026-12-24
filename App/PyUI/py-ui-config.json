@@ -41,6 +41,8 @@
     "fallbackFontPath": "/mnt/SDCARD/Themes/SPRUCE/nunwen.ttf",
     "ssDevKey":"spruceOS box art",
     "ssUserFile": "/mnt/SDCARD/Saves/spruce/screenscraper.json",
+    "cheatsDir": "/mnt/SDCARD/RetroArch/.retroarch/cheats",
+    "cheatsZipPath": "/mnt/SDCARD/Saves/spruce/cheats.zip",
     "aboutEntries" : [
         {
            "display":"Spruce version",

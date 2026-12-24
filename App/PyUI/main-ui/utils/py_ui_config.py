@@ -204,6 +204,14 @@ class PyUiConfig:
         return cls.get("longTaskCmd",None)
 
     @classmethod
+    def get_cheats_dir(cls):
+        return cls.get("cheatsDir",None)
+
+    @classmethod
+    def get_cheats_zip_path(cls):
+        return cls.get("cheatsZipPath",None)
+
+    @classmethod
     def get_sync_time_cmd(cls):
         return cls.get("syncTimeCmd",None)
 
