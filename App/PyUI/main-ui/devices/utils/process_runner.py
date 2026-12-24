@@ -5,17 +5,11 @@ import os
 import subprocess
 from utils.logger import PyUiLogger
 
-def get_caller_info(skip=2):
-    frame = inspect.stack()[skip]
-    filename = os.path.basename(frame.filename)
-    func_name = frame.function
-    lineno = frame.lineno
-    return f"{filename}:{lineno} in {func_name}()"
 
 class ProcessRunner:
     @classmethod
     def run(cls, args, check = False, timeout=None, print=False):
-        caller = get_caller_info()
+        caller = ProcessRunner.get_caller_info()
         if(print):
             PyUiLogger.get_logger().debug(f"{caller} Executing {args}")
         result = subprocess.run(args, capture_output=True, text=True, check=check, timeout=timeout)
@@ -50,3 +44,11 @@ class ProcessRunner:
             PyUiLogger.get_logger().info(f"{caller}: command failed: {e}")
 
         return ""
+
+    @staticmethod
+    def get_caller_info(skip=2):
+        frame = inspect.stack()[skip]
+        filename = os.path.basename(frame.filename)
+        func_name = frame.function
+        lineno = frame.lineno
+        return f"{filename}:{lineno} in {func_name}()"

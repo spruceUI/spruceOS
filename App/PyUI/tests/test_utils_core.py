@@ -7,7 +7,6 @@ import unittest
 
 from tests.support import TestSupport
 
-from devices.utils import process_runner
 from devices.utils.process_runner import ProcessRunner
 from display.resize_type import ResizeType
 from utils.progress_bar_geometry import ProgressBarGeometry
@@ -164,7 +163,7 @@ class ProcessRunnerTest(unittest.TestCase):
             return helper()
 
         def helper():
-            return process_runner.get_caller_info()
+            return ProcessRunner.get_caller_info()
 
         self.assertRegex(caller(), r"^test_utils_core\.py:\d+ in caller\(\)$")
 
