@@ -5,7 +5,7 @@ from devices.device import Device
 from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 from utils.consts import RECENTS
 from views.grid_or_list_entry import GridOrListEntry
 from typing import List
@@ -28,7 +28,7 @@ class RecentsMenu(RomsMenuCommon):
     def _get_rom_list(self) -> list[GridOrListEntry]:
         rom_list = []
         recents : list[RomInfo] = self.get_rom_list()[:self.get_amount_of_recents_to_allow()]
-        builder = get_rom_select_options_builder()
+        builder = RomSelectOptionsBuilder.get_instance()
         get_image_path_fn = builder.get_image_path
 
         for rom_info in recents:

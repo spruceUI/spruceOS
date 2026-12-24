@@ -388,13 +388,13 @@ class ProgressRendererTest(unittest.TestCase):
 
 class RomSelectOptionsBuilderTest(unittest.TestCase):
     def test_one_builder_made_on_first_use(self):
-        saved = rom_select_options_builder._rom_select_options_builder_instance
-        self.addCleanup(setattr, rom_select_options_builder, "_rom_select_options_builder_instance", saved)
-        rom_select_options_builder._rom_select_options_builder_instance = None
+        Builder = rom_select_options_builder.RomSelectOptionsBuilder
+        self.addCleanup(setattr, Builder, "_instance", Builder._instance)
+        Builder._instance = None
         TestSupport.use_device(self, mock.Mock(**{"get_roms_dir.return_value": str(TestSupport.temp_dir(self))}))
-        first = rom_select_options_builder.get_rom_select_options_builder()
+        first = Builder.get_instance()
         self.assertIsInstance(first, rom_select_options_builder.RomSelectOptionsBuilder)
-        self.assertIs(rom_select_options_builder.get_rom_select_options_builder(), first)
+        self.assertIs(Builder.get_instance(), first)
 
 
 class RomsListSortTest(unittest.TestCase):

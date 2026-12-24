@@ -4,7 +4,7 @@ from devices.device import Device
 from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 from themes.theme import Theme
 from utils.consts import COLLECTIONS
 from utils.logger import PyUiLogger
@@ -30,7 +30,7 @@ class CollectionsMenu(RomsMenuCommon):
                 theme_imgs_dir = None
             for collection in collections:
                 # Should not use muos game system config to get around this but it works for now
-                rom_info = get_rom_select_options_builder().build_fake_game_system(collection, collection, is_collection=True)
+                rom_info = RomSelectOptionsBuilder.get_instance().build_fake_game_system(collection, collection, is_collection=True)
                 # Get the base filename without extension
                 img_path = os.path.join(collections_path,"Imgs",collection+".png")
                 if theme_imgs_dir:

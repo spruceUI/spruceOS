@@ -11,7 +11,7 @@ from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 from menus.common.bottom_bar import BottomBarHint
 from utils.logger import PyUiLogger
 from utils.user_prompt import UserPrompt
@@ -166,10 +166,10 @@ class GameConfigMenu:
     
     def perform_boxart_deletion(self):
         PyUiLogger.get_logger().info(f"Deleting boxart for {self.game.rom_file_path}")
-        img_path = get_rom_select_options_builder().get_image_path(self.game)
+        img_path = RomSelectOptionsBuilder.get_instance().get_image_path(self.game)
         while(img_path is not None):
             os.remove(img_path)
-            img_path = get_rom_select_options_builder().get_image_path(self.game)
+            img_path = RomSelectOptionsBuilder.get_instance().get_image_path(self.game)
             Display.clear_image_cache()
 
     def delete_boxart(self, input_value):

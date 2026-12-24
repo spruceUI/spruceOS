@@ -6,7 +6,7 @@ from games.utils.device_specific.game_system_utils import GameSystemUtils
 from games.utils.game_system import GameSystem
 from menus.games.game_select_menu import GameSelectMenu
 from menus.games.game_system_select_menu_popup import GameSystemSelectMenuPopup
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 from menus.common.bottom_bar import BottomBarHint
 from menus.language.language import Language
 from themes.theme import Theme
@@ -193,7 +193,7 @@ class GameSystemSelectMenu:
             return None, None
 
     def get_rom_count_text(self, game_system):
-        roms = get_rom_select_options_builder().build_rom_list(game_system, subfolder=None)
+        roms = RomSelectOptionsBuilder.get_instance().build_rom_list(game_system, subfolder=None)
         rom_count = len(roms)
         if rom_count > 1:
             return Language.label("gameCountPlural", "{count} games").replace("{count}", str(rom_count))

@@ -12,7 +12,7 @@ from menus.games.in_game_menu_listener import InGameMenuListener
 from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 from menus.common.bottom_bar import BottomBarHint
 from menus.language.language import Language
 from themes.theme import Theme
@@ -39,7 +39,7 @@ class RomsMenuCommon(ABC):
     
     def _get_image_path(self, rom_path):
         # Get the base filename without extension (e.g., "DKC")
-        return get_rom_select_options_builder().get_image_path(rom_path, prefer_savestate_screenshot=self.prefer_savestate_screenshot())
+        return RomSelectOptionsBuilder.get_instance().get_image_path(rom_path, prefer_savestate_screenshot=self.prefer_savestate_screenshot())
         
     def _extract_game_system(self, rom_path):
         rom_path = os.path.abspath(os.path.normpath(rom_path))
@@ -74,7 +74,7 @@ class RomsMenuCommon(ABC):
         raw_rom_list = CollectionsManager.get_games_in_collection(collection)
         
         rom_list = []
-        builder = get_rom_select_options_builder()
+        builder = RomSelectOptionsBuilder.get_instance()
         get_image_path_fn = builder.get_image_path
 
         for rom_info in raw_rom_list:

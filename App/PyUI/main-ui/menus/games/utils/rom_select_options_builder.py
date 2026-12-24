@@ -401,10 +401,11 @@ class RomSelectOptionsBuilder:
 
             return folder_rom_list + file_rom_list
 
-_rom_select_options_builder_instance = None
+    _instance = None
 
-def get_rom_select_options_builder():
-    global _rom_select_options_builder_instance
-    if _rom_select_options_builder_instance is None:
-        _rom_select_options_builder_instance = RomSelectOptionsBuilder()
-    return _rom_select_options_builder_instance
+    @classmethod
+    def get_instance(cls):
+        """The one RomSelectOptionsBuilder, made on first use."""
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance

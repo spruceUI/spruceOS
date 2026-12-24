@@ -4,7 +4,7 @@ from devices.device import Device
 from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 from utils.consts import FAVORITES
 from views.grid_or_list_entry import GridOrListEntry
 from menus.language.language import Language
@@ -17,7 +17,7 @@ class FavoritesMenu(RomsMenuCommon):
     def _get_rom_list(self) -> list[GridOrListEntry]:
         rom_list = []
         favorites : list[RomInfo] = FavoritesManager.get_favorites()
-        builder = get_rom_select_options_builder()
+        builder = RomSelectOptionsBuilder.get_instance()
         get_image_path_fn = builder.get_image_path
         for rom_info in favorites:
             # Read the name out of gamelist.xml rather than trusting the one
@@ -46,7 +46,7 @@ class FavoritesMenu(RomsMenuCommon):
     def sort_favorites_alphabetically(self, input_value):
         if(ControllerInput.A == input_value):
             FavoritesManager.sort_favorites_alphabetically(
-                get_rom_select_options_builder().resolve_display_name)
+                RomSelectOptionsBuilder.get_instance().resolve_display_name)
 
     def get_additional_menu_options(self):
         popup_options = []

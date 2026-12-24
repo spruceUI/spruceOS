@@ -17,7 +17,7 @@ from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
 from menus.games.utils.rom_info import RomInfo
-from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from themes.theme import Theme
 from utils.scrapers.box_art_scraper import BoxArtScraper
@@ -59,7 +59,7 @@ class GameSelectMenuPopup:
             else:
                 roms_only.append(rom)
 
-        builder = get_rom_select_options_builder()
+        builder = RomSelectOptionsBuilder.get_instance()
         scanned_folders = set()
         while folders_to_scan:
             game_system, folder = folders_to_scan.pop()
@@ -118,7 +118,7 @@ class GameSelectMenuPopup:
 
     def download_boxart(self, input, rom_info : RomInfo):
         if (ControllerInput.A == input):
-            rom_select_options_builder = get_rom_select_options_builder()
+            rom_select_options_builder = RomSelectOptionsBuilder.get_instance()
 
             rom_image_list = []
             img_path = rom_select_options_builder.get_default_image_path(rom_info.game_system, rom_info.rom_file_path)
@@ -173,8 +173,8 @@ class GameSelectMenuPopup:
 
                 if(boxart_download is not None):
                     box_art = image_list[boxart_download]
-                    img_path = get_rom_select_options_builder().get_default_image_path(rom_info.game_system, rom_info.rom_file_path)
-                    existing_image = get_rom_select_options_builder().get_image_path(rom_info)
+                    img_path = RomSelectOptionsBuilder.get_instance().get_default_image_path(rom_info.game_system, rom_info.rom_file_path)
+                    existing_image = RomSelectOptionsBuilder.get_instance().get_image_path(rom_info)
                     if(existing_image is not None and os.path.exists(existing_image)):
                         os.remove(existing_image)
                         Display.clear_image_cache()

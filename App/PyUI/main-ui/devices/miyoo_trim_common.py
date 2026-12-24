@@ -213,7 +213,7 @@ class MiyooTrimCommon():
     def get_image_for_activity(activity):
         # Only the activity tracker needs these; importing them loads the game menus.
         from menus.games.game_system_select_menu import GameSystemSelectMenu
-        from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+        from menus.games.utils.rom_select_options_builder import RomSelectOptionsBuilder
 
         # TODO this is assuming all defaults
         # We can create a mapping the first time this is called from config files
@@ -224,10 +224,10 @@ class MiyooTrimCommon():
             return AppUtils.get_icon(app.get_folder(),app.get_icon())
         elif(activity.startswith("Rom")):
             # TODO handle multiple sdcard
-            img = get_rom_select_options_builder().get_image_path(get_rom_select_options_builder().build_fake_game_system("/mnt/SDCARD/"+activity))
+            img = RomSelectOptionsBuilder.get_instance().get_image_path(RomSelectOptionsBuilder.get_instance().build_fake_game_system("/mnt/SDCARD/"+activity))
             if(img is None):
                 # Should only do miyoo flip but can handle later
-                return get_rom_select_options_builder().get_image_path(get_rom_select_options_builder().build_fake_game_system("/mnt/sdcard1/"+activity))
+                return RomSelectOptionsBuilder.get_instance().get_image_path(RomSelectOptionsBuilder.get_instance().build_fake_game_system("/mnt/sdcard1/"+activity))
             else:
                 return img
         else: # it's a console ?
