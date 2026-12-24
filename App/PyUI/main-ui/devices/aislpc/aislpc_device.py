@@ -21,95 +21,6 @@ from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
-MODETEST = "modetest"
-PANEL_PROPERTIES = ("brightness", "contrast", "saturation", "hue")
-BTN_SOUTH = 304
-
-
-def _has_key(event_dir, code):
-    try:
-        words = (event_dir / "device" / "capabilities" / "key").read_text().split()
-    except OSError:
-        return False
-    bits = 0
-    for word in words:
-        bits = (bits << 64) | int(word, 16)
-    return bool(bits >> code & 1)
-
-
-def _find_pad(pad_names):
-    """The first event node named in pad_names, else the first with axes and BTN_SOUTH."""
-    events = sorted(Path("/sys/class/input").glob("event*"), key=lambda p: int(p.name[5:]))
-    names = {}
-    for event_dir in events:
-        try:
-            names[event_dir.name] = (event_dir / "device" / "name").read_text().strip()
-        except OSError:
-            pass
-    for wanted in pad_names:
-        for event, name in names.items():
-            if name == wanted:
-                return f"/dev/input/{event}"
-    for event_dir in events:
-        try:
-            has_axes = (event_dir / "device" / "capabilities" / "abs").read_text().strip() != "0"
-        except OSError:
-            continue
-        if has_axes and _has_key(event_dir, BTN_SOUTH):
-            return f"/dev/input/{event_dir.name}"
-    return None
-
-
-def _panel_mode():
-    """(width, height) of the first connected connector that is not HDMI, else 640x480."""
-    for connector in sorted(Path("/sys/class/drm").glob("card*-*")):
-        if "HDMI" in connector.name or "Writeback" in connector.name:
-            continue
-        try:
-            if (connector / "status").read_text().strip() != "connected":
-                continue
-            mode = (connector / "modes").read_text().split()[0]
-            width, height = mode.split("x", 1)
-            return int(width), int("".join(c for c in height if c.isdigit()))
-        except (OSError, ValueError, IndexError):
-            continue
-    return 640, 480
-
-
-def _battery_dir():
-    for supply in sorted(Path("/sys/class/power_supply").glob("*")):
-        try:
-            if (supply / "type").read_text().strip() == "Battery":
-                return supply
-        except OSError:
-            continue
-    return Path("/sys/class/power_supply/battery")
-
-
-def _read_panel():
-    """(connector id, colour properties) of the panel's connector from AisOS's modetest, or
-    (None, empty set) when there is no modetest or the panel exposes none of them."""
-    try:
-        out = subprocess.run([MODETEST, "-c"], capture_output=True, text=True, timeout=5).stdout
-    except (OSError, subprocess.SubprocessError):
-        return None, frozenset()
-    connector, props = None, set()
-    for line in out.splitlines():
-        head = re.match(r"^(\d+)\t\d+\t(\S+)\s+(\S+)", line)
-        if head:
-            if connector and props:
-                break
-            name = head.group(3)
-            panel = head.group(2) == "connected" and "HDMI" not in name and "Writeback" not in name
-            connector, props = (head.group(1) if panel else None), set()
-            continue
-        prop = re.match(r"^\t\d+ (\S+):$", line)
-        if connector and prop and prop.group(1) in PANEL_PROPERTIES:
-            props.add(prop.group(1))
-    if not connector or not props:
-        return None, frozenset()
-    return connector, frozenset(props)
-
 
 class AislpcPanelCalibration:
     """Display Settings brightness/contrast/saturation/hue, offered where the panel's DRM connector exposes
@@ -123,7 +34,7 @@ class AislpcPanelCalibration:
 
     def _panel_info(self):
         if AislpcPanelCalibration._panel is None:
-            AislpcPanelCalibration._panel = _read_panel()
+            AislpcPanelCalibration._panel = AislpcDevice._read_panel()
         return AislpcPanelCalibration._panel
 
     def supports(self, name):
@@ -135,13 +46,13 @@ class AislpcPanelCalibration:
             return
         value = getattr(self.system_config, name) * self.PANEL_SCALE
         try:
-            subprocess.run([MODETEST, "-w", f"{connector}:{name}:{value}"], stdin=subprocess.DEVNULL,
+            subprocess.run([AislpcDevice.MODETEST, "-w", f"{connector}:{name}:{value}"], stdin=subprocess.DEVNULL,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
         except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"AISLPC: setting panel {name} failed: {e}")
 
     def apply_all(self):
-        for name in PANEL_PROPERTIES:
+        for name in AislpcDevice.PANEL_PROPERTIES:
             self.apply(name)
 
 
@@ -220,8 +131,8 @@ class AislpcDevice(DeviceCommon):
 
     def __init__(self, device_name):
         self.device_name = device_name
-        self._width, self._height = _panel_mode()
-        self._battery = _battery_dir()
+        self._width, self._height = AislpcDevice._panel_mode()
+        self._battery = AislpcDevice._battery_dir()
         self.audio_player = AudioPlayerDelegateSdl2()
         self.system_json = os.path.join(self.get_saves_dir(), self.SYSTEM_JSON_NAME)
         self._load_system_config(self.system_json, self.DEFAULT_JSON_DIR / self.SYSTEM_JSON_NAME)
@@ -273,7 +184,7 @@ class AislpcDevice(DeviceCommon):
     def _resolve_joypad(self):
         node = os.environ.get("EVENT_PATH_READ_INPUTS_SPRUCE")
         if not node or not os.path.exists(node):
-            node = _find_pad(self.PAD_NAMES)
+            node = AislpcDevice._find_pad(self.PAD_NAMES)
         if node:
             PyUiLogger.get_logger().info(f"{self.device_name}: joypad at {node}")
         else:
@@ -539,3 +450,94 @@ class AislpcDevice(DeviceCommon):
 
     def perform_sdcard_ro_check(self):
         PyUiLogger.get_logger().info(f"{self.device_name}: not checking read-only SD card status.")
+
+    MODETEST = "modetest"
+
+    PANEL_PROPERTIES = ("brightness", "contrast", "saturation", "hue")
+
+    BTN_SOUTH = 304
+
+    @staticmethod
+    def _has_key(event_dir, code):
+        try:
+            words = (event_dir / "device" / "capabilities" / "key").read_text().split()
+        except OSError:
+            return False
+        bits = 0
+        for word in words:
+            bits = (bits << 64) | int(word, 16)
+        return bool(bits >> code & 1)
+
+    @staticmethod
+    def _find_pad(pad_names):
+        """The first event node named in pad_names, else the first with axes and BTN_SOUTH."""
+        events = sorted(Path("/sys/class/input").glob("event*"), key=lambda p: int(p.name[5:]))
+        names = {}
+        for event_dir in events:
+            try:
+                names[event_dir.name] = (event_dir / "device" / "name").read_text().strip()
+            except OSError:
+                pass
+        for wanted in pad_names:
+            for event, name in names.items():
+                if name == wanted:
+                    return f"/dev/input/{event}"
+        for event_dir in events:
+            try:
+                has_axes = (event_dir / "device" / "capabilities" / "abs").read_text().strip() != "0"
+            except OSError:
+                continue
+            if has_axes and AislpcDevice._has_key(event_dir, AislpcDevice.BTN_SOUTH):
+                return f"/dev/input/{event_dir.name}"
+        return None
+
+    @staticmethod
+    def _panel_mode():
+        """(width, height) of the first connected connector that is not HDMI, else 640x480."""
+        for connector in sorted(Path("/sys/class/drm").glob("card*-*")):
+            if "HDMI" in connector.name or "Writeback" in connector.name:
+                continue
+            try:
+                if (connector / "status").read_text().strip() != "connected":
+                    continue
+                mode = (connector / "modes").read_text().split()[0]
+                width, height = mode.split("x", 1)
+                return int(width), int("".join(c for c in height if c.isdigit()))
+            except (OSError, ValueError, IndexError):
+                continue
+        return 640, 480
+
+    @staticmethod
+    def _battery_dir():
+        for supply in sorted(Path("/sys/class/power_supply").glob("*")):
+            try:
+                if (supply / "type").read_text().strip() == "Battery":
+                    return supply
+            except OSError:
+                continue
+        return Path("/sys/class/power_supply/battery")
+
+    @staticmethod
+    def _read_panel():
+        """(connector id, colour properties) of the panel's connector from AisOS's modetest, or
+        (None, empty set) when there is no modetest or the panel exposes none of them."""
+        try:
+            out = subprocess.run([AislpcDevice.MODETEST, "-c"], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None, frozenset()
+        connector, props = None, set()
+        for line in out.splitlines():
+            head = re.match(r"^(\d+)\t\d+\t(\S+)\s+(\S+)", line)
+            if head:
+                if connector and props:
+                    break
+                name = head.group(3)
+                panel = head.group(2) == "connected" and "HDMI" not in name and "Writeback" not in name
+                connector, props = (head.group(1) if panel else None), set()
+                continue
+            prop = re.match(r"^\t\d+ (\S+):$", line)
+            if connector and prop and prop.group(1) in AislpcDevice.PANEL_PROPERTIES:
+                props.add(prop.group(1))
+        if not connector or not props:
+            return None, frozenset()
+        return connector, frozenset(props)
