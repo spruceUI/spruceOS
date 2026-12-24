@@ -161,14 +161,13 @@ class DescriptiveListView(ListView):
             if(value_text is not None):
                 max_value_text_length = Theme.scale_with_width_multiplier(25)
                 if(len(value_text) > max_value_text_length):
-                    value_content = value_text[1:-1].strip()
+                    left, right = ("< ", " >") if value_text.startswith("<") and value_text.endswith(">") else ("", "")
+                    value_content = value_text[1:-1].strip() if left else value_text
                     if actual_index == self.selected:
-                        value_scroll_text = "< " + value_content + " >"
-                        value_text = "< " + value_content[:max_value_text_length] + " >"
+                        value_scroll_text = left + value_content + right
+                        value_text = left + value_content[:max_value_text_length] + right
                     else:
-                        value_text = "< " + value_content[:max_value_text_length-3] + "... >"
-                elif not (value_text.startswith("<") and value_text.endswith(">")):
-                    value_text = "< " + value_text + " >"
+                        value_text = left + value_content[:max_value_text_length-3] + "..." + right
 
                 value_width = self._get_value_width(value_text)
                 title_right_edge -= value_width + text_offset
