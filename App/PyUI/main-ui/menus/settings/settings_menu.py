@@ -1,6 +1,9 @@
 import os
+import shlex
+import subprocess
 import sys
 import time
+from apps import script_app
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -34,6 +37,9 @@ class SettingsMenu(ABC):
             BottomBarHint(ControllerInput.B, Language.label("backText", "Back")),
         ]
 
+    def get_title(self):
+        return Language.settings()
+
     def reload_options(self):
         # Figure out in sub settings menus when this actually needs to change 
         # Probably just the main page with wifi/volume
@@ -54,7 +60,7 @@ class SettingsMenu(ABC):
             if(list_view is None or self.theme_changed):
                 list_view = ViewCreator.create_view(
                     view_type=ViewType.ICON_AND_DESC,
-                    top_bar_text=Language.settings(), 
+                    top_bar_text=self.get_title(), 
                     options=option_list,
                     selected_index=selected.get_index())
                 list_view.set_bottom_bar_hints_provider(self.get_bottom_bar_hints)
@@ -166,22 +172,55 @@ class SettingsMenu(ABC):
                 resolved.append(entry)
         return resolved
 
-    def build_options_list_from_config_menu_options(self, category):
+    def build_options_list_from_config_menu_options(self, category, parent_path=()):
+        """The rows for a category's options, or with parent_path (a path of option keys,
+        as CfwSystemConfig.get_menu_option takes) for the options in that option's
+        "subMenu"."""
         option_list = []
         self._hostname_text = None
-        menu_options = CfwSystemConfig.get_menu_options(category=category)
+        if parent_path:
+            parent = CfwSystemConfig.get_menu_option(category, parent_path)
+            menu_options = CfwSystemConfig.sub_menu_options(parent) if parent else {}
+        else:
+            menu_options = CfwSystemConfig.get_menu_options(category=category)
 
-        for name, option in menu_options.items():
+        for key, option in menu_options.items():
+            # Top-level options keep their plain key as their name; nested ones use their path.
+            name = tuple(parent_path) + (key,) if parent_path else key
             display_name = Language.menu_option_display(option.get('display'))
             description = self.replace_dynamic_text_in_description(
                 Language.menu_option_description(option.get('description'))
             )
             devices = option.get('devices')
-            supported_device = Device.supports_device(devices)
+            supported_device = Device.supports_device(devices) and self.option_visible(option)
             if(supported_device):
                 selected_value = CfwSystemConfig.get_selected_value(category,name)
                 type = option.get('type')
-                if "freeText" == type:
+                if "info" == type:
+                    # A read-only row: its value is what its valueCmd prints.
+                    option_list.append(
+                        GridOrListEntry(
+                            primary_text=display_name,
+                            value_text=self.option_value_text(option),
+                            description=description,
+                            value=lambda input_value: None
+                        )
+                    )
+                elif "action" == type:
+                    # A row that runs its actionCmd on A, after its "confirm" prompt if it has one.
+                    option_list.append(
+                        GridOrListEntry(
+                            primary_text=display_name,
+                            value_text=self.option_value_text(option),
+                            description=description,
+                            value=lambda
+                                input_value,
+                                option=option,
+                                display_name=display_name
+                                : self.run_option_action(input_value, option, display_name)
+                        )
+                    )
+                elif "freeText" == type:
                     # Older PyUI saved a cancelled keyboard as null: show it as blank, not "None".
                     text_value = "" if selected_value is None else str(selected_value)
                     option_list.append(
@@ -197,7 +236,7 @@ class SettingsMenu(ABC):
                                 entry_name=name, 
                                 category=category,
                                 current_value=text_value,
-                                update_value=CfwSystemConfig.set_menu_option,
+                                update_value=self.option_updater(option, display_name),
                                 display_name=display_name
                                 : self.onscreen_keyboard_option(category, entry_name, input_value, current_value, update_value, display_name)
                         )
@@ -231,32 +270,138 @@ class SettingsMenu(ABC):
                                         entry_name=name, 
                                         category=category,
                                         all_options=self.resolve_options_for_device(option),
-                                        current_value=selected_value,update_value=self.update_with_warning(option, display_name),
+                                        current_value=selected_value,update_value=self.option_updater(option, display_name),
                                         display_name=display_name
                                         : self.change_indexed_array_option_for_menu_options_list(category, entry_name, input_value, all_options, current_value, update_value, display_name)
                             )
                         )
+                sub_menu_entry = self.sub_menu_entry(category, name, option)
+                if sub_menu_entry is not None:
+                    option_list.append(sub_menu_entry)
         return option_list
 
-    def update_with_warning(self, option, title):
+    def option_updater(self, option, title):
+        """Saves a new value for an option, asking first when it has a "warning" and the
+        value turns it on. Commands' output is read again afterwards: the change may alter it."""
         warning = option.get('warning')
-        if not warning:
-            return CfwSystemConfig.set_menu_option
 
         def update(category, name, value):
-            if value == "True":
-                lines = []
-                for line in warning:
-                    lines.extend(Display.split_message(
-                        Language.menu_option_description(line), FontPurpose.LIST, clip_to_device_width=True))
-                while Controller.still_held_down():
-                    Controller.controller_interface.force_refresh()
-                    time.sleep(0.01)
-                Controller.clear_last_input()
-                if not UserPrompt.prompt_yes_no(title, lines):
-                    return
+            if warning and value == "True" and not self.confirm_prompt(title, warning):
+                return
             CfwSystemConfig.set_menu_option(category, name, value)
+            self.clear_option_cmd_cache()
         return update
+
+    def confirm_prompt(self, title, message_lines):
+        """Yes/no prompt for a "warning" or "confirm" key: a string or a list of lines,
+        each translated as a menu option description."""
+        if isinstance(message_lines, str):
+            message_lines = [message_lines]
+        lines = []
+        for line in message_lines:
+            lines.extend(Display.split_message(
+                Language.menu_option_description(line), FontPurpose.LIST, clip_to_device_width=True))
+        # Don't let the A press that opened the prompt answer it.
+        while Controller.still_held_down():
+            Controller.controller_interface.force_refresh()
+            time.sleep(0.01)
+        Controller.clear_last_input()
+        return UserPrompt.prompt_yes_no(title, lines)
+
+    # How long a valueCmd or visibleCmd may take before its row reads as empty / hidden.
+    OPTION_CMD_TIMEOUT_S = 5
+
+    def option_cmd_result(self, cmd):
+        """(exit status, stdout) of a menu option's valueCmd or visibleCmd.
+
+        The list is rebuilt on every key press, so each command runs once and its result is
+        kept until an action or a change runs, or the menu is opened again. The status is None
+        when the command could not run."""
+        cache = getattr(self, '_option_cmd_cache', None)
+        if cache is None:
+            cache = self._option_cmd_cache = {}
+        if cmd not in cache:
+            try:
+                result = subprocess.run(shlex.split(cmd), stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                        timeout=self.OPTION_CMD_TIMEOUT_S)
+                cache[cmd] = (result.returncode, result.stdout.decode('utf-8', 'replace').strip())
+            except (OSError, ValueError, subprocess.SubprocessError) as e:
+                PyUiLogger.get_logger().error(f"Command failed: {cmd} -> {type(e).__name__}")
+                cache[cmd] = (None, "")
+        return cache[cmd]
+
+    def clear_option_cmd_cache(self):
+        self._option_cmd_cache = {}
+
+    def option_visible(self, option):
+        """False when an option (or subMenu) has a visibleCmd that does not exit 0."""
+        cmd = option.get('visibleCmd')
+        return not cmd or self.option_cmd_result(cmd)[0] == 0
+
+    def option_value_text(self, option):
+        """What an info or action row shows as its value: its valueCmd's output, if it has one."""
+        cmd = option.get('valueCmd')
+        if not cmd:
+            return None
+        return Language.menu_option_value(self.option_cmd_result(cmd)[1])
+
+    def run_option_action(self, input_value, option, title):
+        if ControllerInput.A != input_value:
+            return
+        cmd = option.get('actionCmd')
+        if not cmd:
+            return
+        confirm = option.get('confirm')
+        if confirm and not self.confirm_prompt(title, confirm):
+            return
+        try:
+            command = shlex.split(cmd)
+        except ValueError:
+            PyUiLogger.get_logger().error(f"Bad actionCmd: {cmd}")
+            return
+        if command:
+            # PyUI shows the command's messages while it runs; run it plainly if it can't.
+            if script_app.run_command(command) is None:
+                try:
+                    subprocess.run(command, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                except (OSError, subprocess.SubprocessError) as e:
+                    PyUiLogger.get_logger().error(f"Command failed: {cmd} -> {type(e).__name__}")
+        self.clear_option_cmd_cache()
+
+    def sub_menu_entry(self, category, name, option):
+        """The row that opens an option's "subMenu", or None when it has none or it is hidden.
+
+        "subMenu": {"display", "description", "devices", "visibleCmd" as for any option;
+        "showWhen": the parent value(s) it shows for (a string or a list; always, if absent);
+        "options": the nested options, any kind a category holds, nesting included}."""
+        sub_menu = option.get('subMenu')
+        if not isinstance(sub_menu, dict) or not Device.supports_device(sub_menu.get('devices')):
+            return None
+        show_when = sub_menu.get('showWhen')
+        if show_when is not None:
+            values = show_when if isinstance(show_when, list) else [show_when]
+            if CfwSystemConfig.get_selected_value(category, name) not in values:
+                return None
+        if not self.option_visible(sub_menu):
+            return None
+        title = Language.menu_option_display(sub_menu.get('display'))
+        path = CfwSystemConfig.option_path(name)
+        return GridOrListEntry(
+            primary_text=title,
+            description=self.replace_dynamic_text_in_description(
+                Language.menu_option_description(sub_menu.get('description'))),
+            value=lambda input_value: self.open_sub_menu(input_value, category, path, title)
+        )
+
+    def open_sub_menu(self, input_value, category, path, title):
+        if ControllerInput.A != input_value:
+            return
+        from menus.settings.cfw_system_sub_menu import CfwSystemSubMenu  # it subclasses this
+        CfwSystemSubMenu(category, path, title).show_menu()
+        # What ran in there may change what this menu's commands print.
+        self.clear_option_cmd_cache()
 
     def theme_overrides(self, file_name):
         theme_path = Theme.get_theme_path()

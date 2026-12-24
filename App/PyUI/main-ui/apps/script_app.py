@@ -30,37 +30,54 @@ HOSTED_ENV = "PYUI_HOSTS_MESSAGES"
 
 def run(folder, launch, *args):
     """Run a script with its arguments and show its messages. False if PyUI can't host it."""
-    logger = PyUiLogger.get_logger()
     runner = PyUiConfig.get_launch_in_pyui_cmd()
-    port = PyUiConfig.get_realtime_message_port()
-    if not runner or not port or not os.path.isfile(runner):
+    if not runner or not os.path.isfile(runner):
         return False
+    if _host(["/bin/sh", runner, folder, launch, *args], launch) is None:
+        return False
+    # A trigger left for PyUI's next start (Game Nursery's box art): that start is now.
+    from menus.main_menu import MainMenu  # here: the main menu imports the Apps menu
+    MainMenu.check_for_boxart_resizing()
+    return True
+
+
+def run_command(command):
+    """Run a command (a list of arguments) and show its messages, without the CFW's app
+    runner: for a settings action (a menu option's "actionCmd"), not an app, so no activity
+    tracking. Its exit status, or None if PyUI can't host it."""
+    return _host(command, command[0])
+
+
+def _host(command, name):
+    """Run command with PyUI listening on the message port. Its exit status, or None if the
+    port isn't configured or another writer holds it."""
+    logger = PyUiLogger.get_logger()
+    port = PyUiConfig.get_realtime_message_port()
+    if not port:
+        return None
     listener = RealtimeMessageNetworkListener(port, hosted=True)
     try:
         listener.bind()
     except OSError:
         # A message writer from elsewhere holds the socket: leave the script to principal.sh.
-        logger.warning(f"Message socket {port} is taken; running {launch} after PyUI exits")
+        logger.warning(f"Message socket {port} is taken; not running {name} inside PyUI")
         listener.stop()
-        return False
+        return None
 
     env = _launcher_environment()
     env[HOSTED_ENV] = "1"
     process = subprocess.Popen(
-        ["/bin/sh", runner, folder, launch, *args], env=env,
+        command, env=env,
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    logger.info(f"Running {launch} inside PyUI (pid {process.pid})")
+    logger.info(f"Running {name} inside PyUI (pid {process.pid})")
     try:
         listener.start(until=lambda: process.poll() is not None)
     finally:
         status = process.wait()
-        logger.info(f"{launch} exited with status {status}")
+        logger.info(f"{name} exited with status {status}")
         # Presses the script read itself (prompts, option lists) must not reach the menu.
         Controller.clear_input_queue()
-    # A trigger left for PyUI's next start (Game Nursery's box art): that start is now.
-    from menus.main_menu import MainMenu  # here: the main menu imports the Apps menu
-    MainMenu.check_for_boxart_resizing()
-    return True
+    return status
 
 
 def _launcher_environment():
