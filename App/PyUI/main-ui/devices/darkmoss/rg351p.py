@@ -342,7 +342,7 @@ class RG351P(V10):
 
     PAD_NAME = "OpenSimHardware OSH PB Controller"
 
-    # spruce's pad proxy (spruce/scripts/platform/darkmoss/rg351p_padproxy.py)
+    # The CFW's pad proxy for this device
     # mirrors the pad into a virtual device with this phys, which survives the
     # pad's re-enumeration on every wake; the real pad is grabbed meanwhile.
     PROXY_PHYS = "rg351p-padproxy"
