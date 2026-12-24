@@ -221,9 +221,6 @@ class DesktopDevice(DeviceCommon):
     def is_wifi_enabled(self):
         return False
 
-    def get_wpa_supplicant_conf_path(self):
-        return None
-
     def get_mac_address(self, iface="wlan0"):
         return Language.label("aboutUnknown", "Unknown")
 

@@ -363,9 +363,6 @@ class MuosDevice(DeviceCommon):
         #TODO, where does it store this?
         return None
 
-    def get_wpa_supplicant_conf_path(self):
-        return None
-
     def supports_brightness_calibration(self):
         return False
 

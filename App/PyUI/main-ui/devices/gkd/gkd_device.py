@@ -145,9 +145,6 @@ class GKDDevice(DeviceCommon):
             PyUiLogger.get_logger().error(f"An error occurred {e}")
             return WiFiConnectionQualityInfo(noise_level=0, signal_level=-200, link_quality=0)
 
-    def get_wpa_supplicant_conf_path(self):
-        return None
-
     def start_wifi_services(self):
         pass
 
