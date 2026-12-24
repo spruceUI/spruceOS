@@ -17,7 +17,7 @@ class PendingAwardsMenu(settings_menu.SettingsMenu):
 
     @staticmethod
     def load_awards():
-        out = RaproxyCli.run("pending-awards") or ""
+        out = RaproxyCli().run("pending-awards") or ""
         awards = []
         for line in out.strip().splitlines():
             parts = [p.strip() for p in re.sub(r"^\d+\.\s*", "", line).split(" | ")]

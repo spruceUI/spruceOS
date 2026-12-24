@@ -79,7 +79,7 @@ class GameSystemSelectMenuPopup:
             BoxArtScraper().download_boxart_batch(game_system.system_name, rom_image_list)
 
     def system_kept_offline(self, game_system : GameSystem):
-        return all(RaproxyCli.is_watched(path) for path in game_system.folder_paths)
+        return all(RaproxyCli().is_watched(path) for path in game_system.folder_paths)
 
     def toggle_system_offline(self, input_value, game_system : GameSystem):
         if ControllerInput.A != input_value:
@@ -87,11 +87,11 @@ class GameSystemSelectMenuPopup:
         title = Language.label("keepSystemOffline", "Keep system offline")
         if self.system_kept_offline(game_system):
             for path in game_system.folder_paths:
-                RaproxyCli.unwatch_folder(path)
+                RaproxyCli().unwatch_folder(path)
         else:
             for path in game_system.folder_paths:
-                if not RaproxyCli.is_watched(path):
-                    RaproxyCli.watch_folder(path, title)
+                if not RaproxyCli().is_watched(path):
+                    RaproxyCli().watch_folder(path, title)
 
     def run_popup_menu_selection(self, game_system : GameSystem):
         popup_options = []
@@ -174,7 +174,7 @@ class GameSystemSelectMenuPopup:
             value=lambda input_value, game_system=game_system : self.download_boxart(input_value, game_system)
         ))
 
-        if RaproxyCli.enabled() and not RaproxyCli.is_watched(Device.get_device().get_roms_dir()):
+        if RaproxyCli().enabled() and not RaproxyCli().is_watched(Device.get_device().get_roms_dir()):
             state = Language.menu_option_value("True" if self.system_kept_offline(game_system) else "False")
             popup_options.append(GridOrListEntry(
                 primary_text=Language.label("keepSystemOfflineState", "Keep offline: {state}").replace("{state}", state),

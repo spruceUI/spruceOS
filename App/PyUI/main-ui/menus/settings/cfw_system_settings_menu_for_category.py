@@ -25,7 +25,7 @@ class CfwSystemSettingsMenuForCategory(settings_menu.SettingsMenu):
             CheevosCacheMenu().show_menu()
 
     def show_cheevos_cache(self):
-        return self.category == self.RETROACHIEVEMENTS and RaproxyCli.enabled()
+        return self.category == self.RETROACHIEVEMENTS and RaproxyCli().enabled()
 
     def launch_pending_awards(self, input_value):
         if ControllerInput.A == input_value:
@@ -37,12 +37,12 @@ class CfwSystemSettingsMenuForCategory(settings_menu.SettingsMenu):
     def toggle_library(self, input_value):
         if input_value not in (ControllerInput.A, ControllerInput.DPAD_LEFT, ControllerInput.DPAD_RIGHT):
             return
-        RaproxyCli.toggle_watch(self.library_path(), Language.label("keepLibraryOffline", "Keep library offline"))
+        RaproxyCli().toggle_watch(self.library_path(), Language.label("keepLibraryOffline", "Keep library offline"))
 
     def cache_recently_played(self, input_value):
         if ControllerInput.A != input_value:
             return
-        message = RaproxyCli.run_smart_cache(
+        message = RaproxyCli().run_smart_cache(
             Language.label("cacheRecentCheevos", "Cache recently played games"))
         if message:
             Display.display_message(message, duration_ms=2500)
@@ -62,7 +62,7 @@ class CfwSystemSettingsMenuForCategory(settings_menu.SettingsMenu):
         option_list = self.build_options_list_from_config_menu_options(self.category)
 
         if self.show_cheevos_cache():
-            library_on = RaproxyCli.is_watched(self.library_path())
+            library_on = RaproxyCli().is_watched(self.library_path())
             option_list.append(self.cheevos_entry(
                 Language.label("cachedCheevosGames", "Cached Games"), self.launch_cheevos_cache))
             option_list.append(self.cheevos_entry(
