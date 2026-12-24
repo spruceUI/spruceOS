@@ -14,10 +14,6 @@ from controller.key_state import KeyState
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from utils.logger import PyUiLogger
 
-# Constants for Linux input
-KEY_PRESS = 1
-KEY_RELEASE = 0
-KEY_REPEAT = 2
 
 class KeyMappingProvider:
     def get_mapped_events(self, key_event):
@@ -168,7 +164,6 @@ class KeyWatcherController(ControllerInterface):
 
         event = struct.unpack(self.event_format, buf)
         return event
-
 
 
     def poll_keyboard(self):
@@ -333,3 +328,10 @@ class KeyWatcherController(ControllerInterface):
 
     def force_refresh(self):
         pass
+
+    # Constants for Linux input
+    KEY_PRESS = 1
+
+    KEY_RELEASE = 0
+
+    KEY_REPEAT = 2

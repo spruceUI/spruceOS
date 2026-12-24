@@ -308,7 +308,7 @@ class KeyWatcherTest(unittest.TestCase):
     def watcher(self, events):
         watcher = object.__new__(KeyWatcher)
         watcher.event_path, watcher.held_keys, watcher.repeat_interval, watcher.fd = "/dev/input/event0", {}, 0.2, 5
-        data = [struct.pack(key_watcher.EVENT_FORMAT, 0, 0, *event) for event in events]
+        data = [struct.pack(key_watcher.KeyWatcher.EVENT_FORMAT, 0, 0, *event) for event in events]
         patches = (mock.patch.object(key_watcher.select, "select", lambda r, w, x, t: (r, [], [])),
                    mock.patch.object(os, "read", lambda fd, n: data.pop(0)))
         for patcher in patches:
@@ -317,12 +317,12 @@ class KeyWatcherTest(unittest.TestCase):
         return watcher
 
     def test_constants(self):
-        self.assertEqual(key_watcher.EVENT_FORMAT, "llHHI")
-        self.assertEqual(key_watcher.EVENT_SIZE, struct.calcsize("llHHI"))
-        self.assertEqual((key_watcher.EV_KEY, key_watcher.KEY_PRESS, key_watcher.KEY_RELEASE, key_watcher.KEY_REPEAT),
+        self.assertEqual(key_watcher.KeyWatcher.EVENT_FORMAT, "llHHI")
+        self.assertEqual(key_watcher.KeyWatcher.EVENT_SIZE, struct.calcsize("llHHI"))
+        self.assertEqual((key_watcher.KeyWatcher.EV_KEY, key_watcher.KeyWatcher.KEY_PRESS, key_watcher.KeyWatcher.KEY_RELEASE, key_watcher.KeyWatcher.KEY_REPEAT),
                          (1, 1, 0, 2))
-        self.assertEqual((key_watcher_controller.KEY_PRESS, key_watcher_controller.KEY_RELEASE,
-                          key_watcher_controller.KEY_REPEAT), (1, 0, 2))
+        self.assertEqual((key_watcher_controller.KeyWatcherController.KEY_PRESS, key_watcher_controller.KeyWatcherController.KEY_RELEASE,
+                          key_watcher_controller.KeyWatcherController.KEY_REPEAT), (1, 0, 2))
 
     def test_reads_presses_repeats_and_releases(self):
         watcher = self.watcher([(1, 115, 1), (1, 115, 2), (1, 115, 0), (3, 0, 5)])
@@ -342,12 +342,12 @@ class KeyWatcherTest(unittest.TestCase):
 
 class TouchWatcherTest(unittest.TestCase):
     def test_constants(self):
-        self.assertEqual((touch_watcher.EV_SYN, touch_watcher.EV_KEY, touch_watcher.EV_ABS), (0, 1, 3))
-        self.assertEqual((touch_watcher.BTN_TOUCH, touch_watcher.ABS_MT_SLOT, touch_watcher.ABS_MT_POSITION_X,
-                          touch_watcher.ABS_MT_POSITION_Y, touch_watcher.ABS_MT_TRACKING_ID), (0x14a, 0x2f, 0x35, 0x36, 0x39))
-        self.assertEqual((touch_watcher.ABS_X, touch_watcher.ABS_Y, touch_watcher.SYN_REPORT), (0, 1, 0))
-        self.assertEqual((touch_watcher.TAP_MAX_MOVE_PX, touch_watcher.SWIPE_STEP_PX, touch_watcher.MENU_LONG_PRESS_MAX_MOVE_PX,
-                          touch_watcher.DOUBLE_TAP_MAX_DISTANCE_PX, touch_watcher.EDGE_SCROLL_MIN_MARGIN_PX), (24, 90, 48, 48, 24))
+        self.assertEqual((touch_watcher.TouchWatcher.EV_SYN, touch_watcher.TouchWatcher.EV_KEY, touch_watcher.TouchWatcher.EV_ABS), (0, 1, 3))
+        self.assertEqual((touch_watcher.TouchWatcher.BTN_TOUCH, touch_watcher.TouchWatcher.ABS_MT_SLOT, touch_watcher.TouchWatcher.ABS_MT_POSITION_X,
+                          touch_watcher.TouchWatcher.ABS_MT_POSITION_Y, touch_watcher.TouchWatcher.ABS_MT_TRACKING_ID), (0x14a, 0x2f, 0x35, 0x36, 0x39))
+        self.assertEqual((touch_watcher.TouchWatcher.ABS_X, touch_watcher.TouchWatcher.ABS_Y, touch_watcher.TouchWatcher.SYN_REPORT), (0, 1, 0))
+        self.assertEqual((touch_watcher.TouchWatcher.TAP_MAX_MOVE_PX, touch_watcher.TouchWatcher.SWIPE_STEP_PX, touch_watcher.TouchWatcher.MENU_LONG_PRESS_MAX_MOVE_PX,
+                          touch_watcher.TouchWatcher.DOUBLE_TAP_MAX_DISTANCE_PX, touch_watcher.TouchWatcher.EDGE_SCROLL_MIN_MARGIN_PX), (24, 90, 48, 48, 24))
 
 
 class MappingProviderTest(unittest.TestCase):
