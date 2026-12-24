@@ -10,7 +10,7 @@ from display.on_screen_keyboard import OnScreenKeyboard
 from games.utils.box_art_resizer import BoxArtResizer
 from menus.games.collections.collections_management_menu import CollectionsManagementMenu
 from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
-from menus.games.utils import cheevos_progress
+from menus.games.utils.cheevos_progress import CheevosProgress
 from menus.games.manual_menu_flow import ManualMenuFlow
 from menus.games.utils.custom_gameswitcher_list_manager import CustomGameSwitcherListManager
 from menus.games.utils.favorites_manager import FavoritesManager
@@ -293,11 +293,11 @@ class GameSelectMenuPopup:
                         value=lambda input_value, rom_info=rom_info: manual_flow.delete(input_value)
                     ))
 
-        if not os.path.isdir(rom_info.rom_file_path) and cheevos_progress.available():
+        if not os.path.isdir(rom_info.rom_file_path) and CheevosProgress.available():
             popup_options.append(GridOrListEntry(
                 primary_text=Language.label("viewAchievementProgress", "View achievement progress"),
                 value=lambda input_value, rom_info=rom_info: (
-                    cheevos_progress.show_progress(rom_info) if input_value == ControllerInput.A else None
+                    CheevosProgress.show_progress(rom_info) if input_value == ControllerInput.A else None
                 )
             ))
 
