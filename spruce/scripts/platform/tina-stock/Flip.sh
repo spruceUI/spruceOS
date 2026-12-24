@@ -13,6 +13,7 @@
 . "/mnt/SDCARD/spruce/scripts/retroarch_utils.sh"
 . "/mnt/SDCARD/spruce/scripts/platform/utils/sleep_functions.sh"
 . "/mnt/SDCARD/spruce/scripts/platform/utils/usb_wifi_dongle.sh"
+. "/mnt/SDCARD/spruce/scripts/platform/utils/miyoo/miyoo_lcd_frequency.sh"
 
 get_config_path() {
     echo "/mnt/SDCARD/Saves/flip-system.json"
@@ -228,6 +229,7 @@ device_enter_sleep() {
 
 device_exit_sleep() {
     fix_sleep_sound_bug
+    flip_apply_lcd_frequency
     echo 0 >"$WAKE_ALARM_PATH" 2>/dev/null
     # A dongle that was the radio gets a bounded wait to re-enumerate, then the
     # system json decides whether WiFi comes back (the boot path's rule).
@@ -457,6 +459,7 @@ device_init() {
     [ -n "$SPRUCE_BOOT_SESSION" ] || killall runmiyoo.sh
     /mnt/SDCARD/spruce/flip/bind-new-libmali.sh
 
+    flip_apply_lcd_frequency
 }
 
 set_event_arg_for_idlemon() {
@@ -696,6 +699,44 @@ _map_backlight_to_system_value() {
     esac
 }
 
+device_lcd_frequency_options() {
+    lcd_freq_options MIYOO_FLIP
+}
+
+# apply_lcd_frequency <hz> <level 0-10>, run by PyUI's set-lcd-frequency.sh. A non-default
+# frequency writes period, brightness re-ranged for it, period again (the order stock firmware
+# uses); 0 (or one not in the table) writes the default period and the normal brightness.
+apply_lcd_frequency() {
+    _alf_hz="$1"
+    _alf_raw=$(lcd_freq_raw MIYOO_FLIP "$_alf_hz" "$2")
+    [ -n "$_alf_raw" ] || _alf_hz=0
+    lcd_freq_write_period MIYOO_FLIP "$_alf_hz"
+    if [ -n "$_alf_raw" ]; then
+        echo "$_alf_raw" > "$DEVICE_BACKLIGHT_PATH"
+        lcd_freq_write_period MIYOO_FLIP "$_alf_hz"
+    else
+        _map_backlight_to_system_value "$2" > "$DEVICE_BACKLIGHT_PATH"
+    fi
+}
+
+# Boot and wake: reapply a non-default LCD frequency. Default: does nothing.
+flip_apply_lcd_frequency() {
+    _lcd_hz=$(lcd_freq_hz MIYOO_FLIP)
+    [ -n "$_lcd_hz" ] || return 0
+    apply_lcd_frequency "$_lcd_hz" "$(get_pyui_config_value '.backlight' 5)"
+}
+
+# dim_screen hook: below the active frequency's floor the panel is dark, so fade from
+# level 4 to just under level 0 at that frequency, over the default fade's ~3 s (59 x 50 ms).
+# Echoes nothing at Default, which keeps the generic fade.
+device_dim_screen_range() {
+    _dim_hz=$(lcd_freq_hz MIYOO_FLIP)
+    [ -n "$_dim_hz" ] || return 0
+    _dim_start=$(lcd_freq_raw MIYOO_FLIP "$_dim_hz" 4)
+    _dim_end=$(($(lcd_freq_raw MIYOO_FLIP "$_dim_hz" 0) - 1))
+    echo "$_dim_start $_dim_end 0.$(printf '%03d' $((2950 / (_dim_start - _dim_end))))"
+}
+
 device_contrast_down() {
     _contrast_level=$(get_pyui_config_value ".contrast" 10)
     if [ "$_contrast_level" -ge 2 ]; then
@@ -724,8 +765,15 @@ device_backlight_down() {
 
     if [ "$_backlight_level" -gt 0 ] ; then
         _backlight_level=$((_backlight_level-1))
-        _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
+        _lcd_hz=$(lcd_freq_hz MIYOO_FLIP)
+        if [ -n "$_lcd_hz" ]; then
+            _system_backlight_level=$(lcd_freq_raw MIYOO_FLIP "$_lcd_hz" "$_backlight_level")
+        else
+            _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
+        fi
         echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
+        # stock firmware writes the period again after the brightness
+        [ -n "$_lcd_hz" ] && lcd_freq_write_period MIYOO_FLIP "$_lcd_hz"
         jq ".backlight = $_backlight_level" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
 
     elif [ "$extended_brightness" = "True" ]; then   ### also, brightness is <= 0 from failing previous condition
@@ -746,8 +794,15 @@ device_backlight_up() {
 
     if [ "$_backlight_level" -lt 10 ] ; then
         _backlight_level=$((_backlight_level+1))
-        _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
+        _lcd_hz=$(lcd_freq_hz MIYOO_FLIP)
+        if [ -n "$_lcd_hz" ]; then
+            _system_backlight_level=$(lcd_freq_raw MIYOO_FLIP "$_lcd_hz" "$_backlight_level")
+        else
+            _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
+        fi
         echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
+        # stock firmware writes the period again after the brightness
+        [ -n "$_lcd_hz" ] && lcd_freq_write_period MIYOO_FLIP "$_lcd_hz"
         jq ".backlight = $_backlight_level" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
     fi
 }

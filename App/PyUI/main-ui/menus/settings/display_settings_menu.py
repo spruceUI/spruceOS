@@ -2,6 +2,7 @@
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from menus.settings import settings_menu
+from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from views.grid_or_list_entry import GridOrListEntry
 
 
@@ -35,6 +36,22 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
         elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
             Device.get_device().raise_lumination()
     
+    def lcd_frequency_adjust(self, input: ControllerInput):
+        device = Device.get_device()
+        options = device.lcd_frequency_options()
+        if not options:
+            return
+        current = device.lcd_frequency()
+        index = ListOfOptionsSelectionMenu.pick_or_cycle(input, options, options.index(current) if current in options else None,
+                                                         Language.get("lcdFrequency", "LCD Frequency"), self.lcd_frequency_label)
+        if index is not None:
+            device.set_lcd_frequency(options[index])
+
+    def lcd_frequency_label(self, hz):
+        if hz == 0:
+            return Language.get("lcdFrequencyDefault", "Default")
+        return f"{hz / 1000:g} kHz"
+
     def hue_adjust(self, input: ControllerInput):
         if(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
             Device.get_device().lower_hue()
@@ -74,6 +91,22 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
                         value=self.lumination_adjust
                     )
             )
+
+        if(Device.get_device().supports_lcd_frequency()):
+            current_lcd_frequency = Device.get_device().lcd_frequency()
+            if current_lcd_frequency not in Device.get_device().lcd_frequency_options():
+                current_lcd_frequency = 0
+            option_list.append(
+                    GridOrListEntry(
+                            primary_text=Language.get("lcdFrequency", "LCD Frequency"),
+                            value_text="<    " + self.lcd_frequency_label(current_lcd_frequency) + "    >",
+                            image_path=None,
+                            image_path_selected=None,
+                            description=Language.get("lcdFrequencyDesc", "Higher reduces flicker; low levels are raised to stay visible"),
+                            icon=None,
+                            value=self.lcd_frequency_adjust
+                        )
+                )
 
         if(Device.get_device().supports_brightness_calibration()):
             option_list.append(

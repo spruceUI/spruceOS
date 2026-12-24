@@ -210,6 +210,8 @@ class MiyooFlip(MiyooDevice):
 
     def _set_lumination_to_config(self):
         level = max(0, min(10, int(self.system_config.backlight)))
+        if self._apply_lcd_frequency_backlight(level):
+            return
         with open("/sys/class/backlight/backlight/brightness", "w") as f:
             f.write(str(self.BACKLIGHT_TABLE[level]))
     
