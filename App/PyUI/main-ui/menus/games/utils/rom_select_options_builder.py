@@ -20,7 +20,7 @@ from themes.theme import Theme
 from menus.language.language import Language
 from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
-from utils.time_logger import log_timing
+from utils.time_logger import TimeLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.rom_grid_or_list_entry import RomGridOrListEntry
 
@@ -330,11 +330,11 @@ class RomSelectOptionsBuilder:
 
     def build_rom_list(self, game_system,filter: Callable[[str, str, str], bool] = lambda a,b,c: True, subfolder = None,
                        prefer_savestate_screenshot: bool = False) -> list[GridOrListEntry]:
-        with log_timing("self.rom_utils.get_roms", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("self.rom_utils.get_roms", PyUiLogger.get_logger()):    
             # Get valid files and folders once
             valid_files, valid_folders = self.rom_utils.get_roms(game_system, subfolder)
 
-        with log_timing("build_rom_list", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("build_rom_list", PyUiLogger.get_logger()):    
             file_rom_list = []
             folder_rom_list = []
             miyoo_game_list = self.get_game_list(game_system.folder_name)

@@ -51,6 +51,11 @@ class too, as class attributes.
 **The only exceptions are the entry points `main-ui/mainui.py` and `main-ui/desktop.py`.**
 Rule 3 does not apply to them; the other rules do.
 
+Apps outside PyUI import some PyUI names directly (for example
+`devices.device_factory.initialize_device`). When a function they import moves into a class,
+keep a one-line module-level alias to it (`initialize_device = DeviceFactory.initialize_device`)
+with a comment naming who needs it. PyUI's own code uses the class.
+
 Wrong:
 ```python
 SOCKET = "/tmp/tailscaled.sock"

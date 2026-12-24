@@ -20,7 +20,7 @@ from utils.logger import PyUiLogger
 import ctypes
 
 from utils.py_ui_config import PyUiConfig
-from utils.time_logger import log_timing
+from utils.time_logger import TimeLogger
 from utils import shutdown
 
 @dataclass
@@ -157,7 +157,7 @@ class Display:
     def init(cls):
         cls._init_display()
         #Outside init_fonts as it should only ever be called once
-        with log_timing("sdl2.sdlttf.TTF_Init()", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("sdl2.sdlttf.TTF_Init()", PyUiLogger.get_logger()):    
             if sdl2.sdlttf.TTF_Init() == -1:
                 raise RuntimeError("Failed to initialize SDL_ttf")
             cls.init_fonts()
@@ -171,7 +171,7 @@ class Display:
             cls._glyph_supports_32bit = False
 
 
-        with log_timing("sdl2 create render canvas", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("sdl2 create render canvas", PyUiLogger.get_logger()):    
             cls.render_canvas = sdl2.SDL_CreateTexture(
                 cls.renderer.renderer,
                 sdl2.SDL_PIXELFORMAT_ARGB1555,
@@ -181,10 +181,10 @@ class Display:
             )
             cls.log_sdl_error_if_any()
 
-        with log_timing("sdl2.SDL_SetRenderTarget", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("sdl2.SDL_SetRenderTarget", PyUiLogger.get_logger()):    
             sdl2.SDL_SetRenderTarget(cls.renderer.renderer, cls.render_canvas)
             cls.log_sdl_error_if_any()
-        with log_timing("sdl2.SDL_SetRenderDrawBlendMode", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("sdl2.SDL_SetRenderDrawBlendMode", PyUiLogger.get_logger()):    
             sdl2.SDL_SetRenderDrawBlendMode(cls.renderer.renderer, sdl2.SDL_BLENDMODE_BLEND)
             cls.log_sdl_error_if_any()
 
@@ -198,10 +198,10 @@ class Display:
             cls.supported_formats = set(info.texture_formats[:info.num_texture_formats])
 
 
-        with log_timing("restore_bg", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("restore_bg", PyUiLogger.get_logger()):    
             cls.restore_bg()
 
-        with log_timing("clear", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("clear", PyUiLogger.get_logger()):    
             cls.clear("", force_top_and_bottom_bar=True)    
 
         if(False):
@@ -279,7 +279,7 @@ class Display:
 
     @classmethod
     def _init_display(cls):
-        with log_timing(f"SDL video/events initialization ({sdl_backend.get_backend_name()})", PyUiLogger.get_logger()):
+        with TimeLogger.log_timing(f"SDL video/events initialization ({sdl_backend.get_backend_name()})", PyUiLogger.get_logger()):
             sdl_backend.init()
 
         # After SDL initialization, never before: SDL_Init calls
@@ -292,7 +292,7 @@ class Display:
             )
             PyUiLogger.get_logger().info("Requesting an OpenGL ES EGL config")
 
-        with log_timing("sdl2.SDL_DisplayMode", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("sdl2.SDL_DisplayMode", PyUiLogger.get_logger()):    
             display_mode = sdl2.SDL_DisplayMode()
             if sdl2.SDL_GetCurrentDisplayMode(0, display_mode) != 0:
                 PyUiLogger.get_logger().error("Failed to get display mode, using fallback 640x480")
@@ -301,12 +301,12 @@ class Display:
                 width, height = display_mode.w, display_mode.h
                 #PyUiLogger.get_logger().info(f"Display size: {width}x{height}")
 
-        with log_timing("SDL window", PyUiLogger.get_logger()):
+        with TimeLogger.log_timing("SDL window", PyUiLogger.get_logger()):
             cls.window = Device.get_device().create_window(width, height)
             cls.window.show()
 
 
-        with log_timing("SDL renderer", PyUiLogger.get_logger()):
+        with TimeLogger.log_timing("SDL renderer", PyUiLogger.get_logger()):
             sdl2.SDL_SetHint(sdl2.SDL_HINT_RENDER_SCALE_QUALITY, b"2")
             cls.renderer = sdl_backend.Renderer(cls.window, flags=sdl2.SDL_RENDERER_ACCELERATED)
 

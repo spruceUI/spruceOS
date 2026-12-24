@@ -7,7 +7,7 @@ import subprocess
 import sys
 import threading
 from devices.device import Device
-from devices.device_factory import initialize_device
+from devices.device_factory import DeviceFactory, initialize_device  # noqa: F401  (apps import mainui.initialize_device)
 from devices.miyoo.user_config import UserConfig
 from menus.app.hidden_apps_manager import AppsManager
 from menus.games.utils.collections_manager import CollectionsManager
@@ -26,7 +26,7 @@ from utils.config_copier import ConfigCopier
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from utils.py_ui_state import PyUiState
-from utils.time_logger import log_timing
+from utils.time_logger import TimeLogger
 from utils import audio_reopen_signal, shutdown
 
 
@@ -195,9 +195,9 @@ def main():
 
     #log_renderer_info()
 
-    with log_timing("Entire Startup initialization", PyUiLogger.get_logger()):    
+    with TimeLogger.log_timing("Entire Startup initialization", PyUiLogger.get_logger()):    
 
-        with log_timing("Config initialization", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("Config initialization", PyUiLogger.get_logger()):    
             verify_config_exists(args.pyUiConfig)
             PyUiConfig.init(args.pyUiConfig)
             UserConfig.reload_config()
@@ -215,8 +215,8 @@ def main():
             # Before the slow part of startup, so a power-off during it still gets the farewell.
             shutdown.listen()
 
-        with log_timing("Device initialization", PyUiLogger.get_logger()):
-            initialize_device(args.device, main_ui_mode)
+        with TimeLogger.log_timing("Device initialization", PyUiLogger.get_logger()):
+            DeviceFactory.initialize_device(args.device, main_ui_mode)
 
         # TZ only lives in the environment, so the saved zone has to be put back
         # every launch. Do it before anything reads the clock, and before any
@@ -237,18 +237,18 @@ def main():
             warm_wifi_status()
 
         defer_audio = main_ui_mode and Device.get_device().defer_startup_audio()
-        with log_timing("Theme initialization", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("Theme initialization", PyUiLogger.get_logger()):    
             Theme.init(
                 selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height(),
                 setup_audio=not defer_audio,
             )
 
-        with log_timing("Display initialization", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("Display initialization", PyUiLogger.get_logger()):    
             Display.init()
         if defer_audio:
             # Let the worker open audio while the menu draws, after SDL video is ready.
             Theme.init_audio(queue_click=True)
-        with log_timing("Display Present", PyUiLogger.get_logger()):    
+        with TimeLogger.log_timing("Display Present", PyUiLogger.get_logger()):    
             Display.present()
         
         #2nd init is just to allow scaling if needed
