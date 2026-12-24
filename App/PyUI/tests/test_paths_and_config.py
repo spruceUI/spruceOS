@@ -17,10 +17,8 @@ from apps.muos.muos_app_config import MuosAppConfig
 from apps.muos.muos_app_finder import MuosAppFinder
 from controller.controller_inputs import ControllerInput
 from devices.miyoo.device_user_config import DeviceUserConfig
-from games.utils.device_specific import miyoo_trim_game_system_utils
 from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.device_specific.muos_game_system_utils import MuosGameSystemUtils
-from menus.games import file_based_game_system_config
 from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from menus.settings import time_settings_menu
 from menus.settings.time_settings_menu import TimeSettingsMenu
@@ -102,26 +100,57 @@ class SharedSystemConfigTest(unittest.TestCase):
 
 
 class GameSystemFoldersTest(unittest.TestCase):
+    """The Device supplies the ROM and emulator folders; the game system utilities use them."""
+
+    @staticmethod
+    def device(cls=None):
+        from devices.device_common import DeviceCommon
+        concrete = type("ConcreteDevice", (cls or DeviceCommon,), {})
+        concrete.__abstractmethods__ = frozenset()
+        return object.__new__(concrete)
+
     def exists(self, *present):
-        real = os.path.exists
-        return lambda path: path in present or (not str(path).startswith(("/mnt/", "/media/")) and real(path))
+        return lambda path: path in present
 
-    def miyoo_trim_utils(self, present):
-        with mock.patch.object(miyoo_trim_game_system_utils.os.path, "exists", self.exists(*present)):
-            return MiyooTrimGameSystemUtils()
+    def test_emulator_folder_is_emu_then_emus(self):
+        device = self.device()
+        with mock.patch("devices.device_common.os.path.exists", self.exists("/mnt/SDCARD/Emu/")):
+            self.assertEqual(device.get_emu_dir(), "/mnt/SDCARD/Emu/")
+        with mock.patch("devices.device_common.os.path.exists", self.exists()):
+            self.assertEqual(device.get_emu_dir(), "/mnt/SDCARD/Emus/")
 
-    def test_miyoo_trim_folders(self):
-        utils = self.miyoo_trim_utils({"/mnt/SDCARD/Emu/"})
-        self.assertEqual((utils.roms_paths, utils.emu_path), (["/mnt/SDCARD/Roms/"], "/mnt/SDCARD/Emu/"))
+    def test_a_systems_emulator_folder(self):
+        device = self.device()
+        emu_gb = os.path.join("/mnt/SDCARD/Emu/", "GB")
+        emus_gb = os.path.join("/mnt/SDCARD/Emus/", "GB")
+        with mock.patch("devices.device_common.os.path.exists", self.exists(emu_gb)):
+            self.assertEqual(device.get_emu_folder_for("GB"), emu_gb)
+        with mock.patch("devices.device_common.os.path.exists", self.exists()):
+            self.assertEqual(device.get_emu_folder_for("GB"), emus_gb)
 
-    def test_miyoo_trim_folders_with_emus_and_a_second_card(self):
-        utils = self.miyoo_trim_utils({"/media/sdcard1/Roms/"})
-        self.assertEqual(utils.roms_paths, ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"])
-        self.assertEqual(utils.emu_path, "/mnt/SDCARD/Emus/")
+    def test_card_and_second_card_roms(self):
+        device = self.device()
+        with mock.patch("devices.device_common.os.path.isdir", lambda p: p == "/media/sdcard1/Roms/"), \
+                mock.patch("devices.device_common.os.path.exists", self.exists("/mnt/SDCARD/Emu/")):
+            utils = device.create_game_system_utils()
+        self.assertEqual((utils.roms_paths, utils.emu_path),
+                         (["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"], "/mnt/SDCARD/Emu/"))
+        with mock.patch("devices.device_common.os.path.isdir", lambda p: False), \
+                mock.patch("devices.device_common.os.path.exists", self.exists()):
+            utils = device.create_game_system_utils()
+        self.assertEqual((utils.roms_paths, utils.emu_path), (["/mnt/SDCARD/Roms/"], "/mnt/SDCARD/Emus/"))
+
+    def test_utilities_use_the_folders_given(self):
+        utils = MiyooTrimGameSystemUtils(("/a/Roms/", "/b/Roms/"), "/a/Emu/")
+        self.assertEqual((utils.roms_paths, utils.emu_path), (["/a/Roms/", "/b/Roms/"], "/a/Emu/"))
+        utils = MuosGameSystemUtils(["GB"], "/r/", "/e/")
+        self.assertEqual((utils.roms_path, utils.emu_path, utils.muos_systems), ("/r/", "/e/", ["GB"]))
 
     def test_muos_folders(self):
-        utils = MuosGameSystemUtils(["GB"])
-        self.assertEqual((utils.roms_path, utils.emu_path, utils.muos_systems), ("/mnt/union/ROMS/", "/mnt/SDCARD/Emu/", ["GB"]))
+        from devices.muos.muos_device import MuosDevice
+        device = self.device(MuosDevice)
+        self.assertEqual(device.get_roms_dir(), "/mnt/union/ROMS/")
+        self.assertEqual(device.EMU_DIRS[0], "/mnt/SDCARD/Emu/")
 
     def test_file_based_config_reads_the_given_folder(self):
         folder = TestSupport.temp_dir(self) / "GB"
@@ -129,14 +158,11 @@ class GameSystemFoldersTest(unittest.TestCase):
         config = FileBasedGameSystemConfig("GB", str(folder))
         self.assertEqual((config.get_emu_folder(), config.get_icon()), (str(folder), "gb.png"))
 
-    def default_emu_folder(self, present):
-        with mock.patch.object(file_based_game_system_config.os.path, "exists", lambda path: path in present), \
-                mock.patch.object(FileBasedGameSystemConfig, "reload_config"):
-            return FileBasedGameSystemConfig("GB").get_emu_folder()
-
-    def test_file_based_config_default_folder(self):
-        self.assertEqual(self.default_emu_folder({"/mnt/SDCARD/Emu/GB"}), "/mnt/SDCARD/Emu/GB")
-        self.assertEqual(self.default_emu_folder(set()), "/mnt/SDCARD/Emus/GB")
+    def test_file_based_config_asks_the_device_otherwise(self):
+        TestSupport.use_device(self, mock.Mock(**{"get_emu_folder_for.return_value": "/card/Emu/GB"}))
+        with mock.patch.object(FileBasedGameSystemConfig, "reload_config"):
+            self.assertEqual(FileBasedGameSystemConfig("GB").get_emu_folder(), "/card/Emu/GB")
+            self.assertEqual(FileBasedGameSystemConfig("GB", "/missing/GB").get_emu_folder(), "/card/Emu/GB")
 
 
 class BoxArtFoldersTest(unittest.TestCase):

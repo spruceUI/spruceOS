@@ -7,7 +7,6 @@ import os
 from devices.device_common import DeviceCommon
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -23,7 +22,7 @@ class RocknixDevice(DeviceCommon):
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
         self.muos_systems = self.load_assign_json()
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
         super().__init__()
 
     def sleep(self):

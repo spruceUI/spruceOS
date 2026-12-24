@@ -14,7 +14,6 @@ from devices.device_common import DeviceCommon
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -228,7 +227,7 @@ class AislpcDevice(DeviceCommon):
         self._load_system_config(self.system_json, self.DEFAULT_JSON_DIR / self.SYSTEM_JSON_NAME)
         self.panel_calibration = AislpcPanelCalibration(self.system_config)
         self.button_remapper = ButtonRemapper(self.system_config)
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
         self.miyoo_games_file_parser = MiyooGamesFileParser()
         DeviceCommon.__init__(self)
         self._start_volume_watcher()

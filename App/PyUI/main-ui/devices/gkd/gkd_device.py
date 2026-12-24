@@ -9,7 +9,6 @@ from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -21,7 +20,7 @@ class GKDDevice(DeviceCommon):
 
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
         self.sdl2_controller_interface = Sdl2ControllerInterface()
         super().__init__()
 

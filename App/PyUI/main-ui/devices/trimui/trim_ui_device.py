@@ -11,7 +11,6 @@ from devices.device_common import DeviceCommon
 from devices.miyoo_trim_common import MiyooTrimCommon
 from display.display import Display
 from menus.language.language import Language
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -35,7 +34,7 @@ class TrimUIDevice(DeviceCommon):
     
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
         super().__init__()
 
     def on_system_config_changed(self):

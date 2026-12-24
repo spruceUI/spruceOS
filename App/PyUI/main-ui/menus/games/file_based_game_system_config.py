@@ -8,12 +8,9 @@ class FileBasedGameSystemConfig():
     def __init__(self, system_name, emu_folder = None):
         self.system_name = system_name
         self.emu_folder = emu_folder
-        if(self.emu_folder is None):
-            # TODO pass this in vs defaulting to None
-            self.emu_folder = f"/mnt/SDCARD/Emu/{system_name}"
-
-        if(not os.path.exists(self.emu_folder)):
-            self.emu_folder =  f"/mnt/SDCARD/Emus/{system_name}"
+        if(self.emu_folder is None or not os.path.exists(self.emu_folder)):
+            from devices.device import Device  # here: the devices import this module
+            self.emu_folder = Device.get_device().get_emu_folder_for(system_name)
         self.config_path = f"{self.emu_folder}/config.json"
         self.reload_config()
 

@@ -87,10 +87,9 @@ class EnvVarDevice(DeviceCommon):
 
         if "MIYOO" == self.rom_setup: 
             from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
-            from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
             from devices.miyoo_trim_rom_app_setup import MiyooTrimRomAppSetup
             self.games_file_parser = MiyooGamesFileParser()   
-            self.game_utils = MiyooTrimGameSystemUtils()
+            self.game_utils = self.create_game_system_utils()
             self.rom_app_setup = MiyooTrimRomAppSetup()
         else:
             raise ValueError(f"Unsupported ROM setup: {self.rom_setup}")

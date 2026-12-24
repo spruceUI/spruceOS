@@ -13,7 +13,6 @@ from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBin
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -85,7 +84,7 @@ class AnbernicXXCommon(DeviceCommon):
 
         self._load_system_config(system_cfg_path, default_cfg_path)
         self.miyoo_games_file_parser = MiyooGamesFileParser()        
-        self.game_utils = MiyooTrimGameSystemUtils()
+        self.game_utils = self.create_game_system_utils()
 
         self._set_lumination_to_config()
         #self._set_contrast_to_config()

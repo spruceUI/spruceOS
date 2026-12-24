@@ -160,14 +160,11 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "yabasanshiro_libretro": ["YabaSanshiro"]
     }
 
-    def __init__(self, roms_path = "/mnt/SDCARD/Roms/", emu_path="/mnt/SDCARD/Emu/"):
-        self.roms_paths = [roms_path]
+    def __init__(self, roms_paths, emu_path):
+        """roms_paths: the folders of ROM system folders, main one first; emu_path: the folder
+        of emulator (system) folders. The Device supplies both."""
+        self.roms_paths = list(roms_paths)
         self.emu_path = emu_path
-        if(not os.path.exists(self.emu_path)):
-            self.emu_path =  "/mnt/SDCARD/Emus/"
-            
-        if(os.path.exists("/media/sdcard1/Roms/")):
-            self.roms_paths.append("/media/sdcard1/Roms/")
         self.rom_utils = RomUtils(self.roms_paths[0])
 
     def get_game_system_by_name(self, system_name) -> GameSystem:

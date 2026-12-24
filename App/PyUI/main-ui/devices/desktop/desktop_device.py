@@ -55,8 +55,8 @@ class DesktopDevice(DeviceCommon):
             # Kept like a theme picked in the menu, so the next run starts with it too.
             self.system_config.set_theme(self.options.theme)
         self.game_utils = MiyooTrimGameSystemUtils(
-            roms_path=os.path.join(self.options.roms, ""),
-            emu_path=os.path.join(self.options.sdcard, "Emu", ""))
+            roms_paths=[os.path.join(self.options.roms, "")],
+            emu_path=self.get_emu_dir())
         self.controller_interface = None
         DeviceCommon.__init__(self)
         PyUiLogger.get_logger().info(
@@ -234,6 +234,15 @@ class DesktopDevice(DeviceCommon):
 
     def get_roms_dir(self):
         return os.path.join(self.options.roms, "")
+
+    def get_secondary_roms_dirs(self):
+        return []
+
+    def get_emu_dir(self):
+        return os.path.join(self.options.sdcard, "Emu", "")
+
+    def get_emu_folder_for(self, system_name):
+        return os.path.join(self.get_emu_dir(), system_name)
 
     def get_saves_dir(self):
         return os.path.join(self.saves_dir, "")

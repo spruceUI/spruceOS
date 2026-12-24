@@ -29,7 +29,7 @@ class MuosDevice(DeviceCommon):
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
         self.muos_systems = self.load_assign_json()
-        self.game_utils = MuosGameSystemUtils(self.muos_systems)
+        self.game_utils = MuosGameSystemUtils(self.muos_systems, self.get_roms_dir(), self.EMU_DIRS[0])
 
     def setup_system_config(self):
         base_dir = os.path.abspath(sys.path[0])

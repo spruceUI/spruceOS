@@ -754,6 +754,37 @@ class DeviceCommon(AbstractDevice):
     def get_saves_dir(self):
         return "/mnt/SDCARD/Saves/"
 
+    # The card's ROM and emulator folders, and a second card's ROMs where the device has a
+    # second slot. PyUI outside devices/ asks the Device for these.
+    CARD_ROMS_DIR = "/mnt/SDCARD/Roms/"
+    SECONDARY_ROMS_DIR = "/media/sdcard1/Roms/"
+    EMU_DIRS = ("/mnt/SDCARD/Emu/", "/mnt/SDCARD/Emus/")
+
+    def get_secondary_roms_dirs(self):
+        """A second card's ROM folder, when one is mounted."""
+        return [self.SECONDARY_ROMS_DIR] if os.path.isdir(self.SECONDARY_ROMS_DIR) else []
+
+    def get_emu_dir(self):
+        """The folder of emulator (system) folders: Emu, or Emus on a card that uses that name."""
+        for emu_dir in self.EMU_DIRS:
+            if os.path.exists(emu_dir):
+                return emu_dir
+        return self.EMU_DIRS[-1]
+
+    def get_emu_folder_for(self, system_name):
+        """A system's emulator folder: the first of EMU_DIRS that has it."""
+        for emu_dir in self.EMU_DIRS:
+            folder = os.path.join(emu_dir, system_name)
+            if os.path.exists(folder):
+                return folder
+        return os.path.join(self.EMU_DIRS[-1], system_name)
+
+    def create_game_system_utils(self):
+        """Game systems from the card's ROM folder (and a second card's) and emulator folders."""
+        from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+        return MiyooTrimGameSystemUtils(
+            [self.CARD_ROMS_DIR] + self.get_secondary_roms_dirs(), self.get_emu_dir())
+
     def keep_running_on_error(self):
         return True
 
