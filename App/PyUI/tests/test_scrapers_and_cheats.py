@@ -96,11 +96,11 @@ class ScreenScraperHelpersTest(unittest.TestCase):
         self.assertTrue(all(isinstance(v, int) for v in ss_systems.SYSTEM_IDS.values()))
 
     def test_manual_scraper_start_failure_messages(self):
-        messages = manual_scraper.START_FAILED_MESSAGES
+        messages = manual_scraper.ManualScraper.START_FAILED_MESSAGES
         self.assertEqual(set(messages), {"login", "quota", "closed", "network", "clock"})
         self.assertTrue(all(len(v) == 2 for v in messages.values()))
-        self.assertGreater(manual_scraper.MAX_MANUAL_BYTES, 0)
-        self.assertGreater(manual_scraper.DOWNLOAD_TIMEOUT_S, 0)
+        self.assertGreater(manual_scraper.ManualScraper.MAX_MANUAL_BYTES, 0)
+        self.assertGreater(manual_scraper.ManualScraper.DOWNLOAD_TIMEOUT_S, 0)
 
 
 class BoxArtProgressTest(unittest.TestCase):
