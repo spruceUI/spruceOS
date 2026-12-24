@@ -153,13 +153,17 @@ class CheevosProgressTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def use_cheevos_paths(self):
-        for name, value in (("APP_DIR", str(self.app_dir)),
-                            ("IDENTIFY_SCRIPT", str(self.app_dir / "identify-rom.sh")),
-                            ("WORK_DIR", str(self.work_dir)),
-                            ("SAVED_IDENTIFICATIONS", str(self.saved_file))):
-            patcher = mock.patch.object(cheevos_progress, name, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        TestSupport.use_pyui_config(self, {"cheevosAppDir": str(self.app_dir),
+                                           "cheevosIdentifyWorkDir": str(self.work_dir),
+                                           "cheevosIdentificationsFile": str(self.saved_file)})
+
+    def test_nothing_works_without_the_folders_configured(self):
+        self.install({"pyuiEntry": "main:run", "gameProgress": 2})
+        TestSupport.use_pyui_config(self, {"cheevosAppDir": None, "cheevosIdentifyWorkDir": None,
+                                           "cheevosIdentificationsFile": None})
+        self.assertFalse(cheevos_progress.available())
+        self.assertIsNone(cheevos_progress._saved_match("/roms/a.gb"))
+        self.assertEqual(cheevos_progress.identify("/roms/a.gb"), {"status": "error", "reason": "unavailable"})
 
     def install(self, config, helper=True):
         (self.app_dir / "config.json").write_text(json.dumps(config) if not isinstance(config, str) else config)

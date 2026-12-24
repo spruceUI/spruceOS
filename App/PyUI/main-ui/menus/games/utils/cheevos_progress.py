@@ -13,18 +13,18 @@ from controller.controller_inputs import ControllerInput
 from display.display import Display
 from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
 from menus.language.language import Language
+from utils.py_ui_config import PyUiConfig
 
-APP_DIR = "/mnt/SDCARD/App/Cheevos"
-# Cheevos's headless helper: saved path matches, then RAOfflineProxy's hasher and RA.
-IDENTIFY_SCRIPT = os.path.join(APP_DIR, "identify-rom.sh")
+# The Cheevos app's folder ("cheevosAppDir" in py-ui-config.json), and its headless helper
+# there: saved path matches, then RAOfflineProxy's hasher and RA.
+IDENTIFY_SCRIPT_NAME = "identify-rom.sh"
 # config.json "gameProgress": 1 opens a game (its "pyuiEntry" takes game_id); 2 also ships
 # identify-rom.sh.
 IDENTIFY_CONTRACT = 2
-WORK_DIR = "/mnt/SDCARD/Saves/cheevos/cache/identify-work"
+# The helper's scratch folder is "cheevosIdentifyWorkDir".
 IDENTIFY_TIMEOUT = 60
-# Cheevos writes the helper's results here; Spruce reads only its matches, so a game
-# identified before opens without starting the helper.
-SAVED_IDENTIFICATIONS = "/mnt/SDCARD/Saves/cheevos/cache/rom-identifications.json"
+# Cheevos writes the helper's results to "cheevosIdentificationsFile"; Spruce reads only its
+# matches, so a game identified before opens without starting the helper.
 SAVED_VERSIONS = (1, 2)
 SAVED_MAX_BYTES = 256 * 1024
 # Above this, RA's ID is virtual (a hash it hasn't marked compatible); the helper decodes it.
@@ -33,8 +33,11 @@ VIRTUAL_GAME_ID_BASE = 1_000_000_000
 
 def _config():
     """Cheevos's config.json, or None when it is missing or malformed."""
+    app_dir = PyUiConfig.get_cheevos_app_dir()
+    if not app_dir:
+        return None
     try:
-        with open(os.path.join(APP_DIR, "config.json")) as source:
+        with open(os.path.join(app_dir, "config.json")) as source:
             config = json.load(source)
     except (OSError, ValueError):
         return None
@@ -54,7 +57,7 @@ def available():
         _entry(config) is not None
         and type(config.get("gameProgress")) is int
         and config["gameProgress"] >= IDENTIFY_CONTRACT
-        and os.path.isfile(IDENTIFY_SCRIPT)
+        and os.path.isfile(os.path.join(PyUiConfig.get_cheevos_app_dir(), IDENTIFY_SCRIPT_NAME))
     )
 
 
@@ -82,10 +85,13 @@ def identify(path):
 
 def _saved_match(path):
     """Read the match Cheevos saved for this path; misses and saving stay with the helper."""
+    saved_identifications = PyUiConfig.get_cheevos_identifications_file()
+    if not saved_identifications:
+        return None
     try:
-        if os.path.getsize(SAVED_IDENTIFICATIONS) > SAVED_MAX_BYTES:
+        if os.path.getsize(saved_identifications) > SAVED_MAX_BYTES:
             return None
-        with open(SAVED_IDENTIFICATIONS, encoding="utf-8") as source:
+        with open(saved_identifications, encoding="utf-8") as source:
             saved = json.load(source)
         if saved["version"] not in SAVED_VERSIONS:
             return None
@@ -102,9 +108,12 @@ def _saved_match(path):
 
 def _identify_with_helper(path):
     """Own the helper's scratch so cancellation also cleans up after a forced kill."""
+    work_dir = PyUiConfig.get_cheevos_identify_work_dir()
+    if not work_dir:
+        return {"status": "error", "reason": "unavailable"}
     try:
-        os.makedirs(WORK_DIR, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="lookup-", dir=WORK_DIR) as scratch:
+        os.makedirs(work_dir, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="lookup-", dir=work_dir) as scratch:
             return _run_helper(path, scratch)
     except OSError:
         return {"status": "error", "reason": "unavailable"}
@@ -132,7 +141,7 @@ def _run_helper(path, scratch):
     """Keep Spruce responsive while resolving a ROM; B aborts before any handoff."""
     try:
         process = subprocess.Popen(
-            [IDENTIFY_SCRIPT, "--path", os.path.abspath(path), "--work-dir", scratch, "--json"],
+            [os.path.join(PyUiConfig.get_cheevos_app_dir(), IDENTIFY_SCRIPT_NAME), "--path", os.path.abspath(path), "--work-dir", scratch, "--json"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -217,4 +226,4 @@ def show_progress(rom_info):
         Display.display_message(_error_message({}), duration_ms=3500)
         return
     # Inside PyUI, like the Apps menu; B comes back to this game menu.
-    native_app.run(APP_DIR, entry, game_id=game_id)
+    native_app.run(PyUiConfig.get_cheevos_app_dir(), entry, game_id=game_id)

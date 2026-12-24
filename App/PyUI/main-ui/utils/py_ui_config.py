@@ -210,6 +210,18 @@ class PyUiConfig:
         return ["--log-file", path] if path else []
 
     @classmethod
+    def get_cheevos_app_dir(cls):
+        return cls.get("cheevosAppDir",None)
+
+    @classmethod
+    def get_cheevos_identify_work_dir(cls):
+        return cls.get("cheevosIdentifyWorkDir",None)
+
+    @classmethod
+    def get_cheevos_identifications_file(cls):
+        return cls.get("cheevosIdentificationsFile",None)
+
+    @classmethod
     def get_cheats_dir(cls):
         return cls.get("cheatsDir",None)
 
