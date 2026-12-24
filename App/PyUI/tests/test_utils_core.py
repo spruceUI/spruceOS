@@ -11,7 +11,7 @@ from devices.utils import process_runner
 from devices.utils.process_runner import ProcessRunner
 from display import resize_type
 from display.resize_type import ResizeType
-from utils import progress_bar_geometry as geometry_module
+from utils.progress_bar_geometry import ProgressBarGeometry
 from utils import throttle, time_logger
 from views import view_type
 from views.view_type import ViewType
@@ -206,7 +206,7 @@ class EnumStepperTest(unittest.TestCase):
 
 class ProgressBarGeometryTest(unittest.TestCase):
     def compute(self, **kwargs):
-        return geometry_module.progress_bar_geometry(**kwargs)
+        return ProgressBarGeometry.compute(**kwargs)
 
     def test_bar_is_centred_at_seventy_percent(self):
         geo = self.compute(screen_w=640, percent=50)

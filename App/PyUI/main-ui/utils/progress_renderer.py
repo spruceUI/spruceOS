@@ -22,7 +22,7 @@ from devices.device import Device
 from display.display import Display
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
-from utils.progress_bar_geometry import progress_bar_geometry
+from utils.progress_bar_geometry import ProgressBarGeometry
 
 
 # Style identifiers. str-Enums keep the exact wire/dict strings while giving
@@ -701,14 +701,14 @@ class ProgressRenderer:
         screen_h = device.screen_height()
         bar_y = int(screen_h * 0.6)
         try:
-            geo = progress_bar_geometry(
+            geo = ProgressBarGeometry.compute(
                 screen_w=screen_w,
                 percent=percentage,
                 cell_px=Display.get_line_height(FontPurpose.LIST),
             )
         except ValueError:
             # e.g. LIST line height wider than the bar on tiny screens
-            geo = progress_bar_geometry(screen_w=screen_w, percent=percentage)
+            geo = ProgressBarGeometry.compute(screen_w=screen_w, percent=percentage)
         fill, track = self.bar_colors()
         cell = int(round(geo.cell_size))
         for i in range(geo.cells):
