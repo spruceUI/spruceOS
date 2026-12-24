@@ -9,7 +9,7 @@ from controller.key_state import KeyState
 from controller.key_watcher_controller import KeyWatcherController
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
-from devices.darkmoss.darkmoss_common import DarkmossPanelCalibration, darkmoss_fw_version
+from devices.darkmoss.darkmoss_common import DarkmossPanelCalibration, DarkmossCommon
 from devices.darkmoss.darkmoss_key_mapping_provider import DarkmossKeyMappingProvider
 from devices.device_common import DeviceCommon
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
@@ -206,7 +206,7 @@ class DarkmossDevice(DeviceCommon):
         pass
 
     def get_fw_version(self):
-        return darkmoss_fw_version() or "Unknown"
+        return DarkmossCommon.darkmoss_fw_version() or "Unknown"
 
     def should_scale_screen(self):
         return self.is_hdmi_connected()
