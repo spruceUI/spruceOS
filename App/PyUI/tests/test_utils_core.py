@@ -138,7 +138,7 @@ class TimeLoggerTest(unittest.TestCase):
     def test_logs_how_long_the_block_took(self):
         logger = logging.getLogger("pyui-tests.timing")
         with self.assertLogs(logger, level="INFO") as logs:
-            with TimeLogger.log_timing("Loading", logger):
+            with TimeLogger().log_timing("Loading", logger):
                 pass
         self.assertEqual(len(logs.records), 1)
         self.assertRegex(logs.output[0], r"Loading completed in \d+\.\d mS")
@@ -146,14 +146,14 @@ class TimeLoggerTest(unittest.TestCase):
     def test_logs_even_when_the_block_raises(self):
         logger = logging.getLogger("pyui-tests.timing")
         with self.assertLogs(logger, level="INFO"), self.assertRaises(KeyError):
-            with TimeLogger.log_timing("Failing", logger):
+            with TimeLogger().log_timing("Failing", logger):
                 raise KeyError()
 
     def test_disabled_logs_nothing(self):
         logger = logging.getLogger("pyui-tests.timing")
         logger.setLevel(logging.INFO)
         with self.assertNoLogs(logger):
-            with TimeLogger.log_timing("Quiet", logger, log_enabled=False):
+            with TimeLogger().log_timing("Quiet", logger, log_enabled=False):
                 pass
 
 

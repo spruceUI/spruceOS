@@ -196,9 +196,9 @@ def main():
 
     #log_renderer_info()
 
-    with TimeLogger.log_timing("Entire Startup initialization", PyUiLogger.get_logger()):    
+    with TimeLogger().log_timing("Entire Startup initialization", PyUiLogger.get_logger()):    
 
-        with TimeLogger.log_timing("Config initialization", PyUiLogger.get_logger()):    
+        with TimeLogger().log_timing("Config initialization", PyUiLogger.get_logger()):    
             verify_config_exists(args.pyUiConfig)
             PyUiConfig.init(args.pyUiConfig)
             UserConfig.reload_config()
@@ -216,7 +216,7 @@ def main():
             # Before the slow part of startup, so a power-off during it still gets the farewell.
             Shutdown.listen()
 
-        with TimeLogger.log_timing("Device initialization", PyUiLogger.get_logger()):
+        with TimeLogger().log_timing("Device initialization", PyUiLogger.get_logger()):
             DeviceFactory.initialize_device(args.device, main_ui_mode)
 
         # TZ only lives in the environment, so the saved zone has to be put back
@@ -238,18 +238,18 @@ def main():
             warm_wifi_status()
 
         defer_audio = main_ui_mode and Device.get_device().defer_startup_audio()
-        with TimeLogger.log_timing("Theme initialization", PyUiLogger.get_logger()):    
+        with TimeLogger().log_timing("Theme initialization", PyUiLogger.get_logger()):    
             Theme.init(
                 selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height(),
                 setup_audio=not defer_audio,
             )
 
-        with TimeLogger.log_timing("Display initialization", PyUiLogger.get_logger()):    
+        with TimeLogger().log_timing("Display initialization", PyUiLogger.get_logger()):    
             Display.init()
         if defer_audio:
             # Let the worker open audio while the menu draws, after SDL video is ready.
             Theme.init_audio(queue_click=True)
-        with TimeLogger.log_timing("Display Present", PyUiLogger.get_logger()):    
+        with TimeLogger().log_timing("Display Present", PyUiLogger.get_logger()):    
             Display.present()
         
         #2nd init is just to allow scaling if needed
