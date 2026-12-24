@@ -29,13 +29,13 @@ class TimeSyncTest(unittest.TestCase):
     """Turning on network time, or automatic time zones, runs the CFW's time sync at once."""
 
     def setUp(self):
-        TestSupport.use_pyui_config(self)
+        TestSupport.use_pyui_config(self, {"syncTimeCmd": "sync-time --now"})
         self.menu = object.__new__(TimeSettingsMenu)
         self.popen = mock.patch.object(time_settings_menu.subprocess, "Popen").start()
         self.addCleanup(mock.patch.stopall)
 
     def expected_sync_command(self):
-        return ["/mnt/SDCARD/spruce/scripts/network/syncTime.sh"]
+        return ["sync-time", "--now"]
 
     def test_enabling_network_time_runs_the_sync(self):
         with mock.patch.object(time_settings_menu.UserConfig, "sync_time_via_network", return_value=False), \
@@ -57,6 +57,13 @@ class TimeSyncTest(unittest.TestCase):
         self.menu.change_timezone_mode_setting(ControllerInput.DPAD_RIGHT)
         config.set_timezone_mode.assert_called_once_with("auto")
         self.assertEqual(self.popen.call_args[0][0], self.expected_sync_command())
+
+    def test_without_a_sync_command_nothing_runs(self):
+        TestSupport.use_pyui_config(self, {"syncTimeCmd": None})
+        with mock.patch.object(time_settings_menu.UserConfig, "sync_time_via_network", return_value=False), \
+                mock.patch.object(time_settings_menu.UserConfig, "set_sync_time_via_network"):
+            self.menu.change_sync_time_via_network_setting(ControllerInput.A)
+        self.popen.assert_not_called()
 
     def test_a_sync_that_will_not_start_is_logged(self):
         self.popen.side_effect = OSError("missing")
@@ -82,6 +89,14 @@ class SharedSystemConfigTest(unittest.TestCase):
         DeviceUserConfig._write_shared({"timezone": "Europe/Paris"})
         self.assertEqual(json.loads(self.path.read_text()), {"timezone": "Europe/Paris"})
         self.assertEqual(DeviceUserConfig._read_shared(), {"timezone": "Europe/Paris"})
+
+    def test_the_path_comes_from_sharedSystemConfig(self):
+        other = TestSupport.temp_dir(self) / "card-wide.json"
+        self.use_shared_path(None)
+        TestSupport.use_pyui_config(self, {"sharedSystemConfig": str(other)})
+        DeviceUserConfig._write_shared({"timezone": "UTC"})
+        self.assertEqual(json.loads(other.read_text()), {"timezone": "UTC"})
+        self.assertFalse(self.path.exists())
 
     def test_missing_or_broken_file_reads_as_empty(self):
         self.assertEqual(DeviceUserConfig._read_shared(), {})

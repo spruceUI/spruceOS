@@ -1,7 +1,6 @@
 """Idle shutdown, the power-off and audio-reopen signals, in-process and hosted apps, the SDL
 backend, the progress renderer, the ROM options builder and the ROM list's sort keys."""
 import os
-import signal
 import sys
 import threading
 import time

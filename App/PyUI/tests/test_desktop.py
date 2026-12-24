@@ -136,9 +136,9 @@ class DesktopLauncherTest(unittest.TestCase):
             "aboutEntries": [1],
             "cfwTasks": [2],
             "plain": 3,
-            "cfwConfigPath": desktop.SD_ROOT + "Saves/spruce/spruce-config.json",
+            "cfwConfigPath": desktop.SD_ROOT + "Saves/cfw/settings.json",
         })
-        TestSupport.write_json(sdcard / "Saves" / "spruce" / "spruce-config.json",
+        TestSupport.write_json(sdcard / "Saves" / "cfw" / "settings.json",
                                {"menuOptions": {"A": {"x": {"changeCmd": "c", "selected": "1"}}}})
         return sdcard, data
 
@@ -166,7 +166,7 @@ class DesktopLauncherTest(unittest.TestCase):
 
     def test_prepare_pyui_config_picks_up_keys_added_since(self):
         sdcard, data = self._card()
-        path = Path(desktop.prepare_pyui_config(sdcard, data)[0])
+        desktop.prepare_pyui_config(sdcard, data)
         shipped = sdcard / "App" / "PyUI" / "py-ui-config.json"
         TestSupport.write_json(shipped, {**json.loads(shipped.read_text(encoding="utf-8")), "newKey": 7})
         _, config = desktop.prepare_pyui_config(sdcard, data)
@@ -176,7 +176,7 @@ class DesktopLauncherTest(unittest.TestCase):
         sdcard, data = self._card()
         _, pyui_config = desktop.prepare_pyui_config(sdcard, data)
         path = desktop.prepare_cfw_config(sdcard, data, pyui_config)
-        self.assertEqual(Path(path), data / "Saves" / "spruce" / "spruce-config.json")
+        self.assertEqual(Path(path), data / "Saves" / "cfw" / "settings.json")
         config = json.loads(Path(path).read_text(encoding="utf-8"))
         self.assertEqual(config, {"menuOptions": {"A": {"x": {"selected": "1"}}}})
 
