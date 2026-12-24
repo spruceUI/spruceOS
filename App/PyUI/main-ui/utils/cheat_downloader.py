@@ -298,7 +298,7 @@ class CheatDownloader:
     @staticmethod
     def _region_order(rom_name: str, spruce_region) -> list:
         """Regions named in the ROM's own tags first, then spruce's preferred region."""
-        keys = SsRegions.regions_in_name(rom_name) + [SsRegions.key_for_spruce(spruce_region)]
+        keys = SsRegions().regions_in_name(rom_name) + [SsRegions().key_for_spruce(spruce_region)]
         order = []
         for k in keys:
             for region in CheatDownloader.PREFERRED_REGIONS.get(k, [CheatDownloader._REGION_WORDS[k]]):

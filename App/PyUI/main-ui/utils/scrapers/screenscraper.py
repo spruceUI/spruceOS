@@ -452,7 +452,7 @@ class ScreenScraper:
                  and m.get("type") == "box-2D" and m.get("url")]
         if not boxes:
             return None
-        order = SsRegions.priorities(rom_name, spruce_region)
+        order = SsRegions().priorities(rom_name, spruce_region)
         rank = {key: i for i, key in enumerate(order)}
         boxes.sort(key=lambda m: rank.get(m.get("region", ""), len(rank)))
         return boxes[0]["url"] + "&" + urlencode(

@@ -33,8 +33,7 @@ class SsRegions:
 
     _TAG = re.compile(r"\(([^()]*)\)")
 
-    @staticmethod
-    def key_for_spruce(value) -> str:
+    def key_for_spruce(self, value) -> str:
         """Region key for spruce's preferredRegion ("USA", "EUROPE", "JAPAN", "WORLD", ...)."""
         v = value.upper() if isinstance(value, str) else ""
         if "EUR" in v or v == "EU":
@@ -45,8 +44,7 @@ class SsRegions:
             return "wor"
         return "us"
 
-    @staticmethod
-    def regions_in_name(rom_name: str) -> List[str]:
+    def regions_in_name(self, rom_name: str) -> List[str]:
         """Region keys named in the ROM's tags, in the order they appear."""
         found = []
         for tag in SsRegions._TAG.findall(rom_name):
@@ -56,10 +54,9 @@ class SsRegions:
                     found.append(key)
         return found
 
-    @staticmethod
-    def priorities(rom_name: str, spruce_region) -> List[str]:
+    def priorities(self, rom_name: str, spruce_region) -> List[str]:
         out = []
-        for key in SsRegions.regions_in_name(rom_name) + SsRegions.FIRST[SsRegions.key_for_spruce(spruce_region)] + SsRegions.DEFAULT:
+        for key in self.regions_in_name(rom_name) + SsRegions.FIRST[self.key_for_spruce(spruce_region)] + SsRegions.DEFAULT:
             if key not in out:
                 out.append(key)
         return out

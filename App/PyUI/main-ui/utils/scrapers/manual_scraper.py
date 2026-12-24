@@ -219,7 +219,7 @@ class ManualScraper:
         """Manuals of a ScreenScraperGame (None gives none), best region first:
         the ROM name's, then spruce's preferred one."""
         preferred_region = Device.get_device().get_system_config().get_preferred_region()
-        rank = {key: i for i, key in enumerate(SsRegions.priorities(rom_name, preferred_region))}
+        rank = {key: i for i, key in enumerate(SsRegions().priorities(rom_name, preferred_region))}
         manuals = game.manuals if game is not None else []
         return sorted(manuals, key=lambda manual: rank.get(manual.get("region", ""), len(rank)))
 

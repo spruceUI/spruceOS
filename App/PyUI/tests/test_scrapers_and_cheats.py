@@ -22,15 +22,15 @@ class RegionTest(unittest.TestCase):
                  "wor": "wor", "Brazil": "us", None: "us", 5: "us"}
         for value, key in cases.items():
             with self.subTest(value=value):
-                self.assertEqual(ss_regions.SsRegions.key_for_spruce(value), key)
+                self.assertEqual(ss_regions.SsRegions().key_for_spruce(value), key)
 
     def test_regions_in_name(self):
-        self.assertEqual(ss_regions.SsRegions.regions_in_name("Game (USA, Europe) (Rev 1) (Japan)"), ["us", "eu", "jp"])
-        self.assertEqual(ss_regions.SsRegions.regions_in_name("Game (New Zealand, usa, USA)"), ["nz", "us"])
-        self.assertEqual(ss_regions.SsRegions.regions_in_name("Game"), [])
+        self.assertEqual(ss_regions.SsRegions().regions_in_name("Game (USA, Europe) (Rev 1) (Japan)"), ["us", "eu", "jp"])
+        self.assertEqual(ss_regions.SsRegions().regions_in_name("Game (New Zealand, usa, USA)"), ["nz", "us"])
+        self.assertEqual(ss_regions.SsRegions().regions_in_name("Game"), [])
 
     def test_priorities_put_the_name_first_then_spruce_then_the_rest(self):
-        order = ss_regions.SsRegions.priorities("Game (Japan)", "EUROPE")
+        order = ss_regions.SsRegions().priorities("Game (Japan)", "EUROPE")
         self.assertEqual(order[:4], ["jp", "eu", "wor", "uk"])
         self.assertEqual(len(order), len(set(order)))
         self.assertEqual(set(ss_regions.SsRegions.DEFAULT) - set(order), set())
