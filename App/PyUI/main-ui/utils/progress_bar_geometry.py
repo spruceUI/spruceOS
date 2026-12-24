@@ -38,7 +38,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ProgressBarGeometry:
-    """Horizontal geometry for the segmented progress bar: build one with compute()."""
+    """Horizontal geometry for the segmented progress bar: ProgressBarLayout().compute() builds one."""
 
     x: int
     y: None  # vertical placement stays with the caller (layout unchanged)
@@ -49,12 +49,16 @@ class ProgressBarGeometry:
     cells: int
     percent: float  # clamped to [0, 100]
 
+
+class ProgressBarLayout:
+    """Lays out the segmented progress bar across the screen."""
+
     _DEFAULT_WIDTH_RATIO = 0.70
 
     _DEFAULT_GAP_RATIO = 0.008  # gap ~= 0.8% of bar width when unconstrained
 
-    @staticmethod
     def compute(
+        self,
         screen_w: int,
         percent: float,
         cells: int = 20,
@@ -111,7 +115,7 @@ class ProgressBarGeometry:
                 )
             cell_size = (bar_width - (cells - 1) * gap) / cells
         else:
-            gap = max(1.0, bar_width * ProgressBarGeometry._DEFAULT_GAP_RATIO)
+            gap = max(1.0, bar_width * self._DEFAULT_GAP_RATIO)
             cell_size = (bar_width - (cells - 1) * gap) / cells
 
         return ProgressBarGeometry(

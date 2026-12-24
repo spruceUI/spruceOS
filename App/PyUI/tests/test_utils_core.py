@@ -9,7 +9,7 @@ from tests.support import TestSupport
 
 from devices.utils.process_runner import ProcessRunner
 from display.resize_type import ResizeType
-from utils.progress_bar_geometry import ProgressBarGeometry
+from utils.progress_bar_geometry import ProgressBarGeometry, ProgressBarLayout
 from utils.throttle import Throttle
 from utils.time_logger import TimeLogger
 from views.view_type import ViewType
@@ -204,7 +204,10 @@ class EnumStepperTest(unittest.TestCase):
 
 class ProgressBarGeometryTest(unittest.TestCase):
     def compute(self, **kwargs):
-        return ProgressBarGeometry.compute(**kwargs)
+        return ProgressBarLayout().compute(**kwargs)
+
+    def test_returns_a_geometry(self):
+        self.assertIsInstance(self.compute(screen_w=640, percent=50), ProgressBarGeometry)
 
     def test_bar_is_centred_at_seventy_percent(self):
         geo = self.compute(screen_w=640, percent=50)
