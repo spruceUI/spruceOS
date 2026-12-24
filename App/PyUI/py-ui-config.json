@@ -43,6 +43,7 @@
     "ssUserFile": "/mnt/SDCARD/Saves/spruce/screenscraper.json",
     "cheatsDir": "/mnt/SDCARD/RetroArch/.retroarch/cheats",
     "cheatsZipPath": "/mnt/SDCARD/Saves/spruce/cheats.zip",
+    "retroarchLogFile": "/mnt/SDCARD/Saves/spruce/retroarch.log",
     "aboutEntries" : [
         {
            "display":"Spruce version",

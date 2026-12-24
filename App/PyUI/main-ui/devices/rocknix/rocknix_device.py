@@ -82,7 +82,7 @@ class RocknixDevice(DeviceCommon):
                 "/mnt/SDCARD/RetroArch/ra64.rgds",
                 "-v",
                 "--config", "/mnt/SDCARD/RetroArch/platform/retroarch-RGDS.cfg",
-                "--log-file","/mnt/SDCARD/Saves/spruce/retroarch.log",
+                *PyUiConfig.get_retroarch_log_args(),
                 "-L",selected_core,
                 rom_info.rom_file_path]
 

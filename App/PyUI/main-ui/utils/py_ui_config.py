@@ -204,6 +204,12 @@ class PyUiConfig:
         return cls.get("longTaskCmd",None)
 
     @classmethod
+    def get_retroarch_log_args(cls):
+        """RetroArch's --log-file arguments for the CFW's log ("retroarchLogFile"), or none."""
+        path = cls.get("retroarchLogFile",None)
+        return ["--log-file", path] if path else []
+
+    @classmethod
     def get_cheats_dir(cls):
         return cls.get("cheatsDir",None)
 
