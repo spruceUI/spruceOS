@@ -468,7 +468,11 @@ class DeviceFactoryTest(unittest.TestCase):
     ]
 
     def initialize(self, name, mode=True):
-        device_factory.initialize_device(name, mode)
+        device_factory.DeviceFactory().initialize_device(name, mode)
+
+    def test_the_alias_outside_apps_import_still_works(self):
+        # App/AccentColor and App/Netplay call devices.device_factory.initialize_device.
+        self.assertEqual(device_factory.initialize_device.__func__, device_factory.DeviceFactory.initialize_device)
 
     def test_each_device_name_builds_its_class(self):
         import importlib

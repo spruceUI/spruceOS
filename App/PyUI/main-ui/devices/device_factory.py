@@ -5,8 +5,7 @@ from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MiyooMin
 
 
 class DeviceFactory:
-    @staticmethod
-    def initialize_device(device, main_ui_mode):
+    def initialize_device(self, device, main_ui_mode):
         if "MIYOO_FLIP" == device or "SPRUCE_MIYOO_FLIP" == device:
             from devices.miyoo.flip.miyoo_flip import MiyooFlip
             Device.init(MiyooFlip(device, main_ui_mode))
@@ -124,4 +123,4 @@ class DeviceFactory:
 
 
 # Apps outside PyUI (App/AccentColor, App/Netplay) import this name: keep it for them.
-initialize_device = DeviceFactory.initialize_device
+initialize_device = DeviceFactory().initialize_device

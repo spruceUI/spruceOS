@@ -217,7 +217,7 @@ def main():
             Shutdown.listen()
 
         with TimeLogger().log_timing("Device initialization", PyUiLogger.get_logger()):
-            DeviceFactory.initialize_device(args.device, main_ui_mode)
+            DeviceFactory().initialize_device(args.device, main_ui_mode)
 
         # TZ only lives in the environment, so the saved zone has to be put back
         # every launch. Do it before anything reads the clock, and before any
