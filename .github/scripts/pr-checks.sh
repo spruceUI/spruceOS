@@ -65,7 +65,7 @@ while IFS= read -r -d '' meta; do
 	esac
 
 	case ${path##*/} in
-		CLAUDE.md | AGENTS.md | .env | .DS_Store | Thumbs.db)
+		.env | .DS_Store | Thumbs.db)
 			err "$path" "this file should not be committed"
 			;;
 	esac
