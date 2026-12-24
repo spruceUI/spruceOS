@@ -26,9 +26,7 @@ from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.utils.process_runner import ProcessRunner
-from utils.throttle import Throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
-from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
 from devices.device_common import DeviceCommon
