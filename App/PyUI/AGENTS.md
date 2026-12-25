@@ -158,6 +158,35 @@ mixed in with drawing or hardware code, move it into its own method or class and
 
 Run them from `App/PyUI`: `python -m unittest discover -s tests -t .`
 
+## 7. Reuse existing helpers
+
+Before writing new code, search PyUI for a helper that already does the job, and use it. This
+matters most for menus, display, views, input and text, where most of what you need exists:
+
+- **Settings rows**: the `build_..._entry` methods on `SettingsMenu` (`build_defined_list_entry`,
+  `build_enabled_disabled_entry`, `build_numeric_entry`, `build_percent_entry`,
+  `build_enum_entry`...). They build the row, show its value and handle its buttons.
+- **Lists, grids and prompts**: `ViewCreator`, `ListOfOptionsSelectionMenu`, `UserPrompt`,
+  `OnScreenKeyboard`.
+- **Drawing, theme and text**: `Display`, `Theme`, `Language`.
+
+If a helper almost fits, extend it or wrap it in a few lines; don't write a parallel version. Its
+standard behaviour, such as which buttons do what, is preferred over a custom one unless the user
+asks for something else. Add a new helper only when none fits, next to the similar ones.
+
+Wrong: a new class that formats a setting's `<    value    >` text and steps through its choices
+on left and right.
+
+Right:
+```python
+self.build_defined_list_entry(
+    primary_text=Language.animation_speed(),
+    all_options=[0.5, 1, 1.5, 2, 2.5, 3],
+    get_value_func=Device.get_device().animation_divisor,
+    set_value_func=Device.get_device().get_system_config().set_animation_speed
+)
+```
+
 ## Before you finish
 
 Check your diff for each rule, from the repo root:
