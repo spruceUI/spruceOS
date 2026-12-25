@@ -220,6 +220,7 @@ killall -q idle_watchdog.sh 2>/dev/null
 trigger_sleep
 
 device_exit_sleep
+sync_display_profile_schedule
 
 log_activity_event "$current_app" "START"
 

@@ -313,6 +313,10 @@ save_display_level() {
     return 1
 }
 
+sync_display_profile_schedule() {
+    /mnt/SDCARD/spruce/scripts/applySetting/displayProfileSchedule.sh &
+}
+
 # Current device backlight value and setter, used by the brightness shortcuts.
 current_backlight() {
     log_message "Missing current_backlight function"

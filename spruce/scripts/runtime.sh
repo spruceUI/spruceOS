@@ -48,6 +48,7 @@ fi
 # HOME is shared by every device on the card; the device that needs one writes it in device_init.
 rm -f "$HOME/.asoundrc"
 device_init
+sync_display_profile_schedule
 ensure_dev_shm
 ensure_dev_fd
 battery_snapshot boot
