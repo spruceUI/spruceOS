@@ -63,6 +63,7 @@ class RomUtils:
                 break
 
             valid_suffix_set = game_system.game_system_config.get_extlist()
+            ignore_list = game_system.game_system_config.get_ignore_list()
 
             try:
                 for entry in os.scandir(dir_to_search):
@@ -72,8 +73,12 @@ class RomUtils:
                                 return True
                         continue
 
+                    # The same files _scan_directory leaves out, or the system would open to an empty list
+                    if entry.name.startswith('.') or entry.name in ignore_list:
+                        continue
+
                     if len(valid_suffix_set) == 0:
-                        if not entry.name.startswith('.') and not entry.name.endswith(('.xml', '.txt', '.db')) and not entry.name in game_system.game_system_config.get_ignore_list():
+                        if not entry.name.endswith(('.xml', '.txt', '.db')):
                             return True
                     else:
                         if Path(entry.name).suffix.lower() in valid_suffix_set:

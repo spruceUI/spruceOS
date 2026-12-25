@@ -195,10 +195,13 @@ class MiyooTrimCommon():
                     content
                 )
             else:
-                # Insert theme before the first closing brace
-                insert_pattern = r'\}'
-                replacement = f'    "theme": "{theme_path}",\n}}'
-                content = re.sub(insert_pattern, replacement, content, count=1)
+                # Insert theme right after the opening brace; a comma only if other settings follow
+                content = re.sub(
+                    r'\{(?=\s*(\})?)',
+                    lambda match: f'{{\n    "theme": "{theme_path}"' + ('' if match.group(1) else ','),
+                    content,
+                    count=1
+                )
 
             with open(json_path, "w", encoding="utf-8") as f:
                 f.write(content)
