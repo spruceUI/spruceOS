@@ -3,6 +3,9 @@ import io
 import json
 import os
 import ssl
+import subprocess
+import sys
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,6 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 
 from tests.support import TestSupport
+from tests.ui_support import HeadlessUi
 
 TestSupport.use_pyui_config(unittest.TestCase())  # screenscraper reads the config when imported
 
@@ -18,6 +22,8 @@ from utils.progress_renderer import LoadingScreen, ProgressStyle
 from controller.controller_inputs import ControllerInput
 from games.utils.box_art_resizer import BoxArtResizer
 from menus.games import game_select_menu_popup
+from menus.games.utils.rom_select_options_builder import RomSelectOptions
+from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.scrapers import box_art_scraper, manual_scraper, screenscraper
 from utils.scrapers.box_art_scraper import BoxArtScraper
 from utils.scrapers.boxart_library import BoxArtLibrary
@@ -532,6 +538,50 @@ class BoxArtResizerTest(unittest.TestCase):
         self.assertEqual(BoxArtResizer._candidate_images_in(str(self.system / "gone")), 0)
 
 
+    def optimize_all(self, on_image=None):
+        """process_rom_folders() over this system's folder; what it told the user."""
+        second = TestSupport.temp_dir(self) / "missing"
+        self.device.get_roms_dirs.return_value = [str(self.system.parent), str(second)]
+        real = BoxArtResizer.process_image
+        with mock.patch.object(BoxArtResizer, "monitor_for_input"), mock.patch("games.utils.box_art_resizer.Display.display_message") as message, \
+                mock.patch("controller.controller.Controller.hold_screensaver"), \
+                mock.patch.object(BoxArtResizer, "process_image", side_effect=lambda path: (real(path), on_image and on_image())):
+            BoxArtResizer.process_rom_folders()
+        return [call[0][0] for call in message.call_args_list]
+
+    def test_every_system_is_searched(self):
+        self.art(1000)
+        self.art(150, "b.jpg")
+        self.art(1, "notes.txt")
+        (self.system.parent / "NES").mkdir()
+        (self.system.parent / "file.txt").write_text("")
+        self.assertEqual(self.optimize_all()[-1], "All boxart is optimized")
+        self.assertEqual(self.files(), {"Imgs/a.qoi": "640", "Imgs_med/a.qoi": "400", "Imgs_small/a.qoi": "200", "Imgs/b.qoi": "150", "Imgs/notes.txt": "1"})
+        self.assertEqual((BoxArtResizer.total_count, BoxArtResizer.scan_count, BoxArtResizer.patched_count), (2, 2, 2))
+
+    def test_stopping_the_search(self):
+        self.art(1000, "a.png")
+        self.art(1000, "b.png")
+        messages = self.optimize_all(on_image=lambda: setattr(BoxArtResizer, "_aborted", True))
+        self.assertEqual((messages[-1], BoxArtResizer.patched_count), ("Aborting boxart patching", 1))
+        self.assertEqual(len([name for name in self.files() if name.endswith(".png")]), 1)
+
+    def test_art_of_games_in_folders_is_optimized_too(self):
+        # The menus look for the art of Roms/GB/Hacks/a.gb in Imgs/Hacks.
+        (self.system / "Imgs" / "Hacks").mkdir()
+        self.art(1000, "Hacks/a.png")
+        self.optimize_all()
+        self.assertEqual(self.files(), {"Imgs/Hacks/a.qoi": "640", "Imgs_med/Hacks/a.qoi": "400", "Imgs_small/Hacks/a.qoi": "200"})
+
+    def test_b_is_watched_for(self):
+        presses = [None, ControllerInput.A, ControllerInput.B]
+        BoxArtResizer._monitoring, BoxArtResizer._aborted = True, False
+        with mock.patch("games.utils.box_art_resizer.Controller") as controls:
+            controls.get_input.side_effect = lambda: presses[0] is not None or presses.pop(0)
+            controls.last_input.side_effect = lambda: presses.pop(0)
+            BoxArtResizer.monitor_for_input()
+        self.assertEqual((BoxArtResizer._aborted, BoxArtResizer._monitoring, presses), (True, False, []))
+
 
 class OptimizeArtProgressTest(unittest.TestCase):
     def test_progress_is_themed_only_when_the_theme_asks(self):
@@ -541,6 +591,390 @@ class OptimizeArtProgressTest(unittest.TestCase):
             style, reading = BoxArtResizer.optimize_art_update("/x/a.png", themed=True)
             self.assertEqual((style, reading.percent, reading.loading_screen), (ProgressStyle.THEMED, 50, LoadingScreen.OPTIMIZE_ART))
 
+
+class BoxArtRunTest(unittest.TestCase):
+    """The scraper on a card, with the network left out."""
+
+    def setUp(self):
+        self.ui = HeadlessUi(self)
+        self.scraper = BoxArtScraper()
+        self.scraper.db_dir = str(self.ui.root)
+        self.scraper.screenscraper = mock.Mock(stopped=None, **{"ready.return_value": False, "has_dev_credentials.return_value": False})
+        for name in ("patch_boxart_list",):
+            patcher = mock.patch.object(BoxArtResizer, name)
+            setattr(self, name, patcher.start())
+            self.addCleanup(patcher.stop)
+        self.alias = "alias"
+        self.replace("get_ra_alias", lambda system: self.alias)
+
+    def replace(self, name, value):
+        patcher = mock.patch.object(self.scraper, name, value)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return value
+
+    def pings(self, *reachable):
+        return self.replace("_ping", mock.Mock(side_effect=lambda host, **kwargs: host in reachable))
+
+    def test_ping(self):
+        with mock.patch.object(box_art_scraper.subprocess, "call", side_effect=[0, 1]) as call:
+            self.assertEqual([self.scraper._ping("a", 3, 4), self.scraper._ping("a")], [True, False])
+        self.assertEqual(call.call_args_list[0].args[0], ["ping", "-c", "3", "-W", "4", "a"])
+        for reachable, online in ((["1.1.1.1"], True), ([], False)):
+            self.pings(*reachable)
+            self.assertEqual(self.scraper.is_wifi_connected(), online)
+        self.assertIn("Cloudflare ping failed; device is offline. Aborting.", self.ui.seen_texts())
+
+    def test_either_source_of_art_will_do(self):
+        with mock.patch.object(self.ui.device, "is_wifi_enabled", return_value=False):
+            self.assertFalse(self.scraper.check_wifi())
+        with mock.patch.object(self.ui.device, "is_wifi_enabled", return_value=True):
+            for reachable, expected in ((["thumbnails.libretro.com"], True), (["github.com"], True), ([], False)):
+                self.pings(*reachable)
+                self.assertEqual(self.scraper.check_wifi(), expected)
+            self.scraper.screenscraper.ready.return_value = True
+            self.assertTrue(self.scraper.check_wifi())
+
+    def tasks(self, system="GBA"):
+        return [(task[3], task[4]) for task in self.scraper.get_scrape_tasks_for_system(system)]
+
+    def test_only_games_without_art_are_scraped(self):
+        self.ui.add_rom("GBA", "Beta.gba", image=True)
+        self.ui.add_rom("GBA", "Hacks/Delta.gba")
+        self.ui.add_rom("GBA", "readme.txt")
+        self.assertEqual(sorted(self.tasks()), [("", "Alpha.gba"), ("", "Gamma.gba"), ("Hacks", "Delta.gba")])
+        with mock.patch.object(self.scraper, "_get_supported_extensions", return_value=[]):
+            self.assertEqual(self.tasks(), [])
+        self.alias = ""
+        self.assertEqual(self.tasks(), [])
+        self.scraper.screenscraper.ready.return_value = True
+        self.assertEqual(len(self.tasks()), 3)
+
+    def test_extensions(self):
+        self.assertEqual(self.scraper._get_supported_extensions("GBA"), {".gba", ".zip"})
+        with mock.patch.object(self.scraper.game_system_utils, "get_game_system_by_name", return_value=None):
+            self.assertEqual(self.scraper._get_supported_extensions("GBA"), [])
+
+    def test_a_run(self):
+        self.replace("check_wifi", lambda: True)
+        self.replace("_cancel_pressed", lambda: False)
+        self.replace("download_boxart", lambda system, name, image, rom: {"Alpha": True, "Beta": False}[name] if name in ("Alpha", "Beta") else 1 / 0)
+        self.scraper.scrape_boxart(max_workers=1)
+        self.patch_boxart_list.assert_called_once_with([str(self.ui.roms / "GBA" / "Imgs" / "Alpha.png")])
+        self.assertIn("Scraping complete!", self.ui.texts())
+        self.assertIn("Scraping box art... (4/4). Found 1 so far.", self.ui.seen_texts())
+
+    def test_no_run_without_wifi(self):
+        self.replace("check_wifi", lambda: False)
+        run = self.replace("run_scraper_tasks", mock.Mock())
+        self.scraper.scrape_boxart()
+        self.scraper.download_boxart_batch("GBA", [])
+        run.assert_not_called()
+
+    def test_stopping_a_run(self):
+        self.replace("_cancel_pressed", lambda: True)
+        # A download takes a moment, so that B is seen before the last of them.
+        self.replace("download_boxart", lambda *args: not threading.Event().wait(0.01))
+        self.scraper.run_scraper_tasks(1, [("GBA", "alias", str(self.ui.roms / "GBA" / "Imgs"), "", f"{n}.gba", "") for n in range(200)])
+        self.assertIn("Scraping stopped.", self.ui.texts())
+        self.assertLess(len(self.patch_boxart_list.call_args.args[0]), 200)
+        self.scraper.cancelled = True
+        self.assertIsNone(self.scraper.process_rom("GBA", "alias", "", "", "a.gba"))
+
+    def test_b_stops_it(self):
+        for pressed, expected in (("b", True), ("a", False)):
+            self.ui.press(pressed)
+            self.assertEqual(BoxArtScraper._cancel_pressed(), expected)
+
+    def test_art_is_saved_where_the_menu_looks_for_it(self):
+        """The menu strips every known extension: Celeste.p8.png shows Imgs/Celeste.png."""
+        self.ui.add_system("PICO8", label="PICO-8", extlist="p8|png|splore")
+        rom = self.ui.add_rom("PICO8", "Celeste.p8.png")
+        self.replace("download_boxart", lambda *args: True)
+        saved = self.scraper.process_rom(*self.scraper.get_scrape_tasks_for_system("PICO8")[0])
+        system = self.ui.device.get_game_system_utils().get_game_system_by_name("PICO8")
+        self.assertEqual(saved, RomSelectOptions.get_builder().get_default_image_path(system, str(rom)))
+
+    def test_a_batch_with_nothing_to_do(self):
+        self.replace("check_wifi", lambda: True)
+        self.scraper.download_boxart_batch("GBA", [])
+        self.assertIn("No roms are missing boxart for GBA.", self.ui.seen_texts())
+        self.alias = ""
+        self.scraper.download_boxart_batch("GBA", [("a", "b")])
+        self.assertTrue(any("Remote system name not found" in text for text in self.ui.seen_texts()))
+        self.patch_boxart_list.assert_not_called()
+
+    def test_the_list_of_art_for_a_system(self):
+        self.assertIsNone(self.scraper.get_image_list_for_system("GBA"))
+        (self.ui.root / "GBA_games.txt").write_text("a.png\nb.png\n")
+        self.assertEqual(self.scraper.get_image_list_for_system("GBA"), ["a.png", "b.png"])
+
+    def test_the_account_is_checked_at_the_start(self):
+        client = self.scraper.screenscraper
+        self.scraper.start_screenscraper()
+        client.start.assert_not_called()
+        client.has_dev_credentials.return_value = client.signed_in.return_value = True
+        client.start.return_value = {}
+        self.scraper.start_screenscraper()
+        error = ScreenScraperError("no")
+        error.kind = ScreenScraperError.QUOTA
+        client.start.side_effect = error
+        client.stop.side_effect = lambda kind: setattr(client, "stopped", kind)
+        self.scraper.start_screenscraper()
+        self.scraper.report_screenscraper_stop()
+        shown = [frame for frame in self.ui.frames if any("limit is used up" in text for text in frame)]
+        self.assertEqual(len(shown), 1)
+
+    def test_choosing_art_by_name(self):
+        download = self.replace("download_remote_image", mock.Mock())
+        self.scraper.download_remote_image_for_system("GBA", "a.png", "/x/a.png")
+        download.assert_called_once_with("alias", "a.png", "/x/a.png")
+
+    def test_a_download_replaces_the_art_only_when_it_is_whole(self):
+        target = self.ui.root / "art.png"
+        target.write_bytes(b"old")
+
+        def get(answer, accept=None):
+            with mock.patch("urllib.request.urlopen", **answer):
+                return self.scraper._download_file("http://x", str(target), accept)
+        with self.assertLogs("pyui-tests", "ERROR"):
+            self.assertFalse(get({"side_effect": OSError("down")}))
+        self.assertFalse(get({"return_value": io.BytesIO(b"new")}, accept=lambda path: False))
+        self.scraper.cancelled = True
+        self.assertFalse(get({"return_value": io.BytesIO(b"new")}))
+        self.scraper.cancelled = False
+        self.assertEqual(target.read_bytes(), b"old")
+        self.assertTrue(get({"return_value": io.BytesIO(b"new" * 9000)}))
+        self.assertEqual(target.read_bytes(), b"new" * 9000)
+        self.assertFalse((self.ui.root / "art.png.part").exists())
+
+    def test_the_library_is_scanned_once(self):
+        state = {name: getattr(BoxArtLibrary, name) for name in ("_images", "_order", "_position", "_scan_started", "_scan_complete")}
+        self.addCleanup(lambda: [setattr(BoxArtLibrary, name, value) for name, value in state.items()])
+        BoxArtLibrary._scan_started = False
+        with mock.patch("utils.scrapers.boxart_library.threading.Thread") as thread:
+            BoxArtLibrary.ensure_scanned()
+            BoxArtLibrary.ensure_scanned()
+        thread.assert_called_once()
+
+    def test_optimizing_is_stopped_with_b(self):
+        with mock.patch.object(BoxArtResizer, "process_rom_folders") as process:
+            BoxArtResizer.patch_boxart()
+        process.assert_called_once_with()
+        with mock.patch.object(BoxArtResizer, "_monitoring", True), mock.patch.object(BoxArtResizer, "_aborted", False):
+            self.ui.press("a", "b")
+            BoxArtResizer.monitor_for_input()
+            self.assertTrue(BoxArtResizer._aborted)
+
+
+class ManualByHashTest(unittest.TestCase):
+    def test_a_game_known_by_its_hash(self):
+        client = object.__new__(ScreenScraper)
+        with mock.patch.object(ScreenScraper, "_game_by_hash", return_value={"id": "7"}):
+            self.assertEqual(str(client.manual_game_by_hash(1, "a.gb").id), "7")
+        with mock.patch.object(ScreenScraper, "_game_by_hash", return_value=None):
+            self.assertIsNone(client.manual_game_by_hash(1, "a.gb"))
+
+    def test_a_title_search(self):
+        scraper = object.__new__(ManualScraper)
+        with mock.patch.object(ManualScraper, "client", mock.Mock()), mock.patch.object(ManualScraper, "prepare_manual_search", return_value=9):
+            self.assertIs(scraper.get_manual_game_candidates("system", "a.gb", "a", ["1"]), scraper.client.manual_game_candidates.return_value)
+            scraper.client.manual_game_candidates.assert_called_once_with(9, "a", exclude_game_ids=["1"])
+            scraper.client.manual_game_candidates.side_effect = ScreenScraperError("no")
+            with mock.patch.object(ManualScraper, "_search_failed", side_effect=ManualSearchAborted), self.assertRaises(ManualSearchAborted):
+                scraper.get_manual_game_candidates("system", "a.gb", "a")
+
+
+class FfmpegImageUtilsTest(unittest.TestCase):
+    """What ffmpeg is asked to do. It writes the last argument, as the real one does."""
+
+    def setUp(self):
+        self.folder = TestSupport.temp_dir(self)
+        self.source = str(self.folder / "in.png")
+        self.target = str(self.folder / "out.png")
+        Path(self.source).write_bytes(b"in")
+        self.utils = FfmpegImageUtils()
+        self.commands = []
+        self.size, self.fails = "800x600", False
+        patcher = mock.patch("utils.ffmpeg_image_utils.subprocess.run", self.run_ffmpeg)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_ffmpeg(self, command, check=False, **kwargs):
+        self.commands.append(command)
+        if command[-1] == "-" or command[-2] == "-i":  # asked about an image
+            source = command[command.index("-i") + 1]
+            text = f"Input #0, png_pipe, from '{source}':\n  Stream #0:0: Video: png, rgba(pc), {self.size}, 25 fps\n"
+            return SimpleNamespace(returncode=0, stdout="", stderr=text)
+        Path(command[-1]).write_bytes(b"half" if self.fails else b"done")
+        if self.fails:
+            raise subprocess.CalledProcessError(1, command)
+
+    def scale(self):
+        return next(command[command.index("-vf") + 1] for command in self.commands if "-vf" in command)
+
+    def left(self):
+        return sorted(path.name for path in self.folder.iterdir())
+
+    def test_conversions(self):
+        self.utils.convert_from_jpg_to_png("a.jpg", self.target)
+        self.utils.convert_from_jpg_to_qoi("a.jpg", self.target)
+        for command in self.commands:
+            self.assertEqual(command, ["ffmpeg", "-y", "-i", "a.jpg", self.target])
+        self.fails = True
+        with self.assertLogs("pyui-tests", "ERROR"):
+            self.utils.convert_from_jpg_to_png("a.jpg", self.target)
+
+    def test_a_png_to_qoi(self):
+        self.assertIsNone(self.utils.convert_from_png_to_qoi("a.QOI"))
+        self.assertEqual(self.utils.convert_from_png_to_qoi(self.source), str(self.folder / "in.qoi"))
+        with self.assertLogs("pyui-tests", "WARNING"):
+            self.assertEqual(self.utils.convert_from_png_to_qoi("a.jpg", self.target), self.target)
+
+    def test_a_plain_colour(self):
+        self.utils.create_solid_color_image(self.target, 255, 0, 16, 4, 2)
+        self.assertIn("color=c=0xff0010:s=4x2,format=rgba", self.commands[0])
+        self.fails = True
+        with self.assertLogs("pyui-tests", "ERROR"):
+            self.utils.create_solid_color_image(self.target, 0, 0, 0, 1, 1)
+
+    def test_an_images_size(self):
+        self.assertEqual(self.utils.get_image_dimensions(self.source), (800, 600))
+        self.assertEqual(self.utils.get_image_dimensions_ffmpeg(self.source), (800, 600))
+        self.size = "?"
+        self.assertEqual(self.utils.get_image_dimensions(self.source), (0, 0))
+        self.assertEqual(self.utils.get_image_dimensions_ffmpeg(self.source), (sys.maxsize, sys.maxsize))
+        with mock.patch("utils.ffmpeg_image_utils.subprocess.run", side_effect=OSError("missing")), self.assertLogs("pyui-tests", "ERROR"):
+            self.assertEqual(self.utils.get_image_dimensions(self.source), (0, 0))
+            self.assertEqual(self.utils.get_image_dimensions_ffmpeg(self.source), (sys.maxsize, sys.maxsize))
+
+    def test_a_size_in_the_path_is_not_the_images(self):
+        """ffmpeg prints the path before the size, and theme folders are named by size."""
+        path = "/Themes/X/skin_1024x768/a.png"
+        self.assertEqual(self.utils.get_image_dimensions(path), (800, 600))
+        self.assertEqual(self.utils.get_image_dimensions_ffmpeg(path), (800, 600))
+
+    def test_shrinking(self):
+        self.assertFalse(self.utils.shrink_image_if_needed(self.source, self.target, 800, 600))
+        self.assertEqual(self.left(), ["in.png"])
+        self.assertTrue(self.utils.shrink_image_if_needed(self.source, self.target, 400, 600))
+        self.assertIn("force_original_aspect_ratio=decrease", self.scale())
+        self.assertEqual(self.left(), ["in.png", "out.png"])
+        self.fails = True
+        with self.assertLogs("pyui-tests", "ERROR"):
+            self.utils.shrink_image_if_needed(self.source, self.target, 400, 600)
+        self.assertEqual((self.left(), Path(self.target).read_bytes()), (["in.png", "out.png"], b"done"))
+
+    def test_resizing(self):
+        for size, bounds, options, expected in (
+                ("800x600", (400, 400), {}, "scale=400:300"), ("80x60", (400, 400), {}, "scale=400:300"),
+                ("800x600", (400, 400), {"preserve_aspect_ratio": False}, "scale=400:400"),
+                ("800x600", (400, 400), {"target_alpha_channel": 0.5}, "scale=400:300,format=rgba,colorchannelmixer=aa=0.5")):
+            self.size = size
+            self.commands.clear()
+            self.utils.resize_image(self.source, self.target, *bounds, **options)
+            self.assertEqual(self.scale(), expected)
+            self.assertEqual(self.left(), ["in.png", "out.png"])
+
+    def test_a_long_thin_image_keeps_a_pixel(self):
+        """ffmpeg reads a size of 0 as "the source's", so the image would not shrink at all."""
+        self.size = "1000x2"
+        self.utils.resize_image(self.source, self.target, 100, 100)
+        self.assertEqual(self.scale(), "scale=100:1")
+
+    def test_a_leftover_temporary_file_does_not_stop_a_resize(self):
+        """Without -y, ffmpeg asks before it writes over a file, or fails."""
+        for options in ({}, {"target_alpha_channel": 0.5}):
+            with self.subTest(options=options):
+                self.commands.clear()
+                self.utils.resize_image(self.source, self.target, 400, 400, **options)
+                self.assertIn("-y", self.commands[-1])
+
+    def test_an_image_of_the_right_size_is_copied(self):
+        self.utils.resize_image(self.source, self.target, 800, 600)
+        self.assertEqual(Path(self.target).read_bytes(), b"in")
+        self.utils.resize_image(self.source, self.source, 800, 600)
+        self.assertEqual(Path(self.source).read_bytes(), b"in")
+
+    def test_a_failed_resize_leaves_nothing(self):
+        self.size = "?"
+        with self.assertLogs("pyui-tests", "WARNING"):
+            self.utils.resize_image(self.source, self.target, 1, 1)
+        self.size, self.fails = "800x600", True
+        with self.assertLogs("pyui-tests", "ERROR"):
+            self.utils.resize_image(self.source, self.target, 400, 400)
+        with mock.patch("utils.ffmpeg_image_utils.shutil.move", side_effect=OSError("full")), self.assertLogs("pyui-tests", "ERROR"):
+            self.fails = False
+            self.utils.resize_image(self.source, self.target, 400, 400)
+        self.assertEqual(self.left(), ["in.png"])
+
+
+class PilImageUtilsTest(unittest.TestCase):
+    """The same for Pillow, which PyUI's own Python may not have: a stand-in keeps what was saved."""
+
+    class Picture:
+        def __init__(self, size, saved, mode="RGB"):
+            self.size, self.saved, self.mode = size, saved, mode
+            self.width, self.height = size
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def resize(self, size, method=None):
+            return type(self)(size, self.saved, self.mode)
+
+        def convert(self, mode):
+            return type(self)(self.size, self.saved, mode)
+
+        def save(self, path, format=None):
+            self.saved.append((path, format, self.size, self.mode))
+
+    def setUp(self):
+        self.saved = []
+        self.size = (800, 600)
+        self.image = SimpleNamespace(LANCZOS=1, open=mock.Mock(side_effect=lambda path: self.Picture(self.size, self.saved)),
+                                     new=lambda mode, size, colour: self.Picture(size, self.saved, (mode, colour)))
+        sys.modules.pop("utils.pil_image_utils", None)
+        with mock.patch.dict(sys.modules, {"PIL": SimpleNamespace(Image=self.image)}):
+            from utils.pil_image_utils import PilImageUtils
+        self.addCleanup(sys.modules.pop, "utils.pil_image_utils", None)
+        self.utils = PilImageUtils()
+
+    def test_conversions(self):
+        self.utils.convert_from_jpg_to_png("a.jpg", "a.png")
+        self.utils.convert_from_jpg_to_qoi("a.jpg", "a.qoi")
+        self.assertIsNone(self.utils.convert_from_png_to_qoi("a.qoi"))
+        self.assertEqual(self.utils.convert_from_png_to_qoi("a.png"), "a.qoi")
+        with self.assertLogs("pyui-tests", "WARNING"):
+            self.assertEqual(self.utils.convert_from_png_to_qoi("a.jpg", "b.qoi"), "b.qoi")
+        self.assertEqual(self.saved, [("a.png", "PNG", (800, 600), "RGB"), ("a.qoi", "QOI", (800, 600), "RGB"),
+                                      ("a.qoi", "QOI", (800, 600), "RGBA"), ("b.qoi", "QOI", (800, 600), "RGBA")])
+
+    def test_sizes(self):
+        self.assertEqual(self.utils.get_image_dimensions("a.png"), (800, 600))
+        self.assertFalse(self.utils.shrink_image_if_needed("a", "b", 800, 600))
+        self.assertTrue(self.utils.shrink_image_if_needed("a", "b", 400, 400))
+        self.assertTrue(self.utils.shrink_image_if_needed("a", "b", 800, 300))
+        self.utils.resize_image("a", "b", 1600, 1600)
+        self.utils.resize_image("a", "b", 1600, 300)
+        self.assertEqual([size for _, _, size, _ in self.saved], [(400, 300), (400, 300), (1600, 1200), (400, 300)])
+        self.image.open.side_effect = OSError("bad")
+        with self.assertLogs("pyui-tests", "WARNING"):
+            self.assertEqual(self.utils.get_image_dimensions("a.png"), (0, 0))
+
+    def test_a_plain_colour(self):
+        self.utils.create_solid_color_image("a.png", 1, 2, 3, 4, 5)
+        self.assertEqual(self.saved, [("a.png", None, (4, 5), ("RGBA", (1, 2, 3, 255)))])
+        with mock.patch.object(self.Picture, "save", side_effect=OSError("full")), self.assertLogs("pyui-tests", "ERROR"):
+            self.utils.create_solid_color_image("a.png", 1, 2, 3, 4, 5)
+
+    def test_resizing_takes_what_theme_patching_passes(self):
+        """ImageUtils declares both options, and DefaultThemePatcher uses them."""
+        self.utils.resize_image("a", "b", 400, 400, preserve_aspect_ratio=False, target_alpha_channel=0.5)
+        self.assertEqual(self.saved[0][2], (400, 400))
 
 if __name__ == "__main__":
     unittest.main()

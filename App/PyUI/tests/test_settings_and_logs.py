@@ -1,7 +1,11 @@
 """What PyUI saves and reads back: its state, the settings files, play time, logs and translations."""
 import json
+import inspect
+import io
 import logging
 import os
+import re
+import sys
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -9,12 +13,14 @@ from types import SimpleNamespace
 from unittest import mock
 
 from tests.support import TestSupport
+from tests.ui_support import HeadlessUi
 
 TestSupport.use_pyui_config(unittest.TestCase())
 
 from controller.controller_inputs import ControllerInput
 from devices.miyoo.device_user_config import DeviceUserConfig
 from devices.miyoo.user_config import UserConfig
+from display.font_purpose import FontPurpose
 from menus.app.apps_list_manager import AppListManager
 from menus.app.hidden_apps_manager import AppsManager
 from menus.language.language import Language
@@ -22,6 +28,7 @@ from menus.settings.game_system_select_settings_menu import GameSystemSelectSett
 from utils import cfw_system_config
 from utils.activity import activity_log
 from utils.activity.activity_log import ActivityLog
+from utils.activity.activity_tracker import ActivityTracker
 from utils.cached_exists import CachedExists
 from utils.cfw_system_config import CfwSystemConfig
 from utils.config_copier import ConfigCopier
@@ -470,6 +477,240 @@ class TranslationTest(PatchTestCase):
         for path in files:
             with self.subTest(path.name):
                 self.assertIsInstance(json.loads(Path(path).read_text(encoding="utf-8")), dict)
+
+
+class ActivityTrackerTest(unittest.TestCase):
+    """The Activity Tracker app."""
+
+    def start(self, *events):
+        self.ui = HeadlessUi(self)
+        path = self.ui.data / "Saves" / "activity.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        now = int(datetime.now().replace(hour=12, minute=0, second=0).timestamp())
+        path.write_text("".join(json.dumps({"app": app, "event": event, "ts": now + after}) + "\n"
+                                for app, length in events for event, after in (("START", 0), ("STOP", length))))
+
+    def test_time_played(self):
+        self.start(("Roms/GB/Mario (USA).gb", 3720), ("App/Files/launch.sh", 120), ("PyUI", 9999))
+        for steps in range(5):
+            self.ui.press("a", *["down"] * steps, "a", "b", "b", "b")
+            ActivityTracker().run_activity_tracking_app()
+            self.assertEqual(self.ui.unplayed, [])
+        self.assertLessEqual({"Game Tracking", "System Tracking", "Today", "This Week", "This Month", "This Year", "All Time",
+                              "Mario (USA)", "1h 2m", "Files", "2m"}, self.ui.seen_texts())
+        self.assertNotIn("PyUI", self.ui.seen_texts())
+
+    def test_time_by_system(self):
+        self.start(("Roms/GB/Mario.gb", 60), ("Roms/GB/Zelda.gb", 60), ("App/Files/launch.sh", 60))
+        for steps in range(5):
+            self.ui.press("down", "a", *["down"] * steps, "a", "b", "b", "b")
+            ActivityTracker().run_activity_tracking_app()
+        self.assertLessEqual({"GB", "2m"}, self.ui.seen_texts())
+        self.assertNotIn("Files", self.ui.seen_texts())
+
+    def test_an_entry_that_cannot_be_shown_is_left_out(self):
+        self.start()
+        self.ui.press("b")
+        with self.assertLogs("pyui-tests", "ERROR"):
+            ActivityTracker().display_activity_details({"launch.sh": 60, "Good": 60})
+        self.assertIn("Good", self.ui.texts())
+
+
+class LoggerInitTest(PatchTestCase):
+    def setUp(self):
+        self.folder = TestSupport.temp_dir(self)
+        self.replace(PyUiLogger, "_logger", None)
+        for name in ("stdout", "stderr"):
+            self.addCleanup(setattr, sys, name, getattr(sys, name))
+        self.addCleanup(self.close)
+
+    def close(self):
+        for name in ("pyui-init-test", "pyui-init-test_fallback"):
+            logger = logging.getLogger(name)
+            for handler in list(logger.handlers):
+                logger.removeHandler(handler)
+                handler.close()
+
+    def test_everything_goes_to_the_file(self):
+        with mock.patch.object(sys, "__stdout__", io.StringIO()), mock.patch.object(sys, "__stderr__", io.StringIO()):
+            logger = PyUiLogger.init(str(self.folder), "pyui-init-test")
+            self.assertIs(PyUiLogger.init(str(self.folder), "other"), logger)
+            print("printed")
+            sys.stdout.flush()
+            PyUiLogger.set_level(logging.ERROR)
+            logger.info("quiet")
+        text = (self.folder / "pyui.log").read_text()
+        self.assertIn("printed", text)
+        self.assertNotIn("quiet", text)
+
+    def test_a_folder_that_cannot_be_written(self):
+        errors = io.StringIO()
+        with mock.patch.object(sys, "__stdout__", io.StringIO()), mock.patch.object(sys, "__stderr__", errors):
+            logger = PyUiLogger.init(str(self.folder / "gone"), "pyui-init-test")
+        self.assertEqual(logger.name, "pyui-init-test_fallback")
+        self.assertIn("using fallback logger", errors.getvalue())
+
+
+class LanguageFileTest(PatchTestCase):
+    def setUp(self):
+        self.replace(Language, "_data", {})
+        self.replace(Language, "_config_path", None)
+
+    def test_the_words_are_a_mapping(self):
+        language = Language()
+        language["a"] = "x"
+        Language.set("b", "y")
+        self.assertEqual((language["a"], language["c"], "b" in language, "c" in language), ("x", None, True, False))
+        copy = Language.to_dict()
+        Language.clear()
+        self.assertEqual((copy, Language.to_dict()), ({"a": "x", "b": "y"}, {}))
+
+    def test_saving(self):
+        path = TestSupport.temp_dir(self) / "lang" / "Mine.json"
+        Language.set("Games", "Jeux")
+        Language._write_to_file(str(path))
+        Language.clear()
+        Language._read_from_file(str(path))
+        self.assertEqual(Language.games(), "Jeux")
+        with self.assertLogs("pyui-tests", "ERROR"):
+            Language._write_to_file(str(path / "under-a-file.json"))
+        Language._config_path = str(path)
+        with mock.patch.object(Language, "load") as load:
+            Language.save()
+        load.assert_called_once_with()
+
+    def test_a_missing_or_broken_file_means_english(self):
+        broken = TestSupport.temp_dir(self) / "x.json"
+        broken.write_text("{")
+        for path in (None, "gone.json", str(broken)):
+            Language.set("Games", "Jeux")
+            with self.assertLogs("pyui-tests", "ERROR"):
+                Language._read_from_file(path)
+            self.assertEqual(Language.to_dict(), {})
+
+    def test_every_word_has_an_english_default_and_can_be_translated(self):
+        """Each getter that takes nothing returns text, and the text from the file once there is one."""
+        source = inspect.getsource(Language)
+        getters = re.findall(r'def (\w+)\(cls\)[^\n]*\n\s+return cls\._data\.get\("(\w+)", ?"([^"]+)"\)', source)
+        self.assertGreater(len(getters), 150)
+        for name, key, default in getters:
+            with self.subTest(name=name):
+                Language._data = {}
+                self.assertEqual(getattr(Language, name)(), default)
+                Language._data = {key: "translated"}
+                self.assertEqual(getattr(Language, name)(), "translated")
+
+    def test_the_english_file_has_every_word(self):
+        english = json.loads((TestSupport.PYUI_DIR / "lang" / "English.json").read_text(encoding="utf-8"))
+        source = inspect.getsource(Language)
+        keys = {key for _, key in re.findall(r'def (\w+)\(cls\)[^\n]*\n\s+return cls\._data\.get\("(\w+)", ?"[^"]+"\)', source)}
+        self.assertEqual(sorted(keys - set(english)), [])
+
+    def test_looked_up_names(self):
+        Language._data = {"menuOptionDescriptions": {"Fast": "Vite"}, "governorOptions": {"performance": "Rapide"},
+                          "runningTask": "Go {name}", "finishedRunningTask": "Done {name}"}
+        self.assertEqual([Language.menu_option_description(text) for text in ("Fast", "Slow", "", None)], ["Vite", "Slow", "", None])
+        self.assertEqual([Language.governor_option_label(value) for value in ("performance", "x")], ["Rapide", "x"])
+        self.assertEqual((Language.running_task("a"), Language.finished_running_task("a")), ("Go a", "Done a"))
+        for purpose, key in ((FontPurpose.GRID_ONE_ROW, "grid"), (FontPurpose.SHADOWED_SMALL, "shadowed"), (FontPurpose.LIST, "list")):
+            self.assertEqual(Language._font_config_key_for_purpose(purpose), key)
+        self.assertEqual(os.path.basename(Language.get_fonts_dir()), "fonts")
+
+
+class EverySettingTest(PatchTestCase):
+    """Each settings file's setters and getters, by name: what one saves, the other reads back."""
+
+    # Set together with others, given in other units, or not a plain value: tested on their own above.
+    ELSEWHERE = {"set_button_mapping", "set_use_savestate_screenshots", "set_turbo_delay_ms", "set_volume", "set_theme",
+                 "set_kid_mode_list", "set_display_profile", "set_timezone", "set_timezone_mode"}
+
+    def round_trip(self, owner, reload):
+        tested = 0
+        for name in dir(owner):
+            if not name.startswith("set_") or name in self.ELSEWHERE:
+                continue
+            getter = next((getattr(owner, prefix + name[4:]) for prefix in ("", "get_", "is_") if hasattr(owner, prefix + name[4:])), None)
+            if getter is None:
+                continue
+            try:
+                before = getter()
+            except TypeError:
+                continue
+            value = {bool: not before, int: before + 1 if isinstance(before, int) else 1, float: 0.5}.get(type(before), "text")
+            with self.subTest(setting=name):
+                getattr(owner, name)(value)
+                self.assertEqual(getter(), value)
+                reload()
+                self.assertEqual(getter(), value)
+            tested += 1
+        return tested
+
+    def test_user_config(self):
+        self.replace(UserConfig, "FILEPATH", str(TestSupport.temp_dir(self) / "pyui-common.json"))
+        self.replace(UserConfig, "config", {})
+        self.assertGreater(self.round_trip(UserConfig, UserConfig.reload_config), 8)
+
+    def test_device_user_config(self):
+        TestSupport.use_pyui_config(self, {"sharedSystemConfig": None})
+        path = TestSupport.write_json(TestSupport.temp_dir(self) / "system.json", {})
+        config = DeviceUserConfig(str(path))
+
+        def restart():
+            config.save_config()  # the display levels are saved by the caller
+            config.reload_config()
+
+        self.assertGreater(self.round_trip(config, restart), 15)
+
+
+class StoredValuesTest(unittest.TestCase):
+    def test_state_values(self):
+        self.addCleanup(setattr, PyUiState, "_data", PyUiState._data)
+        PyUiState._data = {}
+        PyUiState.set("a", 1)
+        self.assertEqual((PyUiState.get("a"), PyUiState.get("b", 2), "a" in PyUiState(), "b" in PyUiState()), (1, 2, True, False))
+
+    def test_device_settings_read_as_switches(self):
+        path = TestSupport.write_json(TestSupport.temp_dir(self) / "system.json", {})
+        config = DeviceUserConfig(str(path))
+        for letter in ("A", "B", "X", "Y", "L", "R", "L2", "R2"):
+            is_on = getattr(config, f"is_turbo{letter}_enabled")
+            self.assertFalse(is_on())
+            config.set(f"turbo{letter}", 1)
+            self.assertTrue(is_on(), letter)
+        config.set({"keymap": "k", "hibernate": 5, "fontsize": 24, "audiofix": 1, "runee": 1}, None)
+        self.assertEqual((config.get("hibernate"), config.get_keymap(), config.get_hibernate(), config.get_fontsize(), config.is_audiofix_enabled(),
+                          config.is_runee_enabled()), (5, "k", 5, 24, True, True))
+        config.set_bluetooth(1)
+        self.assertTrue(DeviceUserConfig(str(path)).is_bluetooth_enabled())
+
+
+class LanguageFontTest(PatchTestCase):
+    def test_the_font_a_language_brings(self):
+        folder = TestSupport.temp_dir(self)
+        (folder / "cjk.ttf").write_text("")
+        self.replace(Language, "get_fonts_dir", lambda: str(folder))
+        for fonts, expected in ((None, None), ({"list": "cjk.ttf"}, "cjk.ttf"), ({"default": "cjk.ttf"}, "cjk.ttf"), ({"other": "x"}, None),
+                                ({"list": "missing.ttf"}, None)):
+            self.replace(Language, "_data", {"fonts": fonts} if fonts else {})
+            found = Language.get_font_for_purpose(FontPurpose.LIST)
+            self.assertEqual(found and os.path.basename(found), expected)
+
+    def test_size_labels(self):
+        self.replace(Language, "_data", {"fontPurposeSizes": {"LIST": "Tamaño de lista"}, "size": "Tamaño"})
+        self.assertEqual((Language.font_purpose_size_label(FontPurpose.LIST), Language.font_purpose_size_label(FontPurpose.BATTERY_PERCENT)),
+                         ("Tamaño de lista", "BATTERY_PERCENT Tamaño"))
+
+    def test_a_shared_settings_file_that_cannot_be_written_leaves_nothing_behind(self):
+        folder = TestSupport.temp_dir(self)
+        config = DeviceUserConfig(str(TestSupport.write_json(folder / "system.json", {})))
+        config.shared_config_path = lambda: str(folder / "shared" / "shared.json")
+        config._write_shared({"a": 1})
+        self.assertEqual(json.loads((folder / "shared" / "shared.json").read_text()), {"a": 1})
+        with mock.patch.object(os, "replace", side_effect=OSError("full")), self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            config._write_shared({"a": 2})
+        with mock.patch.object(os, "replace", side_effect=OSError("full")), self.assertRaises(RuntimeError):
+            config.save_config()
+        self.assertEqual(sorted(p.name for p in folder.rglob("*") if p.is_file()), ["shared.json", "system.json"])
 
 
 if __name__ == "__main__":

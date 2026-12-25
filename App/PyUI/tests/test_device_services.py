@@ -2,6 +2,8 @@
 the emulator choice, watched files, and the messages and option lists shell scripts send."""
 import json
 import os
+import subprocess
+import sys
 import threading
 import unittest
 from types import SimpleNamespace
@@ -149,6 +151,23 @@ class WifiCommandTest(DeviceServiceTestCase):
         self.command.unlink()
         self.assertIsNone(self.device._wifi_cmd("status"))
         self.run_command.assert_not_called()
+
+
+class BluetoothSwitchCommandTest(DeviceServiceTestCase):
+    def test_output_or_none(self):
+        command = TestSupport.temp_dir(self) / "bluetooth.sh"
+        TestSupport.use_pyui_config(self, {"bluetoothCmd": str(command)})
+        with mock.patch.object(device_common.subprocess, "run") as run:
+            self.assertIsNone(self.device._bluetooth_cmd("status"))
+            run.assert_not_called()  # not on this card
+            command.write_text("")
+            run.return_value = SimpleNamespace(returncode=0, stdout="radio=1")
+            self.assertEqual(self.device._bluetooth_cmd("pair", "AA", timeout=90), "radio=1")
+            self.assertEqual((run.call_args[0][0], run.call_args[1]["timeout"]), ([str(command), "pair", "AA"], 90))
+            for result in ({"return_value": SimpleNamespace(returncode=1, stdout="ok")}, {"side_effect": OSError("x")}):
+                run.configure_mock(**result)
+                with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+                    self.assertIsNone(self.device._bluetooth_cmd("status"))
 
 
 class WiFiScannerTest(unittest.TestCase):
@@ -324,6 +343,34 @@ class TimezoneTest(DeviceServiceTestCase):
         self.assertEqual([z.replace(os.sep, "/") for z in TimezoneMenu().list_timezone_files(str(self.zones), False)],
                          ["America/Argentina/Buenos_Aires", "America/New_York", "UTC"])
 
+    def test_the_menu_saves_and_applies(self):
+        self.device.apply_timezone = mock.Mock()
+        config = SimpleNamespace(set_timezone=mock.Mock())
+        self.device.get_system_config = lambda: config
+        for choice, calls in ((None, 0), ("Asia/Tokyo", 1)):
+            with mock.patch.object(TimezoneMenu, "ask_user_for_timezone", return_value=choice):
+                self.device.prompt_timezone_update()
+            self.assertEqual((config.set_timezone.call_count, self.device.apply_timezone.call_count), (calls, calls))
+        self.device.supports_timezone_setting = lambda: False
+        with mock.patch.object(TimezoneMenu, "ask_user_for_timezone") as ask:
+            self.device.prompt_timezone_update()
+        ask.assert_not_called()
+
+    def test_the_file_a_detected_zone_comes_in_is_watched(self):
+        path = TestSupport.temp_dir(self) / "shared.json"
+        config = SimpleNamespace(shared_config_path=lambda: str(path), _read_shared=lambda: {"a": 1},
+                                 _write_shared=lambda data: path.write_text(json.dumps(data)))
+        self.device.get_system_config = lambda: config
+        with mock.patch.object(FileWatcher, "start_file_watcher") as watch:
+            self.device._watch_shared_timezone()
+            self.assertEqual((path.read_text(), watch.call_args[0]), ('{"a": 1}', (str(path), self.device._on_shared_timezone_changed)))
+            config.shared_config_path = lambda: None
+            self.device._watch_shared_timezone()
+            watch.assert_called_once()
+            config.shared_config_path = mock.Mock(side_effect=OSError())
+            with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+                self.device._watch_shared_timezone()
+
 
 class SetTimeMenuTest(unittest.TestCase):
     def setUp(self):
@@ -492,6 +539,14 @@ class ShellMessageTest(unittest.TestCase):
         self.assertEqual([self.listener.message_queue.get_nowait() for _ in range(3)], ["one", "two", "three"])
         self.assertTrue(self.listener.message_queue.empty())
 
+    def test_pictures(self):
+        self.send("RENDER_IMAGE", "/a b.png")
+        self.assertEqual(self.display.display_image.call_args[0], ("/a b.png",))
+        self.send("IMAGE_AND_TEXT", "/a.png", "Wait", 50, "40", 80)
+        self.assertEqual(self.display.render_image_and_text.call_args[1],
+                         {"image_path": "/a.png", "text": "Wait", "height_percent": 50, "image_y_percent": 40, "text_y_percent": 80})
+        self.display.present.assert_called_once()
+
 
 class OptionListTest(unittest.TestCase):
     def setUp(self):
@@ -546,6 +601,641 @@ class OptionListTest(unittest.TestCase):
         with mock.patch.object(option_select_ui.ViewCreator, "create_view", side_effect=views), \
                 mock.patch.object(OptionSelectUI, "_write_result_to_file"):
             self.assertEqual(OptionSelectUI.display_menu_ui("t", {"Sub": {"One": "one.sh"}}, "/x", False, ViewType.TEXT_ONLY), "one.sh")
+
+
+class SharedDeviceTestCase(DeviceServiceTestCase):
+    """DeviceCommon with settings of its own, commands that are only noted, and no screen."""
+
+    def setUp(self):
+        super().setUp()
+        self.folder = TestSupport.temp_dir(self)
+        self.settings = TestSupport.write_json(self.folder / "system.json", {"backlight": 5, "vol": 4})
+        self.device._load_system_config(str(self.settings), self.settings)
+        self.applied = []
+        for level in ("lumination", "brightness", "contrast", "saturation", "hue"):
+            setattr(self.device, f"_set_{level}_to_config", lambda level=level: self.applied.append(level))
+        self.device.screen_width, self.device.screen_height = lambda: 640, lambda: 480
+        self.commands, self.answers = [], {}
+        self.replace(device_common.subprocess, "run", self.run_command)
+        self.started = []
+        self.replace(device_common.threading, "Thread", lambda target=None, **kwargs: SimpleNamespace(start=lambda: self.started.append(target)))
+
+    def run_command(self, args, **kwargs):
+        self.commands.append(list(args))
+        answer = self.answers.get(args[-1], "")
+        if isinstance(answer, Exception):
+            raise answer
+        code, out = answer if isinstance(answer, tuple) else (0, answer)
+        return SimpleNamespace(returncode=code, stdout=out)
+
+    def config(self, **values):
+        TestSupport.use_pyui_config(self, values)
+
+    def saved(self, key):
+        return json.loads(self.settings.read_text())[key]
+
+
+class PowerTest(SharedDeviceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.device.power_off_cmd, self.device.reboot_cmd = lambda: "poweroff", lambda: "reboot"
+        self.ran = []
+        self.device.run_cmd = lambda args, dir=None, is_power_cmd=False: self.ran.append((args, is_power_cmd))
+        self.farewell = mock.Mock()
+        self.replace(device_common.Display, "present_farewell", self.farewell)
+
+    def test_the_cfws_command_or_the_devices_own(self):
+        self.config(poweroffCmd="/x/off.sh", rebootCmd="/x/again.sh")
+        self.device.power_off()
+        self.device.reboot()
+        self.config(poweroffCmd=None, rebootCmd="")
+        self.device.power_off()
+        self.device.reboot()
+        self.assertEqual(self.ran, [(["/x/off.sh"], True), (["/x/again.sh"], True), (["poweroff"], True), (["reboot"], True)])
+        self.assertEqual(self.farewell.call_count, 2)  # only powering off says goodbye
+
+    def ask(self, *presses):
+        """What the power down question shows and does when these buttons are pressed."""
+        from controller.controller import Controller
+        from themes.theme import Theme
+        texts, presses = [], list(presses)
+        self.replace(Theme, "text_color", mock.Mock())
+        for name in ("clear", "present"):
+            self.replace(device_common.Display, name, mock.Mock())
+        self.replace(device_common.Display, "render_text_centered", lambda text, *args, **kwargs: texts.append(text))
+        self.replace(Controller, "get_input", lambda: True)
+        self.replace(Controller, "last_input", lambda: presses[0])
+
+        def present():
+            if len(texts) > 2:
+                presses.pop(0)
+        self.replace(device_common.Display, "present", present)
+        self.device.prompt_power_down()
+        return texts[1]
+
+    def test_the_question(self):
+        self.device.power_off, self.device.reboot = mock.Mock(), mock.Mock()
+        self.assertIn("X = Reboot", self.ask(ControllerInput.B))
+        self.assertEqual((self.device.power_off.called, self.device.reboot.called), (False, False))
+        self.ask(ControllerInput.A, ControllerInput.B)
+        self.device.power_off.assert_called_once()
+        self.ask(ControllerInput.X, ControllerInput.B)
+        self.device.reboot.assert_called_once()
+
+    def test_no_reboot_on_a_device_that_cannot(self):
+        self.device.reboot_cmd, self.device.reboot = lambda: None, mock.Mock()
+        self.assertNotIn("Reboot", self.ask(ControllerInput.X, ControllerInput.B))
+        self.device.reboot.assert_not_called()
+
+    def test_leaving_flushes_to_the_card(self):
+        steps = []
+        self.replace(device_common.Display, "deinit_display", lambda: steps.append("screen"))
+        with mock.patch.object(os, "sync", lambda: steps.append("sync"), create=True), self.assertRaises(SystemExit):
+            self.device.exit_pyui()
+        self.assertEqual(steps, ["screen", "sync"])
+
+
+class LevelsTest(SharedDeviceTestCase):
+    def test_a_step_up_or_down_is_saved_and_applied_within_limits(self):
+        for level, key, low, high in (("lumination", "backlight", 0, 10), ("brightness", "brightness", 0, 20), ("contrast", "contrast", 1, 20),
+                                      ("saturation", "saturation", 0, 20), ("hue", "hue", 0, 20)):
+            for step, start, expected in (("raise", high - 1, high), ("raise", high, high), ("lower", low + 1, low), ("lower", low, low)):
+                with self.subTest(level=level, step=step, start=start):
+                    getattr(self.device.system_config, f"set_{key}")(start)
+                    self.device.system_config.save_config()
+                    del self.applied[:]
+                    getattr(self.device, f"{step}_{level}")()
+                    self.assertEqual((self.saved(key), getattr(self.device, level)()), (expected, expected))
+                    self.assertEqual(self.applied, [level] if start != expected else [])
+
+    def test_the_hardware_scale(self):
+        scale = [self.device.map_backlight_from_10_to_full_255(level) for level in range(11)]
+        self.assertEqual(scale, sorted(set(scale)))  # every step is brighter than the last
+        self.assertEqual((scale[0], scale[10]), (1, 255))
+        self.assertEqual(self.device.map_backlight_from_10_to_full_255(0, min_level=9), 9)
+
+    def test_another_display_profile_applies_every_level(self):
+        for name in ("brightness", "contrast", "saturation", "hue"):
+            setattr(self.device, f"supports_{name}_calibration", lambda: True)
+        self.device.set_display_profile("night")
+        self.assertEqual(sorted(self.applied), ["brightness", "contrast", "hue", "lumination", "saturation"])
+        self.assertEqual((self.device.display_profile(), self.saved("display_profile")), ("night", "night"))
+
+    def test_the_screensaver_dims_and_restores(self):
+        self.assertTrue(self.device.dim_backlight_for_screensaver())
+        self.assertEqual((self.device.lumination(), self.saved("backlight")), (1, 5))  # the user's level stays in the file
+        self.device.restore_backlight_after_screensaver()
+        self.assertEqual((self.device.lumination(), self.saved("backlight"), self.applied), (5, 5, ["lumination"] * 2))
+
+    def test_the_screensaver_leaves_a_dim_screen(self):
+        self.device.system_config.set_backlight(1)
+        self.device.system_config.save_config()
+        self.assertFalse(self.device.dim_backlight_for_screensaver())
+        self.assertEqual(self.applied, [])
+        del self.device._set_lumination_to_config
+        self.assertFalse(self.device.dim_backlight_for_screensaver())  # a device with no backlight to set
+
+    def test_the_colour_balance_is_saved(self):
+        for colour in ("red", "green", "blue"):
+            getattr(self.device, f"set_disp_{colour}")(77)
+            self.assertEqual((getattr(self.device, f"get_disp_{colour}")(), self.saved(f"disp_{colour}")), (77, 77))
+
+
+class RadioSwitchTest(SharedDeviceTestCase):
+    def test_wifi_is_saved_then_applied(self):
+        self.device._wifi_cmd = mock.Mock()
+        for switch, value in (("enable_wifi", 1), ("disable_wifi", 0)):
+            getattr(self.device, switch)()
+            self.assertEqual(self.saved("wifi"), value)
+            self.assertEqual(self.device._wifi_cmd.call_args[0], ("apply",))
+
+    def test_a_change_is_followed_closely(self):
+        with mock.patch.object(DeviceCommon._wifi_status, "force_refresh") as refresh:
+            self.device.note_wifi_change(settle_seconds=60)
+        refresh.assert_called_once()
+        self.assertAlmostEqual(self.device._wifi_settle_until, device_common.time.time() + 60, delta=5)
+
+    def test_bluetooth_is_saved_and_the_last_switch_wins(self):
+        done = []
+        self.device._bluetooth_status = mock.Mock()
+        self.device.refresh_audio_route = lambda: done.append("route")
+
+        def command(*args, **kwargs):
+            done.append(self.device.is_bluetooth_enabled())
+            if len(done) == 1:
+                self.device.disable_bluetooth()  # pressed again while the radio comes up
+
+        self.device._bluetooth_cmd = command
+        self.device.enable_bluetooth()
+        self.assertEqual(self.saved("bluetooth"), 1)
+        worker, = self.started
+        worker()
+        self.assertEqual((done, len(self.started)), ([True, "route", False, "route"], 1))
+        self.device.enable_bluetooth()
+        self.assertEqual(len(self.started), 2)  # the first worker has ended
+
+    def test_the_scanner_needs_a_radio(self):
+        for status, there in (("radio=1\n", True), ("radio=0\n", False), (None, False)):
+            self.device.__dict__.pop("_bluetooth_scanner", None)
+            self.device._bluetooth_cmd = lambda *args: status
+            self.assertEqual(self.device.get_bluetooth_scanner() is not None, there)
+
+    def test_wifi_without_a_wifi_command(self):
+        from tests.device_support import FakeHost
+        host = FakeHost(self)
+        self.config(wifiCmd=None)
+        self.device.wifi_on = False
+        self.assertEqual(self.device._wifi_status(), {"radio": "1", "saved": "1", "link": "off"})
+        self.device.wifi_on = True
+        host.answers["ip"] = OSError()
+        self.assertEqual(self.device._wifi_status()["link"], "error")
+        host.answers["ip"] = "3: wlan0: <UP>\n"
+        self.assertEqual(self.device.get_ip_addr_text(), "Connecting")
+        host.answers["ip"] = "3: wlan0: <UP>\n    inet 10.0.0.7/24 brd 10.0.0.255\n"
+        self.assertEqual((self.device.get_ip_addr_text(), self.device.get_wifi_status()), ("10.0.0.7", WifiStatus.OKAY))
+        host.write("/proc/net/wireless", "Inter-| sta\n face |\n wlan0: 0000   58.  -52.  -256        0\n")
+        self.assertEqual((self.device._wifi_signal_dbm(), self.device.get_wifi_status()), (-52, WifiStatus.GOOD))
+
+    def test_the_wifi_scanner_asks_this_device(self):
+        scanner = self.device.get_new_wifi_scanner()
+        self.assertEqual((scanner._scan_fn, scanner._connected_fn), (self.device.wifi_scan, self.device.wifi_connected_network))
+
+
+class AudioRouteTest(SharedDeviceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.config(btAudioDeviceCmd="/x/route.sh", audioOptionCmd="/x/option.sh", usbAudioSupportedCmd="/x/usb.sh",
+                    usbAudioRoutePath=str(self.folder / "route"))
+        self.audio = mock.Mock()
+        self.device.get_audio_system = lambda: self.audio
+        from themes.theme import Theme
+        self.replace(Theme, "bgm_setting_changed", mock.Mock())
+        environ = mock.patch.dict(os.environ)
+        environ.start()
+        self.addCleanup(environ.stop)
+        os.environ.pop("AUDIODEV", None)
+
+    def route(self, answer, **kwargs):
+        self.answers["/x/route.sh"] = answer
+        self.audio.reset_mock()
+        self.device._refresh_audio_route(**kwargs)
+        return os.environ.get("AUDIODEV"), self.audio.audio_reopen.called
+
+    def test_the_output_follows_the_headset(self):
+        self.assertEqual(self.route("log line\nbluealsa:DEV=AA\n"), ("bluealsa:DEV=AA", True))
+        self.assertEqual(self.route("bluealsa:DEV=AA\n"), ("bluealsa:DEV=AA", False))
+        self.assertEqual(self.route("bluealsa:DEV=AA\n", reopen=True), ("bluealsa:DEV=AA", True))
+        for failure in ((1, "junk"), OSError("gone")):
+            self.assertEqual(self.route(failure), ("bluealsa:DEV=AA", False))
+        self.assertEqual(self.route(""), (None, True))
+        self.config(btAudioDeviceCmd=None)
+        self.assertEqual(self.route("other"), (None, False))
+
+    def test_it_is_asked_for_off_the_ui_thread(self):
+        self.device.refresh_audio_route()
+        self.assertEqual((self.started, self.commands), ([self.device._refresh_audio_route], []))
+
+    def test_options_are_the_scripts_exit_status(self):
+        for answer, expected in (((0, ""), True), ((1, ""), False), (OSError(), False)):
+            self.answers["defer-startup"] = self.answers["idle-release"] = answer
+            self.audio.reset_mock()
+            self.assertEqual(self.device.defer_startup_audio(), expected)
+            self.device.apply_audio_idle_release()
+            self.assertEqual(self.audio.set_idle_release.called, expected)
+        self.answers["idle-release"] = (0, "")
+        self.audio = object()  # a back end that cannot
+        self.device.apply_audio_idle_release()
+        self.config(audioOptionCmd=None)
+        self.assertFalse(self.device.defer_startup_audio())
+
+    def test_usb_sound_cards_are_followed_where_supported(self):
+        class Enough(Exception):
+            pass
+
+        def watch(*routes):
+            """The reopens while the route file holds each of these in turn, one a second."""
+            routes, reopened = list(routes), []
+
+            def sleep(_seconds):
+                if not routes:
+                    raise Enough()
+                text = routes.pop(0)
+                path = self.folder / "route"
+                path.unlink(missing_ok=True)
+                if text is not None:
+                    path.write_text(text)
+
+            self.device._refresh_audio_route = lambda reopen: reopened.append(reopen)
+            with mock.patch.object(device_common.time, "sleep", sleep):
+                try:
+                    self.device.watch_audio_route()
+                except Enough:
+                    return reopened
+            return None
+
+        self.assertEqual(watch(None, "card1 2", "card1 2", "card1 7", None, None), [True] * 3)
+        for answer in ((1, ""), OSError()):
+            self.answers["/x/usb.sh"] = answer
+            self.assertIsNone(watch("card1 2"))
+        self.config(usbAudioSupportedCmd=None)
+        self.assertIsNone(watch("card1 2"))
+
+
+class SharedAnswersTest(SharedDeviceTestCase):
+    def test_a_damaged_settings_file_is_set_aside(self):
+        default = TestSupport.write_json(self.folder / "default.json", {"vol": 9})
+        for text, backup in (("{", True), ("", False)):  # an empty file is simply filled in
+            self.settings.write_text(text)
+            saved_aside = self.folder / "system.json.bak"
+            saved_aside.unlink(missing_ok=True)
+            self.device._load_system_config(str(self.settings), default)
+            self.assertEqual((self.device.system_config.get_volume(), saved_aside.exists()), (45, backup))
+
+    def test_a_read_only_card_is_reported(self):
+        self.assertFalse(self.device.is_filesystem_read_only(str(self.folder)))
+        self.assertEqual([p.name for p in self.folder.iterdir()], ["system.json"])
+        self.assertTrue(self.device.is_filesystem_read_only(str(self.folder / "missing")))
+        for read_only in (True, False):
+            self.device.is_filesystem_read_only = lambda path: read_only
+            with mock.patch.object(device_common.Display, "display_message") as message:
+                self.device.perform_sdcard_ro_check()
+            self.assertEqual(message.called, read_only)
+
+    def test_the_clock(self):
+        self.device.sync_hw_clock()
+        self.assertEqual(self.commands, [["hwclock", "-w", "-u"]])
+        self.answers["-u"] = OSError()
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.device.sync_hw_clock()
+
+    def test_the_processor(self):
+        script = self.folder / "cpu.sh"
+        self.config(cpuModeCmd=str(script))
+        self.device.set_cpu_low_power()
+        self.assertEqual(self.commands, [])  # not on this card
+        script.write_text("")
+        self.device.set_cpu_low_power()
+        self.device.set_cpu_normal()
+        self.assertEqual(self.commands, [[str(script), "powersave"], [str(script), "smart"]])
+        self.answers["smart"] = OSError()
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            self.device.set_cpu_normal()
+
+    def test_the_input_node_by_name(self):
+        from tests.device_support import FakeHost
+        host = FakeHost(self)
+        self.assertEqual(DeviceCommon.input_event_path("PAD", "/dev/input/event3"), "/dev/input/event3")
+        host.write("/proc/bus/input/devices",
+                   'I: Bus=3\nN: Name="PAD remote"\nH: Handlers=kbd event3\n\nI: Bus=0\nN: Name="PAD"\nH: Handlers=js0 event4\n\nN: Name="ODD"\nH: Handlers=kbd\n')
+        self.assertEqual([DeviceCommon.input_event_path(name, "default") for name in ("PAD", "ODD", "NONE")], ["/dev/input/event4", "default", "default"])
+
+    def test_about_this_device(self):
+        from tests.device_support import FakeHost
+        host = FakeHost(self)
+        self.config(hostnameCmd="/x/name.sh")
+        host.answers["/x/name.sh"] = "notice\nmy-handheld\n"
+        host.write("/sys/class/net/wlan0/address", "aa:bb\n")
+        self.device.wifi_on = False
+        self.assertEqual(self.device.get_about_info_entries(),
+                         [("IP Address", "Off"), ("Device name", "my-handheld"), ("Mac Address", "aa:bb"), ("FW Version", "Unknown")])
+        os.remove("/sys/class/net/wlan0/address")
+        self.assertEqual(self.device.get_mac_address(), "Unknown")
+        for answer in ((1, "x"), "\n", OSError()):
+            host.answers["/x/name.sh"] = answer
+            self.assertEqual(self.device.get_hostname_text(), device_common.socket.gethostname())
+
+    def test_free_memory(self):
+        from tests.device_support import FakeHost
+        FakeHost(self).write("/proc/meminfo", "MemFree: 2048 kB\nMemAvailable: 51200 kB\n")
+        self.assertEqual([self.device.get_free_mem_mb(name) for name in ("MemFree", "MemAvailable", "Mem")], [2, 50, None])
+        self.device.last_cache_clear = 0
+        with mock.patch.object(device_common.Display, "clear_cache") as clear:
+            for _ in range(23):
+                self.device.clear_display_cache_if_memory_full("MemAvailable", 60)
+            self.assertEqual(clear.call_count, 2)  # freed memory takes a while to show
+            for _ in range(20):
+                self.device.clear_display_cache_if_memory_full("MemAvailable", 50)
+                self.device.clear_display_cache_if_memory_full("Unknown", 60)
+            self.assertEqual(clear.call_count, 2)
+
+    def test_core_folders(self):
+        self.assertEqual(self.device.get_core_name_overrides("PCSX-ReARMed"), ["PCSX-ReARMed", "PCSX-ReARMed-64", "PCSX-ReARMed-32"])
+
+    def test_the_window_fills_the_screen(self):
+        backend = mock.Mock()
+        self.replace(device_common.SdlBackend, "get_backend", lambda: backend)
+        self.assertIs(self.device.create_window(640, 480), backend.Window.return_value)
+        self.assertEqual(backend.Window.call_args[1], {"size": (640, 480), "flags": device_common.sdl2.SDL_WINDOW_FULLSCREEN})
+
+    def test_what_a_device_does_not_do_unless_it_says_so(self):
+        for name in ("supports_rgb_calibration", "might_require_surface_format_conversion", "are_headphones_plugged_in", "is_lid_closed",
+                     "uses_deinit_v2", "wants_gles_context", "double_init_sdl_display"):
+            self.assertIs(getattr(self.device, name)(), False, name)
+        self.assertEqual((self.device.map_key(1), self.device.map_digital_input(1), self.device.map_analog_input(1, 2),
+                          self.device.get_image_for_activity("x"), self.device.get_extra_settings_options(), self.device.screen_rotation()),
+                         (None, None, None, None, [], 0))
+        for name in ("capture_framebuffer", "restore_framebuffer", "clear_framebuffer", "menu_sound_settings_changed", "fix_sleep_sound_bug",
+                     "post_present_operations"):
+            self.assertIsNone(getattr(self.device, name)())
+        self.assertEqual((self.device.get_device_names(), self.device.fix_device_font_height_calc_issues(12)), (["TEST_DEVICE"], 12))
+
+
+class BluetoothScanTest(unittest.TestCase):
+    def test_known_devices_first_then_a_scan_a_second(self):
+        lines = {"devices": "AA\t1\t0\tKnown\n", "scan": "AA\t1\t0\tKnown\nBB\t0\t0\tNew\n"}
+        asked, seen = [], []
+        command = BluetoothCommand(lambda *args, **kwargs: asked.append(args[0]) or lines[args[0]])
+        stop = SimpleNamespace(is_set=lambda: len(seen) == 2, wait=lambda seconds: seen.append([d.name for d in command.scan_devices()]))
+        command._scan_loop(stop)
+        self.assertEqual((asked, seen), (["devices", "scan", "scan"], [["Known", "New"]] * 2))
+
+    def test_a_failed_scan_keeps_the_list(self):
+        command = BluetoothCommand(lambda *args, **kwargs: None)
+        command._store("AA\t1\t0\tKnown\nshort\tline\n")
+        command.refresh_devices()
+        self.assertEqual([(d.address, d.name, d.paired) for d in command.scan_devices()], [("AA", "Known", True)])
+
+    def test_starting_again_ends_the_first_scan(self):
+        command = BluetoothCommand(mock.Mock())
+        with mock.patch.object(threading, "Thread") as thread:
+            command.start()
+            first, = thread.call_args[1]["args"]
+            command.start()
+            second, = thread.call_args[1]["args"]
+            self.assertEqual((first.is_set(), second.is_set()), (True, False))
+            command.stop()
+            command.stop()
+            self.assertTrue(second.is_set())
+
+
+class INotifyFileWatcherTest(unittest.TestCase):
+    """The kernel's part is played by the test: which folder is watched, and the events read."""
+
+    def setUp(self):
+        from devices.utils import inotify_file_watcher
+        self.module, self.watcher = inotify_file_watcher, inotify_file_watcher.INotifyFileWatcher
+        self.folder = TestSupport.temp_dir(self)
+        self.path = self.folder / "settings.json"
+        self.path.write_text("1")
+        self.libc = mock.Mock(**{"inotify_init1.return_value": 40})
+        self.watched = []
+        self.libc.inotify_add_watch = mock.Mock(side_effect=lambda fd, folder, mask: self.watched.append(os.fsdecode(folder)) or len(self.watched))
+        for name, value in (("_fd", None), ("_add_watch", None), ("_thread", None), ("_folders", {}), ("_watches", [])):
+            self.patch(self.watcher, name, value)
+        self.patch(inotify_file_watcher.ctypes, "CDLL", lambda *args, **kwargs: self.libc)
+        self.patch(inotify_file_watcher.threading, "Thread", mock.Mock())
+        if not hasattr(os, "O_CLOEXEC"):
+            self.patch(os, "O_CLOEXEC", 0, create=True)
+        self.calls = []
+
+    def patch(self, target, name, value, **kwargs):
+        patcher = mock.patch.object(target, name, value, **kwargs)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def watch(self, path=None, name="one"):
+        return self.watcher.watch(str(path or self.path), lambda: self.calls.append(name))
+
+    def events(self, *events):
+        """Reads these (watch, mask, name) as the kernel packs them, and passes them on."""
+        data = b"".join(self.watcher._EVENT.pack(wd, mask, 0, 16) + name.encode().ljust(16, b"\0") for wd, mask, name in events)
+        with mock.patch.object(self.module.os, "read", lambda fd, size: data):
+            self.watcher._dispatch(self.watcher._read_events())
+        calls, self.calls = self.calls, []
+        return calls
+
+    def test_a_change_calls_the_files_own_watchers(self):
+        self.assertTrue(self.watch())
+        self.assertTrue(self.watch(name="two"))
+        self.assertTrue(self.watch(self.folder / "other.json", "other"))
+        self.assertEqual(self.watched, [str(self.folder)])  # one watch for the folder
+        self.assertEqual(self.events((1, 8, "settings.json")), ["one", "two"])
+        self.assertEqual(self.events((1, 8, "settings.json"), (1, 0x80, "settings.json"), (1, 8, "other.json")), ["one", "two", "other"])
+        self.assertEqual(self.events((1, 8, "unrelated"), (7, 8, "settings.json")), [])
+
+    def test_the_backstop_calls_only_for_files_that_changed(self):
+        self.watch()
+        self.watch(self.folder / "other.json", "other")
+        self.watcher._dispatch(None)
+        self.assertEqual(self.calls, [])
+        self.path.write_text("22")
+        self.watcher._dispatch(None)
+        self.watcher._dispatch(None)
+        self.assertEqual(self.calls, ["one"])
+
+    def test_too_many_events_check_every_file(self):
+        self.watch()
+        self.path.write_text("22")
+        self.assertEqual(self.events((-1, self.watcher._Q_OVERFLOW, "")), ["one"])
+
+    def test_a_folder_that_went_away_is_watched_again(self):
+        self.watch()
+        self.events((1, self.watcher._IGNORED, ""))
+        self.assertEqual(self.watcher._folders, {})
+        self.watcher._dispatch(None)
+        self.assertEqual(self.watcher._folders, {str(self.folder): 2})
+        self.path.write_text("333")
+        self.assertEqual(self.events((2, 8, "settings.json")), ["one"])
+
+    def test_a_stopped_watcher_is_forgotten(self):
+        _, stop = self.watcher().start_file_watcher(str(self.path), lambda: self.calls.append("one"))
+        self.assertEqual(self.events((1, 8, "settings.json")), ["one"])
+        stop.set()
+        self.assertEqual((self.events((1, 8, "settings.json")), self.watcher._watches), ([], []))
+
+    def test_one_bad_callback_does_not_stop_the_rest(self):
+        self.watcher.watch(str(self.path), mock.Mock(side_effect=RuntimeError("x")))
+        self.watch()
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            self.assertEqual(self.events((1, 8, "settings.json")), ["one"])
+
+    def test_polling_takes_over_without_inotify(self):
+        def no_library(*args, **kwargs):
+            raise OSError("no libc")
+        for failure in ("library", "init", "folder"):
+            self.watcher._fd, self.watcher._folders = None, {}
+            self.libc.inotify_init1.return_value = -1 if failure == "init" else 40
+            self.libc.inotify_add_watch = mock.Mock(return_value=-1)
+            with self.subTest(failure), mock.patch.object(self.module.PollingFileWatcher, "start_file_watcher", return_value="polled") as poll, \
+                    mock.patch.object(self.module.ctypes, "CDLL", no_library if failure == "library" else lambda *a, **k: self.libc), \
+                    self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+                self.assertEqual(self.watcher().start_file_watcher(str(self.path), None, 2.0, True), "polled")
+                poll.assert_called_once_with(str(self.path), None, 2.0, True)
+                self.assertEqual(self.watcher._watches, [])
+
+    def test_an_older_c_library(self):
+        del self.libc.inotify_init1
+        self.libc.inotify_init.return_value = 41
+        self.assertTrue(self.watch())
+        self.assertEqual(self.watcher._fd, 41)
+
+    def test_the_thread_reads_events_and_checks_every_five_seconds(self):
+        class Enough(BaseException):
+            pass
+
+        now, waits, passed_on = [100.0], [], []
+        ready = [[40], [], [40], []]
+
+        def select(read, write, error, wait):
+            waits.append(wait)
+            if len(waits) > 4:
+                raise Enough()
+            answer = ready[len(waits) - 1]
+            now[0] += 1 if answer else wait
+            return answer, [], []
+
+        self.watcher._fd = 40
+        reads = iter([{"first"}, ValueError("bad read")])
+
+        def read_events():
+            value = next(reads)
+            if isinstance(value, Exception):
+                raise value
+            return value
+
+        with mock.patch.object(self.module.select, "select", select), mock.patch.object(self.module.time, "monotonic", lambda: now[0]), \
+                mock.patch.object(self.module.time, "sleep"), mock.patch.object(self.watcher, "_read_events", read_events), \
+                mock.patch.object(self.watcher, "_dispatch", passed_on.append), self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"), \
+                self.assertRaises(Enough):
+            self.watcher._run()
+        self.assertEqual((waits, passed_on), ([5.0, 4.0, 5.0, 4.0, 5.0], [{"first"}, None, None]))
+
+
+class ProcessRunnerTest(unittest.TestCase):
+    PYTHON = [sys.executable, "-c"]
+
+    def test_run(self):
+        from devices.utils.process_runner import ProcessRunner
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="DEBUG") as logged:
+            result = ProcessRunner.run(self.PYTHON + ["import sys; print('out'); print('err', file=sys.stderr); sys.exit(3)"], print=True)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (3, "out\n", "err\n"))
+        self.assertIn("test_device_services.py", logged.output[0])  # who asked
+        self.assertEqual([line.split(":")[0] for line in logged.output], ["DEBUG", "INFO", "WARNING"])
+        with self.assertRaises(Exception):
+            ProcessRunner.run(self.PYTHON + ["raise SystemExit(1)"], check=True)
+
+    def test_run_cmd_never_raises(self):
+        from devices.utils import process_runner
+        run = process_runner.ProcessRunner.run_cmd
+        self.assertEqual(run("me", self.PYTHON + ["import sys; print('a', flush=True); print('b', file=sys.stderr)"]), "a\nb\n")
+        self.assertEqual(run("me", ["/no/such/program"]), "")
+        with mock.patch.object(process_runner.subprocess, "run", side_effect=subprocess.TimeoutExpired("x", 10)):
+            self.assertEqual(run("me", ["slow"], log_stdout=False), "")
+
+
+class OptionPickerTest(unittest.TestCase):
+    """A shell script's option list from start to finish, with buttons pressed."""
+
+    OPTIONS = {"Plain": "plain.sh", "Tools/Clean": "clean.sh", "Tools/More/Deep": "deep.sh",
+               "descriptions": {"Plain": "The plain one"}, "icons": {}}
+
+    def setUp(self):
+        from tests.ui_support import HeadlessUi
+        self.ui = HeadlessUi(self)
+        self.list = TestSupport.write_json(TestSupport.temp_dir(self) / "list.json", self.OPTIONS)
+        self.written = []
+        patcher = mock.patch.object(OptionSelectUI, "_write_result_to_file", self.written.append)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def pick(self, *buttons, exit_after_running=False):
+        self.ui.press(*buttons)
+        return OptionSelectUI.display_option_list("Pick one", str(self.list), exit_after_running)
+
+    def test_the_choice_is_written_for_the_script(self):
+        self.assertEqual((self.pick("a"), self.written), ("plain.sh", ["plain.sh"]))
+        self.assertIn("Pick one", self.ui.seen_texts())
+
+    def test_submenus(self):
+        self.assertEqual(self.pick("down", "a", "down", "a", "a"), "deep.sh")
+        self.assertEqual(self.pick("down", "a", "down", "a", "b", "b", "up", "a"), "plain.sh")
+
+    def test_leaving_says_so(self):
+        self.assertEqual((self.pick("b"), self.written), ("EXIT", ["EXIT"]))
+
+    def run_choice(self, *buttons, **kwargs):
+        with mock.patch.object(option_select_ui.subprocess, "run") as run, mock.patch.object(os, "sync", create=True), \
+                mock.patch.object(option_select_ui.Display, "deinit_display") as deinit:
+            try:
+                result = self.pick(*buttons, **kwargs)
+            except SystemExit:
+                result = "ended"
+        return result, [call[0][0] for call in run.call_args_list], deinit.called
+
+    def test_running_the_choice_instead(self):
+        self.assertEqual(self.run_choice("down", "a", "a", exit_after_running=True), ("ended", ["clean.sh"], True))
+        self.assertEqual(self.written, [])
+
+    def test_running_a_choice_from_a_menu_that_stays(self):
+        options = OptionSelectUI.get_top_level_options_from_json(self.list, ViewType.TEXT_ONLY, execute_immediately=True)
+        with mock.patch.object(option_select_ui.subprocess, "run") as run, mock.patch.object(option_select_ui.Display, "reinitialize"):
+            options[0].get_value()(ControllerInput.A)
+            options[1].get_value()(ControllerInput.B)
+            self.ui.press("a", "b")
+            self.assertIsNone(options[1].get_value()(ControllerInput.A))
+        self.assertEqual([call[0][0] for call in run.call_args_list], ["plain.sh", "clean.sh"])
+
+    def test_running_a_top_level_choice_and_ending(self):
+        options = OptionSelectUI.get_top_level_options_from_json(self.list, ViewType.TEXT_ONLY, exit_after_running=True)
+        with mock.patch.object(option_select_ui.subprocess, "run") as run, mock.patch.object(os, "sync", create=True), \
+                mock.patch.object(option_select_ui.Display, "deinit_display"), self.assertRaises(SystemExit):
+            options[0].get_value()(ControllerInput.A)
+        run.assert_called_once_with("plain.sh", shell=True)
+
+    def test_a_single_command_makes_a_list_of_one(self):
+        entry, = OptionSelectUI.navigate_menu("only.sh", "t", "/x", False, ViewType.TEXT_ONLY)
+        self.assertEqual((entry.get_value()(ControllerInput.A), self.written), ("only.sh", ["only.sh"]))
+
+
+class OptionResultFileTest(unittest.TestCase):
+    def test_the_file_is_beside_pyuis_code(self):
+        folder = TestSupport.temp_dir(self)
+        with mock.patch.object(option_select_ui, "__file__", str(folder / "PyUI" / "option_select_ui.py")):
+            OptionSelectUI._write_result_to_file("choice.sh")
+            self.assertEqual((folder / "selection.txt").read_text(), "choice.sh")
+        with mock.patch.object(option_select_ui, "__file__", str(folder / "no" / "such" / "x.py")), \
+                self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            OptionSelectUI._write_result_to_file("choice.sh")
 
 
 if __name__ == "__main__":
