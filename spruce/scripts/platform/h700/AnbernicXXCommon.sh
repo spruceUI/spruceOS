@@ -140,6 +140,7 @@ device_exit_sleep() {
     rm -f "$WAKE_ALARM_ARMED_FLAG"
     # BaseOS's default while awake, for any suspend that skips sleep_helper.
     xx_lid_wake_supported && xx_set_lid_wake off
+    apply_display_hue "$(get_display_level hue)"
     xx_rgb_restore
 }
 
@@ -489,6 +490,7 @@ anbernic_xx_common_init() {
     runtime_mounts_anbernic_34xxsp
 
     restore_backlight
+    apply_display_hue "$(get_display_level hue)"
 
     stage_ra_autoconfig
 
@@ -717,6 +719,10 @@ volume_down() {
 
 get_volume_level() {
     jq -r '.vol' "$SYSTEM_JSON"
+}
+
+apply_display_hue() {
+    echo $(( ($1 - 10) * 20 )) > /sys/class/disp/disp/attr/color_temperature
 }
 
 # Apply the same ioctl and scale as the former PyUI H700 device class.

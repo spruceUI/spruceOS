@@ -8,6 +8,8 @@ from views.grid_or_list_entry import GridOrListEntry
 from menus.language.language import Language
 
 class DisplaySettingsMenu(settings_menu.SettingsMenu):
+    SETTINGS_NAME = "Display Settings"
+
     def __init__(self):
         super().__init__()
     
@@ -65,6 +67,7 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
 
         if(Device.get_device().supports_display_calibration()):
             option_list.append(self.build_display_profile_entry(Language.label("displayProfile", "Profile")))
+            option_list.extend(self.build_options_list_from_related_config_categories(DisplaySettingsMenu.SETTINGS_NAME))
 
         option_list.append(
                 GridOrListEntry(
