@@ -140,6 +140,24 @@ behaviour lives in the CFW's shell scripts. PyUI only offers generic keys that a
 If a feature needs something these keys can't express, add a new generic key to
 `SettingsMenu` / `CfwSystemConfig` that would make sense for any feature. Don't add a special case.
 
+## 6. Unit tests for new and changed behaviour
+
+Every change to PyUI's behaviour comes with a unit test in `App/PyUI/tests/`, in the same change:
+
+- New code: test what it does, including edge cases such as missing files or bad config.
+- Changed code: update the tests that cover it, or add one if there are none.
+- Bug fix: add a test that fails without the fix.
+
+Add to the existing `test_*.py` file for that area if there is one, and reuse `tests/support.py`.
+Use `unittest` only, no pytest or other packages. Never delete or weaken a test just to make it
+pass.
+
+No test is needed when there is no logic to check: comments, log text, renames, pure drawing
+code, or code that only works on real hardware. Say so when you finish, and why. If logic is
+mixed in with drawing or hardware code, move it into its own method or class and test that.
+
+Run them from `App/PyUI`: `python -m unittest discover -s tests -t .`
+
 ## Before you finish
 
 Check your diff for each rule, from the repo root:
