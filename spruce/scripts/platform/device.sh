@@ -291,6 +291,28 @@ set_volume_delta() {
     log_message "Missing set_volume_delta function"
 }
 
+# Display levels (backlight, brightness, contrast, saturation, hue, disp_red/green/blue) of the display profile
+# picked in PyUI (.display_profile). Day keeps the plain keys, night the same keys prefixed
+# with night_. PyUI's DeviceUserConfig uses the same keys: read and save levels only through these.
+# $1: level name; $2: printed when nothing is saved. A night level not saved yet is the day's.
+get_display_level() {
+    local _level_saved
+    _level_saved="$(jq -r --arg key "$1" '
+        (if .display_profile == "night" then .["night_" + $key] else null end) // .[$key] // empty
+        ' "$SYSTEM_JSON" 2>/dev/null)"
+    echo "${_level_saved:-$2}"
+}
+
+# $1: level name; $2: the level, a number. Saves only, the caller drives the panel.
+save_display_level() {
+    local _level_tmp="$SYSTEM_JSON.tmp.$$"
+    jq --arg key "$1" --arg level "$2" '
+        .[(if .display_profile == "night" then "night_" else "" end) + $key] = ($level | tonumber)
+        ' "$SYSTEM_JSON" > "$_level_tmp" && mv "$_level_tmp" "$SYSTEM_JSON" && return 0
+    rm -f "$_level_tmp"
+    return 1
+}
+
 # Current device backlight value and setter, used by the brightness shortcuts.
 current_backlight() {
     log_message "Missing current_backlight function"

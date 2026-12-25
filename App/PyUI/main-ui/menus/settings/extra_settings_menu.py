@@ -143,13 +143,7 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
         device = Device.get_device()
 
         # Only show display settings if the device supports any calibration features
-        if (
-            device.supports_brightness_calibration()
-            or device.supports_contrast_calibration()
-            or device.supports_saturation_calibration()
-            or device.supports_hue_calibration()
-            or device.supports_rgb_calibration()
-        ):
+        if device.supports_display_calibration():
             option_list.append(
                 GridOrListEntry(
                     primary_text=Language.display_settings(),

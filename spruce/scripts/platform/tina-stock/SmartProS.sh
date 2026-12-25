@@ -557,8 +557,7 @@ set_backlight() {
     eval "raw=\$SYSTEM_BACKLIGHT_LEVEL_$level"
     echo "$raw" > "$DEVICE_BACKLIGHT_PATH"
 
-    tmp="${SYSTEM_JSON}.tmp.$$"
-    jq ".backlight = $level" "$SYSTEM_JSON" > "$tmp" && mv "$tmp" "$SYSTEM_JSON" || rm -f "$tmp"
+    save_display_level backlight "$level"
 }
 
 

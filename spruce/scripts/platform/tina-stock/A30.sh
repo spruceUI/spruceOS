@@ -283,7 +283,7 @@ device_init() {
     alsactl nrestore &
 
     # Restore the saved backlight level (level 5 before the json exists)
-    _system_backlight_level=$(_map_backlight_to_system_value "$(get_pyui_config_value '.backlight' 5 2>/dev/null)")
+    _system_backlight_level=$(_map_backlight_to_system_value "$(get_display_level backlight 5)")
     echo "${_system_backlight_level:-$SYSTEM_BACKLIGHT_LEVEL_5}" > "$DEVICE_BACKLIGHT_PATH"
 
     # rename ttyS0 to ttyS2 so that PPSSPP cannot read the joystick raw data
@@ -415,22 +415,22 @@ _map_backlight_to_system_value() {
 }
 
 device_backlight_down() {
-    _backlight_level=$(get_pyui_config_value '.backlight' 5)
+    _backlight_level=$(get_display_level backlight 5)
     if [ "$_backlight_level" -gt 0 ] ; then
         _backlight_level=$((_backlight_level-1))
         _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
         echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
-        jq ".backlight = $_backlight_level" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+        save_display_level backlight "$_backlight_level"
     fi
 }
 
 device_backlight_up() {
-    _backlight_level=$(get_pyui_config_value '.backlight' 5)
+    _backlight_level=$(get_display_level backlight 5)
     if [ "$_backlight_level" -lt 10 ] ; then
         _backlight_level=$((_backlight_level+1))
         _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
         echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
-        jq ".backlight = $_backlight_level" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+        save_display_level backlight "$_backlight_level"
     fi
 }
 

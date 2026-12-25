@@ -8,6 +8,7 @@ from menus.language.language import Language
 from menus.settings import settings_menu
 from menus.settings.about_menu import AboutMenu
 from menus.settings.extra_settings_menu import ExtraSettingsMenu
+from menus.settings.display_profile_option import DisplayProfileOption
 from menus.settings.display_settings_menu import DisplaySettingsMenu
 from menus.settings.cfw_system_settings_menu_for_category import CfwSystemSettingsMenuForCategory
 from menus.settings.bluetooth_menu import BluetoothMenu
@@ -46,6 +47,15 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
         elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
             Device.get_device().raise_lumination()
         
+    def display_profile_adjust(self, input: ControllerInput):
+        if(ControllerInput.X == input):
+            DisplaySettingsMenu().show_menu()
+        else:
+            DisplayProfileOption().adjust(input)
+
+    def display_profile_text(self):
+        return Language.label("displayProfileMainMenu", "Display Profile")
+
     def volume_adjust(self, input: ControllerInput):
         if(ControllerInput.X == input):
             SoundSettings().show_menu()
@@ -139,7 +149,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
         if(selected_entry is not None and selected_entry.get_primary_text() == Language.theme()
                 and not Device.get_device().get_system_config().simple_mode_enabled()):
             hints.append(BottomBarHint(ControllerInput.X, Language.theme_settings()))
-        elif(selected_entry is not None and selected_entry.get_primary_text() == Language.backlight()
+        elif(selected_entry is not None and selected_entry.get_primary_text() in (Language.backlight(), self.display_profile_text())
                 and not Device.get_device().get_system_config().simple_mode_enabled()
                 and self.has_display_settings()):
             hints.append(BottomBarHint(ControllerInput.X, Language.display_settings()))
@@ -152,14 +162,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
     @staticmethod
     def has_display_settings():
-        device = Device.get_device()
-        return (
-            device.supports_brightness_calibration()
-            or device.supports_contrast_calibration()
-            or device.supports_saturation_calibration()
-            or device.supports_hue_calibration()
-            or device.supports_rgb_calibration()
-        )
+        return Device.get_device().supports_display_calibration()
 
     @staticmethod
     def has_network_settings():
@@ -194,6 +197,20 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
                 value=self.lumination_adjust
             )
         )
+
+        if(self.has_display_settings()
+                and not Device.get_device().get_system_config().simple_mode_enabled()):
+            option_list.append(
+                GridOrListEntry(
+                    primary_text=self.display_profile_text(),
+                    value_text=DisplayProfileOption().value_text(),
+                    image_path=None,
+                    image_path_selected=None,
+                    description=None,
+                    icon=None,
+                    value=self.display_profile_adjust
+                )
+            )
 
         if(Device.get_device().supports_volume()):
             option_list.append(

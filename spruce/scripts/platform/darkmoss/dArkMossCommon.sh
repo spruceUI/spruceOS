@@ -530,7 +530,7 @@ bt_headset_volume() {
 }
 
 get_backlight_level() {
-    jq -r '.backlight // 5' "$SYSTEM_JSON" 2>/dev/null || echo 5
+    get_display_level backlight 5
 }
 
 # Panel only, for PyUI's backlightCmd: PyUI saves the level itself, and its
@@ -547,8 +547,7 @@ apply_backlight() {
 set_backlight() {
     apply_backlight "$1"
     log_message "$PLATFORM: backlight ${level}/10 (raw $raw)"
-    tmp="$SYSTEM_JSON.tmp.$$"
-    jq ".backlight = $level" "$SYSTEM_JSON" > "$tmp" && mv "$tmp" "$SYSTEM_JSON" || rm -f "$tmp"
+    save_display_level backlight "$level"
 }
 
 # PyUI's volumeCmd: the 0-20 level PyUI has already saved.

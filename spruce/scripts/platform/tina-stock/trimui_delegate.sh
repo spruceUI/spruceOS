@@ -322,7 +322,7 @@ restart_trimui_inputd() {
 
 
 current_backlight() {
-    jq -r '.backlight' "$SYSTEM_JSON"
+    get_display_level backlight 5
 }
 
 device_backlight_down() {

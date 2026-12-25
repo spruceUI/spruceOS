@@ -37,6 +37,14 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
+    def display_profile(self):
+        pass
+
+    @abstractmethod
+    def set_display_profile(self, profile):
+        pass
+
+    @abstractmethod
     def contrast(self):
         pass
 
@@ -297,6 +305,10 @@ class AbstractDevice(ABC):
 
     @abstractmethod
     def get_system_config(self) -> DeviceUserConfig:
+        pass
+
+    @abstractmethod
+    def supports_display_calibration(self):
         pass
 
     @abstractmethod
