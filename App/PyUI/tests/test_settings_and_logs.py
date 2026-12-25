@@ -1,0 +1,476 @@
+"""What PyUI saves and reads back: its state, the settings files, play time, logs and translations."""
+import json
+import logging
+import os
+import unittest
+from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+from tests.support import TestSupport
+
+TestSupport.use_pyui_config(unittest.TestCase())
+
+from controller.controller_inputs import ControllerInput
+from devices.miyoo.device_user_config import DeviceUserConfig
+from devices.miyoo.user_config import UserConfig
+from menus.app.apps_list_manager import AppListManager
+from menus.app.hidden_apps_manager import AppsManager
+from menus.language.language import Language
+from menus.settings.game_system_select_settings_menu import GameSystemSelectSettingsMenu
+from utils import cfw_system_config
+from utils.activity import activity_log
+from utils.activity.activity_log import ActivityLog
+from utils.cached_exists import CachedExists
+from utils.cfw_system_config import CfwSystemConfig
+from utils.config_copier import ConfigCopier
+from utils.etension_preserving_rotating_file_handler import ExtensionPreservingRotatingFileHandler
+from utils.logger import PyUiLogger, StreamToLogger
+from utils.py_ui_state import PyUiState
+
+
+class PatchTestCase(unittest.TestCase):
+    def replace(self, target, name, value):
+        patcher = mock.patch.object(target, name, value)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class PyUiStateTest(PatchTestCase):
+    def setUp(self):
+        self.path = TestSupport.temp_dir(self) / "state" / "pyui-state.json"
+        self.replace(PyUiState, "_data", {})
+        self.replace(PyUiState, "_config_path", None)
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            PyUiState.init(str(self.path))
+
+    def reload(self):
+        PyUiState.init(str(self.path))
+
+    def test_selections_survive_a_restart(self):
+        PyUiState.set_last_system_selection("GB")
+        PyUiState.set_last_app_selection("Store")
+        PyUiState.set_last_main_menu_selection("Games")
+        PyUiState.set_in_game_selection_screen(True)
+        self.reload()
+        self.assertEqual((PyUiState.get_last_system_selection(), PyUiState.get_last_app_selection(),
+                          PyUiState.get_last_main_menu_selection(), PyUiState.get_in_game_selection_screen()),
+                         ("GB", "Store", "Games", True))
+
+    def test_defaults(self):
+        self.assertIsNone(PyUiState.get_last_system_selection())
+        self.assertFalse(PyUiState.get_in_game_selection_screen())
+        self.assertEqual(PyUiState.get_last_game_selection("GB"), (None, None))
+        self.assertEqual(PyUiState.get_last_game_selection("GB", "Hacks"), (None, None))
+
+    def test_each_folder_of_a_page_keeps_its_own_game(self):
+        PyUiState.set_last_game_selection("GB", "a.gb", None)
+        PyUiState.set_last_game_selection("GB", "b.gb", "sub", folder="Hacks")
+        self.reload()
+        self.assertEqual(PyUiState.get_last_game_selection("GB"), ("a.gb", None))
+        self.assertEqual(PyUiState.get_last_game_selection("GB", "Hacks"), ("b.gb", "sub"))
+
+    def test_a_broken_file_reads_as_nothing_saved(self):
+        self.path.parent.mkdir(exist_ok=True)
+        self.path.write_text("{")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.reload()
+        self.assertEqual(PyUiState._data, {})
+
+    def test_clear(self):
+        PyUiState.set_last_system_selection("GB")
+        PyUiState.clear()
+        self.assertEqual(json.loads(self.path.read_text()), {})
+
+
+class CachedExistsTest(unittest.TestCase):
+    def setUp(self):
+        CachedExists.clear()
+        self.addCleanup(CachedExists.clear)
+        self.folder = TestSupport.temp_dir(self)
+        (self.folder / "Art.png").write_text("")
+
+    def test_the_folder_is_listed_once(self):
+        with mock.patch("utils.cached_exists.os.listdir", wraps=os.listdir) as listdir:
+            self.assertTrue(CachedExists.exists(str(self.folder / "Art.png")))
+            self.assertFalse(CachedExists.exists(str(self.folder / "other.png")))
+        listdir.assert_called_once()
+
+    def test_names_match_exactly_unless_asked_otherwise(self):
+        self.assertFalse(CachedExists.exists(str(self.folder / "art.png")))
+        self.assertEqual(CachedExists.matches_ignore_case(str(self.folder), "ART.PNG"), ["Art.png"])
+        self.assertEqual(CachedExists.matches_ignore_case(str(self.folder), "x"), [])
+
+    def test_a_new_file_shows_once_its_folder_is_dropped(self):
+        new = self.folder / "new.png"
+        self.assertFalse(CachedExists.exists(str(new)))
+        new.write_text("")
+        self.assertFalse(CachedExists.exists(str(new)))
+        CachedExists.invalidate_dir(str(self.folder) + os.sep)
+        self.assertTrue(CachedExists.exists(str(new)))
+
+    def test_a_missing_folder(self):
+        self.assertFalse(CachedExists.exists(str(self.folder / "gone" / "a.png")))
+
+
+class ConfigCopierTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = TestSupport.temp_dir(self)
+        self.default = self.folder / "default.json"
+        self.default.write_text("default")
+
+    def test_a_missing_or_empty_file_gets_the_default(self):
+        target = self.folder / "Saves" / "config.json"
+        ConfigCopier.ensure_config(str(target), self.default)
+        self.assertEqual(target.read_text(), "default")
+        target.write_text("")
+        ConfigCopier.ensure_config(str(target), self.default)
+        self.assertEqual(target.read_text(), "default")
+
+    def test_the_users_file_is_left_alone(self):
+        target = self.folder / "config.json"
+        target.write_text("mine")
+        ConfigCopier.ensure_config(target, self.default)
+        self.assertEqual(target.read_text(), "mine")
+
+    def test_a_missing_default_is_logged(self):
+        target = self.folder / "config.json"
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            ConfigCopier.ensure_config(target, self.folder / "gone.json")
+        self.assertFalse(target.exists())
+
+
+class LogRotationTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = TestSupport.temp_dir(self)
+
+    def logs(self):
+        return {p.name: p.read_text() for p in self.folder.iterdir()}
+
+    def test_each_start_keeps_the_last_five_logs(self):
+        for name, text in (("pyui.log", "0"), ("pyui.1.log", "1"), ("pyui.4.log", "4"), ("pyui.5.log", "5")):
+            (self.folder / name).write_text(text)
+        PyUiLogger.rotate_logs(str(self.folder))
+        self.assertEqual(self.logs(), {"pyui.1.log": "0", "pyui.2.log": "1", "pyui.5.log": "4"})
+
+    def test_a_full_log_moves_aside_and_keeps_its_extension(self):
+        handler = ExtensionPreservingRotatingFileHandler(str(self.folder / "pyui.log"), maxBytes=12, backupCount=2)
+        self.addCleanup(handler.close)
+        for text in ("first", "second", "third", "fourth"):
+            handler.emit(logging.LogRecord("x", logging.INFO, "", 0, text.ljust(10), None, None))
+        handler.flush()
+        self.assertEqual({name: text.strip() for name, text in self.logs().items()},
+                         {"pyui.log": "fourth", "pyui.1.log": "third", "pyui.2.log": "second"})
+
+    def test_print_goes_to_the_log_without_blank_lines(self):
+        logger = mock.Mock()
+        stream = StreamToLogger(logger, logging.INFO)
+        stream.write("hello\n")
+        stream.write("\n")
+        logger.log.assert_called_once_with(logging.INFO, "hello")
+
+
+class CfwSystemConfigTest(PatchTestCase):
+    def setUp(self):
+        TestSupport.use_pyui_config(self)
+        self.replace(CfwSystemConfig, "_data", {})
+        self.replace(CfwSystemConfig, "_config_path", None)
+        self.replace(CfwSystemConfig, "get_log_level", lambda: None)
+        self.run_command = mock.patch.object(cfw_system_config.subprocess, "run").start()
+        self.addCleanup(mock.patch.stopall)
+        nested = {"signIn": {"selected": "no"}}
+        self.path = TestSupport.write_json(TestSupport.temp_dir(self) / "cfw.json", {"menuOptions": {"Net": {
+            "service": {"selected": "False", "changeCmd": "set-service --now 'a b'", "subMenu": {"options": nested}},
+            "plain": {"selected": "1"}, "odd": {"subMenu": "not a menu"}}}})
+        CfwSystemConfig.init(str(self.path))
+
+    def test_lookup_by_key_and_by_path(self):
+        self.assertEqual(CfwSystemConfig.get_categories(), ["Net"])
+        self.assertEqual(CfwSystemConfig.get_selected_value("Net", "plain"), "1")
+        self.assertEqual(CfwSystemConfig.get_selected_value("Net", ("service", "signIn")), "no")
+        for path in ("gone", ("service", "gone"), ("odd", "x"), ("gone", "x")):
+            self.assertIsNone(CfwSystemConfig.get_selected_value("Net", path))
+        self.assertIsNone(CfwSystemConfig.get_selected_value("Gone", "plain"))
+        self.assertEqual(CfwSystemConfig.get_menu_options("Gone"), {})
+
+    def test_a_change_is_saved_before_its_command_runs(self):
+        saved = []
+        self.run_command.side_effect = lambda *a, **k: saved.append(json.loads(self.path.read_text()))
+        CfwSystemConfig.set_menu_option("Net", "service", True)
+        self.assertEqual(self.run_command.call_args[0][0], ["set-service", "--now", "a b", "True"])
+        self.assertIs(saved[0]["menuOptions"]["Net"]["service"]["selected"], True)
+
+    def test_a_failing_command_keeps_the_change(self):
+        self.run_command.side_effect = OSError("missing")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            CfwSystemConfig.set_menu_option("Net", "service", "True")
+        self.assertEqual(CfwSystemConfig.get_selected_value("Net", "service"), "True")
+
+    def test_an_unknown_option_is_not_added(self):
+        before = self.path.read_text()
+        CfwSystemConfig.set_menu_option("Net", "gone", "x")
+        self.assertEqual(self.path.read_text(), before)
+        self.run_command.assert_not_called()
+
+    def test_a_broken_file_reads_as_no_options(self):
+        self.path.write_text("{")
+        CfwSystemConfig.reload_config()
+        self.assertEqual(CfwSystemConfig.get_categories(), [])
+
+
+class ActivityLogTest(unittest.TestCase):
+    NOW = datetime(2025, 3, 13, 15, 0)  # a Thursday
+
+    def setUp(self):
+        clock = mock.Mock(wraps=datetime, side_effect=datetime)
+        clock.now.return_value = self.NOW
+        patcher = mock.patch.object(activity_log, "datetime", clock)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.lines = []
+
+    def event(self, app, event, when):
+        self.lines.append(json.dumps({"app": app, "event": event, "ts": int(when.timestamp())}))
+
+    def played(self, app, when, seconds):
+        self.event(app, "START", when)
+        self.lines.append(json.dumps({"app": app, "event": "STOP", "ts": int(when.timestamp()) + seconds}))
+
+    def log(self):
+        path = TestSupport.temp_dir(self) / "activity.log"
+        path.write_text("\n".join(self.lines))
+        return ActivityLog(str(path))
+
+    def test_only_a_start_followed_by_a_stop_counts(self):
+        noon = datetime(2025, 3, 13, 12, 0)
+        self.event("App/x", "STOP", noon.replace(hour=9))
+        self.event("App/x", "START", noon.replace(hour=10))  # never stopped: a crash
+        self.played("App/x", noon, 60)
+        self.event("App/x", "STOP", noon.replace(hour=13))
+        self.event("App/x", "START", noon.replace(hour=14))
+        self.assertEqual(self.log().total_runtime("App/x"), 60)
+
+    def test_apps_may_overlap_and_lines_may_be_out_of_order_or_broken(self):
+        noon = datetime(2025, 3, 13, 12, 0)
+        self.played("Roms/GB/a.gb", noon, 100)
+        self.played("PyUI", noon.replace(hour=11), 7200)
+        self.lines += ["", "garbage", "[1]", '{"app": "x", "event": "START"}', '{"app": "x", "event": "STOP", "ts": "1"}']
+        self.assertEqual(self.log().all_apps_all_time(), {"PyUI": 7200, "Roms/GB/a.gb": 100})
+
+    def test_calendar_ranges(self):
+        app = "Roms/GB/a.gb"
+        self.played(app, datetime(2025, 3, 13, 0, 0), 1)       # today, from midnight
+        self.played(app, datetime(2025, 3, 12, 23, 0), 10)     # yesterday
+        self.played(app, datetime(2025, 3, 10, 0, 0), 100)     # Monday
+        self.played(app, datetime(2025, 3, 9, 12, 0), 1000)    # last week
+        self.played(app, datetime(2025, 2, 28, 12, 0), 10000)  # last month
+        self.played(app, datetime(2024, 12, 31, 12, 0), 20000)  # last year
+        log = self.log()
+        totals = {"today": 1, "this_week": 111, "this_month": 1111, "this_year": 11111, "all_time": 31111}
+        for period, seconds in totals.items():
+            with self.subTest(period):
+                self.assertEqual(getattr(log, f"all_apps_{period}")(), {app: seconds})
+                self.assertEqual(getattr(log, f"systems_{period}")(), {"GB": seconds})
+        self.assertEqual((log.total_this_week(app), log.total_this_month(app), log.total_this_year(app), log.total_all_time(app)),
+                         (111, 1111, 11111, 31111))
+        self.assertEqual(log.total_runtime_last_days(app, 2), 11)
+
+    def test_systems_add_up_their_games_most_played_first(self):
+        noon = datetime(2025, 3, 13, 12, 0)
+        self.played("Roms/GB/a.gb", noon, 10)
+        self.played("Roms/PS/b.cue", noon, 25)
+        self.played("Roms/GB/c.gb", noon, 20)
+        self.played("App/Store/launch.sh", noon, 99)
+        self.assertEqual(list(self.log().systems_today().items()), [("GB", 30), ("PS", 25)])
+
+
+class UserConfigTest(PatchTestCase):
+    def setUp(self):
+        self.path = TestSupport.temp_dir(self) / "pyui-common.json"
+        self.replace(UserConfig, "FILEPATH", str(self.path))
+        self.replace(UserConfig, "config", {})
+
+    def test_settings_survive_a_reload(self):
+        UserConfig.set_turbo_delay_ms(400)
+        UserConfig.set_use_24_hour_clock(True)
+        UserConfig.config = {}
+        UserConfig.reload_config()
+        self.assertEqual(UserConfig.get_turbo_delay_ms(), 0.4)
+        self.assertTrue(UserConfig.use_24_hour_clock())
+
+    def test_a_missing_or_broken_file_gives_the_defaults(self):
+        UserConfig.reload_config()
+        self.assertEqual(UserConfig.get_turbo_delay_ms(), 0.25)
+        self.path.write_text("{")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            UserConfig.reload_config()
+        self.assertTrue(UserConfig.sync_time_via_network())
+
+    def test_sort_priorities_swap_and_wrap_and_stay_one_to_four(self):
+        menu = object.__new__(GameSystemSelectSettingsMenu)
+
+        def order():
+            return {"Type": UserConfig.game_system_sort_type_priority(), "Brand": UserConfig.game_system_sort_brand_priority(),
+                    "Year": UserConfig.game_system_sort_year_priority(), "Name": UserConfig.game_system_sort_name_priority()}
+
+        menu.change_priority("Type", ControllerInput.DPAD_RIGHT)
+        self.assertEqual(order(), {"Type": 2, "Brand": 1, "Year": 3, "Name": 4})
+        menu.change_priority("Brand", ControllerInput.DPAD_LEFT)
+        self.assertEqual(order(), {"Type": 2, "Brand": 4, "Year": 3, "Name": 1})
+        menu.change_priority("Brand", ControllerInput.A)
+        self.assertEqual(order(), {"Type": 2, "Brand": 4, "Year": 3, "Name": 1})
+
+
+class DeviceUserConfigTest(unittest.TestCase):
+    def setUp(self):
+        TestSupport.use_pyui_config(self)
+        self.path = TestSupport.write_json(TestSupport.temp_dir(self) / "device.json", {"vol": 10})
+        self.config = DeviceUserConfig(str(self.path))
+
+    def saved(self):
+        return json.loads(self.path.read_text())
+
+    def test_volume_is_stored_in_steps_and_zero_mutes(self):
+        self.config.set_volume(55)
+        self.assertEqual((self.config.config["vol"], self.config.is_muted()), (11, False))
+        self.config.set_volume(0)
+        self.assertEqual((self.config.config["vol"], self.config.is_muted()), (0, True))
+
+    def test_a_broken_file_is_an_error(self):
+        self.path.write_text("{")
+        with self.assertRaises(RuntimeError):
+            self.config.reload_config()
+
+    def test_a_failed_save_leaves_the_file_and_no_temp_file(self):
+        before = self.path.read_text()
+        self.config.config["bad"] = object()
+        with self.assertRaises(RuntimeError):
+            self.config.save_config()
+        self.assertEqual(self.path.read_text(), before)
+        self.assertEqual(list(self.path.parent.iterdir()), [self.path])
+
+    def test_button_mapping_round_trips(self):
+        mapping = {ControllerInput.A: ControllerInput.B, ControllerInput.B: ControllerInput.A}
+        self.config.set_button_mapping(mapping)
+        self.config.save_config()
+        self.assertEqual(DeviceUserConfig(str(self.path)).get_button_mapping(), mapping)
+
+    def test_button_mapping_rejects_bad_input_and_skips_bad_entries(self):
+        for bad in ([], {"A": ControllerInput.A}, {ControllerInput.A: 1}):
+            with self.assertRaises(ValueError):
+                self.config.set_button_mapping(bad)
+        self.config.config["button_mapping"] = {"1": 2, "x": 1, "2": 9999}
+        self.assertEqual(self.config.get_button_mapping(), {ControllerInput(1): ControllerInput(2)})
+
+    def test_theme_comes_from_the_pyui_config_until_one_is_set(self):
+        TestSupport.use_pyui_config(self, {"theme": "Default", "themeDir": "themes"})
+        device = TestSupport.use_device(self, mock.Mock())
+        self.assertEqual(self.config.get_theme(), "Default")
+        device.set_theme.assert_called_once_with(os.path.join("themes", "Default"))
+        self.assertEqual(self.saved()["theme"], "Default")
+        self.config.set_theme("Mine")
+        self.assertEqual(self.config.get_theme(), "Mine")
+        self.config.delete_theme_entry()
+        self.assertNotIn("theme", self.saved())
+
+    def test_screenshots_are_on_by_default_only_for_recents_and_the_switcher(self):
+        self.assertEqual([self.config.use_savestate_screenshots(s) for s in ("Recents", "GameSwitcher", "GameSelect")],
+                         [True, True, False])
+        self.config.set_use_savestate_screenshots("Recents", False)
+        self.assertFalse(self.config.use_savestate_screenshots("Recents"))
+
+    def test_kid_mode_implies_game_selection_only(self):
+        self.assertFalse(self.config.game_selection_only_mode_enabled())
+        self.config.set_kid_mode_enabled(True, ["a.gb"])
+        self.assertTrue(self.config.game_selection_only_mode_enabled())
+        self.assertEqual(self.config.kid_mode_list(), ["a.gb"])
+
+    def test_the_game_switcher_shows_at_least_one_game(self):
+        self.config.set_game_switcher_game_count(0)
+        self.assertEqual(self.config.game_switcher_game_count(), 1)
+
+    def test_timezone_modes(self):
+        with mock.patch.object(DeviceUserConfig, "SHARED_CONFIG_PATH", str(self.path.parent / "shared.json")):
+            self.assertEqual((self.config.get_timezone_mode(), self.config.has_timezone()), ("auto", False))
+            self.assertEqual(self.config.get_timezone(), "America/New_York")
+            self.config._write_shared({"timezone": "Europe/Paris"})  # saved before modes existed
+            self.assertEqual(self.config.get_timezone_mode(), "manual")
+            self.config.set_timezone("UTC", mode="auto")
+            self.assertEqual((self.config.get_timezone(), self.config.get_timezone_mode()), ("UTC", "auto"))
+
+
+class HiddenAppsTest(PatchTestCase):
+    def setUp(self):
+        self.path = TestSupport.temp_dir(self) / "apps.json"
+        self.replace(AppsManager, "_appsManager", None)
+        AppsManager.initialize(str(self.path))
+        self.app = SimpleNamespace(get_launch=lambda: "/App/X/launch.sh", get_folder=lambda: "/App/X")
+
+    def test_hide_and_show(self):
+        self.assertFalse(AppsManager.is_hidden(self.app))
+        AppsManager.hide_app(self.app)
+        AppsManager.initialize(str(self.path))
+        self.assertTrue(AppsManager.is_hidden(self.app))
+        AppsManager.show_app(self.app)
+        self.assertFalse(AppsManager.is_hidden(self.app))
+        self.assertEqual(json.loads(self.path.read_text()), [{"launch": "/App/X/launch.sh", "hidden": False}])
+
+    def test_an_app_without_a_launch_script_is_known_by_its_folder(self):
+        app = SimpleNamespace(get_launch=lambda: None, get_folder=lambda: "/App/Y")
+        manager = AppListManager(str(self.path))
+        manager.ensure_app_exists(app)
+        manager.ensure_app_exists(app)
+        self.assertEqual([e.launch for e in manager.get_apps()], ["/App/Y"])
+
+    def test_a_broken_file(self):
+        self.path.write_text("{")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.assertEqual(AppListManager(str(self.path)).get_apps(), [])
+
+
+class TranslationTest(PatchTestCase):
+    def translate(self, entries, text):
+        self.replace(Language, "_data", {"shellMessages": entries})
+        self.replace(Language, "_template_cache", {})
+        return Language.shell_message(text)
+
+    def test_unknown_text_is_unchanged(self):
+        for text in ("Hi", "", None, 5):
+            self.assertEqual(self.translate({"Other": "Autre"}, text), text)
+        self.assertEqual(self.translate("not a section", "Hi"), "Hi")
+
+    def test_an_exact_match_wins_over_a_template(self):
+        self.assertEqual(self.translate({"Get {name}": "Prendre {name}", "Get out": "Dehors"}, "Get out"), "Dehors")
+
+    def test_placeholders_are_filled_and_translated_themselves(self):
+        entries = {"Now {what}: {name}!": "{name} ! ({what})", "saving": "sauvegarde"}
+        self.assertEqual(self.translate(entries, "Now saving: a.b\nc!"), "a.b\nc ! (sauvegarde)")
+
+    def test_a_repeated_placeholder_must_repeat(self):
+        entries = {"{a} to {a}": "{a} x2"}
+        self.assertEqual(self.translate(entries, "1 to 1"), "1 x2")
+        self.assertEqual(self.translate(entries, "1 to 2"), "1 to 2")
+
+    def test_a_template_of_only_placeholders_is_ignored(self):
+        self.assertEqual(self.translate({"{a} {b}": "{b} {a}"}, "x y"), "x y")
+
+    def test_labels_fall_back(self):
+        self.replace(Language, "_data", {"booleans": {"true": "Vrai"}, "menuOptionValues": {"slow": "lent"},
+                                         "viewTypes": {"GRID": "Grille"}})
+        self.assertEqual(Language.boolean_label(True), "Vrai")
+        self.assertEqual(Language.boolean_label(False), "False")
+        self.assertEqual([Language.menu_option_value(v) for v in (None, "True", "slow", 5)], ["", "Vrai", "lent", "5"])
+        self.assertEqual(Language.enum_label("viewTypes", "GRID"), "Grille")
+        self.assertEqual(Language.enum_label("viewTypes", "TEXT_ONLY"), "Text Only")
+
+    def test_every_shipped_translation_file_is_readable(self):
+        files = sorted((TestSupport.PYUI_DIR / "lang").glob("*.json"))
+        self.assertTrue(files)
+        for path in files:
+            with self.subTest(path.name):
+                self.assertIsInstance(json.loads(Path(path).read_text(encoding="utf-8")), dict)
+
+
+if __name__ == "__main__":
+    unittest.main()
