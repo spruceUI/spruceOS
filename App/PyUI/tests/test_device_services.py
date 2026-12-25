@@ -366,6 +366,14 @@ class LaunchPathTest(unittest.TestCase):
         MiyooTrimCommon.set_theme(str(path), "/new/theme/")
         self.assertEqual(path.read_text(), '{\n\t"vol": 3,\n\t"theme": "/new/theme/",\n\t"x": {"y": 1}\n}')
 
+    def test_a_missing_stock_theme_is_added(self):
+        path = TestSupport.temp_dir(self) / "system.json"
+        for config in ({}, {"vol": 3}, {"x": {"y": 1}, "vol": 3}):
+            with self.subTest(config):
+                path.write_text(json.dumps(config, indent=2))
+                MiyooTrimCommon.set_theme(str(path), "/new/theme/")
+                self.assertEqual(json.loads(path.read_text()), {**config, "theme": "/new/theme/"})
+
 
 class PollingFileWatcherTest(unittest.TestCase):
     """The stop event stands in for the clock: each wait runs the next step."""
