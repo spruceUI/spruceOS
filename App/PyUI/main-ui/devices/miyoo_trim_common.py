@@ -114,9 +114,13 @@ class MiyooTrimCommon():
         time.sleep(0.5)
         joystick = TrimUIJoystick()
         joystick.open()
-        MiyooTrimCommon.run_analog_stick_calibration(device,"Left stick",joystick,"/userdata/joypad.config","L")
-        #TODO check for existance of right stick
-        MiyooTrimCommon.run_analog_stick_calibration(device,"Right stick",joystick,"/userdata/joypad_right.config","R")
+        try:
+            MiyooTrimCommon.run_analog_stick_calibration(device,"Left stick",joystick,"/userdata/joypad.config","L")
+            #TODO check for existance of right stick
+            MiyooTrimCommon.run_analog_stick_calibration(device,"Right stick",joystick,"/userdata/joypad_right.config","R")
+        finally:
+            # miyoo_inputd reads the same port: left open, PyUI would take frames from it
+            joystick.close()
         subprocess.Popen(["/usr/miyoo/bin/miyoo_inputd"],
                                 stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL,
@@ -226,13 +230,14 @@ class MiyooTrimCommon():
             app = MiyooAppConfig(config_path)
             return AppUtils.get_icon(app.get_folder(),app.get_icon())
         elif(activity.startswith("Rom")):
-            # TODO handle multiple sdcard
-            img = RomSelectOptions.get_builder().get_image_path(RomSelectOptions.get_builder().build_fake_game_system("/mnt/SDCARD/"+activity))
-            if(img is None):
-                # Should only do miyoo flip but can handle later
-                return RomSelectOptions.get_builder().get_image_path(RomSelectOptions.get_builder().build_fake_game_system("/mnt/sdcard1/"+activity))
-            else:
-                return img
+            # An activity starts with the ROM folder's name: Roms/GBA/Game.gba
+            game = activity.split("/", 1)[-1]
+            builder = RomSelectOptions.get_builder()
+            for rom_path in ["/mnt/SDCARD/" + activity] + [roms_dir + game for roms_dir in Device.get_device().get_secondary_roms_dirs()]:
+                img = builder.get_image_path(builder.build_fake_game_system(rom_path))
+                if(img is not None):
+                    return img
+            return None
         else: # it's a console ?
             try:
                 game_system_config = FileBasedGameSystemConfig(activity)

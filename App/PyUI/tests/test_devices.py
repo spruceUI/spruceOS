@@ -745,6 +745,10 @@ class KeyWatcherPollTest(unittest.TestCase):
         # dropped also makes the next tap look like a press held since this one.
         self.assertEqual(self.passed_on((1, 116, True), (1.08, 116, False)), [("POWER", True), ("POWER", False)])
 
+    def test_a_release_with_no_press_is_not_passed_on(self):
+        # The press was before PyUI started. Controller has no time to count its length from.
+        self.assertEqual(self.passed_on((1, 116, False), (2, 116, True), (3, 116, False)), [("POWER", True), ("POWER", False)])
+
 
 class MuosPollerTest(unittest.TestCase):
     def test_it_checks_every_second(self):

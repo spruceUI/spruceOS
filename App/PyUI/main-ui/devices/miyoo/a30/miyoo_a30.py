@@ -90,7 +90,7 @@ class MiyooA30(MiyooDevice):
 
     def init_gpio(self):
         try:
-            if not os.path.exists("/sys/class/gpio150"):
+            if not os.path.exists("/sys/class/gpio/gpio150"):
                 with open("/sys/class/gpio/export", "w") as f:
                     f.write("150")
         except Exception as e:
@@ -135,7 +135,7 @@ class MiyooA30(MiyooDevice):
         if(self.should_scale_screen()):
             return 1080
         else:
-            return self.screen_widths
+            return self.screen_width()
 
     def get_scale_factor(self):
         if(self.is_hdmi_connected()):
@@ -230,7 +230,7 @@ class MiyooA30(MiyooDevice):
         # When running in MainUI mode we do not want to mess with the volume 
         if(not PyUiConfig.mimic_miyoo_mainui_mode()):
             config_volume = self.system_config.get_volume()
-            if(config_volume == 20):
+            if(config_volume >= 100):  # already at the top: up would do nothing and down would stay
                 self.volume_down()
                 self.volume_up()
             else:

@@ -384,11 +384,13 @@ class VolumeAndPowerKeyTest(DeviceModelTestCase):
             device.special_input(step, 0.1)
 
     @on_each(ANBERNICS)
-    def test_a_press_of_the_volume_keys_changes_the_volume_that_way(self, name, device):
+    def test_the_volume_keys_are_left_to_the_system(self, name, device):
+        # volume_up() and volume_down() send the system the same key, which PyUI would hear as another press.
         self.pyui_config(enableButtonWatchers=True)
         up, down = self.patch(device, "volume_up", mock.Mock()), self.patch(device, "volume_down", mock.Mock())
-        device.special_input(ControllerInput.VOLUME_DOWN, 0.1)
-        down.assert_called_once()
+        for key in (ControllerInput.VOLUME_UP, ControllerInput.VOLUME_DOWN):
+            device.special_input(key, 0.1)
+        down.assert_not_called()
         up.assert_not_called()
 
     @on_each(ALL)
@@ -837,6 +839,10 @@ class LaunchTest(DeviceModelTestCase):
         self.host.build("ROCKNIX_RGDS").run_app("/mnt/SDCARD/App/Clock", "launch.sh")
         run = self.host.runs[-1]
         self.assertEqual(os.path.join(run.cwd, run.args[0]).replace("\\", "/"), "/mnt/SDCARD/App/Clock/launch.sh")
+        # A game's launch option comes with the game's path
+        Device.get_device().run_app("/mnt/SDCARD/Emu/GB", '/mnt/SDCARD/Emu/GB/cheats.sh "/mnt/SDCARD/Roms/GB/A B.gb"')
+        run = self.host.runs[-1]
+        self.assertEqual((run.args, run.cwd), ('/mnt/SDCARD/Emu/GB/cheats.sh "/mnt/SDCARD/Roms/GB/A B.gb"', "/mnt/SDCARD/Emu/GB"))
 
     def test_games_and_apps_on_muos(self):
         device = self.host.build("ANBERNIC_MUOS")
@@ -941,10 +947,14 @@ class HardwarePollerTest(DeviceModelTestCase):
         class Stop(BaseException):
             pass
 
-        with mock.patch.object(poller, "check_audio") as audio, mock.patch.object(poller, "check_lid") as lid, \
-                mock.patch("time.sleep", side_effect=[None, None, Stop]) as sleep, self.assertRaises(Stop):
-            poller.continuously_monitor()
-        self.assertEqual((audio.call_count, lid.call_count, sleep.call_args[0]), (3, 3, (1,)))
+        # As shipped, the CFW's own scripts follow the socket and the lid
+        for in_charge, looks in ((True, 3), (False, 0)):
+            self.pyui_config(enableButtonWatchers=in_charge)
+            with self.subTest(in_charge=in_charge), mock.patch.object(poller, "check_audio") as audio, \
+                    mock.patch.object(poller, "check_lid") as lid, \
+                    mock.patch("time.sleep", side_effect=[None, None, Stop]) as sleep, self.assertRaises(Stop):
+                poller.continuously_monitor()
+            self.assertEqual((audio.call_count, lid.call_count, sleep.call_args[0]), (looks, looks, (1,)))
 
 
 class TrimUITest(DeviceModelTestCase):

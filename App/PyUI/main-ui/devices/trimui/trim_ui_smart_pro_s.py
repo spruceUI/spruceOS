@@ -161,8 +161,7 @@ class TrimUISmartProS(TrimUIDevice):
             old_wifi_enabled = self.system_config.is_wifi_enabled()
             self.system_config.reload_config()
             if old_wifi_enabled != self.system_config.is_wifi_enabled():
-                self.get_wifi_status.force_refresh()
-                self.get_ip_addr_text.force_refresh()
+                self.note_wifi_change()
 
         except Exception as e:
             PyUiLogger.get_logger().warning(f"Error reading {path}: {e}")

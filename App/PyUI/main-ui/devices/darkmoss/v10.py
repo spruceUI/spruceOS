@@ -28,6 +28,11 @@ class V10KeyMappingProvider(DarkmossKeyMappingProvider):
         R3_KEY: ControllerInput.R3,
     }
 
+    # START may be the first button pressed
+    select_down = False
+    menu_down = False
+    select_released_by_chord = False
+
     def _menu_thumb_code(self):
         # Same logic as the RGB30: the user-selected thumb-click becomes MENU;
         # any other case leaves the other click as L3/R3.
