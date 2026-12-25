@@ -378,10 +378,12 @@ class ListMenusTest(GameMenuTestCase):
         popup.assert_called_once()
 
     def test_x_on_a_collection(self):
-        """The hint offers Options on it, as on a game."""
+        """It has no game settings and no file to delete, so the button does nothing and has no hint."""
         self.start()
         CollectionsManager.add_game_to_collection("Best", self.rom())
-        self.assertEqual(self.play(CollectionsMenu().run_rom_selection, "x", "b", "b"), B)
+        menu = CollectionsMenu()
+        self.assertEqual(self.play(menu.run_rom_selection, "x", "b"), B)
+        self.assertEqual([hint.button for hint in menu._get_bottom_bar_hints(menu._get_rom_list()[0])], [A, B])
 
     def test_collection_images_may_come_from_a_folder_for_the_theme(self):
         self.start()
@@ -410,13 +412,13 @@ class ListMenusTest(GameMenuTestCase):
     def test_kid_mode_lists_games_only(self):
         self.start(setup=lambda ui: ui.add_rom("GBA", "Hacks/Delta.gba"))
         menu = JustGamesMenu()
-        self.assertEqual(sorted(self.names(menu._get_rom_list())), ["Alpha", "Beta", "Gamma", "Mario"])
+        self.assertEqual(sorted(self.names(menu._get_rom_list())), ["Alpha", "Beta", "Delta", "Gamma", "Mario"])
         self.assertFalse(menu.include_rom("Hacks", str(self.ui.roms / "GBA" / "Hacks")))
         self.play(menu.run_rom_selection, "a", "b")
         self.assertEqual(len(self.launched()), 1)
 
     def test_kid_mode_lists_the_games_in_folders(self):
-        """The list goes into folders, but its own filter drops every folder before that."""
+        """The list has no folders to open, so it shows what is in them."""
         self.start(setup=lambda ui: ui.add_rom("GBA", "Hacks/Delta.gba"))
         self.assertIn("Delta", self.names(JustGamesMenu()._get_rom_list()))
 

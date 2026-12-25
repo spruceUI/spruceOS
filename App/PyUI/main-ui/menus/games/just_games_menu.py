@@ -24,7 +24,6 @@ class JustGamesMenu(RomsMenuCommon):
             """Recursively collect roms for a given game_system and directory."""
             rom_list = RomSelectOptions.get_builder().build_rom_list(
                 game_system,
-                self.include_rom,
                 subfolder=directory, 
                 prefer_savestate_screenshot=self.prefer_savestate_screenshot()
             )
@@ -33,13 +32,10 @@ class JustGamesMenu(RomsMenuCommon):
             # Iterate through entries to find directories
             for entry in rom_list:
                 rom_path = entry.get_value().rom_file_path
-                rom_name = os.path.basename(rom_path)
                 if os.path.isdir(rom_path):
                     # Recurse into subdirectory
-                    sub_roms = _collect_roms_recursively(game_system, rom_path)
-                    all_roms.extend(sub_roms)
-                    all_roms.append(entry)
-                else:
+                    all_roms.extend(_collect_roms_recursively(game_system, rom_path))
+                elif self.include_rom(os.path.basename(rom_path), rom_path):
                     all_roms.append(entry)
 
             return all_roms

@@ -141,7 +141,7 @@ class RomsMenuCommon(ABC):
         hints = [
             BottomBarHint(ControllerInput.A, Language.label("openText", "Open") if is_openable else Language.label("launchText", "Launch")),
         ] + back
-        if(not self.support_only_game_launching):
+        if(not self.support_only_game_launching and not getattr(value, "is_collection", False)):
             hints.append(BottomBarHint(ControllerInput.X, Language.label("optionsText", "Options")))
         return hints
 
@@ -364,6 +364,9 @@ class RomsMenuCommon(ABC):
                     else:
                         RecentsManager.add_game(selected.get_selection().get_value())
                         self.run_game(selected.get_selection().get_value())
+                elif(ControllerInput.X == selected.get_input() and selected.get_selection().get_value().is_collection):
+                    # A collection has no game settings, and no file to delete
+                    pass
                 elif(ControllerInput.X == selected.get_input() and not self.support_only_game_launching):
                     PyUiState.set_last_game_selection(
                         page_name, selected.get_selection().get_value().rom_file_path,
@@ -448,10 +451,10 @@ class RomsMenuCommon(ABC):
         subfolder_launch_file = rom_info.game_system.game_system_config.subfolder_launch_file()
 
         if(subfolder_launch_file is not None and subfolder_launch_file != ""):
-            RecentsManager.add_game(rom_info)
             folder = rom_info.rom_file_path
             launch_file = os.path.join(folder,subfolder_launch_file)
             if(os.path.isfile(launch_file)):
+                RecentsManager.add_game(rom_info)
                 self.run_game(RomInfo(rom_info.game_system,launch_file))
                 return True
         else:

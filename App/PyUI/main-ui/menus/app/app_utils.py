@@ -19,7 +19,8 @@ class AppUtils:
         if(app_folder is not None):
             icon_priority.append(os.path.join(app_folder,"icon.png"))
     
-        icon_priority.append(Theme.get_cfw_default_icon(icon_path_from_config))
+        if(icon_path_from_config is not None):
+            icon_priority.append(Theme.get_cfw_default_icon(icon_path_from_config))
 
         return AppUtils.get_first_existing_path(icon_priority)
 

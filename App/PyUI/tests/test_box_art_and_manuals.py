@@ -929,6 +929,12 @@ class PilImageUtilsTest(unittest.TestCase):
         def convert(self, mode):
             return type(self)(self.size, self.saved, mode)
 
+        def getchannel(self, name):
+            return SimpleNamespace(point=lambda change: change(255))
+
+        def putalpha(self, alpha):
+            self.mode = (self.mode, alpha)
+
         def save(self, path, format=None):
             self.saved.append((path, format, self.size, self.mode))
 
@@ -974,7 +980,7 @@ class PilImageUtilsTest(unittest.TestCase):
     def test_resizing_takes_what_theme_patching_passes(self):
         """ImageUtils declares both options, and DefaultThemePatcher uses them."""
         self.utils.resize_image("a", "b", 400, 400, preserve_aspect_ratio=False, target_alpha_channel=0.5)
-        self.assertEqual(self.saved[0][2], (400, 400))
+        self.assertEqual(self.saved[0][2:], ((400, 400), ("RGBA", 127)))
 
 if __name__ == "__main__":
     unittest.main()

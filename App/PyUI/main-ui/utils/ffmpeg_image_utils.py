@@ -58,9 +58,9 @@ class FfmpegImageUtils(ImageUtils):
             # Combine stdout and stderr (metadata usually appears on stderr)
             output = result.stderr + result.stdout
 
-            # Find pattern like "1920x1080"
+            # Find the size on the "Video:" line; the path above it may hold one too
             import re
-            match = re.search(r'(\d{2,5})x(\d{2,5})', output)
+            match = re.search(r'Video:.* (\d+)x(\d+)', output)
             if match:
                 width, height = map(int, match.groups())
                 return width, height
@@ -125,8 +125,8 @@ class FfmpegImageUtils(ImageUtils):
                 scale = min(scale_w, scale_h)
 
                 # compute new dimensions (ensure at least 1)
-                new_width = int(math.floor(actual_width * scale))
-                new_height = int(math.floor(actual_height * scale))
+                new_width = max(1, int(math.floor(actual_width * scale)))
+                new_height = max(1, int(math.floor(actual_height * scale)))
             else:
                 new_width = max_width
                 new_height = max_height
@@ -157,6 +157,7 @@ class FfmpegImageUtils(ImageUtils):
             else:
                 ffmpeg_cmd = [
                     "ffmpeg",
+                    "-y",                 # overwrite temp if exists
                     "-i", input_path,
                     "-vf", f"scale={new_width}:{new_height},format=rgba,colorchannelmixer=aa={target_alpha_channel}",
                     tmp_output
