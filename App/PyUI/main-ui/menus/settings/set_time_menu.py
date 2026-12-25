@@ -53,12 +53,18 @@ class SetTimeMenu(settings_menu.SettingsMenu):
         ProcessRunner.run(cmd, check=False, timeout=None, print=True)
         Device.get_device().sync_hw_clock()
 
+    def limit_day_to_month(self):
+        # The 31st, or February 29th, may not exist in the month or year just picked
+        self.day = min(self.day, calendar.monthrange(self.year, self.month)[1])
+
     def update_year(self, input_value):
         if(ControllerInput.DPAD_LEFT == input_value):
             self.year -=1
+            self.limit_day_to_month()
             self.update_datetime()
         elif(ControllerInput.DPAD_RIGHT == input_value):
             self.year +=1
+            self.limit_day_to_month()
             self.update_datetime()
 
     def update_month(self, input_value):
@@ -66,11 +72,13 @@ class SetTimeMenu(settings_menu.SettingsMenu):
             self.month -=1
             if(self.month < 1):
                 self.month = 12            
+            self.limit_day_to_month()
             self.update_datetime()
         elif(ControllerInput.DPAD_RIGHT == input_value):
             self.month +=1
             if(self.month > 12):
                 self.month = 1            
+            self.limit_day_to_month()
             self.update_datetime()
 
     def update_day(self, input_value):

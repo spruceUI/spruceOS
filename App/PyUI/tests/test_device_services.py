@@ -343,6 +343,19 @@ class SetTimeMenuTest(unittest.TestCase):
         self.menu.update_month(ControllerInput.DPAD_RIGHT)
         self.assertEqual(self.menu.month, 1)
 
+    def test_a_shorter_month_keeps_the_date_valid(self):
+        for start, field, button, expected in (
+                ((2026, 1, 31), "month", ControllerInput.DPAD_RIGHT, (2026, 2, 28)),
+                ((2026, 5, 31), "month", ControllerInput.DPAD_LEFT, (2026, 4, 30)),
+                ((2024, 2, 29), "year", ControllerInput.DPAD_RIGHT, (2025, 2, 28)),
+                ((2024, 2, 29), "year", ControllerInput.DPAD_LEFT, (2023, 2, 28))):
+            with self.subTest(start=start, field=field):
+                self.menu.year, self.menu.month, self.menu.day = start
+                set_dates = []
+                self.menu.update_datetime = lambda: set_dates.append((self.menu.year, self.menu.month, self.menu.day))
+                getattr(self.menu, f"update_{field}")(button)
+                self.assertEqual(set_dates, [expected])
+
     def test_other_buttons_do_not_set_the_clock(self):
         self.menu.update_year(ControllerInput.A)
         self.menu.update_datetime.assert_not_called()
