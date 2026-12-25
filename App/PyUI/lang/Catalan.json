@@ -82,6 +82,8 @@
     "Blue": "Blau",
     "Green": "Verd",
     "displaySettings": "Configuració de la pantalla",
+    "displayProfile": "Perfil",
+    "displayProfileMainMenu": "Perfil de pantalla",
     "timeSettings": "Configuració de l'hora",
     "gameSystemSelectSettings": "Configuració de selecció del sistema de jocs",
     "gameSelectSettings": "Configuració de selecció de jocs",
@@ -863,7 +865,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Doble - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Doble II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Activat - A-ⓧ B-ⓞ X-Esc SELECT-Ratolí",
-        "Off - follow control profile": "Desactivat - segueix el perfil de control"
+        "Off - follow control profile": "Desactivat - segueix el perfil de control",
+        "Day": "Dia",
+        "Night": "Nit"
     },
     "gameSystems": {
         "MEDIA": "Multimèdia"

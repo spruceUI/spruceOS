@@ -81,6 +81,8 @@
     "Blue": "ខៀវ",
     "Green": "បៃតង",
     "displaySettings": "ការកំណត់អេក្រង់",
+    "displayProfile": "ទម្រង់",
+    "displayProfileMainMenu": "ទម្រង់អេក្រង់",
     "timeSettings": "ការកំណត់ពេលវេលា",
     "gameSystemSelectSettings": "ការកំណត់ជ្រើសរើសប្រព័ន្ធហ្គេម",
     "gameSelectSettings": "ការកំណត់ជ្រើសរើសហ្គេម",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "គូ - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "គូ II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "បើក - A-ⓧ B-ⓞ X-Esc SELECT-Mouse",
-        "Off - follow control profile": "បិទ - តាមទម្រង់បញ្ជា"
+        "Off - follow control profile": "បិទ - តាមទម្រង់បញ្ជា",
+        "Day": "ពេលថ្ងៃ",
+        "Night": "ពេលយប់"
     },
     "runningTask": "កំពុងដំណើរការ {name}...",
     "finishedRunningTask": "បានបញ្ចប់: {name}",

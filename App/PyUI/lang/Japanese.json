@@ -81,6 +81,8 @@
     "Blue": "青",
     "Green": "緑",
     "displaySettings": "ディスプレイ設定",
+    "displayProfile": "プロファイル",
+    "displayProfileMainMenu": "ディスプレイプロファイル",
     "timeSettings": "時間設定",
     "gameSystemSelectSettings": "ゲームシステム選択設定",
     "gameSelectSettings": "ゲーム選択設定",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "ダブル - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "ダブル II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "オン - A-ⓧ B-ⓞ X-Esc SELECT-マウス",
-        "Off - follow control profile": "オフ - 操作プロファイルに従う"
+        "Off - follow control profile": "オフ - 操作プロファイルに従う",
+        "Day": "昼",
+        "Night": "夜"
     },
     "runningTask": "{name} を実行中...",
     "finishedRunningTask": "完了: {name}",

@@ -81,6 +81,8 @@
     "Blue": "Bughaw",
     "Green": "Berde",
     "displaySettings": "Mga Setting ng Display",
+    "displayProfile": "Profile",
+    "displayProfileMainMenu": "Profile ng Display",
     "timeSettings": "Mga Setting ng Oras",
     "gameSystemSelectSettings": "Mga Setting ng Pagpili ng Sistema ng Laro",
     "gameSelectSettings": "Mga Setting ng Pagpili ng Laro",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Doble - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Doble II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse",
-        "Off - follow control profile": "Off - sundin ang control profile"
+        "Off - follow control profile": "Off - sundin ang control profile",
+        "Day": "Araw",
+        "Night": "Gabi"
     },
     "runningTask": "Pinapatakbo ang {name}...",
     "finishedRunningTask": "Tapos na: {name}",

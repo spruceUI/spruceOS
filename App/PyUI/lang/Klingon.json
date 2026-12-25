@@ -81,6 +81,8 @@
     "Blue": "SuD (chal)",
     "Green": "SuD (tI)",
     "displaySettings": "jIH SeHlaw",
+    "displayProfile": "mIw",
+    "displayProfileMainMenu": "jIH mIw",
     "timeSettings": "jaj/poH",
     "gameSystemSelectSettings": "Quj pat wIv SeHlaw",
     "gameSelectSettings": "Quj tetlh SeHlaw",
@@ -696,7 +698,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "cha'logh - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "cha'logh II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "chu'lu' - A-ⓧ B-ⓞ X-Esc SELECT-Mouse",
-        "Off - follow control profile": "chu'Ha'lu' - SeH mIw pab"
+        "Off - follow control profile": "chu'Ha'lu' - SeH mIw pab",
+        "Day": "jaj",
+        "Night": "ram"
     },
     "runningTask": "QaptaH {name}...",
     "finishedRunningTask": "rIn: {name}",

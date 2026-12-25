@@ -81,6 +81,8 @@
     "Blue": "Xanh dương",
     "Green": "Xanh lá",
     "displaySettings": "Cài đặt màn hình",
+    "displayProfile": "Cấu hình",
+    "displayProfileMainMenu": "Cấu hình màn hình",
     "timeSettings": "Cài đặt thời gian",
     "gameSystemSelectSettings": "Cài đặt chọn hệ máy",
     "gameSelectSettings": "Cài đặt chọn game",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Nhân đôi - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Nhân đôi II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Bật - A-ⓧ B-ⓞ X-Esc SELECT-Chuột",
-        "Off - follow control profile": "Tắt - theo cấu hình điều khiển"
+        "Off - follow control profile": "Tắt - theo cấu hình điều khiển",
+        "Day": "Ban ngày",
+        "Night": "Ban đêm"
     },
     "runningTask": "Đang chạy {name}...",
     "finishedRunningTask": "Đã xong: {name}",

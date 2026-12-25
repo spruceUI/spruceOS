@@ -81,6 +81,8 @@
     "Blue": "laso telo",
     "Green": "laso kasi",
     "displaySettings": "o ante e kule lipu",
+    "displayProfile": "nasin",
+    "displayProfileMainMenu": "nasin lipu",
     "timeSettings": "o ante e tenpo",
     "gameSystemSelectSettings": "o ante e nasin pali pi lipu pi kule musi",
     "gameSelectSettings": "o ante e nasin pali pi lipu musi",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "tu - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "tu II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "lon - A-ⓧ B-ⓞ X-Esc SELECT-Mouse",
-        "Off - follow control profile": "ala - nasin nena li lawa"
+        "Off - follow control profile": "ala - nasin nena li lawa",
+        "Day": "tenpo suno",
+        "Night": "tenpo pimeja"
     },
     "runningTask": "{name} li pali...",
     "finishedRunningTask": "pini: {name}",

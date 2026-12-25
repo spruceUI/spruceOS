@@ -81,6 +81,8 @@
     "Blue": "Modrá",
     "Green": "Zelená",
     "displaySettings": "Nastavení displeje",
+    "displayProfile": "Profil",
+    "displayProfileMainMenu": "Profil displeje",
     "timeSettings": "Datum/čas",
     "gameSystemSelectSettings": "Nastavení výběru systému",
     "gameSelectSettings": "Nastavení seznamu her",
@@ -696,7 +698,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Zdvojené - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Zdvojené II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Zap. - A-ⓧ B-ⓞ X-Esc SELECT-myš",
-        "Off - follow control profile": "Vyp. - podle profilu ovládání"
+        "Off - follow control profile": "Vyp. - podle profilu ovládání",
+        "Day": "Den",
+        "Night": "Noc"
     },
     "runningTask": "Spouštím {name}...",
     "finishedRunningTask": "Hotovo: {name}",

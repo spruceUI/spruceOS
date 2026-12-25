@@ -460,7 +460,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "İkiqat - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "İkiqat II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Açıq - A-ⓧ B-ⓞ X-Esc SELECT-Siçan",
-        "Off - follow control profile": "Bağlı - idarəetmə profilinə uyğun"
+        "Off - follow control profile": "Bağlı - idarəetmə profilinə uyğun",
+        "Day": "Gündüz",
+        "Night": "Gecə"
     },
     "runningTask": "{name} işləyir...",
     "finishedRunningTask": "Tamamlandı: {name}",
@@ -1164,6 +1166,8 @@
     "Blue": "Mavi",
     "Green": "Yaşıl",
     "displaySettings": "Ekran parametrləri",
+    "displayProfile": "Profil",
+    "displayProfileMainMenu": "Ekran profili",
     "timeSettings": "Vaxt parametrləri",
     "gameSystemSelectSettings": "Oyun sistemi seçim parametrləri",
     "gameSelectSettings": "Oyun seçim parametrləri",

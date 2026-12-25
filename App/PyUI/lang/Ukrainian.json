@@ -81,6 +81,8 @@
     "Blue": "Синій",
     "Green": "Зелений",
     "displaySettings": "Налаштування дисплея",
+    "displayProfile": "Профіль",
+    "displayProfileMainMenu": "Профіль дисплея",
     "timeSettings": "Налаштування часу",
     "gameSystemSelectSettings": "Налаштування вибору системи",
     "gameSelectSettings": "Налаштування вибору гри",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Подвоєний - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Подвоєний II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Увімк. - A-ⓧ B-ⓞ X-Esc SELECT-миша",
-        "Off - follow control profile": "Вимк. - за профілем керування"
+        "Off - follow control profile": "Вимк. - за профілем керування",
+        "Day": "День",
+        "Night": "Ніч"
     },
     "runningTask": "Виконується {name}...",
     "finishedRunningTask": "Завершено: {name}",

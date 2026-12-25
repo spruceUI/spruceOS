@@ -81,6 +81,8 @@
     "Blue": "ສີຟ້າ",
     "Green": "ສີຂຽວ",
     "displaySettings": "ການຕັ້ງຄ່າຈໍ",
+    "displayProfile": "ໂປຣໄຟລ໌",
+    "displayProfileMainMenu": "ໂປຣໄຟລ໌ຈໍ",
     "timeSettings": "ການຕັ້ງຄ່າເວລາ",
     "gameSystemSelectSettings": "ການຕັ້ງຄ່າເລືອກລະບົບເກມ",
     "gameSelectSettings": "ການຕັ້ງຄ່າເລືອກເກມ",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "ປຸ່ມຄູ່ - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "ປຸ່ມຄູ່ II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "ເປີດ - A-ⓧ B-ⓞ X-Esc SELECT-ເມົ້າ",
-        "Off - follow control profile": "ປິດ - ໃຊ້ຕາມໂປຣໄຟລ໌ການຄວບຄຸມ"
+        "Off - follow control profile": "ປິດ - ໃຊ້ຕາມໂປຣໄຟລ໌ການຄວບຄຸມ",
+        "Day": "ກາງເວັນ",
+        "Night": "ກາງຄືນ"
     },
     "runningTask": "ກຳລັງດຳເນີນການ {name}...",
     "finishedRunningTask": "ສຳເລັດແລ້ວ: {name}",

@@ -81,6 +81,8 @@
     "Blue": "藍色",
     "Green": "綠色",
     "displaySettings": "顯示設定",
+    "displayProfile": "設定檔",
+    "displayProfileMainMenu": "顯示設定檔",
     "timeSettings": "時間設定",
     "gameSystemSelectSettings": "遊戲系統選擇設定",
     "gameSelectSettings": "遊戲選擇設定",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "雙重 - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "雙重 II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "開啟 - A-ⓧ B-ⓞ X-Esc SELECT-滑鼠",
-        "Off - follow control profile": "關閉 - 依照控制設定檔"
+        "Off - follow control profile": "關閉 - 依照控制設定檔",
+        "Day": "白天",
+        "Night": "夜間"
     },
     "runningTask": "正在執行 {name}...",
     "finishedRunningTask": "已完成：{name}",

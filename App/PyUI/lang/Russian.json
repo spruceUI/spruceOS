@@ -81,6 +81,8 @@
     "Blue": "Синий",
     "Green": "Зелёный",
     "displaySettings": "Настройки дисплея",
+    "displayProfile": "Профиль",
+    "displayProfileMainMenu": "Профиль дисплея",
     "timeSettings": "Настройки времени",
     "gameSystemSelectSettings": "Настройки выбора системы",
     "gameSelectSettings": "Настройки выбора игры",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Дубль - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Дубль II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Вкл - A-ⓧ B-ⓞ X-Esc SELECT-мышь",
-        "Off - follow control profile": "Выкл - по профилю управления"
+        "Off - follow control profile": "Выкл - по профилю управления",
+        "Day": "День",
+        "Night": "Ночь"
     },
     "runningTask": "Выполняется {name}...",
     "finishedRunningTask": "Готово: {name}",

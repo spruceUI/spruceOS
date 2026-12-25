@@ -81,6 +81,8 @@
     "Blue": "Sininen",
     "Green": "Vihreä",
     "displaySettings": "Näytön asetukset",
+    "displayProfile": "Profiili",
+    "displayProfileMainMenu": "Näyttöprofiili",
     "timeSettings": "Päivämäärä/aika",
     "gameSystemSelectSettings": "Järjestelmävalinnan asetukset",
     "gameSelectSettings": "Pelilistan asetukset",
@@ -696,7 +698,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Tuplattu - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Tuplattu II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Päällä - A-ⓧ B-ⓞ X-Esc SELECT-hiiri",
-        "Off - follow control profile": "Pois - noudata ohjausprofiilia"
+        "Off - follow control profile": "Pois - noudata ohjausprofiilia",
+        "Day": "Päivä",
+        "Night": "Yö"
     },
     "runningTask": "Suoritetaan {name}...",
     "finishedRunningTask": "Valmis: {name}",

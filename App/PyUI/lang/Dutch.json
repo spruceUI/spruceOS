@@ -81,6 +81,8 @@
     "Blue": "Blauw",
     "Green": "Groen",
     "displaySettings": "Scherminstellingen",
+    "displayProfile": "Profiel",
+    "displayProfileMainMenu": "Schermprofiel",
     "timeSettings": "Datum/tijd",
     "gameSystemSelectSettings": "Instellingen systeemkeuze",
     "gameSelectSettings": "Instellingen gamelijst",
@@ -696,7 +698,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Dubbel - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Dubbel II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Aan - A-ⓧ B-ⓞ X-Esc SELECT-muis",
-        "Off - follow control profile": "Uit - volgt besturingsprofiel"
+        "Off - follow control profile": "Uit - volgt besturingsprofiel",
+        "Day": "Dag",
+        "Night": "Nacht"
     },
     "runningTask": "{name} uitvoeren...",
     "finishedRunningTask": "Klaar: {name}",

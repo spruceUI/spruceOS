@@ -81,6 +81,8 @@
     "Blue": "Blå",
     "Green": "Grön",
     "displaySettings": "Skärminställningar",
+    "displayProfile": "Profil",
+    "displayProfileMainMenu": "Skärmprofil",
     "timeSettings": "Datum/tid",
     "gameSystemSelectSettings": "Inställningar systemval",
     "gameSelectSettings": "Inställningar spellista",
@@ -696,7 +698,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Dubbel - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Dubbel II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "På - A-ⓧ B-ⓞ X-Esc SELECT-mus",
-        "Off - follow control profile": "Av - följ kontrollprofil"
+        "Off - follow control profile": "Av - följ kontrollprofil",
+        "Day": "Dag",
+        "Night": "Natt"
     },
     "runningTask": "Kör {name}...",
     "finishedRunningTask": "Klart: {name}",

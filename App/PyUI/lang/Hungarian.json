@@ -81,6 +81,8 @@
     "Blue": "Kék",
     "Green": "Zöld",
     "displaySettings": "Kijelző beállításai",
+    "displayProfile": "Profil",
+    "displayProfileMainMenu": "Kijelzőprofil",
     "timeSettings": "Dátum/idő",
     "gameSystemSelectSettings": "Rendszerválasztó beállításai",
     "gameSelectSettings": "Játéklista beállításai",
@@ -696,7 +698,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Dupla - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Dupla II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Be - A-ⓧ B-ⓞ X-Esc SELECT-egér",
-        "Off - follow control profile": "Ki - irányítási profil szerint"
+        "Off - follow control profile": "Ki - irányítási profil szerint",
+        "Day": "Nappal",
+        "Night": "Éjszaka"
     },
     "runningTask": "{name} futtatása...",
     "finishedRunningTask": "Kész: {name}",

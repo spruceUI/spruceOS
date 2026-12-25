@@ -81,6 +81,8 @@
     "Blue": "Albastru",
     "Green": "Verde",
     "displaySettings": "Setări afișaj",
+    "displayProfile": "Profil",
+    "displayProfileMainMenu": "Profil afișaj",
     "timeSettings": "Setări oră",
     "gameSystemSelectSettings": "Setări selectare sistem",
     "gameSelectSettings": "Setări selectare joc",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Dublat - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Dublat II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Pornit - A-ⓧ B-ⓞ X-Esc SELECT-Mouse",
-        "Off - follow control profile": "Oprit - urmează profilul de control"
+        "Off - follow control profile": "Oprit - urmează profilul de control",
+        "Day": "Zi",
+        "Night": "Noapte"
     },
     "runningTask": "Se rulează {name}...",
     "finishedRunningTask": "Finalizat: {name}",

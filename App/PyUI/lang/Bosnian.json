@@ -81,6 +81,8 @@
     "Blue": "Plava",
     "Green": "Zelena",
     "displaySettings": "Postavke ekrana",
+    "displayProfile": "Profil",
+    "displayProfileMainMenu": "Profil ekrana",
     "timeSettings": "Postavke vremena",
     "gameSystemSelectSettings": "Postavke izbora sistema",
     "gameSelectSettings": "Postavke izbora igre",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Udvojeno - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Udvojeno II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Uključeno - A-ⓧ B-ⓞ X-Esc SELECT-Miš",
-        "Off - follow control profile": "Isključeno - prati profil kontrola"
+        "Off - follow control profile": "Isključeno - prati profil kontrola",
+        "Day": "Dan",
+        "Night": "Noć"
     },
     "runningTask": "Pokreće se {name}...",
     "finishedRunningTask": "Završeno: {name}",

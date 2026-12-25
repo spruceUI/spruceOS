@@ -81,6 +81,8 @@
     "Blue": "파랑",
     "Green": "초록",
     "displaySettings": "디스플레이 설정",
+    "displayProfile": "프로필",
+    "displayProfileMainMenu": "디스플레이 프로필",
     "timeSettings": "시간 설정",
     "gameSystemSelectSettings": "게임 시스템 선택 설정",
     "gameSelectSettings": "게임 선택 설정",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "더블 - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "더블 II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "켜짐 - A-ⓧ B-ⓞ X-Esc SELECT-마우스",
-        "Off - follow control profile": "꺼짐 - 컨트롤 프로필 따름"
+        "Off - follow control profile": "꺼짐 - 컨트롤 프로필 따름",
+        "Day": "주간",
+        "Night": "야간"
     },
     "runningTask": "{name} 실행 중...",
     "finishedRunningTask": "완료: {name}",

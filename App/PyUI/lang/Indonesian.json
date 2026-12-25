@@ -81,6 +81,8 @@
     "Blue": "Biru",
     "Green": "Hijau",
     "displaySettings": "Pengaturan layar",
+    "displayProfile": "Profil",
+    "displayProfileMainMenu": "Profil layar",
     "timeSettings": "Tanggal/waktu",
     "gameSystemSelectSettings": "Pengaturan pilihan sistem",
     "gameSelectSettings": "Pengaturan daftar game",
@@ -696,7 +698,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Ganda - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Ganda II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Aktif - A-ⓧ B-ⓞ X-Esc SELECT-mouse",
-        "Off - follow control profile": "Nonaktif - ikuti profil kontrol"
+        "Off - follow control profile": "Nonaktif - ikuti profil kontrol",
+        "Day": "Siang",
+        "Night": "Malam"
     },
     "runningTask": "Menjalankan {name}...",
     "finishedRunningTask": "Selesai: {name}",

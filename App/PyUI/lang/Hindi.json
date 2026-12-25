@@ -81,6 +81,8 @@
     "Blue": "नीला",
     "Green": "हरा",
     "displaySettings": "डिस्प्ले सेटिंग्स",
+    "displayProfile": "प्रोफ़ाइल",
+    "displayProfileMainMenu": "डिस्प्ले प्रोफ़ाइल",
     "timeSettings": "समय सेटिंग्स",
     "gameSystemSelectSettings": "खेल सिस्टम चयन सेटिंग्स",
     "gameSelectSettings": "खेल चयन सेटिंग्स",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "डबल - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "डबल II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "चालू - A-ⓧ B-ⓞ X-Esc SELECT-माउस",
-        "Off - follow control profile": "बंद - कंट्रोल प्रोफ़ाइल के अनुसार"
+        "Off - follow control profile": "बंद - कंट्रोल प्रोफ़ाइल के अनुसार",
+        "Day": "दिन",
+        "Night": "रात"
     },
     "runningTask": "{name} चल रहा है...",
     "finishedRunningTask": "पूरा हुआ: {name}",

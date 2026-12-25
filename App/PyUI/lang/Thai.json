@@ -81,6 +81,8 @@
     "Blue": "น้ำเงิน",
     "Green": "เขียว",
     "displaySettings": "การตั้งค่าหน้าจอ",
+    "displayProfile": "โปรไฟล์",
+    "displayProfileMainMenu": "โปรไฟล์หน้าจอ",
     "timeSettings": "การตั้งค่าเวลา",
     "gameSystemSelectSettings": "การตั้งค่าการเลือกระบบเกม",
     "gameSelectSettings": "การตั้งค่าการเลือกเกม",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "ปุ่มคู่ - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "ปุ่มคู่ II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "เปิด - A-ⓧ B-ⓞ X-Esc SELECT-เมาส์",
-        "Off - follow control profile": "ปิด - ใช้ตามโปรไฟล์การควบคุม"
+        "Off - follow control profile": "ปิด - ใช้ตามโปรไฟล์การควบคุม",
+        "Day": "กลางวัน",
+        "Night": "กลางคืน"
     },
     "runningTask": "กำลังรัน {name}...",
     "finishedRunningTask": "เสร็จแล้ว: {name}",

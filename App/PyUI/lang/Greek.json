@@ -81,6 +81,8 @@
     "Blue": "Μπλε",
     "Green": "Πράσινο",
     "displaySettings": "Ρυθμίσεις οθόνης",
+    "displayProfile": "Προφίλ",
+    "displayProfileMainMenu": "Προφίλ οθόνης",
     "timeSettings": "Ρυθμίσεις ώρας",
     "gameSystemSelectSettings": "Ρυθμίσεις επιλογής συστήματος",
     "gameSelectSettings": "Ρυθμίσεις επιλογής παιχνιδιού",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Διπλό - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Διπλό II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Ενεργό - A-ⓧ B-ⓞ X-Esc SELECT-Ποντίκι",
-        "Off - follow control profile": "Ανενεργό - ακολουθεί το προφίλ χειρισμού"
+        "Off - follow control profile": "Ανενεργό - ακολουθεί το προφίλ χειρισμού",
+        "Day": "Ημέρα",
+        "Night": "Νύχτα"
     },
     "runningTask": "Εκτέλεση: {name}...",
     "finishedRunningTask": "Ολοκληρώθηκε: {name}",

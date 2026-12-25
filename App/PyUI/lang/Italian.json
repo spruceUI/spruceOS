@@ -81,6 +81,8 @@
     "Blue": "Blu",
     "Green": "Verde",
     "displaySettings": "Impostazioni Schermo",
+    "displayProfile": "Profilo",
+    "displayProfileMainMenu": "Profilo Schermo",
     "timeSettings": "Impostazioni Ora",
     "gameSystemSelectSettings": "Impostazioni Selezione Sistema di Gioco",
     "gameSelectSettings": "Impostazioni Selezione Gioco",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Doppio - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Doppio II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse",
-        "Off - follow control profile": "Off - segue il profilo controlli"
+        "Off - follow control profile": "Off - segue il profilo controlli",
+        "Day": "Giorno",
+        "Night": "Notte"
     },
     "runningTask": "Esecuzione di {name}...",
     "finishedRunningTask": "Completato: {name}",

@@ -81,6 +81,8 @@
     "Blue": "Mavi",
     "Green": "Yeşil",
     "displaySettings": "Ekran Ayarları",
+    "displayProfile": "Profil",
+    "displayProfileMainMenu": "Ekran Profili",
     "timeSettings": "Zaman Ayarları",
     "gameSystemSelectSettings": "Oyun Sistemi Seçim Ayarları",
     "gameSelectSettings": "Oyun Seçim Ayarları",
@@ -698,7 +700,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Çiftli - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Çiftli II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Açık - A-ⓧ B-ⓞ X-Esc SELECT-Fare",
-        "Off - follow control profile": "Kapalı - kontrol profilini izle"
+        "Off - follow control profile": "Kapalı - kontrol profilini izle",
+        "Day": "Gündüz",
+        "Night": "Gece"
     },
     "runningTask": "{name} çalıştırılıyor...",
     "finishedRunningTask": "Tamamlandı: {name}",
