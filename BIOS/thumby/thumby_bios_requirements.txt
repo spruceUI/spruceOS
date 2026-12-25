@@ -1,0 +1,6 @@
+The Thumbulator core requires users to provide the following files:
+- `bootrom.bin`
+- `ThumbyFirmware.uf2`
+
+These files are freely available at the following repository:
+`https://github.com/TinyCircuits/TinyCircuits-Thumby-Code-Editor`

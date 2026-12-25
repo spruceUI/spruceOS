@@ -1,0 +1,8 @@
+Over 100 free Thumby games can be found at the following repository:
+`https://github.com/TinyCircuits/TinyCircuits-Thumby-Games`
+
+To install these for use in spruce, please copy each game's entire
+folder into the `Roms/THUMBY` folder, as some games require multiple
+files to function correctly. To launch the game, select the file
+that matches the name of the game folder.
+    
