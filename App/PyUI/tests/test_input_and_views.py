@@ -486,6 +486,19 @@ class ListEntryTest(unittest.TestCase):
         rom.get_image_path(), rom.get_image_path_selected()
         find.assert_called_once()
 
+    def test_a_rom_may_have_an_icon_only_with_something_to_find_it(self):
+        def rom(get_favorite_icon):
+            return RomGridOrListEntry("a", None, "a.gb", "GB", None, False, None, get_favorite_icon)
+        find = mock.Mock(return_value=None)
+        self.assertTrue(rom(find).contains_potential_icon())
+        find.assert_not_called()
+        self.assertFalse(rom(None).contains_potential_icon())
+
+    def test_extra_data_is_optional(self):
+        self.assertIsNone(RomGridOrListEntry("a", None, "a.gb", "GB", None, False, None, None).get_extra_data())
+        self.assertIsNone(GridOrListEntry("a").get_extra_data())
+        self.assertEqual(GridOrListEntry("a", extra_data="x").get_extra_data(), "x")
+
     def test_the_value_defaults_to_the_text(self):
         self.assertEqual(GridOrListEntry("a").get_value(), "a")
         self.assertEqual(GridOrListEntry("a", value=0).get_value(), 0)

@@ -158,7 +158,7 @@ class RomGridOrListEntry:
         return self.get_value() == other.get_value()
 
     def get_extra_data(self):
-        return self.extra_data
+        return None  # ROM entries carry none; GridOrListEntry can
     
     def contains_potential_icon(self):
-        return self.icon is not None or self.icon_searcher is not None
+        return self.icon is not None or self.get_favorite_icon is not None
