@@ -34,6 +34,9 @@ class MuosGameSystemConfig():
     def get_extlist(self):
         return RomFolders.get_extensions(self.system_name)
 
+    def get_ignore_list(self):
+        return []
+
     def get_launchlist(self):
         return []
     

@@ -19,6 +19,7 @@ from games.utils.game_system import GameSystem
 from games.utils.rom_list_verifier import RomListVerifier
 from games.utils.rom_utils import RomUtils
 from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
+from menus.games.muos_game_system_config import MuosGameSystemConfig
 from menus.games.utils import custom_gameswitcher_list_manager
 from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.custom_gameswitcher_list_manager import CustomGameSwitcherListManager
@@ -229,6 +230,23 @@ class RomUtilsTest(GameLibraryTestCase):
         self.assertFalse(utils.has_roms(self.add_system("NES", ["Hacks/c.gb"], scanSubfolders=False)))
         self.assertTrue(utils.has_roms(self.add_system("PORTS", ["game.sh"], extlist="")))
         self.assertFalse(utils.has_roms(self.add_system("MPV", ["x.txt", "skip.me"], extlist="", ignoreList=["skip.me"])))
+
+    def test_has_roms_agrees_with_the_game_list(self):
+        utils = RomUtils(str(self.roms))
+        for name, files, expected in (("CPS1", ["neogeo.zip"], False), ("CPS2", ["._a.zip"], False),
+                                      ("CPS3", ["neogeo.zip", "a.zip"], True)):
+            with self.subTest(files):
+                system = self.add_system(name, files, extlist="zip", ignoreList=["neogeo.zip"])
+                self.assertEqual(utils.has_roms(system), expected)
+                self.assertEqual(bool(utils.get_roms(system)[0]), expected)
+
+    def test_muos_systems_have_roms_and_list_them(self):
+        path = self.add_file(self.roms / "gb" / "a.gb")
+        system = GameSystem([str(self.roms / "gb")], "gb", MuosGameSystemConfig("gb", "GB"))
+        with mock.patch.object(MuosGameSystemConfig, "get_extlist", return_value={".gb"}):
+            utils = RomUtils(str(self.roms))
+            self.assertTrue(utils.has_roms(system))
+            self.assertEqual(utils.get_roms(system)[0], [path])
 
     def test_gamelist_file_prefers_miyoos_and_follows_the_rom_folder(self):
         utils = RomUtils(str(self.roms))
