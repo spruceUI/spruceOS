@@ -406,6 +406,10 @@ class SaveStateImageTest(GameLibraryTestCase):
     def test_none_when_there_is_no_state(self):
         self.assertIsNone(self.utils.get_save_state_image(self.game))
 
+    def test_none_for_a_game_outside_a_roms_folder(self):
+        game = RomInfo(self.system, os.path.join(os.sep, "elsewhere", "PICO", "cart.p8.png"))
+        self.assertIsNone(self.utils.get_save_state_image(game))
+
     def test_the_newest_of_the_core_folders(self):
         self.state("FAKE-08", mtime=1000)
         newest = self.state("FAKE-08-64", mtime=2000)
@@ -742,6 +746,11 @@ class RomImageAndNameTest(GameLibraryTestCase):
     def test_default_image_path(self):
         self.assertEqual(self.builder.get_default_image_path(self.system, self.game.rom_file_path),
                          str(self.roms / "GB" / "Imgs" / "a.png"))
+
+    def test_a_game_outside_a_roms_folder_has_no_image(self):
+        game = RomInfo(self.system, os.path.join(os.sep, "elsewhere", "GB", "a.gb"))
+        self.assertIsNone(self.builder.get_default_image_path(self.system, game.rom_file_path))
+        self.assertIsNone(self.builder.get_image_path(game))
 
     def test_name_from_the_gamelist_then_the_stored_one(self):
         stored = RomInfo(self.system, self.game.rom_file_path, "Stored")

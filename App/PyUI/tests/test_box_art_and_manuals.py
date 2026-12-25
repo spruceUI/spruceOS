@@ -15,8 +15,10 @@ from tests.support import TestSupport
 TestSupport.use_pyui_config(unittest.TestCase())  # screenscraper reads the config when imported
 
 from utils.progress_renderer import LoadingScreen, ProgressStyle
+from controller.controller_inputs import ControllerInput
 from games.utils.box_art_resizer import BoxArtResizer
-from utils.scrapers import manual_scraper, screenscraper
+from menus.games import game_select_menu_popup
+from utils.scrapers import box_art_scraper, manual_scraper, screenscraper
 from utils.scrapers.box_art_scraper import BoxArtScraper
 from utils.scrapers.boxart_library import BoxArtLibrary
 from utils.scrapers.manual_scraper import ManualScraper, ManualSearchAborted
@@ -332,6 +334,29 @@ class BoxArtScraperTest(unittest.TestCase):
 
     def add_list(self, system, *names):
         (self.db / f"{system}_games.txt").write_text("\n".join(names), encoding="utf-8")
+
+    def test_a_batch_skips_games_with_nowhere_to_save(self):
+        self.scraper.__dict__.update(check_wifi=lambda: True, get_ra_alias=lambda system: "alias", download_boxart=mock.Mock(),
+                                     **{name: mock.Mock() for name in ("start_screenscraper", "report_screenscraper_stop",
+                                                                       "log_and_display_message", "_emit_boxart_scrape_progress")})
+        with mock.patch.object(box_art_scraper, "BoxArtResizer") as resizer, mock.patch.object(box_art_scraper, "Progress"):
+            self.scraper.download_boxart_batch("GB", [("lost", None, "/lost.gb"), ("a", self.image, "/a.gb")])
+        self.scraper.download_boxart.assert_called_once_with("GB", "a", self.image, "/a.gb")
+        resizer.patch_boxart_list.assert_called_once_with([self.image])
+
+    def test_picking_art_for_a_game_with_nowhere_to_save(self):
+        game = SimpleNamespace(game_system=SimpleNamespace(system_name="GB", game_system_config=None), rom_file_path="/lost.gb")
+        with mock.patch.multiple(game_select_menu_popup, Display=mock.DEFAULT, BoxArtScraper=mock.DEFAULT, BoxArtResizer=mock.DEFAULT,
+                                 RomSelectOptions=mock.DEFAULT, RomFileNameUtils=mock.DEFAULT,
+                                 ListOfOptionsSelectionMenu=mock.DEFAULT) as mocks:
+            scraper = mocks["BoxArtScraper"].return_value
+            scraper.get_image_list_for_system.return_value = ["a.png"]
+            mocks["RomFileNameUtils"].get_rom_name_without_extensions.return_value = "lost"
+            mocks["ListOfOptionsSelectionMenu"].return_value.get_selected_option_index.return_value = 0
+            mocks["RomSelectOptions"].get_builder.return_value.get_default_image_path.return_value = None
+            object.__new__(game_select_menu_popup.GameSelectMenuPopup).select_specific_boxart(ControllerInput.A, game)
+        scraper.download_remote_image_for_system.assert_not_called()
+        mocks["BoxArtResizer"].patch_boxart_list.assert_not_called()
 
     def test_match_keeps_the_images_real_name(self):
         self.add_list("GB", "Tetris (World).png", "Zelda.png")

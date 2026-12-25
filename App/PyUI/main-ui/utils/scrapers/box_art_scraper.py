@@ -532,6 +532,9 @@ class BoxArtScraper:
             time.sleep(2)
             return
 
+        # A game outside a Roms folder has no image path to save to
+        roms_and_paths = [entry for entry in roms_and_paths if entry[1] is not None]
+
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             futures = [
                 executor.submit(self.download_boxart, sys_name, entry[0], entry[1], entry[2] if len(entry) > 2 else None)
