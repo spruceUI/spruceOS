@@ -445,6 +445,15 @@ class SettingsMenu(ABC):
                                                                          all_options, current_value, update_value)
         )
 
+    def build_display_profile_entry(self, primary_text) -> GridOrListEntry:
+        device = Device.get_device()
+        return self.build_defined_list_entry(
+            primary_text=primary_text,
+            all_options=[profile.capitalize() for profile in device.get_system_config().DISPLAY_PROFILES],
+            get_value_func=lambda: device.display_profile().capitalize(),
+            set_value_func=lambda value: device.set_display_profile(value.lower())
+        )
+
     def build_enabled_disabled_entry(self, primary_text, get_value_func, set_value_func) -> GridOrListEntry:
 
         return GridOrListEntry(

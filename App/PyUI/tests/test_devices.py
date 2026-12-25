@@ -489,9 +489,9 @@ class DisplayProfileTest(unittest.TestCase):
             entry = menu.build_options_list()[0]
             self.assertEqual((entry.get_primary_text(), entry.get_value_text()), ("Profile", "<    Day    >"))
             for expected in ("night", "day"):
-                entry.get_value()(ControllerInput.DPAD_RIGHT)
+                menu.build_options_list()[0].get_value()(ControllerInput.DPAD_RIGHT)  # the menu rebuilds its rows after each press
                 self.assertEqual(device.display_profile(), expected)
-            entry.get_value()(ControllerInput.DPAD_LEFT)
+            menu.build_options_list()[0].get_value()(ControllerInput.DPAD_LEFT)
             self.assertEqual(menu.build_options_list()[0].get_value_text(), "<    Night    >")
 
 
@@ -525,6 +525,14 @@ class MainMenuDisplayProfileTest(unittest.TestCase):
         self.device.set_display_profile.assert_not_called()
         rows[2].get_value()(ControllerInput.DPAD_RIGHT)
         self.device.set_display_profile.assert_called_once_with("night")
+
+    def test_a_picks_from_a_list(self):
+        row = self.rows(True)[2]
+        for picked, calls in ((None, []), (1, [mock.call("night")])):
+            with mock.patch.object(self.menu, "get_selected_index", return_value=picked) as picker:
+                row.get_value()(ControllerInput.A)
+            self.assertEqual(picker.call_args.args[1], ["Day", "Night"])
+            self.assertEqual(self.device.set_display_profile.call_args_list, calls)
 
     def test_hidden_in_simple_mode(self):
         self.assertNotIn("Display Profile", [row.get_primary_text() for row in self.rows(True, simple_mode=True)])

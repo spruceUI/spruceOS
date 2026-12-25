@@ -2,7 +2,6 @@
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from menus.settings import settings_menu
-from menus.settings.display_profile_option import DisplayProfileOption
 from views.grid_or_list_entry import GridOrListEntry
 
 
@@ -65,18 +64,7 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
         option_list = []
 
         if(Device.get_device().supports_display_calibration()):
-            profile_option = DisplayProfileOption()
-            option_list.append(
-                    GridOrListEntry(
-                            primary_text=Language.label("displayProfile", "Profile"),
-                            value_text=profile_option.value_text(),
-                            image_path=None,
-                            image_path_selected=None,
-                            description=None,
-                            icon=None,
-                            value=profile_option.adjust
-                        )
-                )
+            option_list.append(self.build_display_profile_entry(Language.label("displayProfile", "Profile")))
 
         option_list.append(
                 GridOrListEntry(

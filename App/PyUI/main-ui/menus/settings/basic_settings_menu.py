@@ -8,7 +8,6 @@ from menus.language.language import Language
 from menus.settings import settings_menu
 from menus.settings.about_menu import AboutMenu
 from menus.settings.extra_settings_menu import ExtraSettingsMenu
-from menus.settings.display_profile_option import DisplayProfileOption
 from menus.settings.display_settings_menu import DisplaySettingsMenu
 from menus.settings.cfw_system_settings_menu_for_category import CfwSystemSettingsMenuForCategory
 from menus.settings.bluetooth_menu import BluetoothMenu
@@ -47,11 +46,11 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
         elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
             Device.get_device().raise_lumination()
         
-    def display_profile_adjust(self, input: ControllerInput):
-        if(ControllerInput.X == input):
-            DisplaySettingsMenu().show_menu()
-        else:
-            DisplayProfileOption().adjust(input)
+    def build_display_profile_row(self):
+        entry = self.build_display_profile_entry(self.display_profile_text())
+        adjust = entry.get_value()
+        entry.value = lambda input: DisplaySettingsMenu().show_menu() if ControllerInput.X == input else adjust(input)
+        return entry
 
     def display_profile_text(self):
         return Language.label("displayProfileMainMenu", "Display Profile")
@@ -200,17 +199,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
         if(self.has_display_settings()
                 and not Device.get_device().get_system_config().simple_mode_enabled()):
-            option_list.append(
-                GridOrListEntry(
-                    primary_text=self.display_profile_text(),
-                    value_text=DisplayProfileOption().value_text(),
-                    image_path=None,
-                    image_path_selected=None,
-                    description=None,
-                    icon=None,
-                    value=self.display_profile_adjust
-                )
-            )
+            option_list.append(self.build_display_profile_row())
 
         if(Device.get_device().supports_volume()):
             option_list.append(
