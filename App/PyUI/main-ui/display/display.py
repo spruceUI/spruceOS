@@ -383,6 +383,7 @@ class Display:
 
     @classmethod
     def clear_image_cache(cls):
+        cls._problematic_images.clear()  # the files may have been replaced
         cls._image_texture_cache.clear_cache()
 
     @classmethod
@@ -1034,7 +1035,9 @@ class Display:
                         return 0,0
                     surface = cls._load_render_surface(image_path)
                     if not surface:
-                        PyUiLogger.get_logger().error(f"Failed to load image: {image_path}")
+                        # Freeing memory did not help, so it is the image: do not empty the caches for it every frame
+                        PyUiLogger.get_logger().error(f"Failed to load image, not trying it again: {image_path}")
+                        cls._problematic_images.add(image_path)
                         elapsed_ms = (time.perf_counter() - start) * 1000
                         cls.image_render_timer+= elapsed_ms
                         return 0, 0
@@ -1549,16 +1552,12 @@ class Display:
         width, height = cls.get_source_image_dimensions(img)
         return cls._fit_to_max_texture_size(width, height)
 
-    _cached_space_dimensions = None  # class-level cache
     @classmethod
     def get_space_dimensions(cls, font_purpose=FontPurpose.LIST):
         """
         Returns the width and height of a space character for the given font.
-        Caches the result after the first calculation.
         """
-        if cls._cached_space_dimensions is None:
-            cls._cached_space_dimensions = cls.get_text_dimensions(font_purpose, " ")
-        return cls._cached_space_dimensions
+        return cls.get_text_dimensions(font_purpose, " ")
     
     @classmethod
     def get_text_dimensions(cls, purpose, text="A", allow_fallback_font_for_missing_glyphs=True):

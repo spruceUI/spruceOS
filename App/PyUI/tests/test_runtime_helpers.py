@@ -8,6 +8,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import sdl2
@@ -128,6 +129,12 @@ class ShutdownTest(unittest.TestCase):
         function(23, None)
         self.assertTrue(self.shutdown._requested)
 
+    def test_a_system_without_the_signal(self):
+        """The desktop version on Windows."""
+        with mock.patch.object(shutdown, "signal", SimpleNamespace(signal=mock.Mock())) as signals:
+            self.shutdown.listen()
+        signals.signal.assert_not_called()
+
     def test_arm_sets_the_wakeup_fd(self):
         self.shown = []
         with mock.patch("utils.shutdown.signal.set_wakeup_fd") as set_fd:
@@ -164,6 +171,12 @@ class AudioReopenSignalTest(unittest.TestCase):
         while not reopened and time.monotonic() < deadline:
             time.sleep(0.01)
         self.assertEqual(reopened, ["AudioReopen"])
+
+    def test_a_system_without_the_signal(self):
+        """The desktop version on Windows."""
+        with mock.patch.object(audio_reopen_signal, "signal", SimpleNamespace(signal=mock.Mock())) as signals:
+            self.signal.listen(lambda: None)
+        signals.signal.assert_not_called()
 
     def test_a_failing_reopen_is_logged_and_the_thread_keeps_serving(self):
         calls = []

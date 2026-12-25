@@ -194,6 +194,9 @@ class ImageTest(DisplayTestCase):
         Display.render_image(self.image("red.png", [[RED]]), 0, 0)
         Display.render_image(str(bad), 0, 0)
         self.assertEqual(Display._image_texture_cache.size(), 1)
+        Display.clear_image_cache()
+        self.image("bad.png", [[RED]])  # replaced by a good one
+        self.assertNotEqual(Display.render_image(str(bad), 0, 0), (0, 0))
 
     def test_a_texture_that_cannot_be_made(self):
         path = self.image("red.png", [[RED]])
@@ -322,7 +325,6 @@ class TextTest(DisplayTestCase):
 
     def test_a_space_is_measured_in_the_font_asked_for(self):
         """As its docstring says: scrolling text in another font size would otherwise get a wrong gap."""
-        Display._cached_space_dimensions = None
         Display.get_space_dimensions(FontPurpose.LIST)
         self.assertEqual(Display.get_space_dimensions(FontPurpose.GRID_MULTI_ROW),
                          Display.get_text_dimensions(FontPurpose.GRID_MULTI_ROW, " "))
@@ -633,6 +635,7 @@ class ScreenSaverTest(DisplayTestCase):
         surface = Display.image_load(self.image("two.png", rows))
         before = ctypes.string_at(surface.contents.pixels, surface.contents.pitch * 16)
         blurred = ScreenSaver._apply_blur(surface, 3)
+        self.assertEqual((blurred.contents.w, blurred.contents.h), (16, 16))
         after = ctypes.string_at(blurred.contents.pixels, blurred.contents.pitch * 16)
         sdl2.SDL_FreeSurface(blurred)
         self.assertTrue(after != before, "the pixels are still what they were")

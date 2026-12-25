@@ -283,13 +283,13 @@ class ImageListView(NonDescriptiveListView):
         
         if(YRenderOption.TOP ==self.image_render_mode.y_mode):
             img_y_min = self.img_offset_y
-            img_y_max = self.img_offset_y + self.img_width
+            img_y_max = self.img_offset_y + self.img_height
         if(YRenderOption.CENTER ==self.image_render_mode.y_mode):
-            img_y_min = self.img_offset_y - self.img_width//2 
-            img_y_max = self.img_offset_y + self.img_width//2
+            img_y_min = self.img_offset_y - self.img_height//2
+            img_y_max = self.img_offset_y + self.img_height//2
         if(YRenderOption.BOTTOM ==self.image_render_mode.y_mode):
-            img_y_min = self.img_offset_y + self.img_width 
-            img_y_max = self.img_offset_y + self.img_width*2
+            img_y_min = self.img_offset_y - self.img_height
+            img_y_max = self.img_offset_y
 
         return img_y_min <= y <= img_y_max
 

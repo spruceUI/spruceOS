@@ -825,9 +825,9 @@ class Theme():
                     return cls.hex_to_color(cls._data["shadowed"]["shadowedFontColor"])
                 case FontPurpose.SHADOWED_BACKDROP:
                     return cls.hex_to_color(cls._data["shadowed"]["shadowedFontBackdropColor"])
-                case FontPurpose.SHADOWED:
+                case FontPurpose.SHADOWED_SMALL:
                     return cls.hex_to_color(cls._data["shadowed"]["shadowedFontSmallColor"])
-                case FontPurpose.SHADOWED_BACKDROP:
+                case FontPurpose.SHADOWED_BACKDROP_SMALL:
                     return cls.hex_to_color(cls._data["shadowed"]["shadowedFontBackdropSmallColor"])
                 case _:
                     return cls.hex_to_color(cls._data["grid"]["selectedcolor"])
@@ -1440,7 +1440,7 @@ class Theme():
     
     @classmethod
     def set_grid_game_select_img_height(cls, value):
-        cls._data["grid_gameSelectImgHeight"] = value
+        cls._data["gridGameSelectImgHeight"] = value
         cls.save_changes()
 
     @classmethod
@@ -1459,7 +1459,7 @@ class Theme():
     
     @classmethod
     def set_img_height_for_top_bottom_view(cls, value):
-        cls._data["imgPercentTopBottomView"] = value
+        cls._data["listGameSelectImgHeightTopBottomView"] = value
         cls.save_changes()
 
     @classmethod

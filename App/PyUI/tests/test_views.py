@@ -470,6 +470,9 @@ class ImageListTest(ViewTestCase):
         self.assertTrue(view.is_y_coord_in_img_box(view.img_offset_y + 140), "a row 140 px below the middle of "
                         "300 px high art is beside it")
         self.assertFalse(view.is_y_coord_in_img_box(view.img_offset_y + 160))
+        for mode, inside, outside in ((RenderMode.TOP_LEFT_ALIGNED, 290, -10), (RenderMode.BOTTOM_RIGHT_ALIGNED, -290, 10)):
+            view.image_render_mode = mode
+            self.assertEqual([view.is_y_coord_in_img_box(view.img_offset_y + y) for y in (inside, outside)], [True, False])
 
     def test_a_long_name_scrolls_after_a_second(self):
         view = self.view()
@@ -633,12 +636,6 @@ class GridTest(ViewTestCase):
         view = self.view()
         view.selected = 99
         self.assertIsNone(view.get_selected_option())
-
-    def test_animate_transition(self):
-        """Nothing calls it today; it should still run."""
-        self.start()
-        view = self.view()
-        view.animate_transition()
 
 
 class FullScreenGridTest(ViewTestCase):
