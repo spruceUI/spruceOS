@@ -82,6 +82,8 @@
     "Blue": "Blau",
     "Green": "Verd",
     "displaySettings": "Configuració de la pantalla",
+    "displayProfile": "Perfil",
+    "displayProfileMainMenu": "Perfil de pantalla",
     "timeSettings": "Configuració de l'hora",
     "gameSystemSelectSettings": "Configuració de selecció del sistema de jocs",
     "gameSelectSettings": "Configuració de selecció de jocs",
@@ -111,7 +113,7 @@
     "enterGameSelectionOnlyMode": "Entra al mode només de selecció de joc",
     "enterSimpleMode": "Entra al mode simple",
     "enterKidMode": "Entra al mode infantil",
-    "enterKidListMode": "Enter Kid Mode (Single List)",
+    "enterKidListMode": "Entra al mode infantil (una sola llista)",
     "Year": "Any",
     "Month": "Mes",
     "Day": "Dia",
@@ -201,7 +203,7 @@
     "kidModePrompt1": "Vols entrar al mode infantil?",
     "kidModePrompt2": "S'inicia directament als jocs, mostrats per caràtula",
     "kidModePrompt3": "Per sortir, introdueix el codi Konami",
-    "kidListModePrompt2": "Only this list will be shown:",
+    "kidListModePrompt2": "Només es mostrarà aquesta llista:",
     "deleteBoxart": "Elimina la caràtula",
     "deleteRom": "Elimina la ROM",
     "deleteRomPrompt1": "Vols eliminar permanentment",
@@ -863,7 +865,9 @@
         "Doubled - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ": "Doble - A-ⓧ B-ⓞ Y-ⓧ X-ⓞ",
         "Doubled II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ": "Doble II - B-ⓧ A-ⓞ X-ⓧ Y-ⓞ",
         "On - A-ⓧ B-ⓞ X-Esc SELECT-Mouse": "Activat - A-ⓧ B-ⓞ X-Esc SELECT-Ratolí",
-        "Off - follow control profile": "Desactivat - segueix el perfil de control"
+        "Off - follow control profile": "Desactivat - segueix el perfil de control",
+        "Day": "Dia",
+        "Night": "Nit"
     },
     "gameSystems": {
         "MEDIA": "Multimèdia"
