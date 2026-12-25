@@ -71,71 +71,106 @@ class DeviceUserConfig:
     def get_bgm_volume(self):
         return self.config.get("bgmvol", 0)
 
+    # Each display profile keeps its own level for these. Day uses the plain keys, any other
+    # profile the same keys prefixed with its name ("night_backlight"). The CFW's scripts read
+    # and write the same keys, so the names must not change on one side only.
+    DISPLAY_PROFILE_KEY = "display_profile"
+    DEFAULT_DISPLAY_PROFILE = "day"
+    DISPLAY_PROFILES = (DEFAULT_DISPLAY_PROFILE, "night")
+    DISPLAY_LEVEL_DEFAULTS = {
+        "backlight": 10, "brightness": 10, "contrast": 10, "saturation": 10, "hue": 10,
+        "disp_red": 128, "disp_green": 128, "disp_blue": 128,
+    }
+
+    def get_display_profile(self):
+        profile = self.config.get(self.DISPLAY_PROFILE_KEY)
+        return profile if profile in self.DISPLAY_PROFILES else self.DEFAULT_DISPLAY_PROFILE
+
+    def set_display_profile(self, profile):
+        if profile not in self.DISPLAY_PROFILES:
+            raise ValueError(f"Unknown display profile: {profile}")
+        # A profile used for the first time starts from the levels on screen now.
+        current = {key: self._get_display_level(key) for key in self.DISPLAY_LEVEL_DEFAULTS}
+        self.config[self.DISPLAY_PROFILE_KEY] = profile
+        for key, value in current.items():
+            self.config.setdefault(self._display_level_key(key), value)
+
+    def _display_level_key(self, key):
+        profile = self.get_display_profile()
+        return key if profile == self.DEFAULT_DISPLAY_PROFILE else f"{profile}_{key}"
+
+    def _get_display_level(self, key):
+        day_level = self.config.get(key, self.DISPLAY_LEVEL_DEFAULTS[key])
+        return self.config.get(self._display_level_key(key), day_level)
+
+    def _set_display_level(self, key, value):
+        self.config[self._display_level_key(key)] = value
+
     @property
     def brightness(self):
-        return self.config.get("brightness", 10)
+        return self._get_display_level("brightness")
 
     def get_brightness(self):
-        return self.config.get("brightness", 10)
+        return self._get_display_level("brightness")
 
     def set_brightness(self, value):
-        self.config["brightness"] = value
+        self._set_display_level("brightness", value)
 
     @property
     def backlight(self):
-        return self.config.get("backlight", 10)
+        return self._get_display_level("backlight")
     
     def set_backlight(self, value):
-        self.config["backlight"] = value
+        self._set_display_level("backlight", value)
     
     def get_backlight(self):
-        return self.config.get("backlight", 10)
+        return self._get_display_level("backlight")
 
     def set_contrast(self, value):
-        self.config["contrast"] = value
+        self._set_display_level("contrast", value)
     
     def set_saturation(self, value):
-        self.config["saturation"] = value
+        self._set_display_level("saturation", value)
 
     @property
     def hue(self):
-        return self.config.get("hue", 10)
+        return self._get_display_level("hue")
 
     def get_hue(self):
-        return self.config.get("hue")
+        return self._get_display_level("hue")
 
     def set_hue(self, value):
-        self.config["hue"] = value
+        self._set_display_level("hue", value)
 
     @property
     def disp_red(self):
-        return self.config.get("disp_red", 128)
+        return self._get_display_level("disp_red")
 
     def get_disp_red(self):
-        return self.config.get("disp_red", 128)
+        return self._get_display_level("disp_red")
 
     def set_disp_red(self, value):
-        self.config["disp_red"] = value  
+        self._set_display_level("disp_red", value)
         
     @property
     def disp_blue(self):
-        return self.config.get("disp_blue", 128)
+        return self._get_display_level("disp_blue")
 
     def get_disp_blue(self):
-        return self.config.get("disp_blue", 128)
+        return self._get_display_level("disp_blue")
 
     def set_disp_blue(self, value):
-        self.config["disp_blue"] = value   
+        self._set_display_level("disp_blue", value)
 
     @property
     def disp_green(self):
-        return self.config.get("disp_green", 128)
+        return self._get_display_level("disp_green")
 
     def get_disp_green(self):
-        return self.config.get("disp_green", 128)
+        return self._get_display_level("disp_green")
 
     def set_disp_green(self, value):
-        self.config["disp_green"] = value        
+        self._set_display_level("disp_green", value)
     
     def set_volume(self, value):
         if(value == 0):
@@ -158,22 +193,19 @@ class DeviceUserConfig:
     def get_hibernate(self):
         return self.config.get("hibernate")
 
-    def get_hue(self):
-        return self.config.get("hue")
-
     @property
     def saturation(self):
-        return self.config.get("saturation", 10)
+        return self._get_display_level("saturation")
 
     def get_saturation(self):
-        return self.config.get("saturation", 10)
+        return self._get_display_level("saturation")
 
     @property
     def contrast(self):
-        return self.config.get("contrast", 10)
+        return self._get_display_level("contrast")
 
     def get_contrast(self):
-        return self.config.get("contrast", 10)
+        return self._get_display_level("contrast")
 
     def get_fontsize(self):
         return self.config.get("fontsize")

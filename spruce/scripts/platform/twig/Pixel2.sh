@@ -390,7 +390,7 @@ vibrate() {
 }
 
 current_backlight() {
-    jq -r '.backlight' "$SYSTEM_JSON"
+    get_display_level backlight 5
 }
 
 # Map the MainUI Volume level to System Value
@@ -416,7 +416,7 @@ set_backlight() {
     sys_bl=$(map_mainui_brightness_to_system_value "$new_bl")
     if [ "$new_bl" -ge 0 ] 2>/dev/null && [ "$new_bl" -le 10 ] 2>/dev/null; then
         echo $sys_bl > $DEVICE_BACKLIGHT_PATH
-        jq ".backlight = $new_bl" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+        save_display_level backlight "$new_bl"
     fi
 }
 

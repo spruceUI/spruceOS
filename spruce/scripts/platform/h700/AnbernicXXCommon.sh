@@ -80,7 +80,7 @@ device_get_fw_version() {
 
 # Boot to game skips PyUI, so the saved backlight is applied at boot rather than by PyUI.
 restore_backlight() {
-    _level="$(jq -r '.backlight // empty' "$SYSTEM_JSON" 2>/dev/null)"
+    _level="$(get_display_level backlight)"
     case "$_level" in ''|*[!0-9]*) return 0 ;; esac
     apply_backlight "$_level"
 }
@@ -742,16 +742,15 @@ set_backlight() {
     [ "$level" -lt 0 ] && level=0
     [ "$level" -gt 10 ] && level=10
     apply_backlight "$level" || return
-    tmp="$SYSTEM_JSON.tmp.$$"
-    jq ".backlight = $level" "$SYSTEM_JSON" > "$tmp" && mv "$tmp" "$SYSTEM_JSON" || rm -f "$tmp"
+    save_display_level backlight "$level"
 }
 
 device_backlight_down() {
-    set_backlight $(( $(jq -r '.backlight' "$SYSTEM_JSON") - 1 ))
+    set_backlight $(( $(get_display_level backlight 5) - 1 ))
 }
 
 device_backlight_up() {
-    set_backlight $(( $(jq -r '.backlight' "$SYSTEM_JSON") + 1 ))
+    set_backlight $(( $(get_display_level backlight 5) + 1 ))
 }
 
 turn_off_screen() {
@@ -768,7 +767,7 @@ finally:
 }
 
 turn_on_screen() {
-    _level="$(jq -r '.backlight // empty' "$SYSTEM_JSON" 2>/dev/null)"
+    _level="$(get_display_level backlight)"
     case "$_level" in ''|*[!0-9]*) _level=5 ;; esac
     apply_backlight "$_level"
 }

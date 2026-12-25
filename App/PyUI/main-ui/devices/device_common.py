@@ -117,6 +117,37 @@ class DeviceCommon(AbstractDevice):
             self.system_config.save_config()
             self._set_lumination_to_config()
 
+    def display_profile(self):
+        return self.system_config.get_display_profile()
+
+    def set_display_profile(self, profile):
+        self.system_config.reload_config()
+        self.system_config.set_display_profile(profile)
+        self.system_config.save_config()
+        self._set_lumination_to_config()
+        if(self.supports_contrast_calibration()):
+            self._set_contrast_to_config()
+        if(self.supports_saturation_calibration()):
+            self._set_saturation_to_config()
+        if(self.supports_brightness_calibration()):
+            self._set_brightness_to_config()
+        if(self.supports_hue_calibration()):
+            self._set_hue_to_config()
+        if(self.supports_rgb_calibration()):
+            self._set_disp_red_to_config()
+            self._set_disp_green_to_config()
+            self._set_disp_blue_to_config()
+
+    def supports_display_calibration(self):
+        """Whether the panel has anything to adjust besides the backlight."""
+        return (
+            self.supports_brightness_calibration()
+            or self.supports_contrast_calibration()
+            or self.supports_saturation_calibration()
+            or self.supports_hue_calibration()
+            or self.supports_rgb_calibration()
+        )
+
     # Screensaver backlight. The panel is the largest single load on a handheld
     # (measured on the Flip: ~400 mW between backlight level 1 and 10), and a
     # screensaver drawing a dark frame at full backlight saves nothing. Level 1

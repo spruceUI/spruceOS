@@ -344,16 +344,13 @@ oakmoss_backlight_raw() {
 }
 
 # The saved backlight and display levels at boot, through the hooks PyUI's commands use and in
-# its old startup order. A level missing from the json ("null") leaves the panel as it is.
+# its old startup order. A level missing from the json leaves the panel as it is.
 oakmoss_restore_display() {
-    # shellcheck disable=SC2046 # the five levels, one word each
-    set -- $(jq -r '.backlight, .contrast, .saturation, .brightness, .hue' "$SYSTEM_JSON" 2>/dev/null)
-    [ $# -eq 5 ] || return 0
-    case "$1" in ''|*[!0-9]*) ;; *) apply_backlight "$1" ;; esac
-    shift
+    _saved="$(get_display_level backlight)"
+    case "$_saved" in ''|*[!0-9]*) ;; *) apply_backlight "$_saved" ;; esac
     for _setting in contrast saturation brightness hue; do
-        case "$1" in ''|*[!0-9]*) ;; *) "apply_display_$_setting" "$1" ;; esac
-        shift
+        _saved="$(get_display_level "$_setting")"
+        case "$_saved" in ''|*[!0-9]*) ;; *) "apply_display_$_setting" "$_saved" ;; esac
     done
 }
 
@@ -377,8 +374,7 @@ set_backlight() {
     [ "$val" -lt 1 ] && val=1
     [ "$val" -gt 10 ] && val=10
     apply_backlight "$val"
-    tmp="${SYSTEM_JSON}.tmp.$$"
-    jq ".backlight = $val" "$SYSTEM_JSON" > "$tmp" && mv "$tmp" "$SYSTEM_JSON" || rm -f "$tmp"
+    save_display_level backlight "$val"
 }
 
 # The in-game menu composes over a framebuffer snapshot; the panel is portrait and

@@ -37,7 +37,7 @@ init_gpio_a133p() {
 
 # Backlight 0 (raw 1) keeps a lit panel on but cannot light it after resume.
 device_resume_backlight() {
-    [ "$(jq -r '.backlight' "$SYSTEM_JSON")" = 0 ] || return 0
+    [ "$(get_display_level backlight 5)" = 0 ] || return 0
     "$DEVICE_PYTHON3_PATH" - <<'EOF'
 import ctypes, fcntl, os, time
 fd = os.open("/dev/disp", os.O_RDWR)

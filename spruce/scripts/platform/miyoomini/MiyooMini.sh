@@ -111,7 +111,7 @@ device_init() {
         [ -d /sys/class/pwm/pwmchip0/pwm0 ] || echo 0 > /sys/class/pwm/pwmchip0/export
         # Unsure what this value should be, 1k seems to work
         echo 1000 >  /sys/class/pwm/pwmchip0/pwm0/period
-        backlight=$(jq -r '.backlight' "$SYSTEM_JSON")
+        backlight=$(get_display_level backlight 5)
         duty_cycle=$((backlight * 10))
         echo "$duty_cycle" > /sys/class/pwm/pwmchip0/pwm0/duty_cycle
         echo 1 >  /sys/class/pwm/pwmchip0/pwm0/enable
@@ -303,7 +303,7 @@ set_volume() {
 
 
 current_backlight() {
-    jq -r '.backlight' "$SYSTEM_JSON"
+    get_display_level backlight 5
 }
 
 set_backlight() {
@@ -313,7 +313,7 @@ set_backlight() {
     [ "$value" -lt 0 ] && value=0
     [ "$value" -gt 10 ] && value=10
 
-    jq ".backlight = $value" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+    save_display_level backlight "$value"
     # Drive the pwm ourselves, same mapping as device_init and PyUI, and only hand
     # keymon the value. Without --no-ui-refresh the helper sends a fake KEY_ENTER,
     # which is START on the Mini and lands in the game on every step (#1860).

@@ -240,8 +240,7 @@ except Exception as e:
     traceback.print_exc()
 EOF
 
-    tmp="${SYSTEM_JSON}.tmp.$$"
-    jq ".backlight = $val" "$SYSTEM_JSON" > "$tmp" && mv "$tmp" "$SYSTEM_JSON" || rm -f "$tmp"
+    save_display_level backlight "$val"
 }
 
 
@@ -322,7 +321,7 @@ launch_startup_watchdogs() {
 
 # Backlight steps over set_backlight above; the same trio as trimui_delegate.sh's.
 current_backlight() {
-    jq -r '.backlight' "$SYSTEM_JSON"
+    get_display_level backlight 5
 }
 
 device_backlight_down() {
@@ -368,12 +367,11 @@ device_supports_contrast_controls() {
 }
 
 current_contrast() {
-    jq -r '.contrast // 10' "$SYSTEM_JSON"
+    get_display_level contrast 10
 }
 
 device_set_contrast() {
     local contrast="$1"
-    local tmp="${SYSTEM_JSON}.tmp.$$"
     case "$contrast" in
         ''|*[!0-9]*)
             log_message "Invalid contrast level: $contrast"
@@ -385,8 +383,7 @@ device_set_contrast() {
         return 1
     fi
 
-    if ! jq ".contrast = $contrast" "$SYSTEM_JSON" > "$tmp" || ! mv "$tmp" "$SYSTEM_JSON"; then
-        rm -f "$tmp"
+    if ! save_display_level contrast "$contrast"; then
         log_message "Failed to save contrast level $contrast to $SYSTEM_JSON"
         return 1
     fi
