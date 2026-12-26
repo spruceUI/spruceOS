@@ -367,8 +367,8 @@ device_get_fw_version() {
 }
 
 # The brightness keys (buttons_watchdog -> device_backlight_up/down): the panel, then the level
-# saved. Overrides a133p.sh's set_backlight (sourced above).
-set_backlight() {
+# saved. Overrides a133p.sh's device_set_backlight (sourced above).
+device_set_backlight() {
     val="$1"
     case "$val" in ''|*[!0-9]*) return 1 ;; esac
     [ "$val" -lt 1 ] && val=1

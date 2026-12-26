@@ -12,7 +12,6 @@ from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBinaryHelper
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
-from display.display import Display
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -65,12 +64,6 @@ class AnbernicXXCommon(DeviceCommon):
         self.miyoo_games_file_parser = MiyooGamesFileParser()        
         self.game_utils = self.create_game_system_utils()
 
-        self._set_lumination_to_config()
-        #self._set_contrast_to_config()
-        #self._set_saturation_to_config()
-        #self._set_brightness_to_config()
-        #self._set_hue_to_config()
-
         self.hardware_poller = MiyooFlipPoller(self)
         threading.Thread(target=self.hardware_poller.continuously_monitor, daemon=True).start()
         from controller.controller import Controller
@@ -104,13 +97,6 @@ class AnbernicXXCommon(DeviceCommon):
             return path.exists() and path.stat().st_size > 0
         except OSError:
             return False
-
-    def on_system_config_changed(self):
-        old_volume = self.system_config.get_volume()
-        self.system_config.reload_config()
-        new_volume = self.system_config.get_volume()
-        if(old_volume != new_volume):
-            Display.volume_changed(new_volume)
 
     def sleep(self):
         pass #TODO
@@ -201,10 +187,8 @@ class AnbernicXXCommon(DeviceCommon):
                     self.sleep()
                 else:
                     self.prompt_power_down()
-            elif(ControllerInput.VOLUME_UP == controller_input):
-                self.volume_up(5)
-            elif(ControllerInput.VOLUME_DOWN == controller_input):
-                self.volume_up(-5)
+            # The volume keys are left to the system, which reads them too. volume_up() and
+            # volume_down() send it the same keys: PyUI would hear those and never stop.
 
     def is_wifi_enabled(self):
         return self.system_config.is_wifi_enabled()

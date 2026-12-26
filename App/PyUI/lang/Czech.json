@@ -567,7 +567,11 @@
         "Menu button hold Time": "Doba podržení tlačítka Menu",
         "Vibrate on Menu hold": "Vibrace při podržení Menu",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Zobrazit spouštěcí položky firmwaru DS"
+        "Show DS firmware boot entries": "Zobrazit spouštěcí položky firmwaru DS",
+        "Night Mode Schedule": "Plán nočního režimu",
+        "Night Mode Times": "Časy nočního režimu",
+        "Night mode on at": "Zapnout noční režim v",
+        "Night mode off at": "Vypnout noční režim v"
     },
     "governorOptions": {
         "Smart": "Chytrý",
@@ -737,9 +741,13 @@
     "screensaverDimBacklightDesc": "Snížit podsvícení, když je zobrazen spořič (neplatí pro animovaná pozadí)",
     "screensaverBgImage": "Obrázek pozadí",
     "screensaverBgImageDesc": "Vyberte obrázek pozadí spořiče",
+    "screensaverBlur": "Rozostření pozadí",
+    "screensaverBlurDesc": "Rozostří obrázek pozadí spořiče (pouze statické obrázky)",
     "screensaverBgDefault": "Výchozí",
     "screensaverBgBoxart": "Náhodný obal",
     "screensaverBgBoxartDesc": "Náhodně střídat obaly z karty",
+    "screensaverBgScreen": "Aktuální obrazovka",
+    "screensaverBgScreenDesc": "Rozmazat to, co bylo na obrazovce při spuštění spořiče",
     "screensaverBgColor": "Barva pozadí",
     "screensaverBgColorDesc": "Jednobarevné pozadí, když není vybrán obrázek",
     "screensaverClockStyle": "Styl hodin",
@@ -873,7 +881,11 @@
         "seconds before triggering hold action": "sekund do spuštění akce podržení",
         "when hold action triggered": "když se spustí akce podržení",
         "off: warnings and errors; on: debug details": "vyp.: varování a chyby; zap.: podrobnosti pro ladění",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Zobrazí se u her se souborem .cht v RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Zobrazí se u her se souborem .cht v RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Ve stanovený čas přepne na profil Noc a zpět na Den",
+        "When to switch to Night and back to Day": "Kdy přepnout na Noc a zpět na Den",
+        "Switches to the Night profile": "Přepne na profil Noc",
+        "Switches back to the Day profile": "Přepne zpět na profil Den"
     },
     "gameSystems": {
         "MEDIA": "Média"

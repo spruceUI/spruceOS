@@ -569,7 +569,11 @@
         "Menu button hold Time": "ເວລາກົດຄ້າງປຸ່ມ Menu",
         "Vibrate on Menu hold": "ສັ່ນເມື່ອກົດ Menu ຄ້າງ",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "ສະແດງລາຍການບູດເຟີມແວ DS"
+        "Show DS firmware boot entries": "ສະແດງລາຍການບູດເຟີມແວ DS",
+        "Night Mode Schedule": "ຕາຕະລາງໂໝດກາງຄືນ",
+        "Night Mode Times": "ເວລາໂໝດກາງຄືນ",
+        "Night mode on at": "ເປີດໂໝດກາງຄືນເວລາ",
+        "Night mode off at": "ປິດໂໝດກາງຄືນເວລາ"
     },
     "governorOptions": {
         "Smart": "ອັດສະລິຍະ",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "ຫຼຸດແສງພື້ນຫຼັງຂະນະສະແດງພາບພັກໜ້າຈໍ (ຂ້າມສຳລັບພື້ນຫຼັງເຄື່ອນໄຫວ)",
     "screensaverBgImage": "ຮູບພື້ນຫຼັງ",
     "screensaverBgImageDesc": "ເລືອກຮູບພື້ນຫຼັງຂອງພາບພັກໜ້າຈໍ",
+    "screensaverBlur": "ຄວາມມົວຂອງພື້ນຫຼັງ",
+    "screensaverBlurDesc": "ເຮັດໃຫ້ຮູບພື້ນຫຼັງຂອງພາບພັກໜ້າຈໍມົວ (ສະເພາະຮູບນິ້ງ)",
     "screensaverBgDefault": "ຄ່າເລີ່ມຕົ້ນ",
     "screensaverBgBoxart": "ຮູບປົກສຸ່ມ",
     "screensaverBgBoxartDesc": "ສະແດງຮູບປົກໃນກາດແບບສຸ່ມວົນໄປ",
+    "screensaverBgScreen": "ໜ້າຈໍປັດຈຸບັນ",
+    "screensaverBgScreenDesc": "ເຮັດໃຫ້ພາບທີ່ຢູ່ໜ້າຈໍຕອນສະກຣີນເຊບເວີເລີ່ມມົວ",
     "screensaverBgColor": "ສີພື້ນຫຼັງ",
     "screensaverBgColorDesc": "ສີພື້ນຫຼັງແບບທຶບເມື່ອບໍ່ໄດ້ເລືອກຮູບ",
     "screensaverClockStyle": "ຮູບແບບໂມງ",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "ວິນາທີກ່ອນເຮັດວຽກການກົດຄ້າງ",
         "when hold action triggered": "ເມື່ອການກົດຄ້າງເຮັດວຽກ",
         "off: warnings and errors; on: debug details": "ປິດ: ຄຳເຕືອນ ແລະ ຂໍ້ຜິດພາດ; ເປີດ: ລາຍລະອຽດ debug",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "ສະແດງສຳລັບເກມທີ່ມີໄຟລ໌ .cht ໃນ RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "ສະແດງສຳລັບເກມທີ່ມີໄຟລ໌ .cht ໃນ RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "ປ່ຽນເປັນໂປຣໄຟລ໌ກາງຄືນ ແລະ ກັບຄືນເປັນກາງເວັນຕາມເວລາທີ່ຕັ້ງໄວ້",
+        "When to switch to Night and back to Day": "ເວລາປ່ຽນເປັນກາງຄືນ ແລະ ກັບຄືນເປັນກາງເວັນ",
+        "Switches to the Night profile": "ປ່ຽນເປັນໂປຣໄຟລ໌ກາງຄືນ",
+        "Switches back to the Day profile": "ກັບຄືນເປັນໂປຣໄຟລ໌ກາງເວັນ"
     },
     "gameSystems": {
         "MEDIA": "ມີເດຍ"

@@ -185,8 +185,12 @@ class MiyooDevice(DeviceCommon):
         time.sleep(0.5)
         joystick = TrimUIJoystick()
         joystick.open()
-        MiyooTrimCommon.run_analog_stick_calibration(self,Language.label("calibrationLeftStick", "Left stick"),joystick,"/userdata/joypad.config","L")
-        MiyooTrimCommon.run_analog_stick_calibration(self,Language.label("calibrationRightStick", "Right stick"),joystick,"/userdata/joypad_right.config","R")
+        try:
+            MiyooTrimCommon.run_analog_stick_calibration(self,Language.label("calibrationLeftStick", "Left stick"),joystick,"/userdata/joypad.config","L")
+            MiyooTrimCommon.run_analog_stick_calibration(self,Language.label("calibrationRightStick", "Right stick"),joystick,"/userdata/joypad_right.config","R")
+        finally:
+            # miyoo_inputd reads the same port: left open, PyUI would take frames from it
+            joystick.close()
         subprocess.Popen(["/usr/miyoo/bin/miyoo_inputd"],
                                 stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL,

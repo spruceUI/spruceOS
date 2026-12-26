@@ -161,6 +161,13 @@ kill_grout() {
     killall -q -9 grout32 grout64
 }
 
+kill_moonlight() {
+    log_message "button_actions.sh: Killing Moonlight!"
+    killall -q -15 moonlight love
+    sleep 2
+    killall -q -9 moonlight love
+}
+
 kill_emulator() {
     if pgrep -f "./drastic(32|64)?" >/dev/null; then
         kill_drastic
@@ -180,6 +187,9 @@ kill_emulator() {
         kill_vtree
     elif pgrep -f "grout32|grout64" >/dev/null; then
         kill_grout
+    elif pidof moonlight >/dev/null || \
+        [ "/proc/$(pidof love)/cwd" -ef "/mnt/sdcard/App/Moonlight/ports/moonlightnew" ]; then
+        kill_moonlight
     else
         kill_ra_and_standard_emulators
     fi

@@ -329,7 +329,11 @@
         "Menu button hold Time": "Menu düyməsini saxlama müddəti",
         "Vibrate on Menu hold": "Menu basılı saxlandıqda titrə",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "DS firmware açılış bəndlərini göstər"
+        "Show DS firmware boot entries": "DS firmware açılış bəndlərini göstər",
+        "Night Mode Schedule": "Gecə rejimi cədvəli",
+        "Night Mode Times": "Gecə rejimi saatları",
+        "Night mode on at": "Gecə rejimi açılır",
+        "Night mode off at": "Gecə rejimi sönür"
     },
     "governorOptions": {
         "Smart": "Ağıllı",
@@ -499,9 +503,13 @@
     "screensaverDimBacklightDesc": "Ekran qoruyucusu göstərilərkən arxa işığı azalt (animasiyalı fonlarda tətbiq olunmur)",
     "screensaverBgImage": "Fon şəkli",
     "screensaverBgImageDesc": "Ekran qoruyucusu üçün fon şəkli seçin",
+    "screensaverBlur": "Fon bulanıqlığı",
+    "screensaverBlurDesc": "Ekran qoruyucusunun fon şəklini bulanıqlaşdırır (yalnız hərəkətsiz şəkillər)",
     "screensaverBgDefault": "Standart",
     "screensaverBgBoxart": "Təsadüfi üz qabığı",
     "screensaverBgBoxartDesc": "Kartdakı üz qabıqlarını təsadüfi sıra ilə göstər",
+    "screensaverBgScreen": "Cari ekran",
+    "screensaverBgScreenDesc": "Ekran qoruyucu başlayanda ekranda olanı bulanıqlaşdır",
     "screensaverBgColor": "Fon rəngi",
     "screensaverBgColorDesc": "Şəkil seçilmədikdə düz fon rəngi",
     "screensaverClockStyle": "Saat üslubu",
@@ -635,7 +643,11 @@
         "seconds before triggering hold action": "basılı saxlama əməlinə qədər saniyələr",
         "when hold action triggered": "basılı saxlama əməli işə düşəndə",
         "off: warnings and errors; on: debug details": "bağlı: xəbərdarlıq və xətalar; açıq: sazlama təfərrüatları",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "RetroArch/.retroarch/cheats qovluğunda .cht faylı olan oyunlar üçün göstərilir"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "RetroArch/.retroarch/cheats qovluğunda .cht faylı olan oyunlar üçün göstərilir",
+        "Switch to the Night profile and back to Day at set times": "Təyin olunmuş saatlarda Gecə profilinə və geri Gündüzə keçir",
+        "When to switch to Night and back to Day": "Gecəyə və geri Gündüzə nə vaxt keçilsin",
+        "Switches to the Night profile": "Gecə profilinə keçir",
+        "Switches back to the Day profile": "Gündüz profilinə qayıdır"
     },
     "gameSystems": {
         "MEDIA": "Media"

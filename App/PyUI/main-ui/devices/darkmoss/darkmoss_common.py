@@ -94,6 +94,3 @@ class DarkmossPanelCalibration:
         except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"dArkMoss: setting panel {name} failed: {e}")
 
-    def apply_all(self):
-        for name in DarkmossCommon.PANEL_PROPERTIES:
-            self.apply(name)

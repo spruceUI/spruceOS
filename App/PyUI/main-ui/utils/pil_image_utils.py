@@ -42,21 +42,27 @@ class PilImageUtils(ImageUtils):
             )
             return False
             
-    def resize_image(self, input_path, output_path, width, height):
+    def resize_image(self, input_path, output_path, width, height, preserve_aspect_ratio=True, target_alpha_channel=None):
         img = Image.open(input_path)
         actual_width, actual_height = img.size
 
         aspect_ratio = actual_width / actual_height
-        if actual_width / width > actual_height / height:
+        if not preserve_aspect_ratio:
+            new_width = width
+            new_height = height
+        elif actual_width / width > actual_height / height:
             # Width is the limiting factor
             new_width = width
-            new_height = int(width / aspect_ratio)
+            new_height = max(1, int(width / aspect_ratio))
         else:
             # Height is the limiting factor
             new_height = height
-            new_width = int(height * aspect_ratio)
+            new_width = max(1, int(height * aspect_ratio))
 
         img = img.resize((new_width, new_height), Image.LANCZOS)
+        if target_alpha_channel is not None:
+            img = img.convert("RGBA")
+            img.putalpha(img.getchannel("A").point(lambda alpha: int(alpha * target_alpha_channel)))
         img.save(output_path)
         PyUiLogger().get_logger().info(f"Scaled: {input_path} to {output_path} -> {new_width}x{new_height}")
 

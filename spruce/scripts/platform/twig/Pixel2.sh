@@ -134,6 +134,7 @@ EOF
 }
 
 device_init() {
+    restore_display
     sync_volume_level
     install_usb_audio_rules &
     disable_swap
@@ -307,7 +308,7 @@ device_enter_sleep() {
 
 device_exit_sleep() {
     backlight=$(current_backlight)
-    set_backlight $backlight
+    device_set_backlight $backlight
     turn_on_screen
 
     echo 0 >"$WAKE_ALARM_PATH" 2>/dev/null
@@ -411,25 +412,20 @@ map_mainui_brightness_to_system_value() {
     esac
 }
 
-set_backlight() {
-    new_bl="$1"
-    sys_bl=$(map_mainui_brightness_to_system_value "$new_bl")
-    if [ "$new_bl" -ge 0 ] 2>/dev/null && [ "$new_bl" -le 10 ] 2>/dev/null; then
-        echo $sys_bl > $DEVICE_BACKLIGHT_PATH
-        save_display_level backlight "$new_bl"
-    fi
+apply_backlight() {
+    map_mainui_brightness_to_system_value "$1" > "$DEVICE_BACKLIGHT_PATH"
 }
 
 device_backlight_down() {
     local backlight
     backlight=$(current_backlight)
-    set_backlight $((backlight - 1))
+    device_set_backlight $((backlight - 1))
 }
 
 device_backlight_up() {
     local backlight
     backlight=$(current_backlight)
-    set_backlight $((backlight + 1))
+    device_set_backlight $((backlight + 1))
 }
 
 turn_off_screen() {

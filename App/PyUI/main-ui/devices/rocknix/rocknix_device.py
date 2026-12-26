@@ -98,9 +98,13 @@ class RocknixDevice(DeviceCommon):
         subprocess.run(args, cwd = dir)
     
     def run_app(self, folder,launch):
-        directory = os.path.dirname(launch)
-        PyUiLogger.get_logger().debug(f"About to launch app {launch} from dir {directory}")
-        subprocess.run([launch], cwd = directory)
+        PyUiLogger.get_logger().debug(f"About to launch app {launch} from dir {folder}")
+        if '"' in launch:
+            # A command line: a game's launch option adds the quoted path of the game
+            subprocess.run(launch, shell = True, cwd = folder)
+        else:
+            # "launch" in an app's config.json is relative to the app's folder
+            subprocess.run([os.path.join(folder, launch)], cwd = folder)
 
     
     def map_digital_input(self, sdl_input):

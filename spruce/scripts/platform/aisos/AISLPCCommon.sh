@@ -26,7 +26,9 @@ device_init() {
     if [ ! -f "$SYSTEM_JSON" ] && [ -f "$SYSTEM_JSON_DEFAULT" ]; then
         cp "$SYSTEM_JSON_DEFAULT" "$SYSTEM_JSON"
     fi
-    set_backlight "$(get_backlight_level)"
+    device_set_backlight "$(get_backlight_level)"
+    apply_saved_display_settings >/dev/null 2>&1 &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
     aislpc_create_volume_control
     device_run_thermal_process
     /mnt/SDCARD/spruce/scripts/bluetooth.sh boot &
@@ -671,18 +673,62 @@ apply_backlight() {
     echo 0 > "${DEVICE_BACKLIGHT_PATH%/brightness}/bl_power" 2>/dev/null
 }
 
-set_backlight() {
+device_set_backlight() {
     apply_backlight "$1"
     log_message "$PLATFORM: backlight ${level}/10 (raw $raw)"
     save_display_level backlight "$level"
 }
 
+apply_display_brightness() {
+    _apply_panel_property brightness "$1"
+}
+
+apply_display_contrast() {
+    _apply_panel_property contrast "$1"
+}
+
+apply_display_saturation() {
+    _apply_panel_property saturation "$1"
+}
+
+apply_display_hue() {
+    _apply_panel_property hue "$1"
+}
+
+PANEL_PROPERTIES_FILE="/tmp/panel_properties"
+
+# "<connector> <property>..." of the first connected panel with colour properties, found once a boot.
+_panel_properties() {
+    [ -s "$PANEL_PROPERTIES_FILE" ] || modetest -c 2>/dev/null | awk '
+        /^[0-9]+\t[0-9]+\t/ {
+            if (connector != "" && properties != "") exit
+            connector = ($3 == "connected" && $4 !~ /HDMI|Writeback/) ? $1 : ""
+            properties = ""
+        }
+        /^\t[0-9]+ (brightness|contrast|saturation|hue):$/ {
+            if (connector != "") properties = properties " " substr($2, 1, length($2) - 1)
+        }
+        END { if (connector != "" && properties != "") print connector properties }
+        ' > "$PANEL_PROPERTIES_FILE"
+    cat "$PANEL_PROPERTIES_FILE"
+}
+
+# $1: property; $2: level, 0-20. The properties run 0-100. Fails when the panel has no such property.
+_apply_panel_property() {
+    local _panel
+    _panel="$(_panel_properties)"
+    case " ${_panel#* } " in
+        *" $1 "*) modetest -w "${_panel%% *}:$1:$(($2 * 5))" ;;
+        *) return 1 ;;
+    esac
+}
+
 device_backlight_down() {
-    set_backlight $(( $(get_backlight_level) - 1 ))
+    device_set_backlight $(( $(get_backlight_level) - 1 ))
 }
 
 device_backlight_up() {
-    set_backlight $(( $(get_backlight_level) + 1 ))
+    device_set_backlight $(( $(get_backlight_level) + 1 ))
 }
 
 # spruce's ALSA config: a softvol "Master" over dmix on the codec, named spruce_speaker; asound-setup.sh adds

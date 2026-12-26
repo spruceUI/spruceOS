@@ -25,7 +25,9 @@ class ShutdownFarewell:
 
     def listen(self):
         """Note power-off requests from now on. The menu only, on the main thread."""
-        signal.signal(signal.SIGURG, self._note_request)
+        # Windows, where only the desktop version runs, has no such signal
+        if hasattr(signal, "SIGURG"):
+            signal.signal(signal.SIGURG, self._note_request)
 
     def arm(self, show_farewell, wakeup_fd=None):
         """Let the calling (main) thread's checkpoints call show_farewell(), at once if

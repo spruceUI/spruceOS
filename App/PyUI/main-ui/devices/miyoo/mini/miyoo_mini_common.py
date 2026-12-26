@@ -86,6 +86,7 @@ class MiDispPubAttr(ctypes.Structure):
 class MiyooMiniCommon(MiyooDevice):
     OUTPUT_MIXER = 2
     SOUND_DISABLED = 0
+    SYSTEM_CONFIG_PATH = "/mnt/SDCARD/Saves/miyoo-mini-system.json"
 
 
     def __init__(self, device_name, main_ui_mode, miyoo_mini_specific_model_variables: MiyooMiniSpecificModelVariables):
@@ -97,7 +98,7 @@ class MiyooMiniCommon(MiyooDevice):
         self.miyoo_mini_specific_model_variables = miyoo_mini_specific_model_variables
         self.controller_interface = self.build_controller_interface()
 
-        self._load_system_config("/mnt/SDCARD/Saves/miyoo-mini-system.json", Path(__file__).resolve().parent  / 'miyoo-mini-system.json')
+        self._load_system_config(self.SYSTEM_CONFIG_PATH, Path(__file__).resolve().parent  / 'miyoo-mini-system.json')
         
         if(main_ui_mode):
             self.miyoo_mini_flip_shared_memory_writer = MiyooMiniFlipSharedMemoryWriter()
@@ -119,6 +120,9 @@ class MiyooMiniCommon(MiyooDevice):
                 self.mainui_config_thread, self.mainui_config_thread_stop_event = FileWatcher().start_file_watcher(
                     "/appconfigs/system.json", self.on_mainui_config_change, interval=0.2,
                     repeat_trigger_for_mtime_granularity_issues=True)
+            self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
+                self.SYSTEM_CONFIG_PATH, self.on_system_config_changed, interval=0.2,
+                repeat_trigger_for_mtime_granularity_issues=True)
             threading.Thread(target=self.startup_init, daemon=True).start()
 
         super().__init__()
@@ -178,6 +182,10 @@ class MiyooMiniCommon(MiyooDevice):
             self.on_mainui_config_change()
             time.sleep(0.1)
 
+    def on_system_config_changed(self):
+        # The volume is keymon's, not this file's: see on_mainui_config_change.
+        self.reload_display_settings()
+
     def on_mainui_config_change(self):
         if self.keymon_volume is not None:
             self._set_mainui_volume(self.keymon_volume[self.KEYMON_SHM_VOLUME_INDEX])
@@ -227,10 +235,10 @@ class MiyooMiniCommon(MiyooDevice):
 
     def startup_init(self, include_wifi=True):
         self.on_mainui_config_change()
-        self._set_lumination_to_config()
-        self._set_contrast_to_config()
-        self._set_saturation_to_config()
-        self._set_brightness_to_config()
+        # The one display setting PyUI applies at launch: the panel takes its colours only after
+        # _prepare_lcd_output, which hung the shutdown when it ran before SDL had the display.
+        # So a boot script can't do this one.
+        self._set_screen_values_to_config()
         self.init_gpio()
         from controller.controller import Controller
         self.volume_key_watcher = KeyWatcher("/dev/input/event0")

@@ -282,9 +282,8 @@ device_init() {
     killall -9 main ### SUPER important in preventing .tmp_update suicide
     alsactl nrestore &
 
-    # Restore the saved backlight level (level 5 before the json exists)
-    _system_backlight_level=$(_map_backlight_to_system_value "$(get_display_level backlight 5)")
-    echo "${_system_backlight_level:-$SYSTEM_BACKLIGHT_LEVEL_5}" > "$DEVICE_BACKLIGHT_PATH"
+    restore_display >/dev/null 2>&1 &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 
     # rename ttyS0 to ttyS2 so that PPSSPP cannot read the joystick raw data
     mv /dev/ttyS0 /dev/ttyS2
@@ -414,24 +413,50 @@ _map_backlight_to_system_value() {
     esac
 }
 
+apply_backlight() {
+    _map_backlight_to_system_value "$1" > "$DEVICE_BACKLIGHT_PATH"
+}
+
 device_backlight_down() {
-    _backlight_level=$(get_display_level backlight 5)
-    if [ "$_backlight_level" -gt 0 ] ; then
-        _backlight_level=$((_backlight_level-1))
-        _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
-        echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
-        save_display_level backlight "$_backlight_level"
-    fi
+    device_set_backlight $(( $(get_display_level backlight 5) - 1 ))
 }
 
 device_backlight_up() {
-    _backlight_level=$(get_display_level backlight 5)
-    if [ "$_backlight_level" -lt 10 ] ; then
-        _backlight_level=$((_backlight_level+1))
-        _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
-        echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
-        save_display_level backlight "$_backlight_level"
-    fi
+    device_set_backlight $(( $(get_display_level backlight 5) + 1 ))
+}
+
+apply_display_brightness() {
+    _apply_enhance brightness "$1"
+}
+
+apply_display_contrast() {
+    _apply_enhance contrast "$1"
+}
+
+apply_display_saturation() {
+    _apply_enhance saturation "$1"
+}
+
+apply_display_hue() {
+    _apply_enhance hue "$1"
+}
+
+apply_saved_display_settings() {
+    _apply_enhance
+}
+
+# The display engine takes all four settings in one write: $1 (if any) at level $2, the rest as saved.
+_apply_enhance() {
+    local _setting _setting_level _enhance=1
+    for _setting in brightness contrast saturation hue; do
+        if [ "$_setting" = "$1" ]; then
+            _setting_level="$2"
+        else
+            _setting_level=$(get_display_level "$_setting" 10)
+        fi
+        _enhance="$_enhance,$((_setting_level * 5))"
+    done
+    echo "$_enhance" > "$DISPLAY_ENHANCE_PATH"
 }
 
 turn_off_screen() {

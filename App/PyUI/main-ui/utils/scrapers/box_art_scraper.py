@@ -11,6 +11,7 @@ from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
 from games.utils.box_art_resizer import BoxArtResizer
+from menus.games.utils.rom_file_name_utils import RomFileNameUtils
 from menus.language.language import Language
 from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
 from utils.scrapers.name_matcher import GameNameMatcher
@@ -218,6 +219,11 @@ class BoxArtScraper:
         else:
             return game_system.game_system_config.get_extlist()
 
+    def _get_image_name(self, sys_name: str, rom_file: str) -> str:
+        """The name the menus look for the ROM's box art under (Celeste.p8.png shows Celeste.png)."""
+        return RomFileNameUtils.get_rom_name_without_extensions(
+            self.game_system_utils.get_game_system_by_name(sys_name), rom_file)
+
     def _find_game_list_file(self, sys_name: str) -> Optional[str]:
         """
         Find the game list file for a system.
@@ -381,7 +387,7 @@ class BoxArtScraper:
         if not os.path.exists(target_img_dir):
             os.makedirs(target_img_dir, exist_ok=True)
 
-        rom_name = os.path.splitext(file)[0]
+        rom_name = self._get_image_name(sys_name, file)
         image_path = os.path.join(target_img_dir, f"{rom_name}.png")
 
         if self.download_boxart(sys_name, rom_name, image_path, rom_path):
@@ -629,6 +635,7 @@ class BoxArtScraper:
             return tasks
 
         extensions = self._get_supported_extensions(sys_name)
+        game_system = self.game_system_utils.get_game_system_by_name(sys_name)
         if not extensions:
             PyUiLogger.get_logger().info(f"BoxartScraper: No supported extensions found for {sys_name}.")
             return tasks
@@ -646,11 +653,11 @@ class BoxArtScraper:
                 if not any(file.lower().endswith(ext.lower()) for ext in extensions):
                     continue
 
-                rom_name = os.path.splitext(file)[0]
+                rom_name = RomFileNameUtils.get_rom_name_without_extensions(game_system, file)
 
                 # Check if image already exists in mirrored Imgs subfolder
                 target_img_dir = os.path.join(sys_imgs_dir, relative_path)
-                if os.path.exists(target_img_dir) and any(f.startswith(rom_name + ".") for f in os.listdir(target_img_dir)):
+                if os.path.exists(target_img_dir) and any(os.path.splitext(f)[0] == rom_name for f in os.listdir(target_img_dir)):
                     continue
 
                 tasks.append((sys_name, ra_name, sys_imgs_dir, relative_path, file, os.path.join(root, file)))

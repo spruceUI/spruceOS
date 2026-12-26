@@ -51,8 +51,8 @@ class RocknixRgds(RocknixDevice):
 
         key_mappings[KeyEvent(1, 310, 0)] = [InputResult(ControllerInput.L1, KeyState.RELEASE)]
         key_mappings[KeyEvent(1, 310, 1)] = [InputResult(ControllerInput.L1, KeyState.PRESS)]  
-        key_mappings[KeyEvent(1, 311, 0)] = [InputResult(ControllerInput.L2, KeyState.RELEASE)]  
-        key_mappings[KeyEvent(1, 311, 1)] = [InputResult(ControllerInput.L2, KeyState.PRESS)]  
+        key_mappings[KeyEvent(1, 312, 0)] = [InputResult(ControllerInput.L2, KeyState.RELEASE)]  
+        key_mappings[KeyEvent(1, 312, 1)] = [InputResult(ControllerInput.L2, KeyState.PRESS)]  
         key_mappings[KeyEvent(1, 317, 0)] = [InputResult(ControllerInput.L3, KeyState.RELEASE)]  
         key_mappings[KeyEvent(1, 317, 1)] = [InputResult(ControllerInput.L3, KeyState.PRESS)]  
         key_mappings[KeyEvent(1, 311, 0)] = [InputResult(ControllerInput.R1, KeyState.RELEASE)]  

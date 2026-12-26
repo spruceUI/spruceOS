@@ -108,25 +108,13 @@ class MiyooFlip(MiyooDevice):
         pad = self.input_event_path("MIYOO Player1", "/dev/input/event5")
         return KeyWatcherController(event_path=pad, mapping_provider=MiyooTrimKeyMappingProvider(), event_format='llHHi')
         
-    def on_system_config_changed(self):
-        old_volume = self.system_config.get_volume()
-        self.system_config.reload_config()
-        new_volume = self.system_config.get_volume()
-        if(old_volume != new_volume):
-            Display.volume_changed(new_volume)
-
     def startup_init(self, include_wifi=True):
         self._save_levels_as_numbers()
-        self._set_lumination_to_config()
-        self._set_contrast_to_config()
-        self._set_saturation_to_config()
-        self._set_brightness_to_config()
-        self._set_hue_to_config()
         self.init_gpio()
 
     def init_gpio(self):
         try:
-            if not os.path.exists("/sys/class/gpio150"):
+            if not os.path.exists("/sys/class/gpio/gpio150"):
                 with open("/sys/class/gpio/export", "w") as f:
                     f.write("150")
         except Exception as e:
@@ -260,7 +248,7 @@ class MiyooFlip(MiyooDevice):
     def fix_sleep_sound_bug(self):
         if(not PyUiConfig.mimic_miyoo_mainui_mode()):
             config_volume = self.system_config.get_volume()
-            if(config_volume == 20):
+            if(config_volume >= 100):  # already at the top: up would do nothing and down would stay
                 self.volume_down()
                 self.volume_up()
             else:

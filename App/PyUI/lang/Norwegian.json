@@ -567,7 +567,11 @@
         "Menu button hold Time": "Holdetid Menu-knapp",
         "Vibrate on Menu hold": "Vibrer når Menu holdes",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Vis oppstartsoppføringer for DS-firmware"
+        "Show DS firmware boot entries": "Vis oppstartsoppføringer for DS-firmware",
+        "Night Mode Schedule": "Tidsplan for nattmodus",
+        "Night Mode Times": "Tider for nattmodus",
+        "Night mode on at": "Slå på nattmodus kl.",
+        "Night mode off at": "Slå av nattmodus kl."
     },
     "governorOptions": {
         "Smart": "Smart",
@@ -737,9 +741,13 @@
     "screensaverDimBacklightDesc": "Skru ned bakgrunnslyset mens skjermspareren vises (hoppes over for animerte bakgrunner)",
     "screensaverBgImage": "Bakgrunnsbilde",
     "screensaverBgImageDesc": "Velg et bakgrunnsbilde for skjermspareren",
+    "screensaverBlur": "Bakgrunnsuskarphet",
+    "screensaverBlurDesc": "Gjør skjermsparerens bakgrunnsbilde uskarpt (kun stillbilder)",
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Tilfeldig boxart",
     "screensaverBgBoxartDesc": "Bytt tilfeldig mellom boxart på kortet",
+    "screensaverBgScreen": "Gjeldende skjerm",
+    "screensaverBgScreenDesc": "Gjør det som var på skjermen da skjermspareren startet, uskarpt",
     "screensaverBgColor": "Bakgrunnsfarge",
     "screensaverBgColorDesc": "Ensfarget bakgrunn når ingen bilde er valgt",
     "screensaverClockStyle": "Klokkestil",
@@ -873,7 +881,11 @@
         "seconds before triggering hold action": "sekunder før holdhandlingen utløses",
         "when hold action triggered": "når holdhandlingen utløses",
         "off: warnings and errors; on: debug details": "av: advarsler og feil; på: feilsøkingsdetaljer",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Vises for spill med en .cht-fil i RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Vises for spill med en .cht-fil i RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Bytter til profilen Natt og tilbake til Dag til faste tider",
+        "When to switch to Night and back to Day": "Når det byttes til Natt og tilbake til Dag",
+        "Switches to the Night profile": "Bytter til profilen Natt",
+        "Switches back to the Day profile": "Bytter tilbake til profilen Dag"
     },
     "gameSystems": {
         "MEDIA": "Medier"

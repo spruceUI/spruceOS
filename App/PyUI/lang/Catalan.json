@@ -568,7 +568,11 @@
         "Menu button hold Time": "Temps per mantenir premut el botó Menú",
         "Vibrate on Menu hold": "Vibra en mantenir premut Menú",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Mostra el firmware a la llista de DS"
+        "Show DS firmware boot entries": "Mostra el firmware a la llista de DS",
+        "Night Mode Schedule": "Horari del mode nocturn",
+        "Night Mode Times": "Hores del mode nocturn",
+        "Night mode on at": "Activa el mode nocturn a les",
+        "Night mode off at": "Desactiva el mode nocturn a les"
     },
     "governorOptions": {
         "Smart": "Intel·ligent",
@@ -623,9 +627,13 @@
     "screensaverDimBacklightDesc": "Abaixa la retroil·luminació mentre es mostra l'estalvi de pantalla (no s'aplica amb fons animats)",
     "screensaverBgImage": "Imatge de fons",
     "screensaverBgImageDesc": "Tria una imatge de fons per a l'estalvi de pantalla",
+    "screensaverBlur": "Desenfocament del fons",
+    "screensaverBlurDesc": "Desenfoca la imatge de fons de l'estalvi de pantalla (només imatges fixes)",
     "screensaverBgDefault": "Per defecte",
     "screensaverBgBoxart": "Caràtula aleatòria",
     "screensaverBgBoxartDesc": "Mostra aleatòriament les caràtules de la targeta",
+    "screensaverBgScreen": "Pantalla actual",
+    "screensaverBgScreenDesc": "Difumina el que hi havia a la pantalla quan s’ha iniciat l’estalvi de pantalla",
     "screensaverBgColor": "Color de fons",
     "screensaverBgColorDesc": "Color de fons sòlid quan no hi ha cap imatge seleccionada",
     "screensaverClockStyle": "Estil del rellotge",
@@ -759,7 +767,11 @@
         "seconds before triggering hold action": "segons abans d'activar l'acció de mantenir premut",
         "when hold action triggered": "quan s'activa l'acció de mantenir premut",
         "off: warnings and errors; on: debug details": "desactivat: avisos i errors; activat: detalls de depuració",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Es mostra als jocs amb un fitxer .cht a RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Es mostra als jocs amb un fitxer .cht a RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Canvia al perfil Nit i torna a Dia a les hores fixades",
+        "When to switch to Night and back to Day": "Quan canviar a Nit i tornar a Dia",
+        "Switches to the Night profile": "Canvia al perfil Nit",
+        "Switches back to the Day profile": "Torna al perfil Dia"
     },
     "menuOptionValues": {
         "Off": "Desactivat",

@@ -569,7 +569,11 @@
         "Menu button hold Time": "Menu बटन होल्ड समय",
         "Vibrate on Menu hold": "Menu होल्ड पर वाइब्रेट करें",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "DS फ़र्मवेयर बूट प्रविष्टियाँ दिखाएँ"
+        "Show DS firmware boot entries": "DS फ़र्मवेयर बूट प्रविष्टियाँ दिखाएँ",
+        "Night Mode Schedule": "नाइट मोड शेड्यूल",
+        "Night Mode Times": "नाइट मोड का समय",
+        "Night mode on at": "नाइट मोड चालू होने का समय",
+        "Night mode off at": "नाइट मोड बंद होने का समय"
     },
     "governorOptions": {
         "Smart": "स्मार्ट",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "स्क्रीनसेवर दिखने पर बैकलाइट कम करें (एनिमेटेड बैकग्राउंड में लागू नहीं)",
     "screensaverBgImage": "बैकग्राउंड इमेज",
     "screensaverBgImageDesc": "स्क्रीनसेवर की बैकग्राउंड इमेज चुनें",
+    "screensaverBlur": "बैकग्राउंड ब्लर",
+    "screensaverBlurDesc": "स्क्रीनसेवर की बैकग्राउंड इमेज को धुंधला करें (केवल स्थिर इमेज)",
     "screensaverBgDefault": "डिफ़ॉल्ट",
     "screensaverBgBoxart": "रैंडम बॉक्सआर्ट",
     "screensaverBgBoxartDesc": "कार्ड पर मौजूद बॉक्सआर्ट रैंडम क्रम में दिखाएँ",
+    "screensaverBgScreen": "मौजूदा स्क्रीन",
+    "screensaverBgScreenDesc": "स्क्रीनसेवर शुरू होते समय स्क्रीन पर जो था उसे धुंधला करके दिखाएँ",
     "screensaverBgColor": "बैकग्राउंड रंग",
     "screensaverBgColorDesc": "कोई इमेज न चुनी हो तो सादा बैकग्राउंड रंग",
     "screensaverClockStyle": "घड़ी शैली",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "होल्ड क्रिया शुरू होने से पहले के सेकंड",
         "when hold action triggered": "होल्ड क्रिया शुरू होने पर",
         "off: warnings and errors; on: debug details": "बंद: चेतावनियाँ और त्रुटियाँ; चालू: डीबग विवरण",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "उन खेलों के लिए दिखता है जिनकी .cht फ़ाइल RetroArch/.retroarch/cheats में है"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "उन खेलों के लिए दिखता है जिनकी .cht फ़ाइल RetroArch/.retroarch/cheats में है",
+        "Switch to the Night profile and back to Day at set times": "तय समय पर रात प्रोफ़ाइल पर और वापस दिन पर बदलता है",
+        "When to switch to Night and back to Day": "कब रात पर और वापस दिन पर बदलना है",
+        "Switches to the Night profile": "रात प्रोफ़ाइल पर बदलता है",
+        "Switches back to the Day profile": "वापस दिन प्रोफ़ाइल पर बदलता है"
     },
     "gameSystems": {
         "MEDIA": "मीडिया"

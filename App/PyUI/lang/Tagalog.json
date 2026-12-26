@@ -569,7 +569,11 @@
         "Menu button hold Time": "Tagal ng pagpindot sa Menu button",
         "Vibrate on Menu hold": "Mag-vibrate sa matagal na pindot ng Menu",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Ipakita ang mga boot entry ng DS firmware"
+        "Show DS firmware boot entries": "Ipakita ang mga boot entry ng DS firmware",
+        "Night Mode Schedule": "Iskedyul ng Night Mode",
+        "Night Mode Times": "Mga Oras ng Night Mode",
+        "Night mode on at": "Oras ng pag-on ng Night Mode",
+        "Night mode off at": "Oras ng pag-off ng Night Mode"
     },
     "governorOptions": {
         "Smart": "Smart",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "Hinaan ang backlight habang nakapakita ang screensaver (hindi ginagawa sa mga animated na background)",
     "screensaverBgImage": "Imahe ng background",
     "screensaverBgImageDesc": "Pumili ng imahe ng background ng screensaver",
+    "screensaverBlur": "Blur ng background",
+    "screensaverBlurDesc": "Palabuin ang imahe ng background ng screensaver (mga hindi gumagalaw na imahe lang)",
     "screensaverBgDefault": "Default",
     "screensaverBgBoxart": "Random na boxart",
     "screensaverBgBoxartDesc": "Random na ipakita ang mga boxart na nasa card",
+    "screensaverBgScreen": "Kasalukuyang screen",
+    "screensaverBgScreenDesc": "I-blur ang nasa screen nang magsimula ang screensaver",
     "screensaverBgColor": "Kulay ng background",
     "screensaverBgColorDesc": "Solidong kulay ng background kapag walang napiling imahe",
     "screensaverClockStyle": "Estilo ng orasan",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "segundo bago gawin ang hold action",
         "when hold action triggered": "kapag ginawa ang hold action",
         "off: warnings and errors; on: debug details": "off: mga babala at error; on: mga detalye ng debug",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Ipinapakita sa mga larong may .cht file sa RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Ipinapakita sa mga larong may .cht file sa RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Lumilipat sa profile na Gabi at bumabalik sa Araw sa mga itinakdang oras",
+        "When to switch to Night and back to Day": "Kung kailan lilipat sa Gabi at babalik sa Araw",
+        "Switches to the Night profile": "Lumilipat sa profile na Gabi",
+        "Switches back to the Day profile": "Bumabalik sa profile na Araw"
     },
     "gameSystems": {
         "MEDIA": "Media"

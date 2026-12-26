@@ -27,7 +27,6 @@ class GKDPixel2(GKDDevice):
 
         if(main_ui_mode):
             self.miyoo_games_file_parser = MiyooGamesFileParser()
-            threading.Thread(target=self.startup_init, daemon=True).start()
             self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
                 "/mnt/SDCARD/Saves/gkd-pixel2-system.json", self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
 
@@ -41,13 +40,6 @@ class GKDPixel2(GKDDevice):
             power_key_polling_thread.start()
 
         super().__init__()
-
-    def startup_init(self, include_wifi=True):
-        self._set_lumination_to_config()
-        self._set_contrast_to_config()
-        self._set_saturation_to_config()
-        self._set_brightness_to_config()
-        self._set_hue_to_config()
 
     #Untested
     @Throttle(5)

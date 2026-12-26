@@ -29,7 +29,9 @@ device_init() {
     if [ -n "$DARKMOSS_SEED_SYSTEM_JSON" ] && [ ! -f "$SYSTEM_JSON" ] && [ -f "$SYSTEM_JSON_DEFAULT" ]; then
         cp "$SYSTEM_JSON_DEFAULT" "$SYSTEM_JSON"
     fi
-    set_backlight "$(get_backlight_level)"
+    device_set_backlight "$(get_backlight_level)"
+    apply_saved_display_settings >/dev/null 2>&1 &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
     darkmoss_wifi_up
     /mnt/SDCARD/spruce/scripts/bluetooth.sh boot &
     darkmoss_debug_dump &
@@ -544,10 +546,63 @@ apply_backlight() {
     echo 0 > /sys/class/backlight/backlight/bl_power 2>/dev/null
 }
 
-set_backlight() {
+device_set_backlight() {
     apply_backlight "$1"
     log_message "$PLATFORM: backlight ${level}/10 (raw $raw)"
     save_display_level backlight "$level"
+}
+
+# The panel's colours, for the boards PyUI offers them on (PANEL_CALIBRATION in its device class).
+if [ "$DARKMOSS_PANEL_CALIBRATION" = "1" ]; then
+    apply_display_brightness() {
+        _apply_panel_property brightness "$1"
+    }
+
+    apply_display_contrast() {
+        _apply_panel_property contrast "$1"
+    }
+
+    apply_display_saturation() {
+        _apply_panel_property saturation "$1"
+    }
+
+    apply_display_hue() {
+        _apply_panel_property hue "$1"
+    }
+fi
+
+PANEL_DRM_TOOL="/usr/local/bin/panel_drm_tool"
+PANEL_PROPERTIES_FILE="/tmp/panel_properties"
+
+# "<card> <connector> <property>..." of the first lit panel with colour properties, found once a boot.
+_panel_properties() {
+    [ -s "$PANEL_PROPERTIES_FILE" ] || "$PANEL_DRM_TOOL" list 2>/dev/null | awk '
+        $1 == "Card" { card = $2 }
+        $1 == "Connector:" {
+            if (lit && properties != "") exit
+            connector = $2; connector_card = card; lit = 0; properties = ""
+        }
+        $1 ~ /^mode/ && connector != "" { lit = 1 }
+        $1 ~ /^property/ && /\):.*=/ {
+            name = $0
+            sub(/^[^)]*\):[ \t]*/, "", name)
+            sub(/[ \t]*=.*/, "", name)
+            if (name ~ /^(brightness|contrast|saturation|hue)$/) properties = properties " " name
+        }
+        END { if (lit && properties != "") print connector_card " " connector properties }
+        ' > "$PANEL_PROPERTIES_FILE"
+    cat "$PANEL_PROPERTIES_FILE"
+}
+
+# $1: property; $2: level, 0-20. The properties run 0-100. Fails when the panel has no such property.
+_apply_panel_property() {
+    local _panel _connector
+    _panel="$(_panel_properties)"
+    _connector="${_panel#* }"
+    case " ${_connector#* } " in
+        *" $1 "*) "$PANEL_DRM_TOOL" set "${_panel%% *}" "${_connector%% *}" "$1" $(($2 * 5)) ;;
+        *) return 1 ;;
+    esac
 }
 
 # PyUI's volumeCmd: the 0-20 level PyUI has already saved.
@@ -556,11 +611,11 @@ apply_volume() {
 }
 
 device_backlight_down() {
-    set_backlight $(( $(get_backlight_level) - 1 ))
+    device_set_backlight $(( $(get_backlight_level) - 1 ))
 }
 
 device_backlight_up() {
-    set_backlight $(( $(get_backlight_level) + 1 ))
+    device_set_backlight $(( $(get_backlight_level) + 1 ))
 }
 
 # The base keeps its ALSA config in ~/.asoundrc (/etc/asound.conf is empty), so a

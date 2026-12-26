@@ -25,6 +25,8 @@ class AudioReopenSignal:
         """The menu only, on the main thread: call reopen() on a thread after each request (a burst makes one)."""
         if self._pipe is not None:
             return
+        if not hasattr(signal, "SIGWINCH"):
+            return  # Windows, where only the desktop version runs
         self._pipe = os.pipe()
         os.set_blocking(self._pipe[1], False)
         threading.Thread(target=self._serve, args=(reopen,), name="AudioReopen", daemon=True).start()

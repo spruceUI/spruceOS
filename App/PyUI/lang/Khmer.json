@@ -569,7 +569,11 @@
         "Menu button hold Time": "រយៈពេលចុចប៊ូតុង Menu ឱ្យជាប់",
         "Vibrate on Menu hold": "ញ័រពេលចុច Menu ឱ្យជាប់",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "បង្ហាញធាតុចាប់ផ្តើម firmware របស់ DS"
+        "Show DS firmware boot entries": "បង្ហាញធាតុចាប់ផ្តើម firmware របស់ DS",
+        "Night Mode Schedule": "កាលវិភាគរបៀបយប់",
+        "Night Mode Times": "ម៉ោងរបៀបយប់",
+        "Night mode on at": "បើករបៀបយប់នៅម៉ោង",
+        "Night mode off at": "បិទរបៀបយប់នៅម៉ោង"
     },
     "governorOptions": {
         "Smart": "ឆ្លាតវៃ",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "បន្ថយពន្លឺក្រោយពេលធាតុរក្សាអេក្រង់កំពុងបង្ហាញ (រំលងសម្រាប់ផ្ទៃខាងក្រោយមានចលនា)",
     "screensaverBgImage": "រូបភាពផ្ទៃខាងក្រោយ",
     "screensaverBgImageDesc": "ជ្រើសរើសរូបភាពផ្ទៃខាងក្រោយសម្រាប់ធាតុរក្សាអេក្រង់",
+    "screensaverBlur": "ភាពព្រិលនៃផ្ទៃខាងក្រោយ",
+    "screensaverBlurDesc": "ធ្វើឱ្យរូបភាពផ្ទៃខាងក្រោយរបស់ធាតុរក្សាអេក្រង់ព្រិល (តែរូបភាពនឹងប៉ុណ្ណោះ)",
     "screensaverBgDefault": "លំនាំដើម",
     "screensaverBgBoxart": "រូបគម្របចៃដន្យ",
     "screensaverBgBoxartDesc": "បង្ហាញរូបគម្របនៅលើកាតដោយចៃដន្យ",
+    "screensaverBgScreen": "អេក្រង់បច្ចុប្បន្ន",
+    "screensaverBgScreenDesc": "ធ្វើឱ្យព្រាលនូវអ្វីដែលនៅលើអេក្រង់ពេលធាតុរក្សាអេក្រង់ចាប់ផ្ដើម",
     "screensaverBgColor": "ពណ៌ផ្ទៃខាងក្រោយ",
     "screensaverBgColorDesc": "ពណ៌ផ្ទៃខាងក្រោយពេលមិនបានជ្រើសរើសរូបភាព",
     "screensaverClockStyle": "រចនាបថនាឡិកា",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "វិនាទីមុនដំណើរការសកម្មភាពចុចជាប់",
         "when hold action triggered": "ពេលសកម្មភាពចុចជាប់ដំណើរការ",
         "off: warnings and errors; on: debug details": "បិទ: ការព្រមាន និងកំហុស; បើក: ព័ត៌មានលម្អិត debug",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "បង្ហាញសម្រាប់ហ្គេមដែលមានឯកសារ .cht ក្នុង RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "បង្ហាញសម្រាប់ហ្គេមដែលមានឯកសារ .cht ក្នុង RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "ប្តូរទៅទម្រង់ពេលយប់ និងត្រឡប់ទៅពេលថ្ងៃវិញតាមម៉ោងកំណត់",
+        "When to switch to Night and back to Day": "ពេលណាត្រូវប្តូរទៅពេលយប់ និងត្រឡប់ទៅពេលថ្ងៃវិញ",
+        "Switches to the Night profile": "ប្តូរទៅទម្រង់ពេលយប់",
+        "Switches back to the Day profile": "ត្រឡប់ទៅទម្រង់ពេលថ្ងៃវិញ"
     },
     "gameSystems": {
         "MEDIA": "មេឌៀ"

@@ -109,8 +109,8 @@ class GameSwitcherSettingsMenu(settings_menu.SettingsMenu):
             option_list.append(
                 self.build_enabled_disabled_entry(
                     primary_text=Language.topbar_gamename(),
-                    get_value_func=Theme.get_set_top_bar_text_to_game_selection,
-                    set_value_func=Theme.set_set_top_bar_text_to_game_selection,
+                    get_value_func=Theme.get_set_top_bar_text_to_game_selection_for_game_switcher,
+                    set_value_func=Theme.set_set_top_bar_text_to_game_selection_for_game_switcher,
                 )
             )
 
@@ -126,8 +126,8 @@ class GameSwitcherSettingsMenu(settings_menu.SettingsMenu):
             option_list.append(
                 self.build_enabled_disabled_entry(
                     primary_text=Language.topbar_gamename(),
-                    get_value_func=Theme.get_set_top_bar_text_to_game_selection,
-                    set_value_func=Theme.set_set_top_bar_text_to_game_selection,
+                    get_value_func=Theme.get_set_top_bar_text_to_game_selection_for_game_switcher,
+                    set_value_func=Theme.set_set_top_bar_text_to_game_selection_for_game_switcher,
                 )
             )
 

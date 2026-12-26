@@ -201,7 +201,7 @@ device_cleanup_after_ports_run() {
     log_message "device_cleanup_after_ports_run uneeded on this device" -v
 }
 
-set_backlight() {
+device_set_backlight() {
     val="$1"
 
     # Clamp input to 1–10
@@ -319,7 +319,7 @@ launch_startup_watchdogs() {
     fi
 }
 
-# Backlight steps over set_backlight above; the same trio as trimui_delegate.sh's.
+# Backlight steps over device_set_backlight above; the same trio as trimui_delegate.sh's.
 current_backlight() {
     get_display_level backlight 5
 }
@@ -335,7 +335,7 @@ device_backlight_down() {
             return $?
         fi
     fi
-    set_backlight $((backlight - 1))
+    device_set_backlight $((backlight - 1))
 }
 
 device_backlight_up() {
@@ -359,7 +359,7 @@ device_backlight_up() {
             fi
         fi
     fi
-    set_backlight $((backlight + 1))
+    device_set_backlight $((backlight + 1))
 }
 
 device_supports_contrast_controls() {
@@ -368,29 +368,6 @@ device_supports_contrast_controls() {
 
 current_contrast() {
     get_display_level contrast 10
-}
-
-device_set_contrast() {
-    local contrast="$1"
-    case "$contrast" in
-        ''|*[!0-9]*)
-            log_message "Invalid contrast level: $contrast"
-            return 1
-            ;;
-    esac
-    if [ "$contrast" -lt 1 ] || [ "$contrast" -gt 20 ]; then
-        log_message "Contrast level out of range: $contrast"
-        return 1
-    fi
-
-    if ! save_display_level contrast "$contrast"; then
-        log_message "Failed to save contrast level $contrast to $SYSTEM_JSON"
-        return 1
-    fi
-    if ! echo "$((contrast * 5))" > /sys/devices/virtual/disp/disp/attr/enhance_contrast; then
-        log_message "Failed to apply contrast level $contrast"
-        return 1
-    fi
 }
 
 device_contrast_down() {

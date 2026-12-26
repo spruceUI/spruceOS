@@ -569,7 +569,11 @@
         "Menu button hold Time": "Tempo de pressão do botão Menu",
         "Vibrate on Menu hold": "Vibrar ao manter Menu",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Mostrar entradas de arranque do firmware DS"
+        "Show DS firmware boot entries": "Mostrar entradas de arranque do firmware DS",
+        "Night Mode Schedule": "Agendamento do modo noturno",
+        "Night Mode Times": "Horas do modo noturno",
+        "Night mode on at": "Ativar modo noturno às",
+        "Night mode off at": "Desativar modo noturno às"
     },
     "governorOptions": {
         "Smart": "Inteligente",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "Baixar a retroiluminação enquanto a proteção de ecrã é mostrada (ignorado em fundos animados)",
     "screensaverBgImage": "Imagem de fundo",
     "screensaverBgImageDesc": "Escolher uma imagem de fundo para a proteção de ecrã",
+    "screensaverBlur": "Desfocagem do fundo",
+    "screensaverBlurDesc": "Desfocar a imagem de fundo da proteção de ecrã (apenas imagens estáticas)",
     "screensaverBgDefault": "Predefinição",
     "screensaverBgBoxart": "Capa aleatória",
     "screensaverBgBoxartDesc": "Percorrer aleatoriamente as capas do cartão",
+    "screensaverBgScreen": "Ecrã atual",
+    "screensaverBgScreenDesc": "Desfocar o que estava no ecrã quando a proteção de ecrã iniciou",
     "screensaverBgColor": "Cor de fundo",
     "screensaverBgColorDesc": "Cor de fundo sólida quando não há imagem seleccionada",
     "screensaverClockStyle": "Estilo do relógio",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "segundos até acionar a ação de manter",
         "when hold action triggered": "quando a ação de manter é acionada",
         "off: warnings and errors; on: debug details": "desligado: avisos e erros; ligado: detalhes de depuração",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Mostrado em jogos com um ficheiro .cht em RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Mostrado em jogos com um ficheiro .cht em RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Muda para o perfil Noite e volta a Dia às horas definidas",
+        "When to switch to Night and back to Day": "Quando mudar para Noite e voltar a Dia",
+        "Switches to the Night profile": "Muda para o perfil Noite",
+        "Switches back to the Day profile": "Volta ao perfil Dia"
     },
     "gameSystems": {
         "MEDIA": "Multimédia"

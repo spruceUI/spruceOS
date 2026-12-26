@@ -116,6 +116,9 @@ device_init() {
         echo "$duty_cycle" > /sys/class/pwm/pwmchip0/pwm0/duty_cycle
         echo 1 >  /sys/class/pwm/pwmchip0/pwm0/enable
     fi
+    # Not restore_display: the panel can't take its colours before PyUI has the display up, so
+    # PyUI applies those (MiyooMiniCommon.startup_init).
+    apply_backlight "$(get_display_level backlight 10)"
     killall -9 main ### SUPER important in preventing .tmp_update suicide
     start_audioserver_after_startup_sound &
 
@@ -306,14 +309,9 @@ current_backlight() {
     get_display_level backlight 5
 }
 
-set_backlight() {
+apply_backlight() {
     local value="$1"
 
-    # Clamp between 0–10
-    [ "$value" -lt 0 ] && value=0
-    [ "$value" -gt 10 ] && value=10
-
-    save_display_level backlight "$value"
     # Drive the pwm ourselves, same mapping as device_init and PyUI, and only hand
     # keymon the value. Without --no-ui-refresh the helper sends a fake KEY_ENTER,
     # which is START on the Mini and lands in the game on every step (#1860).
@@ -328,16 +326,34 @@ set_backlight() {
     "$shm" 1 "$value"
 }
 
+# These change nothing and return 1 until something has set the panel up for them, as PyUI
+# does: see mm_set_display.py.
+apply_display_brightness() {
+    /mnt/SDCARD/spruce/miyoomini/bin/mm_set_display.py brightness "$1"
+}
+
+apply_display_contrast() {
+    /mnt/SDCARD/spruce/miyoomini/bin/mm_set_display.py contrast "$1"
+}
+
+apply_display_saturation() {
+    /mnt/SDCARD/spruce/miyoomini/bin/mm_set_display.py saturation "$1"
+}
+
+apply_display_hue() {
+    /mnt/SDCARD/spruce/miyoomini/bin/mm_set_display.py hue "$1"
+}
+
 device_backlight_down() {
     local backlight
     backlight=$(current_backlight)
-    set_backlight $((backlight - 1))
+    device_set_backlight $((backlight - 1))
 }
 
 device_backlight_up() {
     local backlight
     backlight=$(current_backlight)
-    set_backlight $((backlight + 1))
+    device_set_backlight $((backlight + 1))
 }
 
 set_event_arg_for_idlemon() {

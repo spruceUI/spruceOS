@@ -567,7 +567,11 @@
         "Menu button hold Time": "Menu leQ 'uytaH poH",
         "Vibrate on Menu hold": "Menu 'uylu'taHDI' Qom",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "DS firmware tagh DuHmey 'ang"
+        "Show DS firmware boot entries": "DS firmware tagh DuHmey 'ang",
+        "Night Mode Schedule": "ram mIw poH nab",
+        "Night Mode Times": "ram mIw poHmey",
+        "Night mode on at": "ram mIw chu' poH",
+        "Night mode off at": "ram mIw chu'Ha' poH"
     },
     "governorOptions": {
         "Smart": "val",
@@ -737,9 +741,13 @@
     "screensaverDimBacklightDesc": "jIH QanwI' 'anglu'taHvIS wovmoHwI' HurghmoH ('em vIHtaHbogh: nop)",
     "screensaverBgImage": "'em mIllogh",
     "screensaverBgImageDesc": "jIH QanwI' 'em mIllogh yIwIv",
+    "screensaverBlur": "'em mIllogh Huvbe'ghach",
+    "screensaverBlurDesc": "jIH QanwI' 'em mIllogh Huvbe'moH (vIHbe'bogh mIllogh neH)",
     "screensaverBgDefault": "motlh",
     "screensaverBgBoxart": "Quj mIllogh vay'",
     "screensaverBgBoxartDesc": "SD 'echletHomDaq Quj mIlloghmey vay' 'ang",
+    "screensaverBgScreen": "jIH DaH",
+    "screensaverBgScreenDesc": "jIHDaq Doch 'anglu'pu'bogh yIHuvHa'moH",
     "screensaverBgColor": "'em rItlh",
     "screensaverBgColorDesc": "mIllogh wIvlu'be'chugh 'em rItlh",
     "screensaverClockStyle": "tlhaq Segh",
@@ -873,7 +881,11 @@
         "seconds before triggering hold action": "'uytaH ta' qaSpa' lupmey",
         "when hold action triggered": "'uytaH ta' qaSDI'",
         "off: warnings and errors; on: debug details": "chu'Ha'lu': ghuHmey Qaghmey je; chu'lu': Qagh tI'meH De'",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "'anglu', .cht ta ghajchugh Quj; Daq: RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "'anglu', .cht ta ghajchugh Quj; Daq: RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "poHmey wIvlu'pu'bogh: ram mIw chu', ghIq jaj mIw chu'qa'",
+        "When to switch to Night and back to Day": "ghorgh ram mIw jaj mIw je chu'",
+        "Switches to the Night profile": "ram mIw chu'",
+        "Switches back to the Day profile": "jaj mIw chu'qa'"
     },
     "gameSystems": {
         "MEDIA": "HaSta QoQ je"

@@ -19,7 +19,6 @@ from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
-from display.display import Display
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
 from utils.throttle import Throttle
@@ -158,13 +157,6 @@ class EnvVarDevice(DeviceCommon):
         if status not in self.status_errors_logged:
             self.status_errors_logged.add(status)
             PyUiLogger.get_logger().warning(f"Could not read {status}: {error}")
-
-    def on_system_config_changed(self):
-        old_volume = self.system_config.get_volume()
-        self.system_config.reload_config()
-        new_volume = self.system_config.get_volume()
-        if(old_volume != new_volume):
-            Display.volume_changed(new_volume)
 
     def sleep(self):
         pass 

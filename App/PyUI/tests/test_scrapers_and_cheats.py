@@ -1,4 +1,5 @@
 """Region choice, ScreenScraper helpers, box art progress messages and the cheat downloader."""
+import io
 import os
 import unittest
 import zipfile
@@ -9,6 +10,7 @@ from tests.support import TestSupport
 
 TestSupport.use_pyui_config(unittest.TestCase())  # screenscraper reads the config when imported
 
+from devices.device import Device
 from utils import cheat_downloader
 from utils.cheat_downloader import CheatDownloader
 from utils.progress_renderer import ProgressReading, ProgressStyle
@@ -250,6 +252,72 @@ class CheatDownloaderRunTest(unittest.TestCase):
         os.remove(self.zip_path)
         CheatDownloader().run()
         self.assertIn("Could not download", self.messages[-1])
+
+    def download(self, body=b"", error=None, cancel=(), **headers):
+        """What _download() answers when the server sends this; self.request is what was asked."""
+        Device.get_device().is_wifi_enabled.return_value = True
+        response = mock.MagicMock(headers=headers)
+        response.read.side_effect = lambda size, stream=io.BytesIO(body): stream.read(size)
+        response.__enter__.return_value = response
+        downloader = CheatDownloader()
+        cancel = list(cancel)
+
+        def pressed():
+            downloader.cancelled = downloader.cancelled or bool(cancel and cancel.pop(0))
+            return downloader.cancelled
+        downloader._cancel_pressed = pressed
+        with mock.patch.object(cheat_downloader, "urlopen", return_value=response, side_effect=error) as urlopen:
+            answer = downloader._download()
+        self.request = urlopen.call_args[0][0]
+        self.assertFalse(os.path.exists(str(self.zip_path) + ".tmp"))
+        return answer
+
+    def test_a_new_list_replaces_the_old_and_keeps_its_date(self):
+        os.utime(self.zip_path, (0, 0))
+        body = b"z" * (3 * 1024 * 1024)
+        self.assertTrue(self.download(body, **{"Content-Length": str(len(body)), "Last-Modified": "Wed, 01 Jan 2025 00:00:00 GMT"}))
+        self.assertEqual(self.request.get_header("If-modified-since"), "Thu, 01 Jan 1970 00:00:00 GMT")
+        self.assertEqual((self.zip_path.read_bytes(), os.path.getmtime(self.zip_path)), (body, 1735689600))
+        os.remove(self.zip_path)
+        self.assertTrue(self.download(b"new"))  # a server that says neither size nor date
+        self.assertIsNone(self.request.get_header("If-modified-since"))
+
+    def test_a_failed_download_keeps_the_old_list(self):
+        old = self.zip_path.read_bytes()
+        not_modified = OSError()
+        not_modified.code = 304
+        for expected in (True, False):
+            self.assertEqual(self.download(error=not_modified), expected)
+            with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+                self.assertEqual(self.download(error=OSError("no route")), expected)
+            self.assertEqual(self.download(b"half", **{"Content-Length": "9"}), expected)
+            self.assertFalse(self.download(b"x" * 600000, cancel=[False, True]))  # stopped by the user
+            if expected:
+                self.assertEqual(self.zip_path.read_bytes(), old)
+                os.remove(self.zip_path)
+            self.assertFalse(self.zip_path.exists())
+
+    def test_a_damaged_list_is_thrown_away(self):
+        self.zip_path.write_bytes(b"not a zip")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            CheatDownloader().run()
+        self.assertFalse(self.zip_path.exists())
+        self.assertIn("Could not download", self.messages[-1])
+
+    def test_stopping(self):
+        downloader = CheatDownloader()
+        downloader._download = lambda: setattr(downloader, "cancelled", True)
+        downloader.run()
+        self.assertEqual(self.messages[-1], "Stopped.")
+
+
+class CheatCancelTest(unittest.TestCase):
+    def test_b_is_remembered(self):
+        with mock.patch.object(cheat_downloader, "BoxArtScraper"):
+            downloader = CheatDownloader()
+        with mock.patch.object(cheat_downloader.BoxArtScraper, "_cancel_pressed", side_effect=[False, True]) as pressed:
+            self.assertEqual([downloader._cancel_pressed() for _ in range(3)], [False, True, True])
+        self.assertEqual(pressed.call_count, 2)
 
 
 if __name__ == "__main__":

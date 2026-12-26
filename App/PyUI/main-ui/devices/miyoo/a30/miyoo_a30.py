@@ -14,7 +14,6 @@ from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBinaryHelper
 from devices.utils.file_watcher import FileWatcher
-from display.display import Display
 from menus.games.utils.rom_info import RomInfo
 from utils.throttle import Throttle
 from utils.config_copier import ConfigCopier
@@ -75,22 +74,12 @@ class MiyooA30(MiyooDevice):
 
     def startup_init(self, include_wifi=True):
         self._save_levels_as_numbers()
-        self._set_lumination_to_config()
-        self._set_screen_settings_to_config()
         self.init_gpio()
-
-
-    def on_system_config_changed(self):
-        old_volume = self.system_config.get_volume()
-        self.system_config.reload_config()
-        new_volume = self.system_config.get_volume()
-        if(old_volume != new_volume):
-            Display.volume_changed(new_volume)
 
 
     def init_gpio(self):
         try:
-            if not os.path.exists("/sys/class/gpio150"):
+            if not os.path.exists("/sys/class/gpio/gpio150"):
                 with open("/sys/class/gpio/export", "w") as f:
                     f.write("150")
         except Exception as e:
@@ -135,7 +124,7 @@ class MiyooA30(MiyooDevice):
         if(self.should_scale_screen()):
             return 1080
         else:
-            return self.screen_widths
+            return self.screen_width()
 
     def get_scale_factor(self):
         if(self.is_hdmi_connected()):
@@ -230,7 +219,7 @@ class MiyooA30(MiyooDevice):
         # When running in MainUI mode we do not want to mess with the volume 
         if(not PyUiConfig.mimic_miyoo_mainui_mode()):
             config_volume = self.system_config.get_volume()
-            if(config_volume == 20):
+            if(config_volume >= 100):  # already at the top: up would do nothing and down would stay
                 self.volume_down()
                 self.volume_up()
             else:

@@ -567,7 +567,11 @@
         "Menu button hold Time": "Masa tahan butang Menu",
         "Vibrate on Menu hold": "Bergetar semasa Menu ditahan",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Tunjuk entri but perisian tegar DS"
+        "Show DS firmware boot entries": "Tunjuk entri but perisian tegar DS",
+        "Night Mode Schedule": "Jadual mod malam",
+        "Night Mode Times": "Masa mod malam",
+        "Night mode on at": "Mod malam hidup pada",
+        "Night mode off at": "Mod malam mati pada"
     },
     "governorOptions": {
         "Smart": "Pintar",
@@ -737,9 +741,13 @@
     "screensaverDimBacklightDesc": "Rendahkan lampu latar semasa penyelamat skrin dipaparkan (dilangkau untuk latar animasi)",
     "screensaverBgImage": "Imej latar",
     "screensaverBgImageDesc": "Pilih imej latar penyelamat skrin",
+    "screensaverBlur": "Kabur latar",
+    "screensaverBlurDesc": "Kaburkan imej latar penyelamat skrin (imej pegun sahaja)",
     "screensaverBgDefault": "Lalai",
     "screensaverBgBoxart": "Boxart rawak",
     "screensaverBgBoxartDesc": "Tukar boxart dalam kad secara rawak",
+    "screensaverBgScreen": "Skrin semasa",
+    "screensaverBgScreenDesc": "Kaburkan paparan skrin semasa penyelamat skrin bermula",
     "screensaverBgColor": "Warna latar",
     "screensaverBgColorDesc": "Warna latar padu apabila tiada imej dipilih",
     "screensaverClockStyle": "Gaya jam",
@@ -873,7 +881,11 @@
         "seconds before triggering hold action": "saat sebelum tindakan tahan dicetuskan",
         "when hold action triggered": "apabila tindakan tahan dicetuskan",
         "off: warnings and errors; on: debug details": "mati: amaran dan ralat; hidup: butiran nyahpepijat",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Dipaparkan untuk permainan yang mempunyai fail .cht dalam RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Dipaparkan untuk permainan yang mempunyai fail .cht dalam RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Bertukar ke profil Malam dan kembali ke Siang pada masa yang ditetapkan",
+        "When to switch to Night and back to Day": "Bila hendak bertukar ke Malam dan kembali ke Siang",
+        "Switches to the Night profile": "Bertukar ke profil Malam",
+        "Switches back to the Day profile": "Kembali ke profil Siang"
     },
     "gameSystems": {
         "MEDIA": "Media"

@@ -124,6 +124,9 @@ class DeviceCommon(AbstractDevice):
         self.system_config.reload_config()
         self.system_config.set_display_profile(profile)
         self.system_config.save_config()
+        self._apply_display_levels()
+
+    def _apply_display_levels(self):
         self._set_lumination_to_config()
         if(self.supports_contrast_calibration()):
             self._set_contrast_to_config()
@@ -137,6 +140,44 @@ class DeviceCommon(AbstractDevice):
             self._set_disp_red_to_config()
             self._set_disp_green_to_config()
             self._set_disp_blue_to_config()
+
+    def on_system_config_changed(self):
+        """The config file watcher's callback: something, often a CFW script, saved the file."""
+        old_volume = self.system_config.get_volume()
+        self.reload_display_settings()
+        new_volume = self.system_config.get_volume()
+        if old_volume != new_volume:
+            Display.volume_changed(new_volume)
+
+    def reload_display_settings(self):
+        """Reloads the config, and acts on a display profile or level changed outside PyUI.
+
+        Another profile is applied to the panel. A level is only shown in the menus: whoever
+        saved it has already applied it. What PyUI saves itself is already in memory, so it
+        is no change here.
+        """
+        config = self.system_config
+        with self._display_lock:
+            old_profile = config.get_display_profile()
+            old_levels = config.get_display_levels()
+            if self._screensaver_saved_backlight is not None:
+                old_levels["backlight"] = self._screensaver_saved_backlight
+            config.reload_config()
+            profile_changed = config.get_display_profile() != old_profile
+            if not profile_changed and config.get_display_levels() == old_levels:
+                return
+            if profile_changed:
+                PyUiLogger.get_logger().info(f"Display profile changed outside PyUI: {config.get_display_profile()}")
+                if self._screensaver_saved_backlight is not None:
+                    # The screen stays dim, and wakes to the new profile's level, not the old one's.
+                    self._screensaver_saved_backlight = config.backlight
+                    config.set_backlight(min(config.backlight, self.SCREENSAVER_BACKLIGHT_LEVEL))
+                try:
+                    self._apply_display_levels()
+                except Exception as e:  # raised to a polling watcher, it would end the watching
+                    PyUiLogger.get_logger().error(f"Could not apply the display profile: {e}")
+        from controller.controller import Controller
+        Controller.request_redraw()
 
     def supports_display_calibration(self):
         """Whether the panel has anything to adjust besides the backlight."""
@@ -154,31 +195,38 @@ class DeviceCommon(AbstractDevice):
     # keeps the screen faintly visible so a lit device still reads as "on".
     #
     # Dimming changes only the in-memory level; the user's level is remembered
-    # here and written back on restore, so it wins over a level saved meanwhile.
+    # here and written back on restore, so it wins over a level saved meanwhile
+    # (unless the display profile changed: reload_display_settings).
     SCREENSAVER_BACKLIGHT_LEVEL = 1
     _screensaver_saved_backlight = None
+    # The screensaver runs on the UI thread, reload_display_settings on the file watcher's.
+    _display_lock = threading.Lock()
 
     def dim_backlight_for_screensaver(self):
         if not hasattr(self, "_set_lumination_to_config"):
             return False
-        self.system_config.reload_config()
-        level = self.system_config.backlight
-        if level <= self.SCREENSAVER_BACKLIGHT_LEVEL:
-            return False
-        self._screensaver_saved_backlight = level
-        self.system_config.set_backlight(self.SCREENSAVER_BACKLIGHT_LEVEL)
-        self._set_lumination_to_config()
-        return True
+        with self._display_lock:
+            self.system_config.reload_config()
+            level = self.system_config.backlight
+            if level <= self.SCREENSAVER_BACKLIGHT_LEVEL:
+                return False
+            self._screensaver_saved_backlight = level
+            self.system_config.set_backlight(self.SCREENSAVER_BACKLIGHT_LEVEL)
+            self._set_lumination_to_config()
+            return True
 
     def restore_backlight_after_screensaver(self):
-        saved = self._screensaver_saved_backlight
-        self._screensaver_saved_backlight = None
-        # Fresh copy first so a volume change made meanwhile is not clobbered.
-        self.system_config.reload_config()
-        if saved is not None:
-            self.system_config.set_backlight(saved)
-            self.system_config.save_config()
-        self._set_lumination_to_config()
+        # A profile switch the watcher has not handled yet.
+        self.reload_display_settings()
+        with self._display_lock:
+            saved = self._screensaver_saved_backlight
+            self._screensaver_saved_backlight = None
+            # Fresh copy first so a volume change made meanwhile is not clobbered.
+            self.system_config.reload_config()
+            if saved is not None:
+                self.system_config.set_backlight(saved)
+                self.system_config.save_config()
+            self._set_lumination_to_config()
 
     def lower_contrast(self):
         self.system_config.reload_config()
@@ -1033,8 +1081,9 @@ class DeviceCommon(AbstractDevice):
         about_info_entries.extend(self.get_device_specific_about_info_entries())
         return about_info_entries
     
-    def startup_init(self, include_wifi):
-        pass
+    def startup_init(self, include_wifi=True):
+        """Work a device needs once at launch. Not the display settings: the CFW restores the
+        saved levels at boot, and PyUI applies one only when it changes."""
 
     def might_require_surface_format_conversion(self):
         return False

@@ -227,22 +227,22 @@ class MuosDevice(DeviceCommon):
         return None
 
     def get_favorites_path(self):
-        return os.path.join(self.parent_dir,"/pyui-favorites.json")
+        return os.path.join(self.parent_dir,"pyui-favorites.json")
     
     def get_recents_path(self):
-        return os.path.join(self.parent_dir,"/pyui-recents.json")
+        return os.path.join(self.parent_dir,"pyui-recents.json")
             
     def get_apps_config_path(self):
-        return os.path.join(self.parent_dir,"/pyui-apps.json")
+        return os.path.join(self.parent_dir,"pyui-apps.json")
 
     def get_collections_path(self):
-        return os.path.join(self.parent_dir,"/Collections/")
+        return os.path.join(self.parent_dir,"Collections/")
 
     def launch_stock_os_menu(self):
         os._exit(0)
 
     def get_state_path(self):
-        return os.path.join(self.parent_dir,"/pyui-state.json")
+        return os.path.join(self.parent_dir,"pyui-state.json")
 
     def calibrate_sticks(self):
         pass

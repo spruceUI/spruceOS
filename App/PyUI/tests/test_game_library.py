@@ -15,12 +15,17 @@ from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo.user_config import UserConfig
 from games.game_system_utils import GameSystemUtils
 from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+from games.utils.device_specific.muos_game_system_utils import MuosGameSystemUtils
 from games.utils.game_system import GameSystem
 from games.utils.rom_list_verifier import RomListVerifier
 from games.utils.rom_utils import RomUtils
 from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from menus.games.muos_game_system_config import MuosGameSystemConfig
 from menus.games.utils import custom_gameswitcher_list_manager
+from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
+from menus.games.utils.daijisho_theme_index import DaijishoThemeIndex
+from menus.games.utils.raproxy_cli import RaproxyCli
+from menus.games.utils.rom_extensions import RomFolders
 from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.custom_gameswitcher_list_manager import CustomGameSwitcherListManager
 from menus.games.utils.favorites_manager import FavoritesManager
@@ -777,6 +782,130 @@ class RomImageAndNameTest(GameLibraryTestCase):
         only_z = self.builder.build_rom_list(self.system, lambda file, path, name: name.startswith("z"))
         self.assertEqual([e.get_primary_text() for e in only_z], ["zelda"])
 
+
+class CheevosCacheTest(GameLibraryTestCase):
+    def setUp(self):
+        super().setUp()
+        for name, value in (("_entries", []), ("_rom_paths", set()), ("_started", False), ("_loaded", threading.Event())):
+            self.replace(CheevosCacheManager, name, value)
+
+    def games(self, *games, enabled=True):
+        self.replace(RaproxyCli, "enabled", lambda cli: enabled)
+        self.replace(RaproxyCli, "run_json", lambda cli, *args: list(games))
+
+    def test_the_first_question_loads_it_once(self):
+        self.games({"game_id": 7, "title": "Alleyway", "rom_path": "/GB/a.gb", "unlocks": 3}, {"title": "no id"}, "rubbish")
+        system = self.add_system("GB", ["a.gb"])
+        self.assertIsNone(CheevosCacheManager.game_id_for_path("/x/GB/a.gb"))
+        self.assertTrue(CheevosCacheManager.is_cached(self.rom(system, "a.gb")))
+        self.assertFalse(CheevosCacheManager.is_cached(self.rom(system, "b.gb")))
+        entry, = CheevosCacheManager.get_cached()
+        self.assertEqual((entry.game_id, entry.title, entry.unlocks), (7, "Alleyway", 3))
+        self.assertEqual(CheevosCacheManager.game_id_for_path("/x/GB/a.gb"), 7)
+        self.assertIsNone(CheevosCacheManager.game_id_for_path("/x/GB/b.gb"))
+        self.assertFalse(CheevosCacheManager.is_pending(self.rom(system, "a.gb")))
+        with mock.patch.object(CheevosCacheManager, "refresh") as refresh:
+            CheevosCacheManager.initialize()
+        refresh.assert_not_called()
+
+    def test_two_games_for_one_file_are_no_answer(self):
+        self.games({"game_id": 7, "rom_path": "/GB/a.gb"}, {"game_id": 8, "rom_path": "/GB/a.gb"})
+        CheevosCacheManager.refresh()
+        self.assertIsNone(CheevosCacheManager.game_id_for_path("/x/GB/a.gb"))
+
+    def test_nothing_without_the_proxy(self):
+        self.games({"game_id": 7}, enabled=False)
+        CheevosCacheManager.refresh()
+        self.assertEqual(CheevosCacheManager.get_cached(), [])
+
+
+class DaijishoThemeTest(GameLibraryTestCase):
+    def index(self, qoi=False):
+        self.device.supports_qoi.return_value = qoi
+        self.folder = self.card / "daijisho"
+        path = TestSupport.write_json(self.folder / "index.json", {"defaultWallpaperFilename": "default.jpg", "wallpaperList": [
+            {"matchPlatformShortname": "genesis", "filename": "md.png"}, {"matchPlatformUniqueId": "n64", "filename": "n64.jpg"},
+            {"matchPlatformShortname": "snes", "filename": "snes.jpeg"}]})
+        return DaijishoThemeIndex(str(path))
+
+    def name(self, path):
+        return os.path.relpath(path, self.folder)
+
+    def test_names(self):
+        index = self.index()
+        images = self.device.get_image_utils.return_value
+        self.assertEqual(self.name(index.get_file_name_for_system("md")), "md.png")
+        images.convert_from_jpg_to_png.assert_not_called()
+        self.assertEqual(self.name(index.get_file_name_for_system("n64")), "n64.png")
+        self.assertEqual([self.name(path) for path in images.convert_from_jpg_to_png.call_args.args], ["n64.jpg", "n64.png"])
+        self.assertEqual(self.name(index.get_file_name_for_system("sfc")), "snes.png")
+        self.assertEqual(index.get_file_name_for_system("unknown"), index.get_default_filename())
+
+    def test_an_image_converted_before_is_used(self):
+        for qoi, name in ((False, "n64.png"), (True, "n64.qoi")):
+            index = self.index(qoi)
+            self.add_file(self.folder / name)
+            CachedExists.clear()
+            self.assertEqual(self.name(index.get_file_name_for_system("n64")), name)
+        self.assertEqual(self.device.get_image_utils.return_value.mock_calls, [])
+
+    def test_the_original_when_it_cannot_be_converted(self):
+        images = self.device.get_image_utils.return_value
+        images.convert_from_jpg_to_png.side_effect = images.convert_from_jpg_to_qoi.side_effect = OSError("no")
+        for qoi in (False, True):
+            with self.assertLogs("pyui-tests", "WARNING"):
+                self.assertEqual(self.name(self.index(qoi).get_file_name_for_system("n64")), "n64.jpg")
+
+
+class MuosSystemsTest(GameLibraryTestCase):
+    def test_a_system(self):
+        config = MuosGameSystemConfig("GBA", "Nintendo Game Boy Advance")
+        self.assertEqual((config.get_label(), config.get_emu_folder(), str(config)),
+                         ("GBA", "Nintendo Game Boy Advance", "MuosGameSystemConfig(system_name='Nintendo Game Boy Advance')"))
+        self.assertEqual(config.get_extlist(), [".gba"])
+        self.assertTrue(config.get_launch().endswith("muos_launch.sh"))
+        self.assertEqual((config.get_icon(), config.get_icon_selected(), config.subfolder_launch_file(), config.get_selected_cpu(),
+                          config.get_selected_core()), (None,) * 5)
+        self.assertEqual((config.get_cpu_options(), config.get_core_options(), config.get_devices(), config.get_launchlist()), ([],) * 4)
+        self.assertEqual(config.get_effective_menu_selection("core"), "core")
+        for label, menu, retroarch in (("GBA", False, True), ("PSP", False, False), ("Ports", True, False)):
+            config = MuosGameSystemConfig(label, label)
+            self.assertEqual((config.run_in_game_menu(), config.uses_retroarch()), (menu, retroarch))
+
+    def test_file_names(self):
+        self.assertTrue(RomFolders.is_valid_file("PICO-8", "Celeste.P8.PNG"))
+        self.assertFalse(RomFolders.is_valid_file("PICO-8", "a.gb"))
+        self.assertEqual(RomFolders.get_extensions("unknown"), [])
+
+    def test_systems_with_games(self):
+        utils = MuosGameSystemUtils({"GB": "Nintendo Game Boy", "NES": "Nintendo NES - Famicom"}, str(self.roms), str(self.emus))
+        for path in ("GB/a.gb", "NES/readme.txt", "Mine/a.gb", "Unknown/a.gb"):
+            self.add_file(self.roms / path)
+        TestSupport.write_json(self.emus / "Mine" / "config.json", {"label": "Mine", "extlist": "gb"})
+        (self.emus / "Unknown").mkdir()  # no config.json in it
+        self.assertEqual([system.display_name for system in utils.get_active_systems()], ["GB", "Mine"])
+        self.assertEqual(utils.get_game_system_by_name("GB").display_name, "GB")
+        self.assertEqual(MuosGameSystemUtils({}, "gone", "gone").get_active_systems(), [])
+
+
+class SmallPartsTest(GameLibraryTestCase):
+    def test_a_file_based_system(self):
+        config = self.add_system("GB", launch="run.sh", ingamemenu=1, uses_retroarch=1, cpuOptions=["a"], selectedCpu="a").game_system_config
+        self.assertEqual((config.get_launch(), config.run_in_game_menu(), config.uses_retroarch(), config.get_cpu_options(), config.get_selected_cpu()),
+                         ("run.sh", True, True, ["a"], "a"))
+        self.assertIn("GB", str(config))
+        self.device.get_emu_folder_for.return_value = str(self.emus / "GB")
+        self.assertEqual(self.utils.rom_utils._get_valid_suffix("GB"), {".gb", ".zip"})
+
+    def test_a_gamelist_entry_prints_its_fields(self):
+        self.add_file(self.roms / "GB" / "a.gb")
+        xml = self.roms / "GB" / "gamelist.xml"
+        xml.write_text("<gameList><game><path>./a.gb</path><name>Alleyway</name></game></gameList>")
+        self.assertIn("Alleyway", repr(MiyooGameList(str(xml)).get_by_file_path("/card/Roms/GB/a.gb")))
+
+    def test_favorites_as_paths(self):
+        self.device.parse_favorites.return_value = [SimpleNamespace(rom_path=str(self.roms / "x" / ".." / "a.gb"))]
+        self.assertEqual(RomSelectOptionsBuilder()._build_favorites_dict(), [os.path.realpath(self.roms / "a.gb")])
 
 if __name__ == "__main__":
     unittest.main()

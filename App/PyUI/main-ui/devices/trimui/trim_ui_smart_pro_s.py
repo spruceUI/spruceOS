@@ -44,7 +44,6 @@ class TrimUISmartProS(TrimUIDevice):
                 TrimUISmartProS.VOLUME_FILE, self.on_mainui_config_change, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
 
             self.miyoo_games_file_parser = MiyooGamesFileParser()        
-            threading.Thread(target=self.startup_init, daemon=True).start()
             from controller.controller import Controller
             self.volume_key_watcher = KeyWatcher("/dev/input/event0")
             Controller.add_button_watcher(self.volume_key_watcher.poll_keyboard)
@@ -65,9 +64,6 @@ class TrimUISmartProS(TrimUIDevice):
             fcntl.flock(fd, fcntl.LOCK_SH)
         finally:
             os.close(fd)
-
-    def startup_init(self, include_wifi=True):
-        self._set_lumination_to_config()
 
     #Untested
     @Throttle(5)
@@ -159,10 +155,9 @@ class TrimUISmartProS(TrimUIDevice):
             # PyUI is already running. Reloading here keeps is_wifi_enabled()
             # and the status caches honest with whatever last touched it.
             old_wifi_enabled = self.system_config.is_wifi_enabled()
-            self.system_config.reload_config()
+            self.reload_display_settings()
             if old_wifi_enabled != self.system_config.is_wifi_enabled():
-                self.get_wifi_status.force_refresh()
-                self.get_ip_addr_text.force_refresh()
+                self.note_wifi_change()
 
         except Exception as e:
             PyUiLogger.get_logger().warning(f"Error reading {path}: {e}")

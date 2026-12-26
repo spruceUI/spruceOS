@@ -159,7 +159,8 @@ class AislpcProbeTest(unittest.TestCase):
         self.assertTrue(calibration.supports("brightness"))
         self.assertFalse(calibration.supports("contrast"))
         with mock.patch.object(aislpc_device.subprocess, "run") as run:
-            calibration.apply_all()
+            for name in ("brightness", "contrast"):
+                calibration.apply(name)
         self.assertEqual(run.call_count, 1)
         self.assertEqual(run.call_args[0][0], ["modetest", "-w", "90:brightness:50"])
 
@@ -229,7 +230,8 @@ class DarkmossTest(unittest.TestCase):
         calibration = DarkmossPanelCalibration(SimpleNamespace(hue=4, contrast=9))
         self.assertTrue(calibration.supports("hue"))
         with mock.patch.object(darkmoss_common.subprocess, "run") as run:
-            calibration.apply_all()
+            for name in ("contrast", "hue"):
+                calibration.apply(name)
         self.assertEqual(run.call_args[0][0], [darkmoss_common.DarkmossCommon.PANEL_DRM_TOOL, "set", "card0", "130", "hue", "20"])
         self.assertEqual(darkmoss_common.DarkmossCommon.PANEL_DRM_TOOL, "/usr/local/bin/panel_drm_tool")
 
@@ -461,6 +463,70 @@ class DisplayProfileTest(unittest.TestCase):
         for name in ("lumination", "brightness", "contrast", "saturation", "disp_red", "disp_green", "disp_blue"):
             getattr(device, f"_set_{name}_to_config").assert_called_once_with()
         device._set_hue_to_config.assert_not_called()
+
+    def save_outside(self, **values):
+        """What a CFW script does: it changes the file, not PyUI's copy."""
+        self.path.write_text(json.dumps({**self.saved(), **values}))
+
+    def reload(self, device):
+        """The watcher's callback. Returns whether it asked for the screen to be drawn again."""
+        from controller.controller import Controller
+        with mock.patch.object(Controller, "request_redraw") as redraw:
+            device.on_system_config_changed()
+        return redraw.called
+
+    def test_a_profile_switched_outside_is_applied_and_shown(self):
+        device = self.device(night_backlight=2, night_contrast=5)
+        self.save_outside(display_profile="night")
+        self.assertTrue(self.reload(device))
+        self.assertEqual((device.display_profile(), device.lumination(), device.contrast()), ("night", 2, 5))
+        for name in ("lumination", "brightness", "contrast", "saturation", "disp_red", "disp_green", "disp_blue"):
+            getattr(device, f"_set_{name}_to_config").assert_called_once_with()
+        device._set_hue_to_config.assert_not_called()  # not supported by this one
+        self.assertFalse(self.reload(device))
+
+    def test_a_level_changed_outside_is_only_shown(self):
+        device = self.device()
+        for key in self.DAY:
+            self.save_outside(**{key: 3})
+            self.assertTrue(self.reload(device), key)
+        self.assertEqual(self.levels(device), [3] * len(self.DAY))
+        device._set_lumination_to_config.assert_not_called()
+        device._set_contrast_to_config.assert_not_called()
+
+    def test_other_changes_and_pyuis_own_are_not_display_changes(self):
+        device = self.device()
+        self.save_outside(wifi=1, night_backlight=2)  # the night's levels don't show by day
+        self.assertFalse(self.reload(device))
+        device.set_display_profile("night")
+        device.lower_contrast()
+        device._set_lumination_to_config.reset_mock()
+        self.assertFalse(self.reload(device))
+        device._set_lumination_to_config.assert_not_called()
+
+    def test_a_failed_apply_does_not_reach_the_watcher(self):
+        device = self.device()
+        device._set_lumination_to_config.side_effect = OSError("no panel")
+        self.save_outside(display_profile="night")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.assertTrue(self.reload(device))
+
+    def test_a_profile_switched_while_the_screensaver_dims(self):
+        for watcher_first in (True, False):
+            with self.subTest(watcher_first=watcher_first):
+                device = self.device(night_backlight=4)
+                applied = []
+                device._set_lumination_to_config.side_effect = lambda: applied.append(device.lumination())
+                device.dim_backlight_for_screensaver()
+                self.save_outside(wifi=1)
+                self.assertFalse(self.reload(device))  # the dim itself is no change
+                self.save_outside(display_profile="night")
+                if watcher_first:
+                    self.assertTrue(self.reload(device))
+                    self.assertEqual(applied, [1, 1])  # still dim
+                device.restore_backlight_after_screensaver()
+                self.assertEqual(applied[-1], 4)
+                self.assertEqual((self.saved()["backlight"], self.saved()["night_backlight"]), (8, 4))
 
     def test_unknown_or_unseeded_profile(self):
         self.assertEqual(self.device(display_profile="dusk", night_backlight=2).lumination(), 8)
@@ -707,6 +773,58 @@ class DesktopCaptureTest(unittest.TestCase):
         with mock.patch.object(Display, "renderer", SimpleNamespace(sdlrenderer=renderer)):
             desktop_capture.DesktopCapture().capture_frame(str(path))
         self.assertEqual(path.read_bytes()[:4], b"\x89PNG")
+
+
+class KeyWatcherPollTest(unittest.TestCase):
+    """What the volume and power key thread passes on to Controller."""
+
+    def passed_on(self, *events):
+        """The (button, down) pairs passed on for these (time, key code, is down) events."""
+        class Enough(Exception):
+            pass
+
+        events, now, passed = list(events), [0.0], []
+
+        def read():
+            if not events:
+                raise Enough()
+            now[0], code, down = events.pop(0)
+            return code, down
+
+        watcher = object.__new__(KeyWatcher)
+        watcher.fd, watcher.read_keyboard_input = 5, read
+        TestSupport.use_device(self, SimpleNamespace(map_key=lambda code: {115: "VOLUME_UP", 116: "POWER"}.get(code)))
+        with mock.patch.object(key_watcher.time, "time", lambda: now[0]), self.assertRaises(Enough), \
+                mock.patch("controller.controller.Controller.non_sdl_input_event", lambda button, down: passed.append((button, down))):
+            watcher.poll_keyboard()
+        return passed
+
+    def test_presses_and_releases(self):
+        self.assertEqual(self.passed_on((1, 116, True), (1.5, None, None), (2, 116, False)), [("POWER", True), ("POWER", False)])
+
+    def test_repeats_are_limited_to_ten_a_second(self):
+        presses = [(1 + step / 100, 115, True) for step in range(50)]
+        self.assertLessEqual(len(self.passed_on(*presses)), 5)
+
+    def test_a_quick_tap_is_let_go_again(self):
+        # Controller acts on a short press of the power key when it is let go. A release that is
+        # dropped also makes the next tap look like a press held since this one.
+        self.assertEqual(self.passed_on((1, 116, True), (1.08, 116, False)), [("POWER", True), ("POWER", False)])
+
+    def test_a_release_with_no_press_is_not_passed_on(self):
+        # The press was before PyUI started. Controller has no time to count its length from.
+        self.assertEqual(self.passed_on((1, 116, False), (2, 116, True), (3, 116, False)), [("POWER", True), ("POWER", False)])
+
+
+class MuosPollerTest(unittest.TestCase):
+    def test_it_checks_every_second(self):
+        from devices.muos import anbernic_poller
+        poller = anbernic_poller.AnbernicPoller(mock.Mock())
+        self.assertIsNone(poller.headphone_status)
+        poller.check_audio, poller.check_lid = mock.Mock(), mock.Mock()
+        with mock.patch.object(anbernic_poller.time, "sleep", side_effect=[None, KeyboardInterrupt()]) as sleep, self.assertRaises(KeyboardInterrupt):
+            poller.continuously_monitor()
+        self.assertEqual((poller.check_audio.call_count, poller.check_lid.call_count, sleep.call_args[0]), (2, 2, (1,)))
 
 
 if __name__ == "__main__":

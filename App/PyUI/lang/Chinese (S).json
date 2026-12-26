@@ -569,7 +569,11 @@
         "Menu button hold Time": "菜单键长按时间",
         "Vibrate on Menu hold": "长按菜单键时振动",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "显示 DS 固件启动项"
+        "Show DS firmware boot entries": "显示 DS 固件启动项",
+        "Night Mode Schedule": "夜间模式定时",
+        "Night Mode Times": "夜间模式时间",
+        "Night mode on at": "夜间模式开启时间",
+        "Night mode off at": "夜间模式关闭时间"
     },
     "governorOptions": {
         "Smart": "智能",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "显示屏保时调低背光（动态背景除外）",
     "screensaverBgImage": "背景图片",
     "screensaverBgImageDesc": "选择屏保背景图片",
+    "screensaverBlur": "背景模糊",
+    "screensaverBlurDesc": "模糊屏保背景图片（仅限静态图片）",
     "screensaverBgDefault": "默认",
     "screensaverBgBoxart": "随机封面",
     "screensaverBgBoxartDesc": "随机轮播卡中的封面",
+    "screensaverBgScreen": "当前屏幕",
+    "screensaverBgScreenDesc": "模糊显示屏保启动时的画面",
     "screensaverBgColor": "背景颜色",
     "screensaverBgColorDesc": "未选择图片时使用的纯色背景",
     "screensaverClockStyle": "时钟样式",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "触发长按操作前的秒数",
         "when hold action triggered": "触发长按操作时",
         "off: warnings and errors; on: debug details": "关：警告和错误；开：调试详情",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "在 RetroArch/.retroarch/cheats 中有 .cht 文件的游戏才会显示"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "在 RetroArch/.retroarch/cheats 中有 .cht 文件的游戏才会显示",
+        "Switch to the Night profile and back to Day at set times": "在设定的时间切换到夜间方案，再切换回白天方案",
+        "When to switch to Night and back to Day": "何时切换到夜间以及切换回白天",
+        "Switches to the Night profile": "切换到夜间方案",
+        "Switches back to the Day profile": "切换回白天方案"
     },
     "gameSystems": {
         "MEDIA": "媒体"

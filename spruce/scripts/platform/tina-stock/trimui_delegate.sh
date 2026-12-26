@@ -336,7 +336,7 @@ device_backlight_down() {
             return $?
         fi
     fi
-    set_backlight $((backlight - 1))
+    device_set_backlight $((backlight - 1))
 }
 
 device_backlight_up() {
@@ -360,7 +360,7 @@ device_backlight_up() {
             fi
         fi
     fi
-    set_backlight $((backlight + 1))
+    device_set_backlight $((backlight + 1))
 }
 
 # trimui_inputd rereads the calibration when this flag appears and deletes it.

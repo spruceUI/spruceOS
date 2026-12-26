@@ -391,9 +391,13 @@
     "screensaverDimBacklightDesc": "Baisser le rétroéclairage pendant l’économiseur d’écran (ignoré pour les fonds animés)",
     "screensaverBgImage": "Image de fond",
     "screensaverBgImageDesc": "Choisir une image de fond pour l’économiseur d’écran",
+    "screensaverBlur": "Flou de l’arrière-plan",
+    "screensaverBlurDesc": "Flouter l’image de fond de l’économiseur d’écran (images fixes uniquement)",
     "screensaverBgDefault": "Par défaut",
     "screensaverBgBoxart": "Jaquette aléatoire",
     "screensaverBgBoxartDesc": "Afficher aléatoirement les jaquettes de la carte",
+    "screensaverBgScreen": "Écran actuel",
+    "screensaverBgScreenDesc": "Flouter ce qui était affiché au démarrage de l’économiseur d’écran",
     "screensaverBgColor": "Couleur de fond",
     "screensaverBgColorDesc": "Couleur de fond unie quand aucune image n’est sélectionnée",
     "screensaverClockStyle": "Style d’horloge",
@@ -527,7 +531,11 @@
         "seconds before triggering hold action": "secondes avant de déclencher l’action de maintien",
         "when hold action triggered": "quand l’action de maintien est déclenchée",
         "off: warnings and errors; on: debug details": "désactivé : avertissements et erreurs ; activé : détails de débogage",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Affiché pour les jeux ayant un fichier .cht dans RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Affiché pour les jeux ayant un fichier .cht dans RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Passe au profil Nuit puis revient à Jour aux heures définies",
+        "When to switch to Night and back to Day": "Quand passer à Nuit et revenir à Jour",
+        "Switches to the Night profile": "Passe au profil Nuit",
+        "Switches back to the Day profile": "Revient au profil Jour"
     },
     "gameSystems": {
         "MEDIA": "Médias"
@@ -1255,7 +1263,11 @@
         "Menu button hold Time": "Durée de maintien du bouton Menu",
         "Vibrate on Menu hold": "Vibrer au maintien de Menu",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Afficher les entrées de démarrage du firmware DS"
+        "Show DS firmware boot entries": "Afficher les entrées de démarrage du firmware DS",
+        "Night Mode Schedule": "Programmation du mode nuit",
+        "Night Mode Times": "Horaires du mode nuit",
+        "Night mode on at": "Activer le mode nuit à",
+        "Night mode off at": "Désactiver le mode nuit à"
     },
     "governorOptions": {
         "Smart": "Intelligent",

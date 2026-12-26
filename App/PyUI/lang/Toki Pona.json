@@ -569,7 +569,11 @@
         "Menu button hold Time": "tenpo awen pi nena Menu",
         "Vibrate on Menu hold": "awen nena Menu la ilo o tawa",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "o lukin e open firmware DS"
+        "Show DS firmware boot entries": "o lukin e open firmware DS",
+        "Night Mode Schedule": "tenpo pi nasin pimeja",
+        "Night Mode Times": "tenpo pi nasin pimeja",
+        "Night mode on at": "nasin pimeja li open lon",
+        "Night mode off at": "nasin pimeja li pini lon"
     },
     "governorOptions": {
         "Smart": "sona",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "sitelen lape la suno lipu li kama lili (monsi tawa la ala)",
     "screensaverBgImage": "sitelen monsi",
     "screensaverBgImageDesc": "o wile e sitelen monsi pi sitelen lape",
+    "screensaverBlur": "sitelen monsi pi lukin ike",
+    "screensaverBlurDesc": "sitelen monsi pi sitelen lape li kama pi lukin ike (sitelen tawa la ala)",
     "screensaverBgDefault": "nasin open",
     "screensaverBgBoxart": "sitelen musi nasa",
     "screensaverBgBoxartDesc": "o lukin nasa e sitelen musi lon lipu SD",
+    "screensaverBgScreen": "sitelen ni",
+    "screensaverBgScreenDesc": "sitelen pi tenpo open li kama pi lukin ike lili",
     "screensaverBgColor": "kule monsi",
     "screensaverBgColorDesc": "sitelen li lon ala la kule monsi ni li lon",
     "screensaverClockStyle": "nasin pi ilo tenpo",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "tenpo (s) pi open pali awen",
         "when hold action triggered": "pali awen li open la",
         "off: warnings and errors; on: debug details": "ala: pakala taso; lon: sona ale",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "musi li jo e lipu .cht lon RetroArch/.retroarch/cheats la ni li lon"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "musi li jo e lipu .cht lon RetroArch/.retroarch/cheats la ni li lon",
+        "Switch to the Night profile and back to Day at set times": "lon tenpo pona la o kepeken nasin pi tenpo pimeja, o kama sin tawa nasin pi tenpo suno",
+        "When to switch to Night and back to Day": "tenpo seme la nasin li ante",
+        "Switches to the Night profile": "o kepeken nasin pi tenpo pimeja",
+        "Switches back to the Day profile": "o kama sin tawa nasin pi tenpo suno"
     },
     "gameSystems": {
         "MEDIA": "sitelen en kalama"

@@ -111,7 +111,8 @@ class Sdl2ControllerInterface(ControllerInterface):
         sdl2.SDL_PushEvent(byref(event))
 
     def cache_last_event(self):
-        self.cached_event = self.event
+        # A copy: clear_input() and the next event write into self.event
+        self.cached_event = sdl2.SDL_Event.from_buffer_copy(self.event)
         self.clear_input()
 
     def restore_cached_event(self):

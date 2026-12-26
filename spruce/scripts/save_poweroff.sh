@@ -251,6 +251,7 @@ stop_problematic_scripts() {
     killall -q -9 buttons_watchdog.sh
     killall -q -9 idle_watchdog.sh
     killall -q -9 battery_level_watchdog.sh
+    killall -q -9 night_mode_watchdog.sh
     killall -q -9 theme_watchdog.sh
     killall -q -9 volume_sync_watchdog.sh
     killall -q -9 inotifywait

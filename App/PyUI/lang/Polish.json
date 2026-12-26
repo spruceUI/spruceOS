@@ -569,7 +569,11 @@
         "Menu button hold Time": "Czas przytrzymania przycisku Menu",
         "Vibrate on Menu hold": "Wibracja przy przytrzymaniu Menu",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Pokaż wpisy uruchamiania firmware DS"
+        "Show DS firmware boot entries": "Pokaż wpisy uruchamiania firmware DS",
+        "Night Mode Schedule": "Harmonogram trybu nocnego",
+        "Night Mode Times": "Godziny trybu nocnego",
+        "Night mode on at": "Włącz tryb nocny o",
+        "Night mode off at": "Wyłącz tryb nocny o"
     },
     "governorOptions": {
         "Smart": "Inteligentny",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "Zmniejsza podświetlenie, gdy widoczny jest wygaszacz (pomijane przy animowanych tłach)",
     "screensaverBgImage": "Obraz tła",
     "screensaverBgImageDesc": "Wybierz obraz tła wygaszacza",
+    "screensaverBlur": "Rozmycie tła",
+    "screensaverBlurDesc": "Rozmywa obraz tła wygaszacza (tylko obrazy nieruchome)",
     "screensaverBgDefault": "Domyślny",
     "screensaverBgBoxart": "Losowe okładki",
     "screensaverBgBoxartDesc": "Losowo wyświetlaj okładki z karty",
+    "screensaverBgScreen": "Bieżący ekran",
+    "screensaverBgScreenDesc": "Rozmyj to, co było na ekranie przy uruchomieniu wygaszacza",
     "screensaverBgColor": "Kolor tła",
     "screensaverBgColorDesc": "Jednolity kolor tła, gdy nie wybrano obrazu",
     "screensaverClockStyle": "Styl zegara",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "sekundy do wywołania akcji przytrzymania",
         "when hold action triggered": "po wywołaniu akcji przytrzymania",
         "off: warnings and errors; on: debug details": "wył.: ostrzeżenia i błędy; wł.: szczegóły debugowania",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Widoczne dla gier z plikiem .cht w RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Widoczne dla gier z plikiem .cht w RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Przełącza na profil Noc i z powrotem na Dzień o ustalonych godzinach",
+        "When to switch to Night and back to Day": "Kiedy przełączyć na Noc i z powrotem na Dzień",
+        "Switches to the Night profile": "Przełącza na profil Noc",
+        "Switches back to the Day profile": "Przełącza z powrotem na profil Dzień"
     },
     "gameSystems": {
         "MEDIA": "Multimedia"

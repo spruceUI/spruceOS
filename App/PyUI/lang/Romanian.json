@@ -569,7 +569,11 @@
         "Menu button hold Time": "Durată ținere buton Menu",
         "Vibrate on Menu hold": "Vibrează la ținerea butonului Menu",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Afișează intrările de pornire firmware DS"
+        "Show DS firmware boot entries": "Afișează intrările de pornire firmware DS",
+        "Night Mode Schedule": "Program mod noapte",
+        "Night Mode Times": "Ore mod noapte",
+        "Night mode on at": "Pornește modul noapte la",
+        "Night mode off at": "Oprește modul noapte la"
     },
     "governorOptions": {
         "Smart": "Inteligent",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "Reduce iluminarea de fundal cât timp este afișat economizorul de ecran (nu se aplică la fundaluri animate)",
     "screensaverBgImage": "Imagine de fundal",
     "screensaverBgImageDesc": "Alege o imagine de fundal pentru economizorul de ecran",
+    "screensaverBlur": "Estompare fundal",
+    "screensaverBlurDesc": "Estompează imaginea de fundal a economizorului de ecran (doar imagini statice)",
     "screensaverBgDefault": "Implicit",
     "screensaverBgBoxart": "Boxart aleatoriu",
     "screensaverBgBoxartDesc": "Afișează aleatoriu boxart de pe card",
+    "screensaverBgScreen": "Ecranul curent",
+    "screensaverBgScreenDesc": "Estompează ce era pe ecran la pornirea economizorului de ecran",
     "screensaverBgColor": "Culoare de fundal",
     "screensaverBgColorDesc": "Culoare de fundal uniformă când nu este selectată nicio imagine",
     "screensaverClockStyle": "Stil ceas",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "secunde până la declanșarea acțiunii de ținere",
         "when hold action triggered": "când se declanșează acțiunea de ținere",
         "off: warnings and errors; on: debug details": "oprit: avertismente și erori; pornit: detalii de depanare",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Afișat pentru jocurile cu un fișier .cht în RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Afișat pentru jocurile cu un fișier .cht în RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Trece la profilul Noapte și înapoi la Zi la orele stabilite",
+        "When to switch to Night and back to Day": "Când se trece la Noapte și înapoi la Zi",
+        "Switches to the Night profile": "Trece la profilul Noapte",
+        "Switches back to the Day profile": "Revine la profilul Zi"
     },
     "gameSystems": {
         "MEDIA": "Media"

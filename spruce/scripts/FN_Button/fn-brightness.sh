@@ -1,6 +1,6 @@
 #!/bin/sh
 # Cycle the LCD backlight through a few levels on each Fn key press.
-# Uses spruce's own set_backlight so the hardware, the stored value, and the
+# Uses spruce's own device_set_backlight so the hardware, the stored value, and the
 # in-UI brightness slider all stay in sync (the stock /tmp/system/set_brightness
 # path is not honored under spruce and desyncs the slider).
 
@@ -21,4 +21,4 @@ else
 fi
 
 echo "set brightness:$NEXT"
-set_backlight "$NEXT"
+device_set_backlight "$NEXT"

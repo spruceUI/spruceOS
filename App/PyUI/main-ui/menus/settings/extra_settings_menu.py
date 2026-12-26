@@ -105,6 +105,7 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
     def is_excluded_setting(self,category):
         merged_settings_names = (
             ControllerSettingsMenu.SETTINGS_NAME,
+            DisplaySettingsMenu.SETTINGS_NAME,
             GameSwitcherSettingsMenu.SETTINGS_NAME,
         )
         return any(

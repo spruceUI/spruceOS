@@ -457,6 +457,8 @@ device_init() {
     [ -n "$SPRUCE_BOOT_SESSION" ] || killall runmiyoo.sh
     /mnt/SDCARD/spruce/flip/bind-new-libmali.sh
 
+    restore_display >/dev/null 2>&1 &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 }
 
 set_event_arg_for_idlemon() {
@@ -696,23 +698,42 @@ _map_backlight_to_system_value() {
     esac
 }
 
+apply_backlight() {
+    _map_backlight_to_system_value "$1" > "$DEVICE_BACKLIGHT_PATH"
+}
+
+apply_display_brightness() {
+    _apply_panel_property brightness "$1"
+}
+
+apply_display_contrast() {
+    _apply_panel_property contrast "$1"
+}
+
+apply_display_saturation() {
+    _apply_panel_property saturation "$1"
+}
+
+apply_display_hue() {
+    _apply_panel_property hue "$1"
+}
+
+# 179 is the panel's DRM connector; its properties run 0-100.
+_apply_panel_property() {
+    modetest -M rockchip -a -w "179:$1:$(($2 * 5))"
+}
+
 device_contrast_down() {
     _contrast_level=$(get_display_level contrast 10)
     if [ "$_contrast_level" -ge 2 ]; then
-        _contrast_level=$((_contrast_level - 1))
-        save_display_level contrast "$_contrast_level" || return 1
-        INTERNAL_CONTRAST=$((_contrast_level * 5))
-        modetest -M rockchip -a -w 179:contrast:$INTERNAL_CONTRAST
+        device_set_contrast $((_contrast_level - 1))
     fi
 }
 
 device_contrast_up() {
     _contrast_level=$(get_display_level contrast 10)
     if [ "$_contrast_level" -le 9 ]; then
-        _contrast_level=$((_contrast_level + 1))
-        save_display_level contrast "$_contrast_level" || return 1
-        INTERNAL_CONTRAST=$((_contrast_level * 5))
-        modetest -M rockchip -a -w 179:contrast:$INTERNAL_CONTRAST
+        device_set_contrast $((_contrast_level + 1))
     fi
 }
 
@@ -721,10 +742,7 @@ device_backlight_down() {
     _backlight_level=$(get_display_level backlight 5)
 
     if [ "$_backlight_level" -gt 0 ] ; then
-        _backlight_level=$((_backlight_level-1))
-        _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
-        echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
-        save_display_level backlight "$_backlight_level"
+        device_set_backlight $((_backlight_level - 1))
 
     elif [ "$extended_brightness" = "True" ]; then   ### also, brightness is <= 0 from failing previous condition
         # if brightness is already at minimum, start tweaking contrast
@@ -743,10 +761,7 @@ device_backlight_up() {
     fi
 
     if [ "$_backlight_level" -lt 10 ] ; then
-        _backlight_level=$((_backlight_level+1))
-        _system_backlight_level=$(_map_backlight_to_system_value "$_backlight_level")
-        echo "$_system_backlight_level" > "$DEVICE_BACKLIGHT_PATH"
-        save_display_level backlight "$_backlight_level"
+        device_set_backlight $((_backlight_level + 1))
     fi
 }
 

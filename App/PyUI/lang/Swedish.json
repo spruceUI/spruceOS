@@ -567,7 +567,11 @@
         "Menu button hold Time": "Hålltid Menu-knapp",
         "Vibrate on Menu hold": "Vibrera när Menu hålls",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Visa startposter för DS-firmware"
+        "Show DS firmware boot entries": "Visa startposter för DS-firmware",
+        "Night Mode Schedule": "Schema för nattläge",
+        "Night Mode Times": "Tider för nattläge",
+        "Night mode on at": "Slå på nattläge kl.",
+        "Night mode off at": "Slå av nattläge kl."
     },
     "governorOptions": {
         "Smart": "Smart",
@@ -737,9 +741,13 @@
     "screensaverDimBacklightDesc": "Sänk belysningen medan skärmsläckaren visas (hoppas över för animerade bakgrunder)",
     "screensaverBgImage": "Bakgrundsbild",
     "screensaverBgImageDesc": "Välj en bakgrundsbild för skärmsläckaren",
+    "screensaverBlur": "Bakgrundsoskärpa",
+    "screensaverBlurDesc": "Gör skärmsläckarens bakgrundsbild suddig (endast stillbilder)",
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Slumpmässig boxart",
     "screensaverBgBoxartDesc": "Växla slumpmässigt mellan boxart på kortet",
+    "screensaverBgScreen": "Aktuell skärm",
+    "screensaverBgScreenDesc": "Gör det som visades när skärmsläckaren startade suddigt",
     "screensaverBgColor": "Bakgrundsfärg",
     "screensaverBgColorDesc": "Enfärgad bakgrund när ingen bild är vald",
     "screensaverClockStyle": "Klockstil",
@@ -873,7 +881,11 @@
         "seconds before triggering hold action": "sekunder innan hållåtgärden utlöses",
         "when hold action triggered": "när hållåtgärden utlöses",
         "off: warnings and errors; on: debug details": "av: varningar och fel; på: felsökningsdetaljer",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Visas för spel med en .cht-fil i RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Visas för spel med en .cht-fil i RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Byter till profilen Natt och tillbaka till Dag på bestämda tider",
+        "When to switch to Night and back to Day": "När byte sker till Natt och tillbaka till Dag",
+        "Switches to the Night profile": "Byter till profilen Natt",
+        "Switches back to the Day profile": "Byter tillbaka till profilen Dag"
     },
     "gameSystems": {
         "MEDIA": "Media"

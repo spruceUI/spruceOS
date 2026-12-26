@@ -59,11 +59,6 @@ class TrimUIBrickPro(TrimUIDevice):
 
     def startup_init(self, include_wifi=True):
         self.sync_speaker_amp()
-        self._set_lumination_to_config()
-        self._set_contrast_to_config()
-        self._set_saturation_to_config()
-        self._set_brightness_to_config()
-        self._set_hue_to_config()
             
     #Untested
     @Throttle(5)

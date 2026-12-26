@@ -68,15 +68,15 @@ class ThemeSettingsGameSelectMenu(ThemeSettingsMenuCommon):
         option_list.append(
             self.build_numeric_entry(
                 primary_text=Language.img_width(),
-                get_value_func=Theme.get_game_select_img_width,
-                set_value_func=Theme.set_game_select_img_width
+                get_value_func=Theme.get_grid_game_select_img_width,
+                set_value_func=Theme.set_grid_game_select_img_width
             )
         )
         option_list.append(
             self.build_numeric_entry(
                 primary_text=Language.img_height(),
-                get_value_func=Theme.get_game_select_img_height,
-                set_value_func=Theme.set_game_select_img_height
+                get_value_func=Theme.get_grid_game_select_img_height,
+                set_value_func=Theme.set_grid_game_select_img_height
             )
         )
         option_list.append(
@@ -108,14 +108,14 @@ class ThemeSettingsGameSelectMenu(ThemeSettingsMenuCommon):
 
         option_list.append(
             self.build_numeric_entry(
-                primary_text=Language.rows() if Theme.get_system_select_use_vertical_carousel() else Language.cols(),
+                primary_text=Language.rows() if Theme.get_game_select_use_vertical_carousel() else Language.cols(),
                 get_value_func=Theme.get_game_select_carousel_col_count,
                 set_value_func=Theme.set_game_select_carousel_col_count
             )
         )
         option_list.append(
             self.build_percent_entry(
-                primary_text=Language.prim_img_height() if Theme.get_system_select_use_vertical_carousel() else Language.prim_img_width(),
+                primary_text=Language.prim_img_height() if Theme.get_game_select_use_vertical_carousel() else Language.prim_img_width(),
                 get_value_func=Theme.get_carousel_game_select_primary_img_width,
                 set_value_func=Theme.set_carousel_game_select_primary_img_width
             )

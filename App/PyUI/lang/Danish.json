@@ -567,7 +567,11 @@
         "Menu button hold Time": "Holdetid Menu-knap",
         "Vibrate on Menu hold": "Vibrér når Menu holdes",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Vis startposter for DS-firmware"
+        "Show DS firmware boot entries": "Vis startposter for DS-firmware",
+        "Night Mode Schedule": "Tidsplan for nattilstand",
+        "Night Mode Times": "Tider for nattilstand",
+        "Night mode on at": "Slå nattilstand til kl.",
+        "Night mode off at": "Slå nattilstand fra kl."
     },
     "governorOptions": {
         "Smart": "Smart",
@@ -737,9 +741,13 @@
     "screensaverDimBacklightDesc": "Skru ned for baggrundslyset mens pauseskærmen vises (springes over ved animerede baggrunde)",
     "screensaverBgImage": "Baggrundsbillede",
     "screensaverBgImageDesc": "Vælg et baggrundsbillede til pauseskærmen",
+    "screensaverBlur": "Sløring af baggrund",
+    "screensaverBlurDesc": "Slør pauseskærmens baggrundsbillede (kun stillbilleder)",
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Tilfældig boxart",
     "screensaverBgBoxartDesc": "Skift tilfældigt mellem boxart på kortet",
+    "screensaverBgScreen": "Aktuel skærm",
+    "screensaverBgScreenDesc": "Slør det, der var på skærmen, da pauseskærmen startede",
     "screensaverBgColor": "Baggrundsfarve",
     "screensaverBgColorDesc": "Ensfarvet baggrund når intet billede er valgt",
     "screensaverClockStyle": "Urstil",
@@ -873,7 +881,11 @@
         "seconds before triggering hold action": "sekunder før holdhandlingen udløses",
         "when hold action triggered": "når holdhandlingen udløses",
         "off: warnings and errors; on: debug details": "fra: advarsler og fejl; til: fejlfindingsdetaljer",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Vises for spil med en .cht-fil i RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Vises for spil med en .cht-fil i RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Skifter til profilen Nat og tilbage til Dag på faste tidspunkter",
+        "When to switch to Night and back to Day": "Hvornår der skiftes til Nat og tilbage til Dag",
+        "Switches to the Night profile": "Skifter til profilen Nat",
+        "Switches back to the Day profile": "Skifter tilbage til profilen Dag"
     },
     "gameSystems": {
         "MEDIA": "Medier"

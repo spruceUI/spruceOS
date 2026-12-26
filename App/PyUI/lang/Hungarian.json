@@ -567,7 +567,11 @@
         "Menu button hold Time": "Menu gomb nyomva tartási ideje",
         "Vibrate on Menu hold": "Rezgés Menu nyomva tartásakor",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "DS firmware indítóbejegyzések megjelenítése"
+        "Show DS firmware boot entries": "DS firmware indítóbejegyzések megjelenítése",
+        "Night Mode Schedule": "Éjszakai mód ütemezése",
+        "Night Mode Times": "Éjszakai mód időpontjai",
+        "Night mode on at": "Éjszakai mód bekapcsolása",
+        "Night mode off at": "Éjszakai mód kikapcsolása"
     },
     "governorOptions": {
         "Smart": "Okos",
@@ -737,9 +741,13 @@
     "screensaverDimBacklightDesc": "Háttérvilágítás csökkentése, amíg a képernyővédő látszik (animált hátterek esetén kimarad)",
     "screensaverBgImage": "Háttérkép",
     "screensaverBgImageDesc": "Válassz háttérképet a képernyővédőhöz",
+    "screensaverBlur": "Háttér elmosása",
+    "screensaverBlurDesc": "A képernyővédő háttérképének elmosása (csak állóképeknél)",
     "screensaverBgDefault": "Alapértelmezett",
     "screensaverBgBoxart": "Véletlen borító",
     "screensaverBgBoxartDesc": "Véletlenszerű váltás a kártyán lévő borítók között",
+    "screensaverBgScreen": "Aktuális képernyő",
+    "screensaverBgScreenDesc": "A képernyővédő indulásakor látható kép elmosása",
     "screensaverBgColor": "Háttérszín",
     "screensaverBgColorDesc": "Egyszínű háttér, ha nincs kép kiválasztva",
     "screensaverClockStyle": "Óra stílusa",
@@ -873,7 +881,11 @@
         "seconds before triggering hold action": "másodperc a nyomva tartási művelet indulásáig",
         "when hold action triggered": "amikor a nyomva tartási művelet elindul",
         "off: warnings and errors; on: debug details": "ki: figyelmeztetések és hibák; be: hibakeresési részletek",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Azoknál a játékoknál látszik, amelyeknek van .cht fájlja itt: RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Azoknál a játékoknál látszik, amelyeknek van .cht fájlja itt: RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "A megadott időpontokban Éjszaka profilra vált, majd vissza Nappalra",
+        "When to switch to Night and back to Day": "Mikor váltson Éjszakára és vissza Nappalra",
+        "Switches to the Night profile": "Az Éjszaka profilra vált",
+        "Switches back to the Day profile": "Visszavált a Nappal profilra"
     },
     "gameSystems": {
         "MEDIA": "Média"

@@ -569,7 +569,11 @@
         "Menu button hold Time": "Vreme držanja Menu dugmeta",
         "Vibrate on Menu hold": "Vibriraj pri držanju Menu dugmeta",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Prikaži stavke za pokretanje DS firmvera"
+        "Show DS firmware boot entries": "Prikaži stavke za pokretanje DS firmvera",
+        "Night Mode Schedule": "Raspored noćnog režima",
+        "Night Mode Times": "Vreme noćnog režima",
+        "Night mode on at": "Noćni režim uključi u",
+        "Night mode off at": "Noćni režim isključi u"
     },
     "governorOptions": {
         "Smart": "Pametno",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "Smanji pozadinsko osvetljenje dok je čuvar ekrana prikazan (preskače se za animirane pozadine)",
     "screensaverBgImage": "Pozadinska slika",
     "screensaverBgImageDesc": "Izaberi pozadinsku sliku čuvara ekrana",
+    "screensaverBlur": "Zamućenje pozadine",
+    "screensaverBlurDesc": "Zamuti pozadinsku sliku čuvara ekrana (samo nepomične slike)",
     "screensaverBgDefault": "Podrazumevano",
     "screensaverBgBoxart": "Nasumični omoti",
     "screensaverBgBoxartDesc": "Nasumično smenjuj omote sa kartice",
+    "screensaverBgScreen": "Trenutni ekran",
+    "screensaverBgScreenDesc": "Zamuti ono što je bilo na ekranu kad se čuvar ekrana pokrenuo",
     "screensaverBgColor": "Boja pozadine",
     "screensaverBgColorDesc": "Jednobojna pozadina kada nije izabrana slika",
     "screensaverClockStyle": "Stil sata",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "sekundi pre aktiviranja akcije držanja",
         "when hold action triggered": "kada se aktivira akcija držanja",
         "off: warnings and errors; on: debug details": "isključeno: upozorenja i greške; uključeno: detalji za otklanjanje grešaka",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Prikazuje se za igre sa .cht fajlom u RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Prikazuje se za igre sa .cht fajlom u RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Prelazi na profil Noć i nazad na Dan u zadato vreme",
+        "When to switch to Night and back to Day": "Kada preći na Noć i nazad na Dan",
+        "Switches to the Night profile": "Prelazi na profil Noć",
+        "Switches back to the Day profile": "Vraća se na profil Dan"
     },
     "gameSystems": {
         "MEDIA": "Mediji"

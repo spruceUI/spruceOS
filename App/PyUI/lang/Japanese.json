@@ -569,7 +569,11 @@
         "Menu button hold Time": "メニューボタン長押し時間",
         "Vibrate on Menu hold": "メニュー長押しで振動",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "DSファームウェア起動項目を表示"
+        "Show DS firmware boot entries": "DSファームウェア起動項目を表示",
+        "Night Mode Schedule": "夜間モードのスケジュール",
+        "Night Mode Times": "夜間モードの時刻",
+        "Night mode on at": "夜間モードをオンにする時刻",
+        "Night mode off at": "夜間モードをオフにする時刻"
     },
     "governorOptions": {
         "Smart": "スマート",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "スクリーンセーバー表示中はバックライトを暗くします (アニメーション背景では無効)",
     "screensaverBgImage": "背景画像",
     "screensaverBgImageDesc": "スクリーンセーバーの背景画像を選択",
+    "screensaverBlur": "背景のぼかし",
+    "screensaverBlurDesc": "スクリーンセーバーの背景画像をぼかす（静止画のみ）",
     "screensaverBgDefault": "デフォルト",
     "screensaverBgBoxart": "ランダムボックスアート",
     "screensaverBgBoxartDesc": "カード内のボックスアートをランダムに切り替えます",
+    "screensaverBgScreen": "現在の画面",
+    "screensaverBgScreenDesc": "スクリーンセーバー開始時の画面をぼかして表示します",
     "screensaverBgColor": "背景色",
     "screensaverBgColorDesc": "画像を選択していない時の単色背景",
     "screensaverClockStyle": "時計スタイル",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "長押し動作が発動するまでの秒数",
         "when hold action triggered": "長押し動作の発動時",
         "off: warnings and errors; on: debug details": "オフ: 警告とエラー、オン: デバッグ詳細",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "RetroArch/.retroarch/cheats に .cht ファイルがあるゲームで表示"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "RetroArch/.retroarch/cheats に .cht ファイルがあるゲームで表示",
+        "Switch to the Night profile and back to Day at set times": "設定した時刻に夜プロファイルへ切り替え、昼に戻します",
+        "When to switch to Night and back to Day": "夜に切り替える時刻と昼に戻す時刻",
+        "Switches to the Night profile": "夜プロファイルに切り替えます",
+        "Switches back to the Day profile": "昼プロファイルに戻します"
     },
     "gameSystems": {
         "MEDIA": "メディア"

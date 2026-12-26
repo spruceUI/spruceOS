@@ -569,7 +569,11 @@
         "Menu button hold Time": "Время удержания кнопки Menu",
         "Vibrate on Menu hold": "Вибрация при удержании Menu",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Показывать пункты загрузки прошивки DS"
+        "Show DS firmware boot entries": "Показывать пункты загрузки прошивки DS",
+        "Night Mode Schedule": "Расписание ночного режима",
+        "Night Mode Times": "Время ночного режима",
+        "Night mode on at": "Включать ночной режим в",
+        "Night mode off at": "Выключать ночной режим в"
     },
     "governorOptions": {
         "Smart": "Умный",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "Убавлять подсветку, пока показана заставка (кроме анимированных фонов)",
     "screensaverBgImage": "Фоновое изображение",
     "screensaverBgImageDesc": "Выберите фоновое изображение заставки",
+    "screensaverBlur": "Размытие фона",
+    "screensaverBlurDesc": "Размывать фоновое изображение заставки (только неподвижные изображения)",
     "screensaverBgDefault": "По умолчанию",
     "screensaverBgBoxart": "Случайные обложки",
     "screensaverBgBoxartDesc": "Показывать случайные обложки с карты",
+    "screensaverBgScreen": "Текущий экран",
+    "screensaverBgScreenDesc": "Размыть то, что было на экране при запуске заставки",
     "screensaverBgColor": "Цвет фона",
     "screensaverBgColorDesc": "Сплошной цвет фона, если изображение не выбрано",
     "screensaverClockStyle": "Стиль часов",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "секунд до срабатывания действия при удержании",
         "when hold action triggered": "когда срабатывает действие при удержании",
         "off: warnings and errors; on: debug details": "выкл: предупреждения и ошибки; вкл: отладочные сведения",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Для игр с файлом .cht в RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Для игр с файлом .cht в RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Переключает на профиль «Ночь» и обратно на «День» в заданное время",
+        "When to switch to Night and back to Day": "Когда переключаться на «Ночь» и обратно на «День»",
+        "Switches to the Night profile": "Переключает на профиль «Ночь»",
+        "Switches back to the Day profile": "Возвращает профиль «День»"
     },
     "gameSystems": {
         "MEDIA": "Медиа"

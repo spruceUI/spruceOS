@@ -16,7 +16,7 @@ chai_spruce_to_255() {
 }
 
 # Allwinner devices (TrimUI Brick, Smart Pro, Anbernic H700) drive the panel
-# through /dev/disp, as spruce's own set_backlight does. NextUI's helper does
+# through /dev/disp, as spruce's own device_set_backlight does. NextUI's helper does
 # the same ioctl without spruce's python, fast enough for Songo's per-frame
 # fades, and reads back the real value (0 after a fade-out). It exits non-zero
 # without /dev/disp, falling through to the code below.

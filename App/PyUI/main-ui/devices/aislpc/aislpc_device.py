@@ -135,9 +135,6 @@ class AislpcPanelCalibration:
         except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"AISLPC: setting panel {name} failed: {e}")
 
-    def apply_all(self):
-        for name in AislpcDevice.PANEL_PROPERTIES:
-            self.apply(name)
 
 
 class TriggerAxis:
@@ -237,13 +234,6 @@ class AislpcDevice(DeviceCommon):
         self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
             self.system_json, self.on_system_config_changed,
             interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
-
-    def on_system_config_changed(self):
-        old_volume = self.system_config.get_volume()
-        self.system_config.reload_config()
-        new_volume = self.system_config.get_volume()
-        if old_volume != new_volume:
-            Display.volume_changed(new_volume)
 
     def _run_setting_cmd(self, cmd, level, what):
         if not cmd or not os.path.exists(cmd):
@@ -428,8 +418,6 @@ class AislpcDevice(DeviceCommon):
     def supports_hue_calibration(self):
         return self.panel_calibration.supports("hue")
 
-    def startup_init(self, include_wifi=True):
-        self.panel_calibration.apply_all()
 
     def get_volume(self):
         return self.system_config.get_volume()

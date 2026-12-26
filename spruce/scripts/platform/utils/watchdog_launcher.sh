@@ -136,5 +136,20 @@ launch_common_startup_watchdogs_v2() {
         pin_cpu "$SYSTEM_CPU" -n wifi_watchdog.sh &
     fi
 
+    launch_night_mode_watchdog
+}
 
+# night_mode_watchdog.sh keeps the last set time it handled here, a file per platform.
+NIGHT_MODE_STATE_PREFIX="/mnt/SDCARD/Saves/spruce/night_mode_last_handled_"
+
+# (Re)start the night mode schedule, or just stop it when it is off or the panel has no profiles.
+launch_night_mode_watchdog() {
+    stop_running_watchdog /mnt/SDCARD/spruce/scripts/night_mode_watchdog.sh
+    if [ "$(get_config_value '.menuOptions."Display Settings".nightModeSchedule.selected' "False")" != "True" ]; then
+        # Turned on again later, it must not act on the times that passed while it was off.
+        rm -f "$NIGHT_MODE_STATE_PREFIX"*
+        return 0
+    fi
+    device_supports_display_profiles || return 0
+    /mnt/SDCARD/spruce/scripts/night_mode_watchdog.sh </dev/null >/dev/null 2>&1 &
 }

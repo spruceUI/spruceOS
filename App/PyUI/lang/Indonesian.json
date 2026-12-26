@@ -567,7 +567,11 @@
         "Menu button hold Time": "Waktu tahan tombol Menu",
         "Vibrate on Menu hold": "Getar saat Menu ditahan",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "Tampilkan entri boot firmware DS"
+        "Show DS firmware boot entries": "Tampilkan entri boot firmware DS",
+        "Night Mode Schedule": "Jadwal mode malam",
+        "Night Mode Times": "Waktu mode malam",
+        "Night mode on at": "Mode malam aktif pukul",
+        "Night mode off at": "Mode malam nonaktif pukul"
     },
     "governorOptions": {
         "Smart": "Pintar",
@@ -737,9 +741,13 @@
     "screensaverDimBacklightDesc": "Turunkan lampu latar saat screensaver tampil (dilewati untuk latar animasi)",
     "screensaverBgImage": "Gambar latar",
     "screensaverBgImageDesc": "Pilih gambar latar screensaver",
+    "screensaverBlur": "Buram latar",
+    "screensaverBlurDesc": "Buramkan gambar latar screensaver (hanya gambar diam)",
     "screensaverBgDefault": "Bawaan",
     "screensaverBgBoxart": "Boxart acak",
     "screensaverBgBoxartDesc": "Ganti boxart di kartu secara acak",
+    "screensaverBgScreen": "Layar saat ini",
+    "screensaverBgScreenDesc": "Buramkan tampilan layar saat screensaver dimulai",
     "screensaverBgColor": "Warna latar",
     "screensaverBgColorDesc": "Warna latar polos jika tidak ada gambar dipilih",
     "screensaverClockStyle": "Gaya jam",
@@ -873,7 +881,11 @@
         "seconds before triggering hold action": "detik sebelum aksi tahan dijalankan",
         "when hold action triggered": "saat aksi tahan dijalankan",
         "off: warnings and errors; on: debug details": "nonaktif: peringatan dan galat; aktif: detail debug",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Ditampilkan untuk game yang punya file .cht di RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Ditampilkan untuk game yang punya file .cht di RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "Beralih ke profil Malam dan kembali ke Siang pada waktu yang ditentukan",
+        "When to switch to Night and back to Day": "Kapan beralih ke Malam dan kembali ke Siang",
+        "Switches to the Night profile": "Beralih ke profil Malam",
+        "Switches back to the Day profile": "Kembali ke profil Siang"
     },
     "gameSystems": {
         "MEDIA": "Media"

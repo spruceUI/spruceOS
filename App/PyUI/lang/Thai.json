@@ -569,7 +569,11 @@
         "Menu button hold Time": "เวลากดค้างปุ่ม Menu",
         "Vibrate on Menu hold": "สั่นเมื่อกดค้าง Menu",
         "RAOfflineProxy": "RAOfflineProxy",
-        "Show DS firmware boot entries": "แสดงรายการบูตเฟิร์มแวร์ DS"
+        "Show DS firmware boot entries": "แสดงรายการบูตเฟิร์มแวร์ DS",
+        "Night Mode Schedule": "ตั้งเวลาโหมดกลางคืน",
+        "Night Mode Times": "เวลาโหมดกลางคืน",
+        "Night mode on at": "เปิดโหมดกลางคืนเวลา",
+        "Night mode off at": "ปิดโหมดกลางคืนเวลา"
     },
     "governorOptions": {
         "Smart": "อัจฉริยะ",
@@ -739,9 +743,13 @@
     "screensaverDimBacklightDesc": "ลดไฟแบ็คไลท์ขณะแสดงสกรีนเซฟเวอร์ (ข้ามสำหรับพื้นหลังเคลื่อนไหว)",
     "screensaverBgImage": "ภาพพื้นหลัง",
     "screensaverBgImageDesc": "เลือกภาพพื้นหลังสกรีนเซฟเวอร์",
+    "screensaverBlur": "เบลอพื้นหลัง",
+    "screensaverBlurDesc": "เบลอภาพพื้นหลังสกรีนเซฟเวอร์ (เฉพาะภาพนิ่ง)",
     "screensaverBgDefault": "ค่าเริ่มต้น",
     "screensaverBgBoxart": "ปกเกมสุ่ม",
     "screensaverBgBoxartDesc": "สุ่มวนแสดงปกเกมที่อยู่ในการ์ด",
+    "screensaverBgScreen": "หน้าจอปัจจุบัน",
+    "screensaverBgScreenDesc": "เบลอภาพที่อยู่บนหน้าจอตอนสกรีนเซฟเวอร์เริ่มทำงาน",
     "screensaverBgColor": "สีพื้นหลัง",
     "screensaverBgColorDesc": "สีพื้นหลังทึบเมื่อไม่ได้เลือกภาพ",
     "screensaverClockStyle": "รูปแบบนาฬิกา",
@@ -875,7 +883,11 @@
         "seconds before triggering hold action": "วินาทีก่อนเริ่มการทำงานแบบกดค้าง",
         "when hold action triggered": "เมื่อการทำงานแบบกดค้างเริ่มขึ้น",
         "off: warnings and errors; on: debug details": "ปิด: คำเตือนและข้อผิดพลาด; เปิด: รายละเอียดดีบัก",
-        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "แสดงสำหรับเกมที่มีไฟล์ .cht ใน RetroArch/.retroarch/cheats"
+        "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "แสดงสำหรับเกมที่มีไฟล์ .cht ใน RetroArch/.retroarch/cheats",
+        "Switch to the Night profile and back to Day at set times": "สลับเป็นโปรไฟล์กลางคืนและกลับเป็นกลางวันตามเวลาที่ตั้งไว้",
+        "When to switch to Night and back to Day": "เวลาที่จะสลับเป็นกลางคืนและกลับเป็นกลางวัน",
+        "Switches to the Night profile": "สลับเป็นโปรไฟล์กลางคืน",
+        "Switches back to the Day profile": "กลับเป็นโปรไฟล์กลางวัน"
     },
     "gameSystems": {
         "MEDIA": "สื่อ"

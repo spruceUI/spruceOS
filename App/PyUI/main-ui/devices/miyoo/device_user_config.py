@@ -90,10 +90,14 @@ class DeviceUserConfig:
         if profile not in self.DISPLAY_PROFILES:
             raise ValueError(f"Unknown display profile: {profile}")
         # A profile used for the first time starts from the levels on screen now.
-        current = {key: self._get_display_level(key) for key in self.DISPLAY_LEVEL_DEFAULTS}
+        current = self.get_display_levels()
         self.config[self.DISPLAY_PROFILE_KEY] = profile
         for key, value in current.items():
             self.config.setdefault(self._display_level_key(key), value)
+
+    def get_display_levels(self):
+        """The current profile's level for each of DISPLAY_LEVEL_DEFAULTS."""
+        return {key: self._get_display_level(key) for key in self.DISPLAY_LEVEL_DEFAULTS}
 
     def _display_level_key(self, key):
         profile = self.get_display_profile()

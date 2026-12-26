@@ -20,14 +20,11 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
                 self.sprig_config_path, self.on_sprig_config_change, interval=0.2)
     
     
-    def startup_init(self, include_wifi=True):
-        super().startup_init()
-        self._set_screen_values_to_config()
 
     def on_sprig_config_change(self):
         """Called when button_watchdog or other scripts change the config"""
         try:
-            self.system_config.reload_config()
+            self.reload_display_settings()
             current_volume = self.system_config.get_volume()
             current_backlight = self.system_config.get_backlight()
             
@@ -74,7 +71,6 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
         """Get volume from system config, always reload to catch external changes"""
         return self.system_config.get_volume()
     
-    @property
     def lumination(self):
         """Get backlight from system config, always reload to catch external changes"""
         return self.system_config.get_backlight()

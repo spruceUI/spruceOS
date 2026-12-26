@@ -219,6 +219,8 @@ device_init_a133p() {
     chmod a+x /usr/bin/notify
 
     init_gpio_a133p
+    restore_display >/dev/null 2>&1 &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 
     (
         syslogd -S

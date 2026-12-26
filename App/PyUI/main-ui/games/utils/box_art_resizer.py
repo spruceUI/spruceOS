@@ -217,6 +217,8 @@ class BoxArtResizer():
             idx = parts.index("Imgs")
             # Take everything up to the parent of 'Imgs'
             parent_folder = os.sep.join(parts[:idx])
+            # Art of games in folders sits in the same folders inside Imgs
+            subfolders = parts[idx + 1:-1]
             target_medium = Device.get_device().get_boxart_medium_resize_dimensions()
             target_small = Device.get_device().get_boxart_small_resize_dimensions()
             target_large = Device.get_device().get_boxart_large_resize_dimensions()
@@ -228,7 +230,7 @@ class BoxArtResizer():
             if target_small != target_medium:
                 sizes.append("Imgs_small")
             for size in sizes:
-                new_folder = os.path.join(parent_folder, size)
+                new_folder = os.path.join(parent_folder, size, *subfolders)
                 os.makedirs(new_folder, exist_ok=True)
         else:
             PyUiLogger.get_logger().warning(f"'Imgs' folder not found in path: {img_path}")
