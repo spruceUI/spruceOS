@@ -744,6 +744,8 @@
     "screensaverBgDefault": "डिफ़ॉल्ट",
     "screensaverBgBoxart": "रैंडम बॉक्सआर्ट",
     "screensaverBgBoxartDesc": "कार्ड पर मौजूद बॉक्सआर्ट रैंडम क्रम में दिखाएँ",
+    "screensaverBgScreen": "मौजूदा स्क्रीन",
+    "screensaverBgScreenDesc": "स्क्रीनसेवर शुरू होते समय स्क्रीन पर जो था उसे धुंधला करके दिखाएँ",
     "screensaverBgColor": "बैकग्राउंड रंग",
     "screensaverBgColorDesc": "कोई इमेज न चुनी हो तो सादा बैकग्राउंड रंग",
     "screensaverClockStyle": "घड़ी शैली",

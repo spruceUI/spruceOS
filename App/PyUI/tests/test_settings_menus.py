@@ -917,6 +917,28 @@ class ScreenSaverMenuTest(SettingsTestCase):
             self.ui.press("b")
             self.assertEqual(self.use(self.menu, "Background image", A), "icon-folder.png")
 
+    def test_picking_the_current_screen_blurs_it(self):
+        self.ui.press("up", "up", "a")
+        self.assertEqual(self.use(self.menu, "Background image", A), "Current screen")
+        self.assertEqual((self.saved("bgImage"), self.saved("blur")), (ScreenSaver.SCREEN_SENTINEL, 10))
+        self.menu._set_screensaver_prop("blur", 4)
+        self.ui.press("a")
+        self.use(self.menu, "Background image", A)
+        self.assertEqual(self.saved("blur"), 4)
+
+    def test_the_layout_editor_does_not_copy_a_screensaver_that_came_on(self):
+        self.menu._set_screensaver_prop("bgImage", ScreenSaver.SCREEN_SENTINEL)
+        drawn = []
+
+        def clear(*args, **kwargs):
+            drawn.append("menu")
+
+        def render():
+            drawn.append("preview")
+        with mock.patch("display.display.Display.clear", clear), mock.patch.object(ScreenSaver, "render", render):
+            self.edit("left", "b")
+        self.assertEqual(drawn[:3], ["preview", "menu", "preview"])
+
     def test_images_that_can_be_picked(self):
         shipped = self.menu._find_bg_images()
         self.assertTrue(any(path.endswith("screensaver.png") for path in shipped))

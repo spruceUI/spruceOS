@@ -396,6 +396,8 @@
     "screensaverBgDefault": "Par défaut",
     "screensaverBgBoxart": "Jaquette aléatoire",
     "screensaverBgBoxartDesc": "Afficher aléatoirement les jaquettes de la carte",
+    "screensaverBgScreen": "Écran actuel",
+    "screensaverBgScreenDesc": "Flouter ce qui était affiché au démarrage de l’économiseur d’écran",
     "screensaverBgColor": "Couleur de fond",
     "screensaverBgColorDesc": "Couleur de fond unie quand aucune image n’est sélectionnée",
     "screensaverClockStyle": "Style d’horloge",

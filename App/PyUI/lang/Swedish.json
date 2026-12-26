@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Slumpmässig boxart",
     "screensaverBgBoxartDesc": "Växla slumpmässigt mellan boxart på kortet",
+    "screensaverBgScreen": "Aktuell skärm",
+    "screensaverBgScreenDesc": "Gör det som visades när skärmsläckaren startade suddigt",
     "screensaverBgColor": "Bakgrundsfärg",
     "screensaverBgColorDesc": "Enfärgad bakgrund när ingen bild är vald",
     "screensaverClockStyle": "Klockstil",

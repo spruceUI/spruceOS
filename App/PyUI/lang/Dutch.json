@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Standaard",
     "screensaverBgBoxart": "Willekeurige boxart",
     "screensaverBgBoxartDesc": "Willekeurig door de boxart op de kaart bladeren",
+    "screensaverBgScreen": "Huidig scherm",
+    "screensaverBgScreenDesc": "Vervaag wat op het scherm stond toen de schermbeveiliging startte",
     "screensaverBgColor": "Achtergrondkleur",
     "screensaverBgColorDesc": "Effen achtergrondkleur als er geen afbeelding is gekozen",
     "screensaverClockStyle": "Klokstijl",

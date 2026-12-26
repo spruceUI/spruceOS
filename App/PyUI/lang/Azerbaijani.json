@@ -504,6 +504,8 @@
     "screensaverBgDefault": "Standart",
     "screensaverBgBoxart": "Təsadüfi üz qabığı",
     "screensaverBgBoxartDesc": "Kartdakı üz qabıqlarını təsadüfi sıra ilə göstər",
+    "screensaverBgScreen": "Cari ekran",
+    "screensaverBgScreenDesc": "Ekran qoruyucu başlayanda ekranda olanı bulanıqlaşdır",
     "screensaverBgColor": "Fon rəngi",
     "screensaverBgColorDesc": "Şəkil seçilmədikdə düz fon rəngi",
     "screensaverClockStyle": "Saat üslubu",

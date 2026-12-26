@@ -744,6 +744,8 @@
     "screensaverBgDefault": "ຄ່າເລີ່ມຕົ້ນ",
     "screensaverBgBoxart": "ຮູບປົກສຸ່ມ",
     "screensaverBgBoxartDesc": "ສະແດງຮູບປົກໃນກາດແບບສຸ່ມວົນໄປ",
+    "screensaverBgScreen": "ໜ້າຈໍປັດຈຸບັນ",
+    "screensaverBgScreenDesc": "ເຮັດໃຫ້ພາບທີ່ຢູ່ໜ້າຈໍຕອນສະກຣີນເຊບເວີເລີ່ມມົວ",
     "screensaverBgColor": "ສີພື້ນຫຼັງ",
     "screensaverBgColorDesc": "ສີພື້ນຫຼັງແບບທຶບເມື່ອບໍ່ໄດ້ເລືອກຮູບ",
     "screensaverClockStyle": "ຮູບແບບໂມງ",

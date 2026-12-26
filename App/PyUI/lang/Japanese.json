@@ -744,6 +744,8 @@
     "screensaverBgDefault": "デフォルト",
     "screensaverBgBoxart": "ランダムボックスアート",
     "screensaverBgBoxartDesc": "カード内のボックスアートをランダムに切り替えます",
+    "screensaverBgScreen": "現在の画面",
+    "screensaverBgScreenDesc": "スクリーンセーバー開始時の画面をぼかして表示します",
     "screensaverBgColor": "背景色",
     "screensaverBgColorDesc": "画像を選択していない時の単色背景",
     "screensaverClockStyle": "時計スタイル",

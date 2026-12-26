@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Predefinição",
     "screensaverBgBoxart": "Capa aleatória",
     "screensaverBgBoxartDesc": "Percorrer aleatoriamente as capas do cartão",
+    "screensaverBgScreen": "Ecrã atual",
+    "screensaverBgScreenDesc": "Desfocar o que estava no ecrã quando a proteção de ecrã iniciou",
     "screensaverBgColor": "Cor de fundo",
     "screensaverBgColorDesc": "Cor de fundo sólida quando não há imagem seleccionada",
     "screensaverClockStyle": "Estilo do relógio",

@@ -744,6 +744,8 @@
     "screensaverBgDefault": "預設",
     "screensaverBgBoxart": "隨機封面",
     "screensaverBgBoxartDesc": "隨機輪播記憶卡上的封面",
+    "screensaverBgScreen": "目前畫面",
+    "screensaverBgScreenDesc": "模糊顯示螢幕保護程式啟動時的畫面",
     "screensaverBgColor": "背景顏色",
     "screensaverBgColorDesc": "未選擇圖像時使用的純色背景",
     "screensaverClockStyle": "時鐘樣式",

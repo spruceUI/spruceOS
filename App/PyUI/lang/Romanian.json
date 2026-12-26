@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Implicit",
     "screensaverBgBoxart": "Boxart aleatoriu",
     "screensaverBgBoxartDesc": "Afișează aleatoriu boxart de pe card",
+    "screensaverBgScreen": "Ecranul curent",
+    "screensaverBgScreenDesc": "Estompează ce era pe ecran la pornirea economizorului de ecran",
     "screensaverBgColor": "Culoare de fundal",
     "screensaverBgColorDesc": "Culoare de fundal uniformă când nu este selectată nicio imagine",
     "screensaverClockStyle": "Stil ceas",

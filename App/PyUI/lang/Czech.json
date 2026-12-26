@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Výchozí",
     "screensaverBgBoxart": "Náhodný obal",
     "screensaverBgBoxartDesc": "Náhodně střídat obaly z karty",
+    "screensaverBgScreen": "Aktuální obrazovka",
+    "screensaverBgScreenDesc": "Rozmazat to, co bylo na obrazovce při spuštění spořiče",
     "screensaverBgColor": "Barva pozadí",
     "screensaverBgColorDesc": "Jednobarevné pozadí, když není vybrán obrázek",
     "screensaverClockStyle": "Styl hodin",

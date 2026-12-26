@@ -744,6 +744,8 @@
     "screensaverBgDefault": "기본값",
     "screensaverBgBoxart": "무작위 박스아트",
     "screensaverBgBoxartDesc": "카드에 있는 박스아트를 무작위로 순환",
+    "screensaverBgScreen": "현재 화면",
+    "screensaverBgScreenDesc": "화면 보호기가 시작될 때의 화면을 흐리게 표시",
     "screensaverBgColor": "배경색",
     "screensaverBgColorDesc": "이미지를 선택하지 않았을 때의 단색 배경",
     "screensaverClockStyle": "시계 스타일",

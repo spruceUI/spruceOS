@@ -410,6 +410,10 @@ class Display:
         cls._unload_bg_texture()
         cls._init_display()
         cls.init_fonts()
+        from display.screensaver import ScreenSaver
+        if Theme.get_screensaver_bg_image() == ScreenSaver.SCREEN_SENTINEL:
+            from display.screen_capture import ScreenCapture
+            ScreenCapture().ensure_canvas()
         cls.restore_bg(bg)
         cls.clear("")
         cls.present()
@@ -1480,6 +1484,8 @@ class Display:
             return
         cls._screensaver_active = True
         from display.screensaver import ScreenSaver
+        # The layout editor may have left a copy of an older screen behind
+        ScreenSaver.clear_cache()
         ScreenSaver.render()
 
         # Sitting on a still screensaver there is nothing left to do, so let the

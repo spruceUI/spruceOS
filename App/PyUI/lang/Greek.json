@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Προεπιλογή",
     "screensaverBgBoxart": "Τυχαίο εξώφυλλο",
     "screensaverBgBoxartDesc": "Τυχαία εναλλαγή των εξωφύλλων της κάρτας",
+    "screensaverBgScreen": "Τρέχουσα οθόνη",
+    "screensaverBgScreenDesc": "Θόλωμα όσων εμφανίζονταν όταν ξεκίνησε η προφύλαξη οθόνης",
     "screensaverBgColor": "Χρώμα φόντου",
     "screensaverBgColorDesc": "Συμπαγές χρώμα φόντου όταν δεν έχει επιλεγεί εικόνα",
     "screensaverClockStyle": "Στυλ ρολογιού",

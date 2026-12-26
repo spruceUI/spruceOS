@@ -746,6 +746,8 @@
     "screensaverBgDefault": "Por defecto",
     "screensaverBgBoxart": "Carátula aleatoria",
     "screensaverBgBoxartDesc": "Mostrar al azar las carátulas de la tarjeta",
+    "screensaverBgScreen": "Pantalla actual",
+    "screensaverBgScreenDesc": "Desenfocar lo que había en pantalla al iniciarse el salvapantallas",
     "screensaverBgColor": "Color de fondo",
     "screensaverBgColorDesc": "Color de fondo sólido cuando no hay imagen seleccionada",
     "screensaverClockStyle": "Estilo de reloj",

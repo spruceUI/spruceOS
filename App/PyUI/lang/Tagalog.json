@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Default",
     "screensaverBgBoxart": "Random na boxart",
     "screensaverBgBoxartDesc": "Random na ipakita ang mga boxart na nasa card",
+    "screensaverBgScreen": "Kasalukuyang screen",
+    "screensaverBgScreenDesc": "I-blur ang nasa screen nang magsimula ang screensaver",
     "screensaverBgColor": "Kulay ng background",
     "screensaverBgColorDesc": "Solidong kulay ng background kapag walang napiling imahe",
     "screensaverClockStyle": "Estilo ng orasan",

@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Mặc định",
     "screensaverBgBoxart": "Ảnh bìa ngẫu nhiên",
     "screensaverBgBoxartDesc": "Lần lượt hiện ngẫu nhiên ảnh bìa trên thẻ",
+    "screensaverBgScreen": "Màn hình hiện tại",
+    "screensaverBgScreenDesc": "Làm mờ nội dung trên màn hình khi trình bảo vệ màn hình bắt đầu",
     "screensaverBgColor": "Màu nền",
     "screensaverBgColorDesc": "Màu nền đơn sắc khi không chọn ảnh",
     "screensaverClockStyle": "Kiểu đồng hồ",

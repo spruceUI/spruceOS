@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Zadano",
     "screensaverBgBoxart": "Nasumični omot",
     "screensaverBgBoxartDesc": "Nasumično izmjenjuj omote s kartice",
+    "screensaverBgScreen": "Trenutni zaslon",
+    "screensaverBgScreenDesc": "Zamuti ono što je bilo na zaslonu kad se čuvar zaslona pokrenuo",
     "screensaverBgColor": "Boja pozadine",
     "screensaverBgColorDesc": "Jednobojna pozadina kad nije odabrana slika",
     "screensaverClockStyle": "Stil sata",

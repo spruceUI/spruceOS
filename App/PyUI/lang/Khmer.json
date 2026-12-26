@@ -744,6 +744,8 @@
     "screensaverBgDefault": "លំនាំដើម",
     "screensaverBgBoxart": "រូបគម្របចៃដន្យ",
     "screensaverBgBoxartDesc": "បង្ហាញរូបគម្របនៅលើកាតដោយចៃដន្យ",
+    "screensaverBgScreen": "អេក្រង់បច្ចុប្បន្ន",
+    "screensaverBgScreenDesc": "ធ្វើឱ្យព្រាលនូវអ្វីដែលនៅលើអេក្រង់ពេលធាតុរក្សាអេក្រង់ចាប់ផ្ដើម",
     "screensaverBgColor": "ពណ៌ផ្ទៃខាងក្រោយ",
     "screensaverBgColorDesc": "ពណ៌ផ្ទៃខាងក្រោយពេលមិនបានជ្រើសរើសរូបភាព",
     "screensaverClockStyle": "រចនាបថនាឡិកា",

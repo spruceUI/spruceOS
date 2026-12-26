@@ -16,6 +16,8 @@ from utils.logger import PyUiLogger
 class ScreenSaver:
     # Stored in the theme as bgImage to select the random box art mode
     BOXART_SENTINEL = "__boxart__"
+    # The same, to use what was on screen when the screensaver started
+    SCREEN_SENTINEL = "__screen__"
 
     # Clock is rendered as HH:MM and the battery moves slowly, so once a minute
     # covers every widget we draw.
@@ -30,6 +32,7 @@ class ScreenSaver:
     _widgets_next_time = 0
     _static_surface = None
     _static_key = None
+    _screen_capture = None
 
     @classmethod
     def render(cls):
@@ -111,6 +114,9 @@ class ScreenSaver:
         cls._clear_animation()
         cls._clear_boxart()
         cls._free_static_surface()
+        if cls._screen_capture is not None:
+            cls._screen_capture.free()
+            cls._screen_capture = None
         cls._widgets_next_time = 0
 
     @classmethod
@@ -150,6 +156,15 @@ class ScreenSaver:
             cls._clear_animation()
             cls._free_static_surface()
             cls._render_boxart_background(screen_w, screen_h, Display, bg_color)
+        elif bg_image == cls.SCREEN_SENTINEL:
+            cls._clear_animation()
+            cls._clear_boxart()
+            cls._free_static_surface()
+            if cls._screen_capture is None:
+                from display.screen_capture import ScreenCapture
+                cls._screen_capture = ScreenCapture()
+            if not cls._screen_capture.draw(blur):
+                cls._clear_to_bg_color(Display, bg_color)
         elif bg_image and os.path.exists(bg_image):
             cls._clear_boxart()
             if bg_image.lower().endswith(".gif"):
@@ -392,7 +407,7 @@ class ScreenSaver:
 
     @classmethod
     def _get_bg_image(cls, configured_path):
-        if configured_path == cls.BOXART_SENTINEL:
+        if configured_path in (cls.BOXART_SENTINEL, cls.SCREEN_SENTINEL):
             return configured_path
 
         candidates = []

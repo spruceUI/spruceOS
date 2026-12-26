@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Alapértelmezett",
     "screensaverBgBoxart": "Véletlen borító",
     "screensaverBgBoxartDesc": "Véletlenszerű váltás a kártyán lévő borítók között",
+    "screensaverBgScreen": "Aktuális képernyő",
+    "screensaverBgScreenDesc": "A képernyővédő indulásakor látható kép elmosása",
     "screensaverBgColor": "Háttérszín",
     "screensaverBgColorDesc": "Egyszínű háttér, ha nincs kép kiválasztva",
     "screensaverClockStyle": "Óra stílusa",
