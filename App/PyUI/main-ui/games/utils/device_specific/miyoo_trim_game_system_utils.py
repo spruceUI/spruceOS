@@ -144,6 +144,7 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         "tgbdual": ["TGB Dual"],
         "theodore": ["theodore"],
         "tic80": ["TIC-80"],
+        "tetracheilostoma": ["Tetracheilostoma"],
         "thumbulator": ["Thumbulator"],
         "tyrquake": ["TyrQuake"],
         "uae4arm": ["uae4arm"],

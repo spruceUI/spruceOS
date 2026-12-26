@@ -1,0 +1,36 @@
+# Software Information
+display_name = "Thumby (Tetracheilostoma, Experimental)"
+corename = "Tetracheilostoma (Experimental)"
+supported_extensions = "py"
+license = "GPLv3+"
+display_version = "0.1.0"
+categories = "Emulator"
+
+# Hardware Information
+manufacturer = "TinyCircuits"
+systemname = "Thumby"
+
+# Libretro Features
+supports_no_game = "false"
+savestate = "false"
+cheats = "false"
+input_descriptors = "true"
+libretro_saves = "false"
+core_options = "true"
+core_options_version = "2.0"
+needs_fullpath = "false"
+is_experimental = "true"
+
+# Runtime files, relative to the frontend system directory
+firmware_count = 3
+firmware0_desc = "font5x7.bin (optional 480-byte font override)"
+firmware0_path = "thumby/font5x7.bin"
+firmware0_opt = "true"
+firmware1_desc = "font3x5.bin (optional 288-byte font override)"
+firmware1_path = "thumby/font3x5.bin"
+firmware1_opt = "true"
+firmware2_desc = "font8x8.bin (optional 768-byte font override)"
+firmware2_path = "thumby/font8x8.bin"
+firmware2_opt = "true"
+
+description = "Experimental native MicroPython core for trusted Thumby Python games. Not a security sandbox."

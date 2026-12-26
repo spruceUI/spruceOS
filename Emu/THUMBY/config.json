@@ -29,9 +29,10 @@
     "Emulator": {
       "display": "Retroarch Core",
       "options": [
+        "tetracheilostoma",
         "thumbulator"
       ],
-      "selected": "thumbulator",
+      "selected": "tetracheilostoma",
       "overrides": {}
     }
   },
@@ -40,6 +41,6 @@
   "type": "handheld",
   "releaseYear": 2021,
   "default_emulator": "thumbulator",
-  "scaling_min_freq": 480000,
+  "scaling_min_freq": 648000,
   "alternativeFolderNames": ["thumbulator", "tetracheilostoma"]
 }
