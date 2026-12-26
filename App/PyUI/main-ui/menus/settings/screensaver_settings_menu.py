@@ -160,10 +160,12 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
 
             if pressed == ControllerInput.A:
                 Theme.save_changes()
+                ScreenSaver.clear_cache()
                 return
             if pressed == ControllerInput.B:
                 Theme._data["screensaver"] = original
                 Display.clear_cache()
+                ScreenSaver.clear_cache()
                 return
             if pressed == ControllerInput.SELECT:
                 selected = (selected + 1) % len(widgets)

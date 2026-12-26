@@ -949,6 +949,14 @@ class ScreenSaverMenuTest(SettingsTestCase):
             self.edit("left", "b")
         self.assertEqual(drawn[:3], ["preview", "menu", "preview"])
 
+    def test_the_layout_editor_frees_its_copy_of_the_screen(self):
+        self.menu._set_screensaver_prop("bgImage", ScreenSaver.SCREEN_SENTINEL)
+        for leave in ("a", "b"):
+            with self.subTest(leave=leave), mock.patch("display.screen_capture.ScreenCapture.free", autospec=True) as free:
+                self.edit("left", leave)
+                free.assert_called_once()
+                self.assertIsNone(ScreenSaver._screen_capture)
+
     def test_images_that_can_be_picked(self):
         shipped = self.menu._find_bg_images()
         self.assertTrue(any(path.endswith("screensaver.png") for path in shipped))
