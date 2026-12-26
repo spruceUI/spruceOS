@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Smanji pozadinsko osvjetljenje dok je prikazan čuvar ekrana (preskače se kod animiranih pozadina)",
     "screensaverBgImage": "Pozadinska slika",
     "screensaverBgImageDesc": "Izaberi pozadinsku sliku čuvara ekrana",
+    "screensaverBlur": "Zamućenje pozadine",
+    "screensaverBlurDesc": "Zamuti pozadinsku sliku čuvara ekrana (samo nepomične slike)",
     "screensaverBgDefault": "Zadano",
     "screensaverBgBoxart": "Nasumični omot",
     "screensaverBgBoxartDesc": "Nasumično izmjenjuj omote s kartice",

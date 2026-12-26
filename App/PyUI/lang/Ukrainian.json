@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Зменшувати підсвічування, доки показано заставку (не діє для анімованих фонів)",
     "screensaverBgImage": "Фонове зображення",
     "screensaverBgImageDesc": "Виберіть фонове зображення заставки",
+    "screensaverBlur": "Розмиття фону",
+    "screensaverBlurDesc": "Розмивати фонове зображення заставки (лише нерухомі зображення)",
     "screensaverBgDefault": "Типове",
     "screensaverBgBoxart": "Випадкова обкладинка",
     "screensaverBgBoxartDesc": "Випадково перебирати обкладинки з картки",

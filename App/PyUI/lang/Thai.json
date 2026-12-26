@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "ลดไฟแบ็คไลท์ขณะแสดงสกรีนเซฟเวอร์ (ข้ามสำหรับพื้นหลังเคลื่อนไหว)",
     "screensaverBgImage": "ภาพพื้นหลัง",
     "screensaverBgImageDesc": "เลือกภาพพื้นหลังสกรีนเซฟเวอร์",
+    "screensaverBlur": "เบลอพื้นหลัง",
+    "screensaverBlurDesc": "เบลอภาพพื้นหลังสกรีนเซฟเวอร์ (เฉพาะภาพนิ่ง)",
     "screensaverBgDefault": "ค่าเริ่มต้น",
     "screensaverBgBoxart": "ปกเกมสุ่ม",
     "screensaverBgBoxartDesc": "สุ่มวนแสดงปกเกมที่อยู่ในการ์ด",

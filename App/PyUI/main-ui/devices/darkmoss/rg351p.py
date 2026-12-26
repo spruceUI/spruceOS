@@ -123,12 +123,6 @@ class RG351PKeyMappingProvider(V10KeyMappingProvider):
         ABS_RZ: VerticalStickAxis(ControllerInput.RIGHT_STICK_UP, ControllerInput.RIGHT_STICK_DOWN),
     }
 
-    # The V10 provider sets these on the first SELECT press only; START
-    # pressed first would read them unset.
-    select_down = False
-    menu_down = False
-    select_released_by_chord = False
-
     THUMB_FALLBACK = {
         L3_KEY: ControllerInput.L3,
         R3_KEY: ControllerInput.R3,

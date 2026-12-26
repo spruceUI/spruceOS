@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "顯示螢幕保護程式時調低背光（動態背景時略過）",
     "screensaverBgImage": "背景圖像",
     "screensaverBgImageDesc": "選擇螢幕保護程式背景圖像",
+    "screensaverBlur": "背景模糊",
+    "screensaverBlurDesc": "模糊螢幕保護程式背景圖像（僅限靜態圖像）",
     "screensaverBgDefault": "預設",
     "screensaverBgBoxart": "隨機封面",
     "screensaverBgBoxartDesc": "隨機輪播記憶卡上的封面",

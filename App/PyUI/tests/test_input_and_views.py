@@ -1,22 +1,37 @@
 """Buttons and sticks, the Controller's rules, button remapping, and moving around lists and grids."""
+import contextlib
+import ctypes
+import errno
+import io
 import json
+import os
+import struct
 import threading
+import time
 import unittest
 from collections import OrderedDict, deque
 from types import SimpleNamespace
 from unittest import mock
 
+import sdl2
+
 from tests.support import TestSupport
+from tests.ui_support import HeadlessUi
 
 TestSupport.use_pyui_config(unittest.TestCase())
 
 from controller import controller as controller_module
+from controller import key_watcher_controller
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
+from controller.controller_interface import ControllerInterface
 from controller.key_state import KeyState
 from controller.key_watcher_controller import (
-    AxisKeyMappingProvider, HorizontalStickAxis, KeyWatcherController, VerticalStickAxis)
+    AxisKeyMappingProvider, DictKeyMappingProvider, HorizontalStickAxis, KeyMappingProvider, KeyWatcherController,
+    VerticalStickAxis)
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
+from controller.sdl import sdl2_controller_interface
+from controller.sdl.sdl2_controller_interface import Sdl2ControllerInterface
 from devices.miyoo.device_user_config import DeviceUserConfig
 from devices.miyoo.user_config import UserConfig
 from menus.settings.button_remapper import ButtonRemapper
@@ -562,6 +577,394 @@ class ThemePatcherTest(unittest.TestCase):
         self.assertEqual(self.resized((50, 480)), (75, 720, False))
         self.assertEqual(self.resized((640, 480), folder="icons"), (960, 720, True))
         self.assertEqual(self.resized((320, 240), name="app_loading_1.png"), (960, 720, False))
+
+
+class Unplugged(BaseException):
+    """Ends poll_keyboard, which otherwise runs for as long as PyUI does."""
+
+
+class EvdevControllerTest(unittest.TestCase):
+    """KeyWatcherController reading a /dev/input node."""
+    A_DOWN, A_UP, HELD = (1, 304, 1), (1, 304, 0), (1, 304, 2)
+    KEYS = {KeyEvent(1, 304, 1): [InputResult(ControllerInput.A, KeyState.PRESS)],
+            KeyEvent(1, 304, 0): [InputResult(ControllerInput.A, KeyState.RELEASE)]}
+
+    def setUp(self):
+        TestSupport.logger()
+        self.opened = mock.Mock(return_value=70)
+        self.closed = mock.Mock()
+        real_close = os.close
+        for patcher in (mock.patch.object(key_watcher_controller.os, "open", self.opened),
+                        mock.patch.object(key_watcher_controller.threading, "Thread"),
+                        mock.patch.object(key_watcher_controller.time, "sleep")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        if not hasattr(os, "set_blocking"):  # Windows, before Python 3.12
+            os.set_blocking = lambda fd, blocking: None
+            self.addCleanup(delattr, os, "set_blocking")
+        self.keys = KeyWatcherController("/dev/input/event3", DictKeyMappingProvider(self.KEYS))
+        for fd in (self.keys._signal_read_fd, self.keys._signal_write_fd):
+            self.addCleanup(real_close, fd)
+
+    def poll(self, *steps):
+        """Run the reading thread's loop over key events, raw data and errors."""
+        steps = list(steps)
+
+        def select(reading, *_):
+            if not steps:
+                raise Unplugged()
+            return ([self.keys._signal_read_fd] if steps[0] == "signal" else [reading[0]]), [], []
+
+        def read(fd, size):
+            step = steps.pop(0)
+            if isinstance(step, Exception):
+                raise step
+            return struct.pack("llHHI", 0, 0, *step) if isinstance(step, tuple) else b"x" if step == "signal" else step
+        with mock.patch.object(key_watcher_controller.select, "select", select), \
+                mock.patch.object(key_watcher_controller.os, "read", read), \
+                mock.patch.object(key_watcher_controller.os, "close", self.closed), self.assertRaises(Unplugged):
+            self.keys.poll_keyboard()
+
+    def test_a_press_is_queued_once_and_held_until_released(self):
+        self.poll(self.A_DOWN, self.A_DOWN, self.HELD)
+        self.assertEqual(list(self.keys.input_queue), [ControllerInput.A])
+        self.assertEqual(self.keys.get_input(0), ControllerInput.A)
+        self.assertTrue(self.keys.still_held_down())
+        self.poll(self.A_UP)
+        self.assertFalse(self.keys.still_held_down())
+        self.assertIsNone(self.keys.get_input(0))
+
+    def test_a_signal_ends_a_wait(self):
+        self.poll("signal")
+        self.assertIsNone(self.keys.get_input(60000))
+        self.assertEqual(self.keys.signal_wakeup_fd(), self.keys._signal_write_fd)
+
+    def test_a_pad_that_comes_back_holds_nothing(self):
+        self.opened.side_effect = [OSError("not yet"), 71]
+        with self.assertLogs("pyui-tests", "ERROR"):
+            self.poll(self.A_DOWN, OSError(errno.ENODEV, "gone"), OSError(errno.ENODEV, "gone"), OSError(errno.EINTR, "signal"))
+        self.assertEqual((self.keys.fd, dict(self.keys.held_controller_inputs)), (71, {}))
+        self.closed.assert_called_once_with(70)
+
+    def test_an_unknown_error_ends_the_thread(self):
+        with mock.patch.object(key_watcher_controller.select, "select", side_effect=OSError(errno.EINVAL, "no")), \
+                self.assertLogs("pyui-tests", "ERROR"):
+            self.keys.poll_keyboard()
+
+    def test_half_an_event_and_a_failing_table_are_skipped(self):
+        with self.assertLogs("pyui-tests", "ERROR") as logs:
+            self.poll(b"xx", self.A_DOWN)
+        self.assertIn("Short read", logs.output[0])
+        self.assertEqual(self.keys.get_input(0), ControllerInput.A)
+        self.keys.mapping_provider = KeyMappingProvider()
+        with self.assertLogs("pyui-tests", "ERROR"):
+            self.poll(self.A_UP)
+
+    def test_key_changes_are_printed_when_asked(self):
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.poll(self.A_DOWN, self.A_UP)
+            self.keys.print_key_state_changes()
+            self.poll(self.A_DOWN, self.A_DOWN, self.A_UP, self.A_UP)
+        self.assertEqual(printed.getvalue().splitlines(), [f"KEY,{ControllerInput.A},PRESS", f"KEY,{ControllerInput.A},RELEASE"])
+
+    def test_the_last_event_can_be_put_back(self):
+        self.poll(self.A_DOWN)
+        self.keys.get_input(0)
+        self.keys.held_controller_inputs.clear()
+        self.keys.cache_last_event()
+        self.assertIsNone(self.keys.last_input())
+        self.keys.restore_cached_event()
+        self.assertEqual(self.keys.last_input(), ControllerInput.A)
+
+    def test_an_event_may_arrive_in_pieces(self):
+        data = struct.pack("llHHI", 0, 0, *self.A_DOWN)
+        with mock.patch.object(key_watcher_controller.os, "read", side_effect=[data[:3], BlockingIOError(), data[3:], b""]):
+            self.assertEqual(self.keys.read_event(5)[2:], self.A_DOWN)
+            self.assertIsNone(self.keys.read_event(5))
+
+    def test_a_node_that_does_not_open(self):
+        self.opened.side_effect = OSError("no such node")
+        real_close = os.close
+        with self.assertLogs("pyui-tests", "WARNING"):
+            keys = KeyWatcherController("/dev/input/event9", DictKeyMappingProvider({}))
+        self.addCleanup(real_close, keys._signal_read_fd)
+        self.addCleanup(real_close, keys._signal_write_fd)
+        self.assertIsNone(keys.signal_wakeup_fd())
+        with self.assertLogs("pyui-tests", "ERROR"):
+            keys.poll_keyboard()
+        # What only SDL's interface has anything to do for.
+        self.assertEqual([keys.init_controller(), keys.re_init_controller(), keys.close(), keys.force_refresh()], [None] * 4)
+
+
+class ControllerInterfaceTest(unittest.TestCase):
+    class Plain(ControllerInterface):
+        def __init__(self):
+            self.injected = []
+
+        def inject_input(self, controller_input):
+            self.injected.append(controller_input)
+
+    Plain.__abstractmethods__ = frozenset()
+
+    def test_a_touch_is_an_input_with_a_point(self):
+        self.addCleanup(Controller.take_touch_point)
+        interface = self.Plain()
+        interface.inject_touch_input(ControllerInput.TOUCH_TAP, (3, 4))
+        self.assertEqual((interface.injected, Controller.take_touch_point()), ([ControllerInput.TOUCH_TAP], (3, 4)))
+
+    def test_what_an_interface_may_leave_out(self):
+        interface = self.Plain()
+        self.assertIsNone(interface.wake())
+        self.assertIsNone(interface.signal_wakeup_fd())
+        self.assertIsNone(ControllerInterface.inject_input(interface, ControllerInput.A))
+        with self.assertRaises(TypeError):
+            ControllerInterface()
+
+
+class Sdl2ControllerTest(unittest.TestCase):
+    """Sdl2ControllerInterface with SDL's own event queue."""
+    MENU_BUTTON, X_BUTTON = 5, 2
+
+    def setUp(self):
+        TestSupport.logger()
+        sdl2.SDL_Init(sdl2.SDL_INIT_EVENTS)
+        self.device = TestSupport.use_device(self, mock.Mock())
+        self.device.map_digital_input.side_effect = {self.MENU_BUTTON: ControllerInput.MENU, self.X_BUTTON: ControllerInput.X}.get
+        self.device.map_analog_input.side_effect = lambda axis, value: (axis, value) if value else None
+        patcher = mock.patch.object(sdl2_controller_interface.time, "sleep")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.pads = Sdl2ControllerInterface()
+
+    def push(self, kind, **fields):
+        event = sdl2.SDL_Event()
+        event.type = kind
+        for name, value in fields.items():
+            setattr(event.caxis if name in ("axis", "value") else event.cbutton, name, value)
+        sdl2.SDL_PushEvent(ctypes.byref(event))
+
+    def test_buttons_and_sticks(self):
+        self.push(sdl2.SDL_CONTROLLERBUTTONDOWN, button=self.X_BUTTON)
+        self.assertEqual(self.pads.get_input(10), ControllerInput.X)
+        self.push(sdl2.SDL_CONTROLLERAXISMOTION, axis=1, value=-20000)
+        self.assertEqual(self.pads.get_input(10), (1, -20000))
+        self.push(sdl2.SDL_CONTROLLERBUTTONUP, button=self.X_BUTTON)
+        self.assertIsNone(self.pads.get_input(10))
+        self.assertIsNone(self.pads.get_input(0))
+
+    def test_a_wake_ends_the_wait_without_an_input(self):
+        self.pads.wake()
+        started = time.monotonic()
+        self.assertIsNone(self.pads.get_input(20000))
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_clearing(self):
+        for button in (self.MENU_BUTTON, self.X_BUTTON):
+            self.push(sdl2.SDL_CONTROLLERBUTTONDOWN, button=button)
+        self.pads.clear_input_queue()
+        self.assertIsNone(self.pads.get_input(0))
+        self.push(sdl2.SDL_CONTROLLERBUTTONDOWN, button=self.X_BUTTON)
+        self.pads.get_input(10)
+        self.pads.clear_input()
+        self.assertIsNone(self.pads.last_input())
+
+    def test_the_last_event_can_be_put_back(self):
+        """Controller sets a Menu press aside to see whether another button follows, then asks if Menu is still held."""
+        self.push(sdl2.SDL_CONTROLLERBUTTONDOWN, button=self.MENU_BUTTON)
+        self.pads.get_input(10)
+        self.pads.cache_last_event()
+        self.assertIsNone(self.pads.get_input(1))
+        self.pads.restore_cached_event()
+        self.assertEqual(self.pads.last_input(), ControllerInput.MENU)
+        with mock.patch.object(sdl2, "SDL_GameControllerGetButton", side_effect=lambda pad, button: button == self.MENU_BUTTON):
+            self.assertTrue(self.pads.still_held_down())
+
+    def test_key_changes_are_printed_when_asked(self):
+        self.pads.print_key_state_changes()
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            for kind in (sdl2.SDL_CONTROLLERBUTTONDOWN, sdl2.SDL_CONTROLLERBUTTONUP):
+                self.push(kind, button=self.X_BUTTON)
+                self.push(kind, button=9)
+            self.push(sdl2.SDL_CONTROLLERAXISMOTION, axis=1, value=5)
+            self.push(sdl2.SDL_CONTROLLERAXISMOTION, axis=1, value=0)
+            for _ in range(6):
+                self.pads.get_input(10)
+        self.assertEqual(printed.getvalue().splitlines(),
+                         [f"KEY,{ControllerInput.X},PRESS", f"KEY,{ControllerInput.X},RELEASE", "ANALOG,(1, 5)"])
+
+    def test_pads_are_opened_when_found_and_closed(self):
+        with mock.patch.multiple(sdl2, SDL_NumJoysticks=lambda: 3, SDL_IsGameController=lambda index: index != 0,
+                                 SDL_GameControllerOpen=lambda index: None if index == 1 else "pad",
+                                 SDL_GameControllerName=lambda pad: b"Pad", SDL_GameControllerMapping=lambda pad: b"a:b0",
+                                 SDL_GameControllerClose=mock.DEFAULT, SDL_GameControllerGetAxis=lambda pad, axis: (pad, axis)) as fakes:
+            with self.assertLogs("pyui-tests", "INFO"):
+                self.push(sdl2.SDL_CONTROLLERDEVICEADDED)
+                self.assertIsNone(self.pads.get_input(10))
+            self.assertEqual((self.pads.controller, self.pads.index, self.pads.name, self.pads.mapping), ("pad", 2, "Pad", "a:b0"))
+            self.assertEqual([self.pads.get_left_analog_x(), self.pads.get_left_analog_y(), self.pads.get_right_analog_x(),
+                              self.pads.get_right_analog_y()], [("pad", 0), ("pad", 1), ("pad", 2), ("pad", 3)])
+            self.pads.close()
+            self.pads.close()
+            fakes["SDL_GameControllerClose"].assert_called_once_with("pad")
+            self.pads.re_init_controller()
+            self.assertEqual(self.pads.controller, "pad")
+            self.pads.controller = None
+        self.pads.force_refresh()
+
+
+class ControllerInputLoopTest(unittest.TestCase):
+    """Controller.get_input itself, with the buttons of a script."""
+
+    def setUp(self):
+        self.ui = HeadlessUi(self, cfw_config={"menuOptions": {"Button Settings": {
+            "homeAction": {"selected": "Game Switcher"}, "holdMenuAction": {"selected": "Game Switcher"},
+            "menuHoldTime": {"selected": "0.5"}}}})
+        self.scripted = self.ui.device.scripted
+        patcher = mock.patch("menus.games.recents_menu_gs.RecentsMenuGS.run_rom_selection")
+        self.switcher = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def hold_menu(self, seconds):
+        """Press Menu and keep it down for so long, by a clock that moves whenever it is read."""
+        clock = [100.0]
+
+        def now():
+            clock[0] += 0.01
+            return clock[0]
+        self.ui.press("menu")
+        self.scripted.still_held_down = lambda: not self.scripted.queue and clock[0] < 100 + seconds
+        with mock.patch.object(controller_module.time, "monotonic", now), mock.patch.object(Controller, "_try_start_screensaver", return_value=False):
+            Controller.get_input()
+
+    def test_a_long_menu_press_opens_the_switcher(self):
+        self.hold_menu(5)
+        self.switcher.assert_called_once()
+        self.assertFalse(Controller.gs_triggered)
+
+    def test_a_menu_press_let_go_too_soon_does_not(self):
+        self.hold_menu(0.5)
+        self.switcher.assert_not_called()
+
+    def test_the_switcher_may_be_off(self):
+        self.ui.config.set_game_switcher_enabled(False)
+        self.assertFalse(Controller.allow_pyui_game_switcher())
+        self.hold_menu(5)
+        self.switcher.assert_not_called()
+
+    def test_home_opens_the_switcher_if_that_is_its_action(self):
+        self.ui.press(ControllerInput.HOME, "a")
+        self.assertEqual(Controller.wait_for_input([ControllerInput.A]), ControllerInput.A)
+        self.switcher.assert_called_once()
+        with mock.patch.object(Controller, "gs_triggered", True):
+            Controller.home_button_pressed()
+        with mock.patch("utils.cfw_system_config.CfwSystemConfig.get_selected_value", return_value="Screenshot"):
+            Controller.home_button_pressed()
+            self.assertFalse(Controller.game_switcher_uses_hold_action())
+        self.switcher.assert_called_once()
+
+    def test_volume_keys_on_the_pad_never_reach_a_menu(self):
+        with mock.patch.object(self.ui.device, "special_input") as special:
+            self.ui.press(ControllerInput.VOLUME_UP, "a")
+            Controller.wait_for_input(list(ControllerInput))
+        special.assert_called_once_with(ControllerInput.VOLUME_UP, 0)
+        self.assertEqual(self.ui.unplayed, [])
+        self.assertEqual(Controller.last_controller_input, ControllerInput.A)
+
+    def test_a_waiting_redraw_is_run_on_the_ui_thread(self):
+        asked = mock.Mock()
+        Controller.render_required_callback = asked
+        self.ui.press("a")
+        Controller.get_input()
+        Controller.get_input()
+        asked.assert_called_once_with()
+
+    def test_any_button_ends_the_screensaver_and_does_nothing_else(self):
+        self.ui.press("b")
+        with mock.patch.multiple(Controller, _screensaver_active=True, _screensaver_ignore_input_until=0), \
+                mock.patch.object(controller_module.Shutdown.get_shutdown(), "checkpoint"), \
+                mock.patch("display.screensaver.ScreenSaver.render_if_needed") as drawn, \
+                mock.patch("display.screensaver.ScreenSaver.seconds_until_next_render", return_value=None), \
+                mock.patch("display.display.Display.restore_from_blank") as restored:
+            self.assertFalse(Controller.get_input())
+            self.assertFalse(Controller._screensaver_active)
+        drawn.assert_called_once()
+        restored.assert_called_once()
+        self.assertIsNone(Controller.last_input())
+
+    def test_the_press_that_started_the_screensaver_does_not_end_it(self):
+        self.ui.press("b", "a")
+        times = [10.0]
+
+        def later():
+            times[0] += 0.05
+            return times[0]
+        with mock.patch.multiple(Controller, _screensaver_active=True, _screensaver_ignore_input_until=10.06), \
+                mock.patch.object(controller_module.time, "monotonic", later), \
+                mock.patch("display.screensaver.ScreenSaver.render_if_needed"), \
+                mock.patch("display.screensaver.ScreenSaver.seconds_until_next_render", return_value=0), \
+                mock.patch("display.display.Display.restore_from_blank"):
+            Controller.get_input()
+        self.assertEqual(self.ui.unplayed, [])
+
+    def test_waiting_for_one_of_some_buttons(self):
+        self.ui.press("a", "up", "b", "x")
+        self.assertEqual(Controller.wait_for_input([ControllerInput.B, ControllerInput.X]), ControllerInput.B)
+        self.assertEqual(self.ui.unplayed, [ControllerInput.X])
+
+    def test_the_pads_are_opened_again_after_pairing(self):
+        Controller.init_controller()
+        Controller.new_bt_device_paired()
+        Controller.close()
+        self.assertEqual(self.scripted.calls[-3:], ["init", "re_init", "close"])
+
+    def test_button_watchers_are_kept_for_main(self):
+        with mock.patch.object(Controller, "additional_button_watchers", []):
+            Controller.add_button_watcher(len)
+            self.assertEqual(Controller.additional_button_watchers, [len])
+
+
+class HotkeyTest(unittest.TestCase):
+    """Menu held together with another button."""
+
+    def setUp(self):
+        self.ui = HeadlessUi(self)
+        self.device = self.ui.device
+        self.device.raise_lumination, self.device.lower_lumination = mock.Mock(), mock.Mock()
+
+    def check(self, *pressed, non_sdl=None):
+        """Whether these buttons after Menu made a combination."""
+        pressed = list(pressed)
+        Controller.set_last_input(ControllerInput.MENU)
+        Controller.non_sdl_input = non_sdl
+        now = [0.0]
+
+        def get_input(timeout, called_from_check_for_hotkey):
+            now[0] += 0.1
+            Controller.last_controller_input = pressed.pop(0) if pressed else None
+            Controller.get_input_called_again = False
+            return Controller.last_controller_input is not None
+
+        with mock.patch.object(Controller, "get_input", get_input), mock.patch.object(controller_module.time, "monotonic", lambda: now[0]):
+            combined = Controller.check_for_hotkey()
+        self.assertEqual((Controller.last_controller_input, Controller.non_sdl_input, Controller.is_check_for_hotkey),
+                         (ControllerInput.MENU, None, False))
+        return combined
+
+    def test_menu_alone(self):
+        self.assertFalse(self.check())
+
+    def test_menu_and_volume_set_the_backlight(self):
+        TestSupport.use_pyui_config(self, {"ignoreMenuCombinationPresses": False})
+        self.assertTrue(self.check(ControllerInput.VOLUME_UP))
+        self.assertTrue(self.check(non_sdl=ControllerInput.VOLUME_DOWN))
+        self.assertTrue(self.check(ControllerInput.L1))
+        self.assertEqual((self.device.raise_lumination.call_count, self.device.lower_lumination.call_count), (1, 1))
+
+    def test_a_cfw_may_keep_the_combinations_for_itself(self):
+        with mock.patch.object(controller_module.PyUiConfig, "ignore_menu_button_combination_presses", return_value=True):
+            self.assertTrue(self.check(ControllerInput.VOLUME_UP))
+            self.assertTrue(self.check(non_sdl=ControllerInput.VOLUME_UP))
+        self.device.raise_lumination.assert_not_called()
 
 
 if __name__ == "__main__":

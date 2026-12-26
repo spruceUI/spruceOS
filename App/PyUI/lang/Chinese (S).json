@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "显示屏保时调低背光（动态背景除外）",
     "screensaverBgImage": "背景图片",
     "screensaverBgImageDesc": "选择屏保背景图片",
+    "screensaverBlur": "背景模糊",
+    "screensaverBlurDesc": "模糊屏保背景图片（仅限静态图片）",
     "screensaverBgDefault": "默认",
     "screensaverBgBoxart": "随机封面",
     "screensaverBgBoxartDesc": "随机轮播卡中的封面",

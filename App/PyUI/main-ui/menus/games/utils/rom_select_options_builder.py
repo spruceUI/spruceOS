@@ -315,6 +315,37 @@ class RomSelectOptionsBuilder:
         
         return None
 
+    def get_boxart_path(self, rom_info: RomInfo):
+        """The image shown for a game, if it is box art and nothing else.
+
+        get_image_path falls back on the game itself (a PICO-8 cart is a .png)
+        and on the picture of its save state, which must outlive the box art.
+        """
+        image_path = self.get_image_path(rom_info)
+        if image_path is None:
+            return None
+
+        others = [rom_info.rom_file_path, Device.get_device().get_save_state_image(rom_info)]
+        if os.path.normpath(image_path) in [os.path.normpath(other) for other in others if other]:
+            return None
+        return image_path
+
+    def delete_boxart(self, rom_info: RomInfo) -> bool:
+        """Delete the image shown for a game if it is box art; False when there was none to delete."""
+        image_path = self.get_boxart_path(rom_info)
+        if image_path is None:
+            return False
+
+        try:
+            os.remove(image_path)
+        except OSError as e:
+            PyUiLogger.get_logger().error(f"Unable to delete {image_path}: {e}")
+            return False
+        finally:
+            CachedExists.invalidate_dir(os.path.dirname(image_path))
+            Display.clear_image_cache()
+        return True
+
     def _build_favorites_dict(self):
         favorites = Device.get_device().parse_favorites()
         favorite_paths = []

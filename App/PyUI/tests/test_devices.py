@@ -709,5 +709,57 @@ class DesktopCaptureTest(unittest.TestCase):
         self.assertEqual(path.read_bytes()[:4], b"\x89PNG")
 
 
+class KeyWatcherPollTest(unittest.TestCase):
+    """What the volume and power key thread passes on to Controller."""
+
+    def passed_on(self, *events):
+        """The (button, down) pairs passed on for these (time, key code, is down) events."""
+        class Enough(Exception):
+            pass
+
+        events, now, passed = list(events), [0.0], []
+
+        def read():
+            if not events:
+                raise Enough()
+            now[0], code, down = events.pop(0)
+            return code, down
+
+        watcher = object.__new__(KeyWatcher)
+        watcher.fd, watcher.read_keyboard_input = 5, read
+        TestSupport.use_device(self, SimpleNamespace(map_key=lambda code: {115: "VOLUME_UP", 116: "POWER"}.get(code)))
+        with mock.patch.object(key_watcher.time, "time", lambda: now[0]), self.assertRaises(Enough), \
+                mock.patch("controller.controller.Controller.non_sdl_input_event", lambda button, down: passed.append((button, down))):
+            watcher.poll_keyboard()
+        return passed
+
+    def test_presses_and_releases(self):
+        self.assertEqual(self.passed_on((1, 116, True), (1.5, None, None), (2, 116, False)), [("POWER", True), ("POWER", False)])
+
+    def test_repeats_are_limited_to_ten_a_second(self):
+        presses = [(1 + step / 100, 115, True) for step in range(50)]
+        self.assertLessEqual(len(self.passed_on(*presses)), 5)
+
+    def test_a_quick_tap_is_let_go_again(self):
+        # Controller acts on a short press of the power key when it is let go. A release that is
+        # dropped also makes the next tap look like a press held since this one.
+        self.assertEqual(self.passed_on((1, 116, True), (1.08, 116, False)), [("POWER", True), ("POWER", False)])
+
+    def test_a_release_with_no_press_is_not_passed_on(self):
+        # The press was before PyUI started. Controller has no time to count its length from.
+        self.assertEqual(self.passed_on((1, 116, False), (2, 116, True), (3, 116, False)), [("POWER", True), ("POWER", False)])
+
+
+class MuosPollerTest(unittest.TestCase):
+    def test_it_checks_every_second(self):
+        from devices.muos import anbernic_poller
+        poller = anbernic_poller.AnbernicPoller(mock.Mock())
+        self.assertIsNone(poller.headphone_status)
+        poller.check_audio, poller.check_lid = mock.Mock(), mock.Mock()
+        with mock.patch.object(anbernic_poller.time, "sleep", side_effect=[None, KeyboardInterrupt()]) as sleep, self.assertRaises(KeyboardInterrupt):
+            poller.continuously_monitor()
+        self.assertEqual((poller.check_audio.call_count, poller.check_lid.call_count, sleep.call_args[0]), (2, 2, (1,)))
+
+
 if __name__ == "__main__":
     unittest.main()

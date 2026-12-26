@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "स्क्रीनसेवर दिखने पर बैकलाइट कम करें (एनिमेटेड बैकग्राउंड में लागू नहीं)",
     "screensaverBgImage": "बैकग्राउंड इमेज",
     "screensaverBgImageDesc": "स्क्रीनसेवर की बैकग्राउंड इमेज चुनें",
+    "screensaverBlur": "बैकग्राउंड ब्लर",
+    "screensaverBlurDesc": "स्क्रीनसेवर की बैकग्राउंड इमेज को धुंधला करें (केवल स्थिर इमेज)",
     "screensaverBgDefault": "डिफ़ॉल्ट",
     "screensaverBgBoxart": "रैंडम बॉक्सआर्ट",
     "screensaverBgBoxartDesc": "कार्ड पर मौजूद बॉक्सआर्ट रैंडम क्रम में दिखाएँ",

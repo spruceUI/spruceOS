@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Χαμήλωμα του οπίσθιου φωτισμού όσο εμφανίζεται η προφύλαξη οθόνης (παραλείπεται για κινούμενα φόντα)",
     "screensaverBgImage": "Εικόνα φόντου",
     "screensaverBgImageDesc": "Επιλέξτε εικόνα φόντου για την προφύλαξη οθόνης",
+    "screensaverBlur": "Θόλωμα φόντου",
+    "screensaverBlurDesc": "Θόλωμα της εικόνας φόντου της προφύλαξης οθόνης (μόνο στατικές εικόνες)",
     "screensaverBgDefault": "Προεπιλογή",
     "screensaverBgBoxart": "Τυχαίο εξώφυλλο",
     "screensaverBgBoxartDesc": "Τυχαία εναλλαγή των εξωφύλλων της κάρτας",

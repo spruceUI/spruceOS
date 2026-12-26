@@ -201,10 +201,8 @@ class AnbernicXXCommon(DeviceCommon):
                     self.sleep()
                 else:
                     self.prompt_power_down()
-            elif(ControllerInput.VOLUME_UP == controller_input):
-                self.volume_up(5)
-            elif(ControllerInput.VOLUME_DOWN == controller_input):
-                self.volume_up(-5)
+            # The volume keys are left to the system, which reads them too. volume_up() and
+            # volume_down() send it the same keys: PyUI would hear those and never stop.
 
     def is_wifi_enabled(self):
         return self.system_config.is_wifi_enabled()

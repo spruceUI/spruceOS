@@ -499,6 +499,8 @@
     "screensaverDimBacklightDesc": "Ekran qoruyucusu göstərilərkən arxa işığı azalt (animasiyalı fonlarda tətbiq olunmur)",
     "screensaverBgImage": "Fon şəkli",
     "screensaverBgImageDesc": "Ekran qoruyucusu üçün fon şəkli seçin",
+    "screensaverBlur": "Fon bulanıqlığı",
+    "screensaverBlurDesc": "Ekran qoruyucusunun fon şəklini bulanıqlaşdırır (yalnız hərəkətsiz şəkillər)",
     "screensaverBgDefault": "Standart",
     "screensaverBgBoxart": "Təsadüfi üz qabığı",
     "screensaverBgBoxartDesc": "Kartdakı üz qabıqlarını təsadüfi sıra ilə göstər",

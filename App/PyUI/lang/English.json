@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Turn the backlight down while the screensaver is showing (skipped for animated backgrounds)",
     "screensaverBgImage": "Background image",
     "screensaverBgImageDesc": "Choose a screensaver background image",
+    "screensaverBlur": "Background blur",
+    "screensaverBlurDesc": "Blur the screensaver background image (still images only)",
     "screensaverBgDefault": "Default",
     "screensaverBgBoxart": "Random boxart",
     "screensaverBgBoxartDesc": "Cycle randomly through box art on the card",

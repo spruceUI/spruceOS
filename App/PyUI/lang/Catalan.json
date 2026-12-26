@@ -623,6 +623,8 @@
     "screensaverDimBacklightDesc": "Abaixa la retroil·luminació mentre es mostra l'estalvi de pantalla (no s'aplica amb fons animats)",
     "screensaverBgImage": "Imatge de fons",
     "screensaverBgImageDesc": "Tria una imatge de fons per a l'estalvi de pantalla",
+    "screensaverBlur": "Desenfocament del fons",
+    "screensaverBlurDesc": "Desenfoca la imatge de fons de l'estalvi de pantalla (només imatges fixes)",
     "screensaverBgDefault": "Per defecte",
     "screensaverBgBoxart": "Caràtula aleatòria",
     "screensaverBgBoxartDesc": "Mostra aleatòriament les caràtules de la targeta",

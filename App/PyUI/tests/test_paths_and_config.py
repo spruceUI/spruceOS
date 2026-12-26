@@ -1,8 +1,10 @@
 """Where PyUI finds the CFW's commands and files, and the ROM, emulator and app folders."""
 import contextlib
+import inspect
 import io
 import json
 import os
+import re
 import sys
 import unittest
 from types import SimpleNamespace
@@ -13,7 +15,10 @@ from tests.support import TestSupport
 TestSupport.use_pyui_config(unittest.TestCase())
 
 import mainui
+from apps.miyoo.miyoo_app_config import MiyooAppConfig
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
+from apps.muos.muos_app_config import MuosAppConfig
+from apps.pyui_app import PyUiAppConfig
 from controller.controller_inputs import ControllerInput
 from devices.miyoo.device_user_config import DeviceUserConfig
 from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
@@ -392,6 +397,57 @@ class PyUiConfigTest(unittest.TestCase):
         TestSupport.use_pyui_config(self, {"realtimeMessagePort": 1234})
         self.assertEqual(PyUiConfig.get_realtime_message_port(), 1234)
 
+
+class PyUiConfigGettersTest(unittest.TestCase):
+    def test_every_getter_reads_its_key(self):
+        TestSupport.use_pyui_config(self, {})
+        getters = re.findall(r'def (\w+)\(cls\):\n(?:\s+"""[^"]*"""\n)?\s+return cls\.(?:_data\.)?get\("(\w+)", ?([^\n]*)\)\n', inspect.getsource(PyUiConfig))
+        self.assertGreater(len(getters), 35)
+        for name, key, _ in getters:
+            with self.subTest(name=name), mock.patch.object(PyUiConfig, "_data", {key: "value"}):
+                self.assertEqual(getattr(PyUiConfig, name)(), "value")
+                PyUiConfig._data.clear()
+                getattr(PyUiConfig, name)()
+
+    def test_it_is_a_mapping(self):
+        config = PyUiConfig()
+        with mock.patch.object(PyUiConfig, "_data", {}):
+            config["a"] = 1
+            PyUiConfig.set("b", 2)
+            self.assertEqual((config["a"], config["c"], "b" in config, "c" in config), (1, None, True, False))
+            copy = PyUiConfig.to_dict()
+            PyUiConfig.clear()
+            self.assertEqual((copy, PyUiConfig.to_dict()), ({"a": 1, "b": 2}, {}))
+
+
+class AppConfigTest(unittest.TestCase):
+    def test_a_stock_app(self):
+        folder = TestSupport.temp_dir(self)
+        path = TestSupport.write_json(folder / "config.json", {
+            "label": "Tool", "icontop": "top.png", "icon": "icon.png", "launch": "launch.sh", "description": "About", "hide": True,
+            "devices": ["X"], "hideInSimpleMode": True, "pyuiEntry": "tool:main", "launchInPyUI": True})
+        app = MiyooAppConfig(str(path))
+        self.assertEqual([app.get_label(), app.get_icontop(), app.get_icon(), app.get_description(), app.is_hidden(), app.get_devices(),
+                          app.get_hide_in_simple_mode(), app.get_pyui_entry(), app.get_launch_in_pyui(), app.get_folder()],
+                         ["Tool", "top.png", "icon.png", "About", True, ["X"], True, "tool:main", True, str(folder)])
+        self.assertEqual(app.get_launch(), os.path.join(str(folder), "launch.sh"))
+        with self.assertRaises(FileNotFoundError):
+            MiyooAppConfig(str(folder / "gone.json"))
+
+    def test_a_muos_app(self):
+        folder = TestSupport.temp_dir(self) / "Tool"
+        with self.assertLogs("pyui-tests", "WARNING"):  # nothing to read
+            app = MuosAppConfig(str(folder), "/glyphs")
+        self.assertEqual((app.get_label(), app.get_launch(), app.get_folder(), app.get_description()),
+                         ("Tool", os.path.join(str(folder), "mux_launch.sh"), str(folder), ""))
+        self.assertEqual((app.get_icontop(), app._get_icon_from_name(), app.is_hidden(), app.get_devices(), app.get_hide_in_simple_mode(),
+                          app.get_pyui_entry(), app.get_launch_in_pyui()), (None, None, False, [], False, None, False))
+
+    def test_an_app_of_pyuis_own(self):
+        app = PyUiAppConfig("Tracker")
+        self.assertEqual((app.get_label(), app.get_launch(), app.is_hidden(), app.get_devices(), app.get_icon(), app.get_icontop(),
+                          app.get_folder(), app.get_description(), app.get_hide_in_simple_mode()),
+                         ("Tracker", "Tracker", False, [], None, None, None, None, None))
 
 if __name__ == "__main__":
     unittest.main()

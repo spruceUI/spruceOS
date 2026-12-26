@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Himmennä taustavaloa näytönsäästäjän ollessa näkyvissä (ohitetaan animoiduilla taustoilla)",
     "screensaverBgImage": "Taustakuva",
     "screensaverBgImageDesc": "Valitse näytönsäästäjän taustakuva",
+    "screensaverBlur": "Taustan sumennus",
+    "screensaverBlurDesc": "Sumenna näytönsäästäjän taustakuva (vain liikkumattomat kuvat)",
     "screensaverBgDefault": "Oletus",
     "screensaverBgBoxart": "Satunnainen kansikuva",
     "screensaverBgBoxartDesc": "Kierrätä satunnaisesti kortin kansikuvia",

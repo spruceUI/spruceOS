@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Hintergrundbeleuchtung dimmen, solange der Bildschirmschoner läuft (nicht bei animierten Hintergründen)",
     "screensaverBgImage": "Hintergrundbild",
     "screensaverBgImageDesc": "Hintergrundbild für den Bildschirmschoner wählen",
+    "screensaverBlur": "Hintergrundunschärfe",
+    "screensaverBlurDesc": "Hintergrundbild des Bildschirmschoners weichzeichnen (nur Standbilder)",
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Zufällige Boxart",
     "screensaverBgBoxartDesc": "Zufällige Boxart von der Karte durchwechseln",

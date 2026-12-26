@@ -166,11 +166,9 @@ class GameConfigMenu:
     
     def perform_boxart_deletion(self):
         PyUiLogger.get_logger().info(f"Deleting boxart for {self.game.rom_file_path}")
-        img_path = RomSelectOptions.get_builder().get_image_path(self.game)
-        while(img_path is not None):
-            os.remove(img_path)
-            img_path = RomSelectOptions.get_builder().get_image_path(self.game)
-            Display.clear_image_cache()
+        # A game may have art in more than one place
+        while(RomSelectOptions.get_builder().delete_boxart(self.game)):
+            pass
 
     def delete_boxart(self, input_value):
         if(ControllerInput.A == input_value):

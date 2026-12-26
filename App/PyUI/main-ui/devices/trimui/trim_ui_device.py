@@ -52,8 +52,7 @@ class TrimUIDevice(DeviceCommon):
         # need an explicit nudge so the WiFi menu/top bar icon catch up
         # immediately instead of waiting on their own throttle window.
         if(old_wifi_enabled != self.system_config.is_wifi_enabled()):
-            self.get_wifi_status.force_refresh()
-            self.get_ip_addr_text.force_refresh()
+            self.note_wifi_change()
 
     def clear_framebuffer(self):
         pass

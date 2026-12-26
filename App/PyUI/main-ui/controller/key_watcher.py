@@ -64,10 +64,19 @@ class KeyWatcher:
         if self.fd is None:
             return
         last_recorded_time = 0
+        pressed = set()
         while(True):
             code, is_key_down = self.read_keyboard_input()
             if(code is not None):
-               if(time.time() - last_recorded_time > 0.1):
+               # Only repeats are limited. A dropped release would make a quick tap do nothing,
+               # and the next tap look like a press held since this one.
+               is_repeat = is_key_down and code in pressed
+               is_stray_release = not is_key_down and code not in pressed
+               if(is_key_down):
+                   pressed.add(code)
+               else:
+                   pressed.discard(code)
+               if(not is_stray_release and (not is_repeat or time.time() - last_recorded_time > 0.1)):
                     from controller.controller import Controller
                     controller_input = Device.get_device().map_key(code)
                     Controller.non_sdl_input_event(controller_input, is_key_down)

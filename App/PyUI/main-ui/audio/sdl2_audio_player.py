@@ -134,6 +134,7 @@ class Sdl2AudioPlayer:
             )
             if result.returncode != 0:
                 PyUiLogger.get_logger().warning(f"FFmpeg failed converting {src}")
+                safe_path.unlink(missing_ok=True)
                 return None
 
             if not safe_path.exists() or safe_path.stat().st_size == 0:
@@ -148,6 +149,11 @@ class Sdl2AudioPlayer:
 
         except Exception as e:
             PyUiLogger.get_logger().warning(f"MP3 conversion exception for {src}: {e}")
+            # What ffmpeg wrote by a timeout would pass for the whole song the next time
+            try:
+                safe_path.unlink(missing_ok=True)
+            except OSError:
+                pass
             return None           
          
     @staticmethod

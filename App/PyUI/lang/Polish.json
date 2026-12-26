@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Zmniejsza podświetlenie, gdy widoczny jest wygaszacz (pomijane przy animowanych tłach)",
     "screensaverBgImage": "Obraz tła",
     "screensaverBgImageDesc": "Wybierz obraz tła wygaszacza",
+    "screensaverBlur": "Rozmycie tła",
+    "screensaverBlurDesc": "Rozmywa obraz tła wygaszacza (tylko obrazy nieruchome)",
     "screensaverBgDefault": "Domyślny",
     "screensaverBgBoxart": "Losowe okładki",
     "screensaverBgBoxartDesc": "Losowo wyświetlaj okładki z karty",

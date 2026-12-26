@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "スクリーンセーバー表示中はバックライトを暗くします (アニメーション背景では無効)",
     "screensaverBgImage": "背景画像",
     "screensaverBgImageDesc": "スクリーンセーバーの背景画像を選択",
+    "screensaverBlur": "背景のぼかし",
+    "screensaverBlurDesc": "スクリーンセーバーの背景画像をぼかす（静止画のみ）",
     "screensaverBgDefault": "デフォルト",
     "screensaverBgBoxart": "ランダムボックスアート",
     "screensaverBgBoxartDesc": "カード内のボックスアートをランダムに切り替えます",

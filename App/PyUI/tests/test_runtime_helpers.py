@@ -1,26 +1,33 @@
 """Idle shutdown, the power-off and audio-reopen signals, in-process and hosted apps, the SDL
 backend, the progress renderer, the ROM options builder and the ROM list's sort keys."""
 import os
+import shutil
+import socket
 import sys
 import threading
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import sdl2
 
 from tests.support import TestSupport
+from tests.ui_support import HeadlessUi
 
 TestSupport.use_pyui_config(unittest.TestCase())
 
 from apps import native_app
 from apps.script_app import ScriptApp
 from display import sdl_backend
+from display.display import Display
 from menus.games.utils import roms_list_manager, rom_select_options_builder
 from menus.games.utils.roms_list_manager import RomsListEntry
-from utils import audio_reopen_signal, consts, idle_shutdown, progress_renderer, shutdown
+from themes.theme import Theme
+from utils import audio_reopen_signal, consts, idle_shutdown, progress_renderer, realtime_message_network_listener, shutdown
 from utils.progress_renderer import Progress, ProgressReading, ProgressRenderer
+from utils.button_listener import ButtonListener
 
 
 class IdleShutdownTest(unittest.TestCase):
@@ -122,6 +129,12 @@ class ShutdownTest(unittest.TestCase):
         function(23, None)
         self.assertTrue(self.shutdown._requested)
 
+    def test_a_system_without_the_signal(self):
+        """The desktop version on Windows."""
+        with mock.patch.object(shutdown, "signal", SimpleNamespace(signal=mock.Mock())) as signals:
+            self.shutdown.listen()
+        signals.signal.assert_not_called()
+
     def test_arm_sets_the_wakeup_fd(self):
         self.shown = []
         with mock.patch("utils.shutdown.signal.set_wakeup_fd") as set_fd:
@@ -158,6 +171,12 @@ class AudioReopenSignalTest(unittest.TestCase):
         while not reopened and time.monotonic() < deadline:
             time.sleep(0.01)
         self.assertEqual(reopened, ["AudioReopen"])
+
+    def test_a_system_without_the_signal(self):
+        """The desktop version on Windows."""
+        with mock.patch.object(audio_reopen_signal, "signal", SimpleNamespace(signal=mock.Mock())) as signals:
+            self.signal.listen(lambda: None)
+        signals.signal.assert_not_called()
 
     def test_a_failing_reopen_is_logged_and_the_thread_keeps_serving(self):
         calls = []
@@ -457,6 +476,243 @@ class ConstsTest(unittest.TestCase):
         self.assertEqual((consts.Consts.COLLECTIONS, consts.Consts.FAVORITES, consts.Consts.GAME_SELECT, consts.Consts.RECENTS, consts.Consts.GAME_SWITCHER),
                          ("Collections", "Favorites", "GameSelect", "Recents", "GameSwitcher"))
 
+
+class LoadingScreenTest(unittest.TestCase):
+    """Loading screens drawn with a theme's own art, or as a bar."""
+
+    def start(self, loading=None, art=("app_loading_bg", *(f"app_loading_{n:02d}" for n in range(1, 6))), mode=None):
+        theme = {} if loading is None else {"loadingScreens": loading}
+        if mode is not None:
+            theme["themedLoadingScreens"] = mode
+        self.ui = HeadlessUi(self, theme=theme)
+        self.skin = self.ui.theme_dir / "skin"
+        for shipped in self.skin.glob("app_loading*"):
+            shipped.rename(shipped.with_suffix(".hidden"))
+            self.addCleanup(shipped.with_suffix(".hidden").rename, shipped)
+        for name in art:
+            shutil.copy(self.skin / "icon-folder.png", self.skin / f"{name}.png")
+            self.addCleanup((self.skin / f"{name}.png").unlink)
+        self.renderer = ProgressRenderer()
+        return self.renderer
+
+    def draw(self, **reading):
+        self.renderer.render_progress(ProgressReading("Working", **reading))
+        return [name for name in self.ui.images() if name.startswith(("app_loading", "spin"))]
+
+    def test_each_part_of_the_way_has_its_frame(self):
+        self.start(loading={})
+        for percent, frame in ((0, 1), (24, 1), (25, 2), (50, 3), (89, 4), (90, 5), (100, 5)):
+            self.assertEqual(self.draw(percent=percent), ["app_loading_bg.png", f"app_loading_{frame:02d}.png"])
+        self.assertLessEqual({"Working", "100%"}, set(self.ui.texts()))
+        self.assertEqual(self.draw(), ["app_loading_bg.png"])
+        self.assertNotIn("%", "".join(self.ui.texts()))
+
+    def test_lines_below(self):
+        self.start(loading={})
+        self.draw(percent=5, bottom_text="Below")
+        self.assertIn("Below", self.ui.texts())
+        self.draw(percent=5, show_percent=False, bottom_lines=("One", "", "Two"))
+        self.assertLessEqual({"One", "Two"}, set(self.ui.texts()))
+        self.assertNotIn("5%", self.ui.texts())
+
+    def test_the_themes_percent(self):
+        self.start(loading={"percent": {"x": 0.1, "y": 0.2, "color": "#FF0000", "fontSize": 0.1}})
+        with mock.patch.object(Display, "render_text_using_font", return_value=(0, 0)) as text:
+            self.draw(percent=5)
+        self.assertIn(("5%", 64, 96, (255, 0, 0)), [call.args[1:5] for call in text.call_args_list])
+        self.assertIs(self.renderer._custom_percent_font(48), self.renderer._custom_percent_font(48))
+        with mock.patch.object(Theme, "get_font", return_value="gone.ttf"):
+            self.assertIsNone(self.renderer._custom_percent_font(48))
+        with mock.patch.object(Theme, "get_font", side_effect=OSError):
+            self.assertIsNone(self.renderer._custom_percent_font(48))
+        Theme._data["loadingScreens"]["percent"] = {"x": "wide", "fontSize": "big"}
+        self.draw(percent=5)
+        self.assertIn("5%", self.ui.texts())
+
+    def test_when_the_art_is_used(self):
+        self.start()
+        self.assertEqual(self.draw(percent=5), [])
+        self.assertIn("5%", self.ui.texts())
+        Theme._data["themedLoadingScreens"] = "Always"
+        self.assertTrue(self.draw(percent=5))
+        for loading, themed in (({"useThemedArt": False}, False), ({"screens": {"optimizeArt": {"useThemedArt": False}}}, False),
+                                ({"loadingPrefix": "gone"}, False), ({"loadingPrefix": ""}, False), ({}, True)):
+            Theme._data["loadingScreens"] = loading
+            self.assertEqual(bool(self.draw(percent=5, loading_screen="optimizeArt")), themed, loading)
+        Theme._data["themedLoadingScreens"] = "Off"
+        self.assertEqual(self.draw(percent=5), [])
+        Theme._data["themedLoadingScreens"] = "nonsense"
+        self.assertEqual(self.renderer.loading_mode(), progress_renderer.LoadingScreensMode.THEME_DEFAULT)
+
+    def test_a_run_asks_once_whether_there_is_art(self):
+        self.start(loading={})
+        self.assertTrue(self.renderer.begin_progress_run("optimizeArt"))
+        Theme._data["themedLoadingScreens"] = "Off"
+        self.assertTrue(self.renderer.is_themed_loading_screen("optimizeArt"))
+        self.assertFalse(self.renderer.begin_progress_run("optimizeArt"))
+
+    def test_too_few_frames_are_no_art(self):
+        self.start(loading={}, art=("app_loading_bg", "app_loading_01", "app_loading_02"))
+        self.assertEqual(self.draw(percent=5), [])
+
+    def test_art_by_another_name(self):
+        self.start(loading={}, art=("spin_merged", *(f"spin_{n:02d}" for n in range(1, 6)), "other_bg"))
+        self.assertEqual(self.renderer.detect_loading_prefix(), "spin")
+        self.assertEqual(self.draw(percent=5), ["spin_01.png"])
+        self.assertEqual(self.draw(), ["spin_merged.png"])
+        self.assertIsNone(self.renderer.detect_loading_prefix(theme_path="gone"))
+        self.assertIsNone(self.renderer.detect_loading_prefix(theme_path=str(self.ui.root)))
+        self.assertIsNone(self.renderer.detect_loading_prefix(theme_obj=object()))
+
+    def test_scanning(self):
+        renderer = self.start(loading={})
+        self.assertEqual(len(renderer.scan_loading_art("app_loading")["frames"]), 5)
+        for prefix, options in ((None, {}), ("app_loading", {"theme_path": "gone"}), ("app_loading", {"theme_path": str(self.ui.root)}),
+                                ("app_loading", {"theme_obj": object()})):
+            self.assertFalse(renderer.art_is_usable(renderer.scan_loading_art(prefix, **options)))
+        self.assertFalse(renderer.art_is_usable(None))
+        self.assertFalse(renderer.has_complete_frame_set({}, None))
+
+    def test_the_skin_folder(self):
+        root = TestSupport.temp_dir(self)
+        renderer = ProgressRenderer()
+        self.assertIsNone(renderer._skin_folder(str(root), 640, 480))
+        for name in ("skin", "skin_640_480", "skin_640x480", "chosen"):
+            (root / name).mkdir()
+            chooser = mock.Mock(_get_asset_folder=mock.Mock(return_value="chosen"))
+            self.assertEqual(os.path.basename(renderer._skin_folder(str(root), 640, 480, chooser if name == "chosen" else None)), name)
+        broken = mock.Mock(_get_asset_folder=mock.Mock(side_effect=OSError))
+        self.assertEqual(os.path.basename(renderer._skin_folder(str(root), 640, 480, broken)), "skin_640x480")
+
+    def test_choosing_a_frame(self):
+        renderer = ProgressRenderer()
+        frames = ["b", "a", "c"]
+        for percent, expected in ((-5, "a"), (30, "b"), (500, "c"), (None, None), ("x", None), (float("nan"), None)):
+            self.assertEqual(renderer.choose_frame({"frames": frames}, percent), expected)
+        self.assertIsNone(renderer.choose_frame({"frames": ["a"]}, 5))
+        self.assertIsNone(renderer.choose_frame({"frames": None}, 5))
+        self.assertEqual([renderer.frame_thresholds(n) for n in (None, 1, 2, 9)], [(), (), (0, 25), (0, 25, 50, 75, 90)])
+
+    def test_options_of_one_screen_win(self):
+        resolve = ProgressRenderer().resolve_loading_options
+        loading = {"loadingPrefix": "spin", "percent": {"x": 0.1, "y": 0.2}, "screens": {"a": {"loadingPrefix": "turn", "percent": {"y": 0.9}}, "b": 1}}
+        for screen, prefix, y in ((None, "spin", 0.2), ("a", "turn", 0.9), ("b", "spin", 0.2)):
+            options = resolve(loading, screen)
+            self.assertEqual((options["loadingPrefix"], options["percent"], options["prefixDeclared"]), (prefix, {"x": 0.1, "y": y}, True))
+        self.assertEqual(resolve(None), {"loadingPrefix": "app_loading", "useThemedArt": True, "percent": {"x": 0.5, "y": 0.62}, "prefixDeclared": False})
+        self.assertEqual([ProgressRenderer().read_loading_config(data) for data in ({"loadingScreens": {"a": 1}}, {"loadingScreens": 1}, 5)],
+                         [{"a": 1}, {}, {}])
+        self.assertEqual([ProgressRenderer().theme_declares_loading(d) for d in ({"loadingScreens": {}}, {}, None)], [True, False, False])
+
+    def test_the_bar(self):
+        self.start(loading=None)
+        for percent, lit in ((None, 0), (50, 5), (100, 10)):
+            self.renderer.render_legacy_progress(ProgressReading("Working", percent=percent, bottom_text="Below"))
+            fill = self.renderer.bar_colors()[0]
+            boxes = self.ui.draws("box")
+            self.assertAlmostEqual(len([box for box in boxes if fill in box]) / len(boxes), lit / 10, delta=0.1)
+            self.assertLessEqual({"Working", "Below", f"{percent or 0}%"}, set(self.ui.texts()))
+
+    def test_colours(self):
+        renderer = self.start()
+        self.assertEqual(renderer.dim_track((100, 200, 0)), (35, 70, 0))
+        self.assertEqual(renderer.normalize_color([1, 2, 3]), (1, 2, 3))
+        for bad in ((1, 2), (1, 2, 300)):
+            with self.assertRaises(ValueError):
+                renderer.normalize_color(bad)
+        self.assertEqual(renderer._percent_color((1, 2, 3)), (1, 2, 3))
+        self.assertEqual(renderer._percent_color((1, 2)), (255, 255, 255))
+        self.assertEqual(renderer._percent_color(None), renderer.screen_text_color())
+        with mock.patch.object(Theme, "text_color", side_effect=KeyError):
+            self.assertEqual(renderer.bar_colors(), ((255, 255, 255), (128, 128, 128)))
+            self.assertEqual(renderer._percent_color(None), (255, 255, 255))
+
+
+class RealtimeListenerTest(unittest.TestCase):
+    """The socket scripts send messages to. Linux keeps it in the abstract namespace; here it is a stand-in."""
+
+    def setUp(self):
+        self.ui = HeadlessUi(self)
+        self.listener = realtime_message_network_listener.RealtimeMessageNetworkListener(50980, hosted=True)
+        patcher = mock.patch.object(self.listener, "_write_to_file")
+        self.written = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def serve(self, *connections):
+        """Run it with these clients, then nobody until EXIT_APP or stop."""
+        server = mock.Mock()
+        waiting = list(connections)
+
+        def accept():
+            if waiting:
+                return waiting.pop(0), ""
+            for thread in self.listener.threads:
+                thread.join(5)
+            if self.listener.message_queue.empty():
+                self.listener.stop_event.set()
+            raise socket.timeout()
+        server.accept.side_effect = accept
+        with mock.patch.object(realtime_message_network_listener.socket, "AF_UNIX", 1, create=True), \
+                mock.patch.object(realtime_message_network_listener.socket, "socket", return_value=server):
+            self.listener.start()
+        return server
+
+    def client(self, *chunks):
+        connection = mock.MagicMock()
+        connection.recv.side_effect = [*chunks, b""]
+        return connection
+
+    def test_messages_are_shown(self):
+        server = self.serve(self.client(b'{"cmd": "MESSAGE", "args"', b': ["Hello", "you"]}\n{"cmd":"EXIT_APP"}\n'))
+        self.assertIn("Hello you", self.ui.seen_texts())
+        server.bind.assert_called_once_with("\0" "50980")
+        server.close.assert_called_once_with()
+        self.written.assert_called_once_with("Listening on port 50980")
+
+    def test_a_client_that_fails(self):
+        connection = self.client()
+        connection.recv.side_effect = OSError("gone")
+        with self.assertLogs("pyui-tests", "ERROR"):
+            self.serve(connection)
+
+    def test_stopping(self):
+        self.listener.server_socket = mock.Mock(**{"close.side_effect": OSError})
+        self.listener.stop()
+        self.assertTrue(self.listener.stop_event.is_set())
+        self.listener.hosted = False
+        with mock.patch.object(Display, "deinit_display") as deinit, self.assertRaises(SystemExit):
+            self.listener.stop()
+        deinit.assert_called_once_with()
+
+    def test_it_ends_when_the_script_does(self):
+        self.listener.server_socket = mock.Mock(**{"accept.side_effect": socket.timeout})
+        self.listener.start(until=mock.Mock(side_effect=[False, True]))
+        self.listener.stop_event.clear()
+        self.listener.server_socket.accept.side_effect = KeyboardInterrupt
+        self.listener.start()
+
+    def test_the_bar_is_the_renderers(self):
+        with mock.patch.object(ProgressRenderer, "render_percentage_bar") as bar:
+            self.listener._render_percentage_bar(5)
+        bar.assert_called_once_with(5)
+
+    def test_what_it_listens_on_is_written_down(self):
+        folder = TestSupport.temp_dir(self)
+        listener = realtime_message_network_listener.RealtimeMessageNetworkListener(1)
+        with mock.patch.object(realtime_message_network_listener, "__file__", str(folder / "a" / "b" / "c.py")):
+            listener._write_to_file("text")
+            self.assertEqual((folder / "realtime_message_network_listener.txt").read_text(), "text")
+        with mock.patch.object(Path, "open", side_effect=OSError), self.assertLogs("pyui-tests", "ERROR"):
+            listener._write_to_file("text")
+
+
+class ButtonListenerTest(unittest.TestCase):
+    def test_buttons_are_printed_until_it_is_ended(self):
+        controller = mock.Mock(**{"get_input.side_effect": [None, KeyboardInterrupt]})
+        TestSupport.use_device(self, mock.Mock(**{"get_controller_interface.return_value": controller}))
+        with self.assertRaises(KeyboardInterrupt):
+            ButtonListener().start()
+        controller.print_key_state_changes.assert_called_once_with()
 
 if __name__ == "__main__":
     unittest.main()

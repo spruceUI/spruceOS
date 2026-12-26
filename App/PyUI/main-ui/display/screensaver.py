@@ -177,7 +177,7 @@ class ScreenSaver:
     @classmethod
     def _render_static_background(cls, bg_image, screen_w, screen_h, Display, bg_color, blur):
         # The decoded surface is kept between renders: loading it costs a read and
-        # a decode, and _apply_blur is a per-pixel loop in Python. The widgets
+        # a decode, and blurring several passes over the image. The widgets
         # redraw once a minute and neither should be paid again each time.
         # A surface rather than a texture, so it survives Display.reinitialize()
         # tearing the renderer down -- same as the box art and gif frames.
@@ -188,12 +188,11 @@ class ScreenSaver:
 
             surface = Display.image_load(bg_image)
             if surface:
-                # Crop before blurring: the blur visits every pixel in Python, so it should only see what can be drawn
+                # Crop before blurring: only blur what can be drawn
                 surface = Display.crop_surface_to_max_texture_size(surface, bg_image)
             if surface:
-                # Blur first: it reads the pixels itself and only understands 24
-                # and 32 bit surfaces, so it has to see the format IMG_Load gave
-                # us rather than whatever the renderer wants.
+                # Blur first, while the image still has all its colours: the
+                # renderer's format may be a 16 bit one.
                 if blur > 0:
                     surface = cls._apply_blur(surface, blur)
                 surface = Display.convert_surface_to_safe_format(surface)
@@ -412,83 +411,33 @@ class ScreenSaver:
 
     @classmethod
     def _apply_blur(cls, surface, radius):
-        w = surface.contents.w
-        h = surface.contents.h
-        fmt = surface.contents.format.contents
-        src_pixels = sdl2.SDL_LockSurface(surface)
-        if src_pixels == 0:
+        """Blur over radius pixels each way. Frees the surface passed in, unless it is what is returned.
+
+        Each step averages the image with a copy moved aside, by half the width of the blur, then
+        half of what is left and so on: together that is the average over the whole width. SDL does the work,
+        since visiting every pixel in Python takes minutes on a handheld.
+        """
+        blurred = sdl2.SDL_ConvertSurfaceFormat(surface, sdl2.SDL_PIXELFORMAT_RGB888, 0)
+        if not blurred:
             return surface
+        sdl2.SDL_FreeSurface(surface)
 
-        try:
-            pixels = surface.contents.pixels
-            pitch = surface.contents.pitch
-            bpp = fmt.BytesPerPixel
-            temp = sdl2.SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, fmt.format)
-            if not temp:
-                return surface
-
-            sdl2.SDL_LockSurface(temp)
-            try:
-                temp_pixels = temp.contents.pixels
-                temp_pitch = temp.contents.pitch
-
-                r = min(radius, min(w, h) // 2)
-                if r < 1:
-                    r = 1
-
-                kernel_size = 2 * r + 1
-                for y in range(h):
-                    for x in range(w):
-                        sum_r, sum_g, sum_b, count = 0, 0, 0, 0
-                        for ky in range(-r, r + 1):
-                            sy = y + ky
-                            if sy < 0 or sy >= h:
-                                continue
-                            for kx in range(-r, r + 1):
-                                sx = x + kx
-                                if sx < 0 or sx >= w:
-                                    continue
-                                offset = sy * pitch + sx * bpp
-                                if bpp == 4:
-                                    b = pixels[offset]
-                                    g = pixels[offset + 1]
-                                    rd = pixels[offset + 2]
-                                    a = pixels[offset + 3]
-                                elif bpp == 3:
-                                    b = pixels[offset]
-                                    g = pixels[offset + 1]
-                                    rd = pixels[offset + 2]
-                                    a = 255
-                                else:
-                                    continue
-                                sum_r += rd
-                                sum_g += g
-                                sum_b += b
-                                count += 1
-                        if count > 0:
-                            avg_r = sum_r // count
-                            avg_g = sum_g // count
-                            avg_b = sum_b // count
-                        else:
-                            avg_r, avg_g, avg_b = 0, 0, 0
-                        dst_offset = y * temp_pitch + x * bpp
-                        if bpp == 4:
-                            temp_pixels[dst_offset] = avg_b
-                            temp_pixels[dst_offset + 1] = avg_g
-                            temp_pixels[dst_offset + 2] = avg_r
-                            temp_pixels[dst_offset + 3] = 255
-                        elif bpp == 3:
-                            temp_pixels[dst_offset] = avg_b
-                            temp_pixels[dst_offset + 1] = avg_g
-                            temp_pixels[dst_offset + 2] = avg_r
-            finally:
-                sdl2.SDL_UnlockSurface(temp)
-        finally:
-            sdl2.SDL_UnlockSurface(surface)
-
-        sdl2.SDL_BlitSurface(temp, None, surface, None)
-        sdl2.SDL_FreeSurface(temp)
-        return surface
+        # Alternate sides, or the image as a whole would move
+        side = 1
+        width = 2 * radius + 1
+        while width > 1:
+            shift = width // 2
+            for x, y in ((side * shift, 0), (0, side * shift)):
+                copy = sdl2.SDL_ConvertSurfaceFormat(blurred, sdl2.SDL_PIXELFORMAT_RGB888, 0)
+                if not copy:
+                    return blurred
+                sdl2.SDL_SetSurfaceBlendMode(copy, sdl2.SDL_BLENDMODE_BLEND)
+                sdl2.SDL_SetSurfaceAlphaMod(copy, 128)
+                sdl2.SDL_BlitSurface(copy, None, blurred, sdl2.SDL_Rect(x, y, 0, 0))
+                sdl2.SDL_FreeSurface(copy)
+            side = -side
+            width -= shift  # rounded up, so that no pixel in between is left out
+        return blurred
 
     @classmethod
     def _get_enabled_widgets(cls):
