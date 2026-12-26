@@ -570,10 +570,10 @@
         "Vibrate on Menu hold": "Δόνηση στο κράτημα του Menu",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "Εμφάνιση επιλογών εκκίνησης firmware DS",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "Πρόγραμμα νυχτερινής λειτουργίας",
+        "Night Mode Times": "Ώρες νυχτερινής λειτουργίας",
+        "Night mode on at": "Έναρξη νυχτερινής λειτουργίας",
+        "Night mode off at": "Λήξη νυχτερινής λειτουργίας"
     },
     "governorOptions": {
         "Smart": "Έξυπνο",
@@ -884,10 +884,10 @@
         "when hold action triggered": "όταν εκτελείται η ενέργεια κρατήματος",
         "off: warnings and errors; on: debug details": "ανενεργό: προειδοποιήσεις και σφάλματα· ενεργό: λεπτομέρειες αποσφαλμάτωσης",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Εμφανίζεται για παιχνίδια με αρχείο .cht στο RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "Αλλαγή στο προφίλ Νύχτα και πίσω στο Ημέρα σε καθορισμένες ώρες",
+        "When to switch to Night and back to Day": "Πότε γίνεται αλλαγή σε Νύχτα και πίσω σε Ημέρα",
+        "Switches to the Night profile": "Αλλαγή στο προφίλ Νύχτα",
+        "Switches back to the Day profile": "Επιστροφή στο προφίλ Ημέρα"
     },
     "gameSystems": {
         "MEDIA": "Πολυμέσα"

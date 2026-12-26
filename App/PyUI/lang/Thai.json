@@ -570,10 +570,10 @@
         "Vibrate on Menu hold": "สั่นเมื่อกดค้าง Menu",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "แสดงรายการบูตเฟิร์มแวร์ DS",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "ตั้งเวลาโหมดกลางคืน",
+        "Night Mode Times": "เวลาโหมดกลางคืน",
+        "Night mode on at": "เปิดโหมดกลางคืนเวลา",
+        "Night mode off at": "ปิดโหมดกลางคืนเวลา"
     },
     "governorOptions": {
         "Smart": "อัจฉริยะ",
@@ -884,10 +884,10 @@
         "when hold action triggered": "เมื่อการทำงานแบบกดค้างเริ่มขึ้น",
         "off: warnings and errors; on: debug details": "ปิด: คำเตือนและข้อผิดพลาด; เปิด: รายละเอียดดีบัก",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "แสดงสำหรับเกมที่มีไฟล์ .cht ใน RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "สลับเป็นโปรไฟล์กลางคืนและกลับเป็นกลางวันตามเวลาที่ตั้งไว้",
+        "When to switch to Night and back to Day": "เวลาที่จะสลับเป็นกลางคืนและกลับเป็นกลางวัน",
+        "Switches to the Night profile": "สลับเป็นโปรไฟล์กลางคืน",
+        "Switches back to the Day profile": "กลับเป็นโปรไฟล์กลางวัน"
     },
     "gameSystems": {
         "MEDIA": "สื่อ"

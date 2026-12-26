@@ -570,10 +570,10 @@
         "Vibrate on Menu hold": "長按 Menu 時震動",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "顯示 DS 韌體開機項目",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "夜間模式排程",
+        "Night Mode Times": "夜間模式時間",
+        "Night mode on at": "夜間模式開啟時間",
+        "Night mode off at": "夜間模式關閉時間"
     },
     "governorOptions": {
         "Smart": "智慧",
@@ -884,10 +884,10 @@
         "when hold action triggered": "觸發長按動作時",
         "off: warnings and errors; on: debug details": "關閉：警告與錯誤；開啟：除錯詳細資訊",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "遊戲在 RetroArch/.retroarch/cheats 中有 .cht 檔時顯示",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "在設定的時間切換到夜間設定檔，再切換回白天設定檔",
+        "When to switch to Night and back to Day": "何時切換到夜間以及切換回白天",
+        "Switches to the Night profile": "切換到夜間設定檔",
+        "Switches back to the Day profile": "切換回白天設定檔"
     },
     "gameSystems": {
         "MEDIA": "媒體"

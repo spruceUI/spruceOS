@@ -567,10 +567,10 @@
         "Vibrate on Menu hold": "Rung khi giữ Menu",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "Hiện mục khởi động firmware DS",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at",
+        "Night Mode Schedule": "Lịch chế độ ban đêm",
+        "Night Mode Times": "Giờ chế độ ban đêm",
+        "Night mode on at": "Bật chế độ ban đêm lúc",
+        "Night mode off at": "Tắt chế độ ban đêm lúc",
         "Emulator_64": "Trình giả lập (64-bit)",
         "Emulator_32": "Trình giả lập (32-bit)",
         "Emulator_Pixel2": "Trình giả lập"
@@ -884,10 +884,10 @@
         "when hold action triggered": "khi hành động giữ được kích hoạt",
         "off: warnings and errors; on: debug details": "tắt: cảnh báo và lỗi; bật: chi tiết gỡ lỗi",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Hiện với game có file .cht trong RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "Chuyển sang cấu hình Ban đêm và trở lại Ban ngày vào giờ đã đặt",
+        "When to switch to Night and back to Day": "Khi nào chuyển sang Ban đêm và trở lại Ban ngày",
+        "Switches to the Night profile": "Chuyển sang cấu hình Ban đêm",
+        "Switches back to the Day profile": "Trở lại cấu hình Ban ngày"
     },
     "gameSystems": {
         "MEDIA": "Đa phương tiện"

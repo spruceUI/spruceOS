@@ -569,10 +569,10 @@
         "Vibrate on Menu hold": "Vibra en mantenir premut Menú",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "Mostra el firmware a la llista de DS",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "Horari del mode nocturn",
+        "Night Mode Times": "Hores del mode nocturn",
+        "Night mode on at": "Activa el mode nocturn a les",
+        "Night mode off at": "Desactiva el mode nocturn a les"
     },
     "governorOptions": {
         "Smart": "Intel·ligent",
@@ -768,10 +768,10 @@
         "when hold action triggered": "quan s'activa l'acció de mantenir premut",
         "off: warnings and errors; on: debug details": "desactivat: avisos i errors; activat: detalls de depuració",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Es mostra als jocs amb un fitxer .cht a RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "Canvia al perfil Nit i torna a Dia a les hores fixades",
+        "When to switch to Night and back to Day": "Quan canviar a Nit i tornar a Dia",
+        "Switches to the Night profile": "Canvia al perfil Nit",
+        "Switches back to the Day profile": "Torna al perfil Dia"
     },
     "menuOptionValues": {
         "Off": "Desactivat",

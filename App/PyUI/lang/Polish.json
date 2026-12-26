@@ -570,10 +570,10 @@
         "Vibrate on Menu hold": "Wibracja przy przytrzymaniu Menu",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "Pokaż wpisy uruchamiania firmware DS",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "Harmonogram trybu nocnego",
+        "Night Mode Times": "Godziny trybu nocnego",
+        "Night mode on at": "Włącz tryb nocny o",
+        "Night mode off at": "Wyłącz tryb nocny o"
     },
     "governorOptions": {
         "Smart": "Inteligentny",
@@ -884,10 +884,10 @@
         "when hold action triggered": "po wywołaniu akcji przytrzymania",
         "off: warnings and errors; on: debug details": "wył.: ostrzeżenia i błędy; wł.: szczegóły debugowania",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Widoczne dla gier z plikiem .cht w RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "Przełącza na profil Noc i z powrotem na Dzień o ustalonych godzinach",
+        "When to switch to Night and back to Day": "Kiedy przełączyć na Noc i z powrotem na Dzień",
+        "Switches to the Night profile": "Przełącza na profil Noc",
+        "Switches back to the Day profile": "Przełącza z powrotem na profil Dzień"
     },
     "gameSystems": {
         "MEDIA": "Multimedia"

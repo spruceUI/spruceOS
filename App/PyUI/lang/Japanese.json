@@ -570,10 +570,10 @@
         "Vibrate on Menu hold": "メニュー長押しで振動",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "DSファームウェア起動項目を表示",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "夜間モードのスケジュール",
+        "Night Mode Times": "夜間モードの時刻",
+        "Night mode on at": "夜間モードをオンにする時刻",
+        "Night mode off at": "夜間モードをオフにする時刻"
     },
     "governorOptions": {
         "Smart": "スマート",
@@ -884,10 +884,10 @@
         "when hold action triggered": "長押し動作の発動時",
         "off: warnings and errors; on: debug details": "オフ: 警告とエラー、オン: デバッグ詳細",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "RetroArch/.retroarch/cheats に .cht ファイルがあるゲームで表示",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "設定した時刻に夜プロファイルへ切り替え、昼に戻します",
+        "When to switch to Night and back to Day": "夜に切り替える時刻と昼に戻す時刻",
+        "Switches to the Night profile": "夜プロファイルに切り替えます",
+        "Switches back to the Day profile": "昼プロファイルに戻します"
     },
     "gameSystems": {
         "MEDIA": "メディア"

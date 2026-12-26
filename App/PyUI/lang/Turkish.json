@@ -570,10 +570,10 @@
         "Vibrate on Menu hold": "Menu basılı tutulunca titret",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "DS firmware açılış girdilerini göster",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "Gece Modu Zamanlaması",
+        "Night Mode Times": "Gece Modu Saatleri",
+        "Night mode on at": "Gece modu açılış saati",
+        "Night mode off at": "Gece modu kapanış saati"
     },
     "governorOptions": {
         "Smart": "Akıllı",
@@ -884,10 +884,10 @@
         "when hold action triggered": "basılı tutma eylemi tetiklendiğinde",
         "off: warnings and errors; on: debug details": "kapalı: uyarılar ve hatalar; açık: hata ayıklama ayrıntıları",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "RetroArch/.retroarch/cheats içinde .cht dosyası olan oyunlarda gösterilir",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "Belirlenen saatlerde Gece profiline ve tekrar Gündüz profiline geçer",
+        "When to switch to Night and back to Day": "Gece profiline ve tekrar Gündüze ne zaman geçileceği",
+        "Switches to the Night profile": "Gece profiline geçer",
+        "Switches back to the Day profile": "Gündüz profiline geri döner"
     },
     "gameSystems": {
         "MEDIA": "Medya"

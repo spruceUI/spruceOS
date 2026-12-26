@@ -568,10 +568,10 @@
         "Vibrate on Menu hold": "Värinä Menu-pidossa",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "Näytä DS-laiteohjelmiston käynnistyskohdat",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "Yötilan ajastus",
+        "Night Mode Times": "Yötilan ajat",
+        "Night mode on at": "Yötila päälle klo",
+        "Night mode off at": "Yötila pois klo"
     },
     "governorOptions": {
         "Smart": "Älykäs",
@@ -882,10 +882,10 @@
         "when hold action triggered": "kun pitotoiminto käynnistyy",
         "off: warnings and errors; on: debug details": "pois: varoitukset ja virheet; päällä: vianetsinnän tiedot",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Näytetään peleille, joilla on .cht-tiedosto kansiossa RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "Vaihtaa Yö-profiiliin ja takaisin Päivään asetettuina aikoina",
+        "When to switch to Night and back to Day": "Milloin vaihdetaan Yöhön ja takaisin Päivään",
+        "Switches to the Night profile": "Vaihtaa Yö-profiiliin",
+        "Switches back to the Day profile": "Vaihtaa takaisin Päivä-profiiliin"
     },
     "gameSystems": {
         "MEDIA": "Media"

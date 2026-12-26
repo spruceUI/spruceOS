@@ -568,10 +568,10 @@
         "Vibrate on Menu hold": "Getar saat Menu ditahan",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "Tampilkan entri boot firmware DS",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "Jadwal mode malam",
+        "Night Mode Times": "Waktu mode malam",
+        "Night mode on at": "Mode malam aktif pukul",
+        "Night mode off at": "Mode malam nonaktif pukul"
     },
     "governorOptions": {
         "Smart": "Pintar",
@@ -882,10 +882,10 @@
         "when hold action triggered": "saat aksi tahan dijalankan",
         "off: warnings and errors; on: debug details": "nonaktif: peringatan dan galat; aktif: detail debug",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Ditampilkan untuk game yang punya file .cht di RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "Beralih ke profil Malam dan kembali ke Siang pada waktu yang ditentukan",
+        "When to switch to Night and back to Day": "Kapan beralih ke Malam dan kembali ke Siang",
+        "Switches to the Night profile": "Beralih ke profil Malam",
+        "Switches back to the Day profile": "Kembali ke profil Siang"
     },
     "gameSystems": {
         "MEDIA": "Media"

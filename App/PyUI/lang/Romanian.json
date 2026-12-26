@@ -570,10 +570,10 @@
         "Vibrate on Menu hold": "Vibrează la ținerea butonului Menu",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "Afișează intrările de pornire firmware DS",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "Program mod noapte",
+        "Night Mode Times": "Ore mod noapte",
+        "Night mode on at": "Pornește modul noapte la",
+        "Night mode off at": "Oprește modul noapte la"
     },
     "governorOptions": {
         "Smart": "Inteligent",
@@ -884,10 +884,10 @@
         "when hold action triggered": "când se declanșează acțiunea de ținere",
         "off: warnings and errors; on: debug details": "oprit: avertismente și erori; pornit: detalii de depanare",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "Afișat pentru jocurile cu un fișier .cht în RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "Trece la profilul Noapte și înapoi la Zi la orele stabilite",
+        "When to switch to Night and back to Day": "Când se trece la Noapte și înapoi la Zi",
+        "Switches to the Night profile": "Trece la profilul Noapte",
+        "Switches back to the Day profile": "Revine la profilul Zi"
     },
     "gameSystems": {
         "MEDIA": "Media"

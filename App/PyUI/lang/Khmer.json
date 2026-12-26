@@ -570,10 +570,10 @@
         "Vibrate on Menu hold": "ញ័រពេលចុច Menu ឱ្យជាប់",
         "RAOfflineProxy": "RAOfflineProxy",
         "Show DS firmware boot entries": "បង្ហាញធាតុចាប់ផ្តើម firmware របស់ DS",
-        "Night Mode Schedule": "Night Mode Schedule",
-        "Night Mode Times": "Night Mode Times",
-        "Night mode on at": "Night mode on at",
-        "Night mode off at": "Night mode off at"
+        "Night Mode Schedule": "កាលវិភាគរបៀបយប់",
+        "Night Mode Times": "ម៉ោងរបៀបយប់",
+        "Night mode on at": "បើករបៀបយប់នៅម៉ោង",
+        "Night mode off at": "បិទរបៀបយប់នៅម៉ោង"
     },
     "governorOptions": {
         "Smart": "ឆ្លាតវៃ",
@@ -884,10 +884,10 @@
         "when hold action triggered": "ពេលសកម្មភាពចុចជាប់ដំណើរការ",
         "off: warnings and errors; on: debug details": "បិទ: ការព្រមាន និងកំហុស; បើក: ព័ត៌មានលម្អិត debug",
         "Shown for games with a .cht file in RetroArch/.retroarch/cheats": "បង្ហាញសម្រាប់ហ្គេមដែលមានឯកសារ .cht ក្នុង RetroArch/.retroarch/cheats",
-        "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
-        "When to switch to Night and back to Day": "When to switch to Night and back to Day",
-        "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switch to the Night profile and back to Day at set times": "ប្តូរទៅទម្រង់ពេលយប់ និងត្រឡប់ទៅពេលថ្ងៃវិញតាមម៉ោងកំណត់",
+        "When to switch to Night and back to Day": "ពេលណាត្រូវប្តូរទៅពេលយប់ និងត្រឡប់ទៅពេលថ្ងៃវិញ",
+        "Switches to the Night profile": "ប្តូរទៅទម្រង់ពេលយប់",
+        "Switches back to the Day profile": "ត្រឡប់ទៅទម្រង់ពេលថ្ងៃវិញ"
     },
     "gameSystems": {
         "MEDIA": "មេឌៀ"
