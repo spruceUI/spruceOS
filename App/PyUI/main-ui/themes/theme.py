@@ -1895,7 +1895,10 @@ class Theme():
 
     @classmethod
     def get_screensaver_blur(cls):
-        return cls._data.get("screensaver", {}).get("blur", 0)
+        from display.screensaver import ScreenSaver
+        # The current screen is hard to tell from a running menu unless it is blurred
+        default = ScreenSaver.DEFAULT_BLUR if cls.get_screensaver_bg_image() == ScreenSaver.SCREEN_SENTINEL else 0
+        return cls._data.get("screensaver", {}).get("blur", default)
 
     @classmethod
     def get_screensaver_timeout_sec(cls):

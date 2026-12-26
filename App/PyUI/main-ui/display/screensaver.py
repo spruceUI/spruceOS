@@ -18,6 +18,7 @@ class ScreenSaver:
     BOXART_SENTINEL = "__boxart__"
     # The same, to use what was on screen when the screensaver started
     SCREEN_SENTINEL = "__screen__"
+    DEFAULT_BLUR = 10
 
     # Clock is rendered as HH:MM and the battery moves slowly, so once a minute
     # covers every widget we draw.
@@ -149,7 +150,7 @@ class ScreenSaver:
         bg_image = cls._get_bg_image(ss.get("bgImage", ""))
         overlay_opacity = ss.get("overlayOpacity", 0.3)
         overlay_color = Theme.hex_to_color(ss.get("overlayColor", "#000000"))
-        blur = ss.get("blur", 0)
+        blur = Theme.get_screensaver_blur()
         bg_color = Theme.hex_to_color(ss.get("bgColor", "#000000"))
 
         if bg_image == cls.BOXART_SENTINEL:

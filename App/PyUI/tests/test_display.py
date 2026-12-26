@@ -647,7 +647,7 @@ class ScreenSaverTest(DisplayTestCase):
         Display.render_box(BLUE, 320, 0, 320, 480)
 
     def test_the_current_screen(self):
-        self.split_screen()
+        self.split_screen(blur=0)
         Display.blank_screen()
         self.addCleanup(Display.restore_from_blank)
         self.assertColour(self.pixels().at(318, 200), RED)

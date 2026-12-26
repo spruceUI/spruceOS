@@ -13,8 +13,6 @@ from views.view_type import ViewType
 
 
 class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
-    DEFAULT_BLUR = 10
-
     def __init__(self):
         super().__init__()
 
@@ -115,13 +113,14 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         self._set_screensaver_prop("overlayOpacity", new_val)
 
     def change_blur(self, input):
-        current = Theme._data.get("screensaver", {}).get("blur", 0)
+        from display.screensaver import ScreenSaver
+        current = Theme.get_screensaver_blur()
         if ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input:
             new_val = min(30, current + 2)
         elif ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input:
             new_val = max(0, current - 2)
         elif ControllerInput.A == input:
-            new_val = 0 if current > 0 else ScreenSaverSettingsMenu.DEFAULT_BLUR
+            new_val = 0 if current > 0 else ScreenSaver.DEFAULT_BLUR
         else:
             return
         self._set_screensaver_prop("blur", new_val)
@@ -297,7 +296,8 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         return RgbPicker.show_rgb_picker(current, Language.get("screensaverBgColor", "Background color"))
 
     def cycle_bg_image(self, input):
-        if ControllerInput.A != input:
+        steps = {ControllerInput.DPAD_LEFT: -1, ControllerInput.L1: -1, ControllerInput.DPAD_RIGHT: 1, ControllerInput.R1: 1}
+        if input != ControllerInput.A and input not in steps:
             return
 
         from display.screensaver import ScreenSaver
@@ -305,15 +305,17 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         ss = Theme._data.get("screensaver", {})
         current = ss.get("bgImage", "")
         images = [ScreenSaver.SCREEN_SENTINEL, ScreenSaver.BOXART_SENTINEL, ""] + self._find_bg_images()
-        selected = self._show_image_selection(images, current)
+        if input == ControllerInput.A:
+            selected = self._show_image_selection(images, current)
+        else:
+            # An image that is gone counts as the default, which is what is shown for it
+            index = images.index(current if current in images else "")
+            selected = images[(index + steps[input]) % len(images)]
         if selected is not None:
             self._set_screensaver_prop("bgImage", selected)
             if selected == ScreenSaver.SCREEN_SENTINEL:
                 from display.screen_capture import ScreenCapture
                 ScreenCapture().ensure_canvas()
-                # The menu is hard to tell from a running one unless it is blurred
-                if self._get_screensaver_prop("blur", 0) == 0:
-                    self._set_screensaver_prop("blur", ScreenSaverSettingsMenu.DEFAULT_BLUR)
 
     def _show_image_selection(self, images, current):
         from display.screensaver import ScreenSaver
@@ -480,7 +482,7 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             )
         )
 
-        blur = self._get_screensaver_prop("blur", 0)
+        blur = Theme.get_screensaver_blur()
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.get("screensaverBlur", "Background blur"),
