@@ -744,6 +744,8 @@
     "screensaverBgDefault": "ค่าเริ่มต้น",
     "screensaverBgBoxart": "ปกเกมสุ่ม",
     "screensaverBgBoxartDesc": "สุ่มวนแสดงปกเกมที่อยู่ในการ์ด",
+    "screensaverBgScreen": "หน้าจอปัจจุบัน",
+    "screensaverBgScreenDesc": "เบลอภาพที่อยู่บนหน้าจอตอนสกรีนเซฟเวอร์เริ่มทำงาน",
     "screensaverBgColor": "สีพื้นหลัง",
     "screensaverBgColorDesc": "สีพื้นหลังทึบเมื่อไม่ได้เลือกภาพ",
     "screensaverClockStyle": "รูปแบบนาฬิกา",

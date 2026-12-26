@@ -744,6 +744,8 @@
     "screensaverBgDefault": "По умолчанию",
     "screensaverBgBoxart": "Случайные обложки",
     "screensaverBgBoxartDesc": "Показывать случайные обложки с карты",
+    "screensaverBgScreen": "Текущий экран",
+    "screensaverBgScreenDesc": "Размыть то, что было на экране при запуске заставки",
     "screensaverBgColor": "Цвет фона",
     "screensaverBgColorDesc": "Сплошной цвет фона, если изображение не выбрано",
     "screensaverClockStyle": "Стиль часов",

@@ -744,6 +744,8 @@
     "screensaverBgDefault": "默认",
     "screensaverBgBoxart": "随机封面",
     "screensaverBgBoxartDesc": "随机轮播卡中的封面",
+    "screensaverBgScreen": "当前屏幕",
+    "screensaverBgScreenDesc": "模糊显示屏保启动时的画面",
     "screensaverBgColor": "背景颜色",
     "screensaverBgColorDesc": "未选择图片时使用的纯色背景",
     "screensaverClockStyle": "时钟样式",

@@ -628,6 +628,8 @@
     "screensaverBgDefault": "Per defecte",
     "screensaverBgBoxart": "Caràtula aleatòria",
     "screensaverBgBoxartDesc": "Mostra aleatòriament les caràtules de la targeta",
+    "screensaverBgScreen": "Pantalla actual",
+    "screensaverBgScreenDesc": "Difumina el que hi havia a la pantalla quan s’ha iniciat l’estalvi de pantalla",
     "screensaverBgColor": "Color de fons",
     "screensaverBgColorDesc": "Color de fons sòlid quan no hi ha cap imatge seleccionada",
     "screensaverClockStyle": "Estil del rellotge",

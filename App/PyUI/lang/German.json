@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Zufällige Boxart",
     "screensaverBgBoxartDesc": "Zufällige Boxart von der Karte durchwechseln",
+    "screensaverBgScreen": "Aktueller Bildschirm",
+    "screensaverBgScreenDesc": "Zeigt unscharf, was beim Start des Bildschirmschoners zu sehen war",
     "screensaverBgColor": "Hintergrundfarbe",
     "screensaverBgColorDesc": "Einfarbiger Hintergrund, wenn kein Bild gewählt ist",
     "screensaverClockStyle": "Uhr-Stil",

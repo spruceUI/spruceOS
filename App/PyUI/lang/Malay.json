@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Lalai",
     "screensaverBgBoxart": "Boxart rawak",
     "screensaverBgBoxartDesc": "Tukar boxart dalam kad secara rawak",
+    "screensaverBgScreen": "Skrin semasa",
+    "screensaverBgScreenDesc": "Kaburkan paparan skrin semasa penyelamat skrin bermula",
     "screensaverBgColor": "Warna latar",
     "screensaverBgColorDesc": "Warna latar padu apabila tiada imej dipilih",
     "screensaverClockStyle": "Gaya jam",

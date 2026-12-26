@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Default",
     "screensaverBgBoxart": "Random boxart",
     "screensaverBgBoxartDesc": "Cycle randomly through box art on the card",
+    "screensaverBgScreen": "Current screen",
+    "screensaverBgScreenDesc": "Blur what was on screen when the screensaver started",
     "screensaverBgColor": "Background color",
     "screensaverBgColorDesc": "Solid background color when no image is selected",
     "screensaverClockStyle": "Clock style",

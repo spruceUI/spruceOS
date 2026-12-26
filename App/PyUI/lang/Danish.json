@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Tilfældig boxart",
     "screensaverBgBoxartDesc": "Skift tilfældigt mellem boxart på kortet",
+    "screensaverBgScreen": "Aktuel skærm",
+    "screensaverBgScreenDesc": "Slør det, der var på skærmen, da pauseskærmen startede",
     "screensaverBgColor": "Baggrundsfarve",
     "screensaverBgColorDesc": "Ensfarvet baggrund når intet billede er valgt",
     "screensaverClockStyle": "Urstil",

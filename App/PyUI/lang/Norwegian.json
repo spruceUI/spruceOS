@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Tilfeldig boxart",
     "screensaverBgBoxartDesc": "Bytt tilfeldig mellom boxart på kortet",
+    "screensaverBgScreen": "Gjeldende skjerm",
+    "screensaverBgScreenDesc": "Gjør det som var på skjermen da skjermspareren startet, uskarpt",
     "screensaverBgColor": "Bakgrunnsfarge",
     "screensaverBgColorDesc": "Ensfarget bakgrunn når ingen bilde er valgt",
     "screensaverClockStyle": "Klokkestil",

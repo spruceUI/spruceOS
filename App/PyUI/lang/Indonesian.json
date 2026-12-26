@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Bawaan",
     "screensaverBgBoxart": "Boxart acak",
     "screensaverBgBoxartDesc": "Ganti boxart di kartu secara acak",
+    "screensaverBgScreen": "Layar saat ini",
+    "screensaverBgScreenDesc": "Buramkan tampilan layar saat screensaver dimulai",
     "screensaverBgColor": "Warna latar",
     "screensaverBgColorDesc": "Warna latar polos jika tidak ada gambar dipilih",
     "screensaverClockStyle": "Gaya jam",

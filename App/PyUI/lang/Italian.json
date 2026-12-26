@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Predefinito",
     "screensaverBgBoxart": "Copertina casuale",
     "screensaverBgBoxartDesc": "Mostra a rotazione casuale le copertine sulla scheda",
+    "screensaverBgScreen": "Schermata attuale",
+    "screensaverBgScreenDesc": "Sfoca ciò che era sullo schermo all’avvio del salvaschermo",
     "screensaverBgColor": "Colore di sfondo",
     "screensaverBgColorDesc": "Colore di sfondo a tinta unita quando non è selezionata un'immagine",
     "screensaverClockStyle": "Stile orologio",

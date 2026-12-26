@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Varsayılan",
     "screensaverBgBoxart": "Rastgele kapak",
     "screensaverBgBoxartDesc": "Karttaki kapakları rastgele sırayla göster",
+    "screensaverBgScreen": "Geçerli ekran",
+    "screensaverBgScreenDesc": "Ekran koruyucu başladığında ekranda olanı bulanıklaştır",
     "screensaverBgColor": "Arka plan rengi",
     "screensaverBgColorDesc": "Resim seçilmediğinde kullanılacak düz arka plan rengi",
     "screensaverClockStyle": "Saat stili",

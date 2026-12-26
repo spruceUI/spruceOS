@@ -910,12 +910,52 @@ class ScreenSaverMenuTest(SettingsTestCase):
         art = str(self.ui.theme_dir / "skin" / "icon-folder.png")
         with mock.patch.object(self.menu, "_find_bg_images", return_value=[art]):
             self.ui.press("up", "a")
-            self.assertEqual(self.use(self.menu, "Background image", A, RIGHT), "Random boxart")
+            self.assertEqual(self.use(self.menu, "Background image", A, ControllerInput.Y), "Random boxart")
             self.assertEqual(self.saved("bgImage"), ScreenSaver.BOXART_SENTINEL)
             self.ui.press("down", "down", "a")
             self.assertEqual(self.use(self.menu, "Background image", A), "icon-folder.png")
             self.ui.press("b")
             self.assertEqual(self.use(self.menu, "Background image", A), "icon-folder.png")
+
+    def test_picking_the_current_screen_blurs_it(self):
+        self.ui.press("up", "up", "a")
+        self.assertEqual(self.use(self.menu, "Background image", A), "Current screen")
+        self.assertEqual(self.saved("bgImage"), ScreenSaver.SCREEN_SENTINEL)
+        self.assertEqual(self.value(self.menu, "Background blur"), "10")
+        self.assertEqual(self.use(self.menu, "Background blur", A), "Off")
+
+    def test_left_and_right_cycle_the_background_image(self):
+        art = str(self.ui.theme_dir / "skin" / "icon-folder.png")
+        label = "Background image"
+        with mock.patch.object(self.menu, "_find_bg_images", return_value=[art]):
+            for pressed, expected in ((RIGHT, "icon-folder.png"), (RIGHT, "Current screen"), (RIGHT, "Random boxart"),
+                                      (LEFT, "Current screen"), (LEFT, "icon-folder.png"), (L1, "Default"), (R1, "icon-folder.png")):
+                self.assertEqual(self.use(self.menu, label, pressed), expected)
+            self.assertEqual(self.saved("bgImage"), art)
+            self.assertEqual(self.value(self.menu, "Background blur"), "Off")
+            self.menu._set_screensaver_prop("bgImage", "gone.png")
+            self.assertEqual(self.use(self.menu, label, RIGHT), "icon-folder.png")
+
+    def test_the_layout_editor_does_not_copy_a_screensaver_that_came_on(self):
+        self.menu._set_screensaver_prop("bgImage", ScreenSaver.SCREEN_SENTINEL)
+        drawn = []
+
+        def clear(*args, **kwargs):
+            drawn.append("menu")
+
+        def render():
+            drawn.append("preview")
+        with mock.patch("display.display.Display.clear", clear), mock.patch.object(ScreenSaver, "render", render):
+            self.edit("left", "b")
+        self.assertEqual(drawn[:3], ["preview", "menu", "preview"])
+
+    def test_the_layout_editor_frees_its_copy_of_the_screen(self):
+        self.menu._set_screensaver_prop("bgImage", ScreenSaver.SCREEN_SENTINEL)
+        for leave in ("a", "b"):
+            with self.subTest(leave=leave), mock.patch("display.screen_capture.ScreenCapture.free", autospec=True) as free:
+                self.edit("left", leave)
+                free.assert_called_once()
+                self.assertIsNone(ScreenSaver._screen_capture)
 
     def test_images_that_can_be_picked(self):
         shipped = self.menu._find_bg_images()

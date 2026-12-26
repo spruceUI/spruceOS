@@ -744,6 +744,8 @@
     "screensaverBgDefault": "Domyślny",
     "screensaverBgBoxart": "Losowe okładki",
     "screensaverBgBoxartDesc": "Losowo wyświetlaj okładki z karty",
+    "screensaverBgScreen": "Bieżący ekran",
+    "screensaverBgScreenDesc": "Rozmyj to, co było na ekranie przy uruchomieniu wygaszacza",
     "screensaverBgColor": "Kolor tła",
     "screensaverBgColorDesc": "Jednolity kolor tła, gdy nie wybrano obrazu",
     "screensaverClockStyle": "Styl zegara",

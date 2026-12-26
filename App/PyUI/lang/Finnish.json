@@ -742,6 +742,8 @@
     "screensaverBgDefault": "Oletus",
     "screensaverBgBoxart": "Satunnainen kansikuva",
     "screensaverBgBoxartDesc": "Kierrätä satunnaisesti kortin kansikuvia",
+    "screensaverBgScreen": "Nykyinen näyttö",
+    "screensaverBgScreenDesc": "Sumenna se, mitä näytöllä oli näytönsäästäjän käynnistyessä",
     "screensaverBgColor": "Taustaväri",
     "screensaverBgColorDesc": "Yksivärinen tausta, kun kuvaa ei ole valittu",
     "screensaverClockStyle": "Kellon tyyli",

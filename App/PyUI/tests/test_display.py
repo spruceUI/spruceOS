@@ -640,6 +640,71 @@ class ScreenSaverTest(DisplayTestCase):
         sdl2.SDL_FreeSurface(blurred)
         self.assertTrue(after != before, "the pixels are still what they were")
 
+    def split_screen(self, **settings):
+        """A menu that is red on the left and blue from x = 320 on."""
+        self.start(widgets=[], bgImage=ScreenSaver.SCREEN_SENTINEL, bgColor="#00FF00", **settings)
+        self.fill(RED)
+        Display.render_box(BLUE, 320, 0, 320, 480)
+
+    def test_the_current_screen(self):
+        self.split_screen(blur=0)
+        Display.blank_screen()
+        self.addCleanup(Display.restore_from_blank)
+        self.assertColour(self.pixels().at(318, 200), RED)
+        self.assertColour(self.pixels().at(322, 200), BLUE)
+        self.assertFalse(ScreenSaver.is_animating())
+
+    def test_the_current_screen_is_blurred_once(self):
+        self.split_screen(blur=10)
+        ScreenSaver.render()
+        first = self.pixels()
+        red, green, blue = first.at(320, 200)
+        self.assertTrue(60 < red < 200 and 60 < blue < 200 and green < 10, (red, green, blue))
+        self.assertColour(first.at(100, 200), RED)
+        self.assertColour(first.at(500, 200), BLUE)
+        self.fill(WHITE)
+        ScreenSaver.render()
+        self.assertEqual(self.pixels().data, first.data)
+
+    def test_the_screen_is_copied_anew_each_time_it_starts(self):
+        self.split_screen(blur=4)
+        ScreenSaver.render()
+        self.fill(WHITE)
+        Display.blank_screen()
+        self.addCleanup(Display.restore_from_blank)
+        self.assertColour(self.pixels().at(100, 200), WHITE)
+
+    def test_a_copy_does_not_outlive_its_renderer(self):
+        self.split_screen(blur=4)
+        ScreenSaver.render()
+        Display.reinitialize()
+        self.fill(WHITE)
+        ScreenSaver.render()
+        self.assertColour(self.pixels().at(100, 200), WHITE)
+        Display.reinitialize()
+        ScreenSaver.clear_cache()
+
+    def test_only_the_current_screen_needs_a_canvas_after_a_game(self):
+        self.start(widgets=[])
+        Display.reinitialize()
+        self.assertIsNone(Display.render_canvas)
+        Theme._data["screensaver"]["bgImage"] = ScreenSaver.SCREEN_SENTINEL
+        with self.assertLogs("pyui-tests", "ERROR"):
+            ScreenSaver.render()
+        self.assertTrue(Display.render_canvas)
+        Display.reinitialize()
+        self.assertTrue(Display.render_canvas)
+
+    def test_a_screen_that_cannot_be_copied(self):
+        self.split_screen(blur=4)
+        with mock.patch.object(sdl2, "SDL_CreateTexture", return_value=None) as create, \
+                self.assertLogs("pyui-tests", "ERROR"):
+            ScreenSaver.render()
+            tries = create.call_count
+            ScreenSaver.render()
+        self.assertEqual(create.call_count, tries)
+        self.assertColour(self.pixels().at(100, 200), GREEN)
+
     def test_images_that_do_not_load(self):
         self.start(bgColor="#0000FF", widgets=[])
         bad = self.ui.root / "bad.png"

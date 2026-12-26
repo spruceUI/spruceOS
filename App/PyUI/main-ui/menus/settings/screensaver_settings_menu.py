@@ -113,13 +113,14 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         self._set_screensaver_prop("overlayOpacity", new_val)
 
     def change_blur(self, input):
-        current = Theme._data.get("screensaver", {}).get("blur", 0)
+        from display.screensaver import ScreenSaver
+        current = Theme.get_screensaver_blur()
         if ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input:
             new_val = min(30, current + 2)
         elif ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input:
             new_val = max(0, current - 2)
         elif ControllerInput.A == input:
-            new_val = 0 if current > 0 else 10
+            new_val = 0 if current > 0 else ScreenSaver.DEFAULT_BLUR
         else:
             return
         self._set_screensaver_prop("blur", new_val)
@@ -139,26 +140,32 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         from display.screensaver import ScreenSaver
         from display.display import Display
 
+        ScreenSaver.clear_cache()
         dirty = True
         while True:
             selected = max(0, min(selected, len(widgets) - 1))
             if dirty:
                 self._render_layout_preview(ScreenSaver, widgets, selected)
-                Display.clear("")
                 dirty = False
 
             if not Controller.get_input(timeout=0.2):
                 continue
+
+            # Only now: if the screensaver came on meanwhile, the canvas still shows it,
+            # and the next preview would copy it as the current screen.
+            Display.clear("")
 
             pressed = Controller.last_input()
             widget = widgets[selected]
 
             if pressed == ControllerInput.A:
                 Theme.save_changes()
+                ScreenSaver.clear_cache()
                 return
             if pressed == ControllerInput.B:
                 Theme._data["screensaver"] = original
                 Display.clear_cache()
+                ScreenSaver.clear_cache()
                 return
             if pressed == ControllerInput.SELECT:
                 selected = (selected + 1) % len(widgets)
@@ -291,17 +298,26 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         return RgbPicker.show_rgb_picker(current, Language.get("screensaverBgColor", "Background color"))
 
     def cycle_bg_image(self, input):
-        if ControllerInput.A != input:
+        steps = {ControllerInput.DPAD_LEFT: -1, ControllerInput.L1: -1, ControllerInput.DPAD_RIGHT: 1, ControllerInput.R1: 1}
+        if input != ControllerInput.A and input not in steps:
             return
 
         from display.screensaver import ScreenSaver
 
         ss = Theme._data.get("screensaver", {})
         current = ss.get("bgImage", "")
-        images = [ScreenSaver.BOXART_SENTINEL, ""] + self._find_bg_images()
-        selected = self._show_image_selection(images, current)
+        images = [ScreenSaver.SCREEN_SENTINEL, ScreenSaver.BOXART_SENTINEL, ""] + self._find_bg_images()
+        if input == ControllerInput.A:
+            selected = self._show_image_selection(images, current)
+        else:
+            # An image that is gone counts as the default, which is what is shown for it
+            index = images.index(current if current in images else "")
+            selected = images[(index + steps[input]) % len(images)]
         if selected is not None:
             self._set_screensaver_prop("bgImage", selected)
+            if selected == ScreenSaver.SCREEN_SENTINEL:
+                from display.screen_capture import ScreenCapture
+                ScreenCapture().ensure_canvas()
 
     def _show_image_selection(self, images, current):
         from display.screensaver import ScreenSaver
@@ -315,12 +331,15 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             if path == current:
                 selected_index = index
 
-            # The boxart mode has no single file to preview, and the default entry has no
-            # path at all, so both fall back to the bundled screensaver artwork
+            # The boxart and current screen modes have no single file to preview, and the default
+            # entry has no path at all, so all of them fall back to the bundled screensaver artwork
             is_boxart = path == ScreenSaver.BOXART_SENTINEL
-            image_path = default_screen_saver if (is_boxart or not path) else path
+            is_screen = path == ScreenSaver.SCREEN_SENTINEL
+            image_path = default_screen_saver if (is_boxart or is_screen or not path) else path
             if is_boxart:
                 description = Language.get("screensaverBgBoxartDesc", "Cycle randomly through box art on the card")
+            elif is_screen:
+                description = Language.get("screensaverBgScreenDesc", "Blur what was on screen when the screensaver started")
             else:
                 description = path or Language.get("screensaverBgDefault", "Default")
 
@@ -380,6 +399,8 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         from display.screensaver import ScreenSaver
         if path == ScreenSaver.BOXART_SENTINEL:
             return Language.get("screensaverBgBoxart", "Random boxart")
+        if path == ScreenSaver.SCREEN_SENTINEL:
+            return Language.get("screensaverBgScreen", "Current screen")
         if not path:
             return Language.get("screensaverBgDefault", "Default")
         return os.path.basename(path)
@@ -463,7 +484,7 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             )
         )
 
-        blur = self._get_screensaver_prop("blur", 0)
+        blur = Theme.get_screensaver_blur()
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.get("screensaverBlur", "Background blur"),
