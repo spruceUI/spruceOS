@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Abbassa la retroilluminazione mentre è attivo il salvaschermo (non con sfondi animati)",
     "screensaverBgImage": "Immagine di sfondo",
     "screensaverBgImageDesc": "Scegli un'immagine di sfondo per il salvaschermo",
+    "screensaverBlur": "Sfocatura sfondo",
+    "screensaverBlurDesc": "Sfoca l'immagine di sfondo del salvaschermo (solo immagini fisse)",
     "screensaverBgDefault": "Predefinito",
     "screensaverBgBoxart": "Copertina casuale",
     "screensaverBgBoxartDesc": "Mostra a rotazione casuale le copertine sulla scheda",

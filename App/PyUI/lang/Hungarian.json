@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Háttérvilágítás csökkentése, amíg a képernyővédő látszik (animált hátterek esetén kimarad)",
     "screensaverBgImage": "Háttérkép",
     "screensaverBgImageDesc": "Válassz háttérképet a képernyővédőhöz",
+    "screensaverBlur": "Háttér elmosása",
+    "screensaverBlurDesc": "A képernyővédő háttérképének elmosása (csak állóképeknél)",
     "screensaverBgDefault": "Alapértelmezett",
     "screensaverBgBoxart": "Véletlen borító",
     "screensaverBgBoxartDesc": "Véletlenszerű váltás a kártyán lévő borítók között",

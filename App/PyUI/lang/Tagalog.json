@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Hinaan ang backlight habang nakapakita ang screensaver (hindi ginagawa sa mga animated na background)",
     "screensaverBgImage": "Imahe ng background",
     "screensaverBgImageDesc": "Pumili ng imahe ng background ng screensaver",
+    "screensaverBlur": "Blur ng background",
+    "screensaverBlurDesc": "Palabuin ang imahe ng background ng screensaver (mga hindi gumagalaw na imahe lang)",
     "screensaverBgDefault": "Default",
     "screensaverBgBoxart": "Random na boxart",
     "screensaverBgBoxartDesc": "Random na ipakita ang mga boxart na nasa card",

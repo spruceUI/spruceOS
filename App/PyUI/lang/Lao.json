@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "ຫຼຸດແສງພື້ນຫຼັງຂະນະສະແດງພາບພັກໜ້າຈໍ (ຂ້າມສຳລັບພື້ນຫຼັງເຄື່ອນໄຫວ)",
     "screensaverBgImage": "ຮູບພື້ນຫຼັງ",
     "screensaverBgImageDesc": "ເລືອກຮູບພື້ນຫຼັງຂອງພາບພັກໜ້າຈໍ",
+    "screensaverBlur": "ຄວາມມົວຂອງພື້ນຫຼັງ",
+    "screensaverBlurDesc": "ເຮັດໃຫ້ຮູບພື້ນຫຼັງຂອງພາບພັກໜ້າຈໍມົວ (ສະເພາະຮູບນິ້ງ)",
     "screensaverBgDefault": "ຄ່າເລີ່ມຕົ້ນ",
     "screensaverBgBoxart": "ຮູບປົກສຸ່ມ",
     "screensaverBgBoxartDesc": "ສະແດງຮູບປົກໃນກາດແບບສຸ່ມວົນໄປ",

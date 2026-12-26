@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Reduce iluminarea de fundal cât timp este afișat economizorul de ecran (nu se aplică la fundaluri animate)",
     "screensaverBgImage": "Imagine de fundal",
     "screensaverBgImageDesc": "Alege o imagine de fundal pentru economizorul de ecran",
+    "screensaverBlur": "Estompare fundal",
+    "screensaverBlurDesc": "Estompează imaginea de fundal a economizorului de ecran (doar imagini statice)",
     "screensaverBgDefault": "Implicit",
     "screensaverBgBoxart": "Boxart aleatoriu",
     "screensaverBgBoxartDesc": "Afișează aleatoriu boxart de pe card",

@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Ekran koruyucu gösterilirken arka ışığı kıs (hareketli arka planlarda uygulanmaz)",
     "screensaverBgImage": "Arka plan resmi",
     "screensaverBgImageDesc": "Ekran koruyucu için arka plan resmi seçin",
+    "screensaverBlur": "Arka plan bulanıklığı",
+    "screensaverBlurDesc": "Ekran koruyucunun arka plan resmini bulanıklaştır (yalnızca sabit resimler)",
     "screensaverBgDefault": "Varsayılan",
     "screensaverBgBoxart": "Rastgele kapak",
     "screensaverBgBoxartDesc": "Karttaki kapakları rastgele sırayla göster",

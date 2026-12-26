@@ -391,6 +391,8 @@
     "screensaverDimBacklightDesc": "Baisser le rétroéclairage pendant l’économiseur d’écran (ignoré pour les fonds animés)",
     "screensaverBgImage": "Image de fond",
     "screensaverBgImageDesc": "Choisir une image de fond pour l’économiseur d’écran",
+    "screensaverBlur": "Flou de l’arrière-plan",
+    "screensaverBlurDesc": "Flouter l’image de fond de l’économiseur d’écran (images fixes uniquement)",
     "screensaverBgDefault": "Par défaut",
     "screensaverBgBoxart": "Jaquette aléatoire",
     "screensaverBgBoxartDesc": "Afficher aléatoirement les jaquettes de la carte",

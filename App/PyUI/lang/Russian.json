@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Убавлять подсветку, пока показана заставка (кроме анимированных фонов)",
     "screensaverBgImage": "Фоновое изображение",
     "screensaverBgImageDesc": "Выберите фоновое изображение заставки",
+    "screensaverBlur": "Размытие фона",
+    "screensaverBlurDesc": "Размывать фоновое изображение заставки (только неподвижные изображения)",
     "screensaverBgDefault": "По умолчанию",
     "screensaverBgBoxart": "Случайные обложки",
     "screensaverBgBoxartDesc": "Показывать случайные обложки с карты",

@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Skru ned for baggrundslyset mens pauseskærmen vises (springes over ved animerede baggrunde)",
     "screensaverBgImage": "Baggrundsbillede",
     "screensaverBgImageDesc": "Vælg et baggrundsbillede til pauseskærmen",
+    "screensaverBlur": "Sløring af baggrund",
+    "screensaverBlurDesc": "Slør pauseskærmens baggrundsbillede (kun stillbilleder)",
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Tilfældig boxart",
     "screensaverBgBoxartDesc": "Skift tilfældigt mellem boxart på kortet",

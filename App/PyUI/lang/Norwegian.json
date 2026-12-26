@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Skru ned bakgrunnslyset mens skjermspareren vises (hoppes over for animerte bakgrunner)",
     "screensaverBgImage": "Bakgrunnsbilde",
     "screensaverBgImageDesc": "Velg et bakgrunnsbilde for skjermspareren",
+    "screensaverBlur": "Bakgrunnsuskarphet",
+    "screensaverBlurDesc": "Gjør skjermsparerens bakgrunnsbilde uskarpt (kun stillbilder)",
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Tilfeldig boxart",
     "screensaverBgBoxartDesc": "Bytt tilfeldig mellom boxart på kortet",

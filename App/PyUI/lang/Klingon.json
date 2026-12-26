@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "jIH QanwI' 'anglu'taHvIS wovmoHwI' HurghmoH ('em vIHtaHbogh: nop)",
     "screensaverBgImage": "'em mIllogh",
     "screensaverBgImageDesc": "jIH QanwI' 'em mIllogh yIwIv",
+    "screensaverBlur": "'em mIllogh Huvbe'ghach",
+    "screensaverBlurDesc": "jIH QanwI' 'em mIllogh Huvbe'moH (vIHbe'bogh mIllogh neH)",
     "screensaverBgDefault": "motlh",
     "screensaverBgBoxart": "Quj mIllogh vay'",
     "screensaverBgBoxartDesc": "SD 'echletHomDaq Quj mIlloghmey vay' 'ang",

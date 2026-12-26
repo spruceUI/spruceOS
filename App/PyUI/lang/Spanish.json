@@ -741,6 +741,8 @@
     "screensaverDimBacklightDesc": "Bajar la retroiluminación mientras se muestra el salvapantallas (se omite con fondos animados)",
     "screensaverBgImage": "Imagen de fondo",
     "screensaverBgImageDesc": "Elegir una imagen de fondo para el salvapantallas",
+    "screensaverBlur": "Desenfoque del fondo",
+    "screensaverBlurDesc": "Desenfocar la imagen de fondo del salvapantallas (solo imágenes fijas)",
     "screensaverBgDefault": "Por defecto",
     "screensaverBgBoxart": "Carátula aleatoria",
     "screensaverBgBoxartDesc": "Mostrar al azar las carátulas de la tarjeta",

@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Rendahkan lampu latar semasa penyelamat skrin dipaparkan (dilangkau untuk latar animasi)",
     "screensaverBgImage": "Imej latar",
     "screensaverBgImageDesc": "Pilih imej latar penyelamat skrin",
+    "screensaverBlur": "Kabur latar",
+    "screensaverBlurDesc": "Kaburkan imej latar penyelamat skrin (imej pegun sahaja)",
     "screensaverBgDefault": "Lalai",
     "screensaverBgBoxart": "Boxart rawak",
     "screensaverBgBoxartDesc": "Tukar boxart dalam kad secara rawak",

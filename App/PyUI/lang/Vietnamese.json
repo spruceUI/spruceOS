@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Giảm đèn nền khi đang hiện màn hình chờ (bỏ qua với nền động)",
     "screensaverBgImage": "Ảnh nền",
     "screensaverBgImageDesc": "Chọn ảnh nền cho màn hình chờ",
+    "screensaverBlur": "Làm mờ nền",
+    "screensaverBlurDesc": "Làm mờ ảnh nền của màn hình chờ (chỉ ảnh tĩnh)",
     "screensaverBgDefault": "Mặc định",
     "screensaverBgBoxart": "Ảnh bìa ngẫu nhiên",
     "screensaverBgBoxartDesc": "Lần lượt hiện ngẫu nhiên ảnh bìa trên thẻ",

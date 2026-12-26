@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Baixar a retroiluminação enquanto a proteção de ecrã é mostrada (ignorado em fundos animados)",
     "screensaverBgImage": "Imagem de fundo",
     "screensaverBgImageDesc": "Escolher uma imagem de fundo para a proteção de ecrã",
+    "screensaverBlur": "Desfocagem do fundo",
+    "screensaverBlurDesc": "Desfocar a imagem de fundo da proteção de ecrã (apenas imagens estáticas)",
     "screensaverBgDefault": "Predefinição",
     "screensaverBgBoxart": "Capa aleatória",
     "screensaverBgBoxartDesc": "Percorrer aleatoriamente as capas do cartão",

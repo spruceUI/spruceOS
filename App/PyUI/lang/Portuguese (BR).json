@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "Reduz a retroiluminação enquanto o protetor de tela é exibido (ignorado com fundos animados)",
     "screensaverBgImage": "Imagem de fundo",
     "screensaverBgImageDesc": "Escolha uma imagem de fundo para o protetor de tela",
+    "screensaverBlur": "Desfoque do fundo",
+    "screensaverBlurDesc": "Desfoca a imagem de fundo do protetor de tela (somente imagens estáticas)",
     "screensaverBgDefault": "Padrão",
     "screensaverBgBoxart": "Capa aleatória",
     "screensaverBgBoxartDesc": "Alterna aleatoriamente entre as capas do cartão",

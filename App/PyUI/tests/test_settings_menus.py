@@ -865,6 +865,14 @@ class ScreenSaverMenuTest(SettingsTestCase):
                 self.assertIs(self.saved(key), expected)
         self.menu.launch_screen_saver(A)
 
+    def test_blur_is_set_right_below_the_background_image(self):
+        labels = [option.get_primary_text() for option in self.menu.build_options_list()]
+        self.assertEqual(labels.index("Background blur"), labels.index("Background image") + 1)
+        self.assertEqual(self.value(self.menu, "Background blur"), "Off")
+        self.assertEqual(self.use(self.menu, "Background blur", RIGHT), "2")
+        self.assertEqual(self.saved("blur"), 2)
+        self.assertEqual(self.use(self.menu, "Background blur", LEFT), "Off")
+
     def test_each_clock_style_keeps_its_layout(self):
         label = "Clock style"
         self.assertEqual(self.value(self.menu, label), "Digital")

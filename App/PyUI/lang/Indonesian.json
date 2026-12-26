@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Turunkan lampu latar saat screensaver tampil (dilewati untuk latar animasi)",
     "screensaverBgImage": "Gambar latar",
     "screensaverBgImageDesc": "Pilih gambar latar screensaver",
+    "screensaverBlur": "Buram latar",
+    "screensaverBlurDesc": "Buramkan gambar latar screensaver (hanya gambar diam)",
     "screensaverBgDefault": "Bawaan",
     "screensaverBgBoxart": "Boxart acak",
     "screensaverBgBoxartDesc": "Ganti boxart di kartu secara acak",

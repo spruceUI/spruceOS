@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Sänk belysningen medan skärmsläckaren visas (hoppas över för animerade bakgrunder)",
     "screensaverBgImage": "Bakgrundsbild",
     "screensaverBgImageDesc": "Välj en bakgrundsbild för skärmsläckaren",
+    "screensaverBlur": "Bakgrundsoskärpa",
+    "screensaverBlurDesc": "Gör skärmsläckarens bakgrundsbild suddig (endast stillbilder)",
     "screensaverBgDefault": "Standard",
     "screensaverBgBoxart": "Slumpmässig boxart",
     "screensaverBgBoxartDesc": "Växla slumpmässigt mellan boxart på kortet",

@@ -463,6 +463,19 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             )
         )
 
+        blur = self._get_screensaver_prop("blur", 0)
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.get("screensaverBlur", "Background blur"),
+                value_text="<    " + (str(blur) if blur > 0 else Language.get("off", "Off")) + "    >",
+                image_path=None,
+                image_path_selected=None,
+                description=Language.get("screensaverBlurDesc", "Blur the screensaver background image (still images only)"),
+                icon=None,
+                value=self.change_blur
+            )
+        )
+
         current_color = self._get_screensaver_prop("bgColor", "#000000")
         option_list.append(
             GridOrListEntry(

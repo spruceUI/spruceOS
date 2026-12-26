@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Snížit podsvícení, když je zobrazen spořič (neplatí pro animovaná pozadí)",
     "screensaverBgImage": "Obrázek pozadí",
     "screensaverBgImageDesc": "Vyberte obrázek pozadí spořiče",
+    "screensaverBlur": "Rozostření pozadí",
+    "screensaverBlurDesc": "Rozostří obrázek pozadí spořiče (pouze statické obrázky)",
     "screensaverBgDefault": "Výchozí",
     "screensaverBgBoxart": "Náhodný obal",
     "screensaverBgBoxartDesc": "Náhodně střídat obaly z karty",

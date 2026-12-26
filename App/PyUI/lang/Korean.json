@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "화면 보호기 표시 중 백라이트를 낮춥니다 (애니메이션 배경에서는 건너뜀)",
     "screensaverBgImage": "배경 이미지",
     "screensaverBgImageDesc": "화면 보호기 배경 이미지 선택",
+    "screensaverBlur": "배경 흐림",
+    "screensaverBlurDesc": "화면 보호기 배경 이미지를 흐리게 합니다 (정지 이미지만)",
     "screensaverBgDefault": "기본값",
     "screensaverBgBoxart": "무작위 박스아트",
     "screensaverBgBoxartDesc": "카드에 있는 박스아트를 무작위로 순환",

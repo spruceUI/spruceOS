@@ -739,6 +739,8 @@
     "screensaverDimBacklightDesc": "បន្ថយពន្លឺក្រោយពេលធាតុរក្សាអេក្រង់កំពុងបង្ហាញ (រំលងសម្រាប់ផ្ទៃខាងក្រោយមានចលនា)",
     "screensaverBgImage": "រូបភាពផ្ទៃខាងក្រោយ",
     "screensaverBgImageDesc": "ជ្រើសរើសរូបភាពផ្ទៃខាងក្រោយសម្រាប់ធាតុរក្សាអេក្រង់",
+    "screensaverBlur": "ភាពព្រិលនៃផ្ទៃខាងក្រោយ",
+    "screensaverBlurDesc": "ធ្វើឱ្យរូបភាពផ្ទៃខាងក្រោយរបស់ធាតុរក្សាអេក្រង់ព្រិល (តែរូបភាពនឹងប៉ុណ្ណោះ)",
     "screensaverBgDefault": "លំនាំដើម",
     "screensaverBgBoxart": "រូបគម្របចៃដន្យ",
     "screensaverBgBoxartDesc": "បង្ហាញរូបគម្របនៅលើកាតដោយចៃដន្យ",

@@ -737,6 +737,8 @@
     "screensaverDimBacklightDesc": "Verlichting dimmen terwijl de schermbeveiliging zichtbaar is (niet bij bewegende achtergronden)",
     "screensaverBgImage": "Achtergrondafbeelding",
     "screensaverBgImageDesc": "Kies een achtergrond voor de schermbeveiliging",
+    "screensaverBlur": "Achtergrond vervagen",
+    "screensaverBlurDesc": "Vervaag de achtergrond van de schermbeveiliging (alleen stilstaande afbeeldingen)",
     "screensaverBgDefault": "Standaard",
     "screensaverBgBoxart": "Willekeurige boxart",
     "screensaverBgBoxartDesc": "Willekeurig door de boxart op de kaart bladeren",
