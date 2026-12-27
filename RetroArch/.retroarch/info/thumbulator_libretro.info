@@ -3,7 +3,7 @@ display_name = "Thumby (Thumbulator, Experimental)"
 corename = "Thumbulator (Experimental)"
 supported_extensions = "uf2|py"
 license = "GPLv3+"
-display_version = "0.1.0"
+display_version = "0.3.0"
 categories = "Emulator"
 
 # Hardware Information
