@@ -122,9 +122,11 @@ get_core_folder() {
         "stella2014_libretro.so") echo "Stella 2014" ;;
         "stella2023_libretro.so") echo "Stella 2023" ;;
         "swanstation_libretro.so") echo "SwanStation" ;;
+        "tetracheilostoma_libretro.so") echo "Tetracheilostoma" ;;
         "tgbdual_libretro.so") echo "TGB Dual" ;;
         "theodore_libretro.so") echo "theodore" ;;
         "tic80_libretro.so") echo "TIC-80" ;;
+        "thumbulator_libretro.so") echo "Thumbulator" ;;
         "tyrquake_libretro.so") echo "TyrQuake" ;;
         "uae4arm_libretro.so") echo "UAE4ARM" ;;
         "uw8_libretro.so") echo "MicroW8" ;;

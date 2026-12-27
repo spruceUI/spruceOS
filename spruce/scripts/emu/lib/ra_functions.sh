@@ -566,7 +566,7 @@ handle_changed_core() {
 }
 
 
-CORE_LIST="PCSX-ReARMed RACE fake-08 ChimeraSNES"
+CORE_LIST="PCSX-ReARMed RACE fake-08 ChimeraSNES Tetracheilostoma"
 
 ready_architecture_dependent_states() {
     STATES="/mnt/SDCARD/Saves/states"

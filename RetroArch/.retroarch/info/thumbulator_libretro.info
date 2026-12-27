@@ -1,0 +1,29 @@
+# Software Information
+display_name = "Thumby (Thumbulator, Experimental)"
+corename = "Thumbulator (Experimental)"
+supported_extensions = "uf2|py"
+license = "GPLv3+"
+display_version = "0.1.0"
+categories = "Emulator"
+
+# Hardware Information
+manufacturer = "TinyCircuits"
+systemname = "Thumby"
+
+# Experimental firmware core
+supports_no_game = "false"
+savestate = "true"
+cheats = "false"
+input_descriptors = "true"
+core_options = "true"
+is_experimental = "true"
+
+firmware_count = 2
+firmware0_desc = "RP2040 boot ROM (16 KiB)"
+firmware0_path = "thumby/bootrom.bin"
+firmware0_opt = "false"
+firmware1_desc = "Pinned Thumby firmware UF2 (required for Python content)"
+firmware1_path = "thumby/ThumbyFirmware.uf2"
+firmware1_opt = "true"
+
+description = "Experimental Thumby hardware core. Requires a compatible boot ROM and complete UF2 firmware; Python content uses the pinned editor firmware. Hardware emulation is incomplete."

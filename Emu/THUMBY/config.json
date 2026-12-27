@@ -1,0 +1,47 @@
+{
+  "label": "Thumby",
+  "icon": "thumby.png",
+  "iconsel": "thumby_sel.png",
+  "themecolor": "00AEEF",
+  "launch": "../../spruce/scripts/emu/standard_launch.sh",
+  "extlist": "py|uf2",
+  "launchlist": [],
+  "menuOptions": {
+    "Governor": {
+      "display": "CPU Mode",
+      "options": [
+        "Smart",
+        "Performance",
+        "Overclock"
+      ],
+      "selected": "Smart",
+      "overrides": {}
+    },
+    "Achievements": {
+      "display": "Achievements",
+      "options": [
+        "Default",
+        "Off"
+      ],
+      "selected": "Default",
+      "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "tetracheilostoma",
+        "thumbulator"
+      ],
+      "selected": "tetracheilostoma",
+      "overrides": {}
+    }
+  },
+  "sortOrder": 4950,
+  "brand": "TinyCircuits",
+  "type": "handheld",
+  "releaseYear": 2021,
+  "default_emulator": "thumbulator",
+  "scaling_min_freq": 648000,
+  "alternativeFolderNames": ["thumbulator", "tetracheilostoma"],
+  "subfolder_launch_file_extension": ".py"
+}

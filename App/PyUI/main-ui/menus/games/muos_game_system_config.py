@@ -51,6 +51,9 @@ class MuosGameSystemConfig():
     def subfolder_launch_file(self):
         return None
 
+    def subfolder_launch_file_extension(self):
+        return None
+
     def get_cpu_options(self):
         return []
     

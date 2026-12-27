@@ -147,6 +147,21 @@ class GameSelectTest(GameMenuTestCase):
         self.assertEqual(self.launched(), ["EBOOT.PBP"])
         self.assertEqual([os.path.basename(r.rom_file_path) for r in RecentsManager.get_recents()], ["Homebrew"])
 
+    def test_a_folder_can_launch_a_file_named_after_the_folder(self):
+        def setup(ui):
+            ui.add_system("THUMBY", label="Thumby", extlist="py", subfolder_launch_file_extension=".py")
+            ui.add_rom("THUMBY", "Tiny Game/Tiny Game.py")
+        self.start(setup=setup)
+        self.play(lambda: GameSelectMenu().run_rom_selection(self.system("THUMBY")), "a", "b")
+        self.assertEqual(self.launched(), ["Tiny Game.py"])
+        self.assertEqual([os.path.basename(r.rom_file_path) for r in RecentsManager.get_recents()], ["Tiny Game"])
+
+    def test_folder_matching_launch_is_opt_in(self):
+        self.start(setup=lambda ui: ui.add_rom("GBA", "Hacks/Hacks.rom"))
+        self.play(lambda: GameSelectMenu().run_rom_selection(self.system()), "a", "b")
+        self.assertEqual(self.launched(), [])
+        self.assertEqual(RecentsManager.get_recents(), [])
+
     def test_opening_a_folder_does_not_make_it_a_recent_game(self):
         def setup(ui):
             ui.add_system("PSP", label="PSP", extlist="pbp|iso", subfolder_launch_file="EBOOT.PBP")
