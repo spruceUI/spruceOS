@@ -1,0 +1,1 @@
+Boing Boing! is copyright Sundowner Sport 2026, and is published under the GPL 3 license. It is included in spruceOS with explicit permission.
