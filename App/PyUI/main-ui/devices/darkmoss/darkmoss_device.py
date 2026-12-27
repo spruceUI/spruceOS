@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -243,8 +244,16 @@ class DarkmossDevice(DeviceCommon):
     def _set_saturation_to_config(self):
         self.panel_calibration.apply("saturation")
 
+    # Use gammastep for hue adjustment
     def _set_hue_to_config(self):
-        self.panel_calibration.apply("hue")
+        level = self.system_config.hue
+        cmd = ["gammastep", "-m", "drm", "-x"] if level == 10 else [
+            "gammastep", "-m", "drm", "-O", str(6500 - (level - 10) * 350), "-P"
+        ]
+        try:
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+        except (OSError, subprocess.SubprocessError) as e:
+            PyUiLogger.get_logger().error(f"{self.device_name}: setting hue failed: {e}")
 
     def supports_brightness_calibration(self):
         return self.PANEL_CALIBRATION and self.panel_calibration.supports("brightness")
@@ -256,7 +265,7 @@ class DarkmossDevice(DeviceCommon):
         return self.PANEL_CALIBRATION and self.panel_calibration.supports("saturation")
 
     def supports_hue_calibration(self):
-        return self.PANEL_CALIBRATION and self.panel_calibration.supports("hue")
+        return self.PANEL_CALIBRATION and shutil.which("gammastep") is not None
 
 
     def get_volume(self):

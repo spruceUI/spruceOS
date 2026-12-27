@@ -566,8 +566,15 @@ if [ "$DARKMOSS_PANEL_CALIBRATION" = "1" ]; then
         _apply_panel_property saturation "$1"
     }
 
+    # Use gammastep for hue adjustment
+    # TODO: Unsure if gammastep needs to be checked here
     apply_display_hue() {
-        _apply_panel_property hue "$1"
+        command -v gammastep >/dev/null 2>&1 || return 1
+        if [ "$1" -eq 10 ]; then
+            gammastep -m drm -x >/dev/null 2>&1
+        else
+            gammastep -m drm -O $((6500 - ($1 - 10) * 350)) -P >/dev/null 2>&1
+        fi
     }
 fi
 
