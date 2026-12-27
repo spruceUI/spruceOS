@@ -3,7 +3,7 @@ display_name = "Thumby (Tetracheilostoma, Experimental)"
 corename = "Tetracheilostoma (Experimental)"
 supported_extensions = "py"
 license = "GPLv3+"
-display_version = "0.1.0"
+display_version = "0.2.0"
 categories = "Emulator"
 
 # Hardware Information
