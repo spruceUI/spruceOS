@@ -449,13 +449,23 @@ class RomsMenuCommon(ABC):
 
     def launched_via_special_case(self, rom_info : RomInfo):
         subfolder_launch_file = rom_info.game_system.game_system_config.subfolder_launch_file()
+        subfolder_launch_file_extension = rom_info.game_system.game_system_config.subfolder_launch_file_extension()
 
-        if(subfolder_launch_file is not None and subfolder_launch_file != ""):
-            folder = rom_info.rom_file_path
-            launch_file = os.path.join(folder,subfolder_launch_file)
-            if(os.path.isfile(launch_file)):
-                RecentsManager.add_game(rom_info)
-                self.run_game(RomInfo(rom_info.game_system,launch_file))
-                return True
-        else:
+        folder = rom_info.rom_file_path
+        if not os.path.isdir(folder):
             return False
+
+        launch_file = None
+        if subfolder_launch_file:
+            launch_file = os.path.join(folder, subfolder_launch_file)
+        elif subfolder_launch_file_extension:
+            launch_file = os.path.join(
+                folder,
+                os.path.basename(folder) + subfolder_launch_file_extension
+            )
+
+        if launch_file is not None and os.path.isfile(launch_file):
+            RecentsManager.add_game(rom_info)
+            self.run_game(RomInfo(rom_info.game_system, launch_file))
+            return True
+        return False

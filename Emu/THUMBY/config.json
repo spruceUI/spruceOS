@@ -42,5 +42,6 @@
   "releaseYear": 2021,
   "default_emulator": "thumbulator",
   "scaling_min_freq": 648000,
-  "alternativeFolderNames": ["thumbulator", "tetracheilostoma"]
+  "alternativeFolderNames": ["thumbulator", "tetracheilostoma"],
+  "subfolder_launch_file_extension": ".py"
 }
