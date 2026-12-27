@@ -6,7 +6,7 @@ corename = "Gloopy"
 categories = "Emulator"
 license = "GPLv3"
 permissions = ""
-display_version = "1.4.0"
+display_version = "1.4.1"
 
 # Hardware Information
 manufacturer = "Casio"
