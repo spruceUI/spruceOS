@@ -127,6 +127,7 @@ jobs:
             -xr!.git \
             -xr!.github \
             -xr!App/PyUI/tests \
+            -x!spruce/scripts/tests \
             -x!tools \
             -x!.gitignore \
             -x!.gitattributes \
