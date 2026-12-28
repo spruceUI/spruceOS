@@ -1643,6 +1643,15 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         for value, player in (("SDL2", "AudioPlayerDelegateSdl2"), ("OSS", "AudioPlayerOss"), ("", "AudioPlayerNone")):
             self.assertEqual(type(self.build(AUDIO_PLAYER=value).get_audio_system()).__name__, player)
 
+    def test_it_waits_for_what_sets_up_the_display(self):
+        with mock.patch("fcntl.flock", create=True) as flock:
+            self.build()
+            self.build(DISPLAY_LOCK_PATH="/tmp/display.lock")  # no such file: no wait
+            flock.assert_not_called()
+            self.host.write("/tmp/display.lock")
+            self.build()
+        flock.assert_called_once()
+
     def test_an_older_settings_file_is_taken_over_once(self):
         self.host.write("/mnt/SDCARD/Saves/old.json", '{"vol": 9}')
         for old, volume in (('{"vol": 9}', 45), ('{"vol": 1}', 45)):

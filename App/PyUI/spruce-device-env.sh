@@ -28,6 +28,7 @@
 # reboot), CONTROLLER_EVENT_FORMAT, and STICK_DEADZONE when it has sticks (else PyUI ignores them).
 # Optional, for hardware that needs it, and also the cfg's:
 #   SPEAKER_AMP_CMD      given on or off: a speaker amp to switch off while the menu is silent
+#   DISPLAY_LOCK_PATH    a file flocked while the boot sets up the display: PyUI waits for it
 
 # Exports $1 with the value $2 unless the cfg already set it; an empty value stays unset.
 spruce_env_default() {

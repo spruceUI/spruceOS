@@ -1,5 +1,6 @@
 
 
+import fcntl
 import shlex
 import subprocess
 import json
@@ -32,6 +33,8 @@ class EnvVarDevice(DeviceCommon):
         missing = [name for name in EnvVarDevice.REQUIRED_ENV_VARS if not os.environ.get(name)]
         if missing:
             raise RuntimeError(f"EnvVarDevice needs these environment variables: {', '.join(missing)}")
+
+        self._wait_for_display()
 
         audio_player_env_var = os.environ.get("AUDIO_PLAYER", "")
 
@@ -100,6 +103,21 @@ class EnvVarDevice(DeviceCommon):
             return path.exists() and path.stat().st_size > 0
         except OSError:
             return False
+
+    # Whatever sets up the display at boot can hold DISPLAY_LOCK_PATH's flock while it does.
+    # Returns at once when nothing holds it, or there is no such file.
+    def _wait_for_display(self):
+        path = os.environ.get("DISPLAY_LOCK_PATH")
+        if not path:
+            return
+        try:
+            fd = os.open(path, os.O_RDONLY)
+        except FileNotFoundError:
+            return
+        try:
+            fcntl.flock(fd, fcntl.LOCK_SH)
+        finally:
+            os.close(fd)
 
     def _start_touch_watcher(self):
         path = os.environ.get("TOUCH_EVENT_PATH")
