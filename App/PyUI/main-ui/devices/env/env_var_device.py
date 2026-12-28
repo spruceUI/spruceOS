@@ -20,10 +20,15 @@ from controller.named_pad import NamedPad, NamedPadKeyWatcher, PadStickRanges, R
 from controller.trigger_axes import TriggerAxis, TriggerAxisProvider
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
+from devices.env.firmware_volume import FirmwareVolume
 from devices.env.menu_button_providers import MenuButtonChoiceProvider, MenuChordProvider
 from devices.gkd.usb_wifi_menu import USBWifiMenu
+from devices.miyoo.mini.mi_disp_panel import MiDispPanel
+from devices.miyoo.mini.shared_memory_level import SharedMemoryLevel
+from devices.miyoo.mini.stock_settings import StockSettings
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
+from devices.utils.process_wait import ProcessWait
 from menus.games.utils.rom_info import RomInfo
 from menus.language.language import Language
 from menus.settings.button_remapper import ButtonRemapper
@@ -39,6 +44,7 @@ class EnvVarDevice(DeviceCommon):
         if missing:
             raise RuntimeError(f"EnvVarDevice needs these environment variables: {', '.join(missing)}")
 
+        self._drop_launch_only_variables()
         self._wait_for_display()
 
         audio_player_env_var = os.environ.get("AUDIO_PLAYER", "")
@@ -58,10 +64,15 @@ class EnvVarDevice(DeviceCommon):
 
         self._load_system_config(system_cfg_path, default_cfg_path)
         self.battery_percent = 0
+        self.panel = MiDispPanel() if os.environ.get("PANEL_COLORS") == "MI_DISP" else None
+        stock_settings_path = os.environ.get("STOCK_SETTINGS_PATH")
+        self.stock_settings = StockSettings(stock_settings_path) if stock_settings_path else None
+        self.firmware_volume = self._create_firmware_volume()
         self.status_errors_logged = set()
 
         # The watched key codes, read from the environment once.
         self.watched_key_codes = {}
+        self.unrecognized_key_codes = set()
         for name, controller_input in (("VOLUME_DOWN_KEYCODE", ControllerInput.VOLUME_DOWN),
                                        ("VOLUME_UP_KEYCODE", ControllerInput.VOLUME_UP),
                                        ("POWER_BUTTON_KEYCODE", ControllerInput.POWER_BUTTON)):
@@ -70,7 +81,10 @@ class EnvVarDevice(DeviceCommon):
 
         # A watcher per path variable that is set; an unset one means no watcher.
         self.volume_key_watcher = self._start_key_watcher("VOL_KEY_WATCHER_PATH", add_to_controller=True)
-        self.power_key_watcher = self._start_key_watcher("POWER_KEY_WATCHER_PATH", add_to_controller=False)
+        # One watcher sees every key of its node: a second would report each press twice.
+        self.power_key_watcher = None
+        if self.volume_key_watcher is None or os.environ.get("POWER_KEY_WATCHER_PATH") != os.environ["VOL_KEY_WATCHER_PATH"]:
+            self.power_key_watcher = self._start_key_watcher("POWER_KEY_WATCHER_PATH", add_to_controller=False)
         self.controller_watcher = self._start_key_watcher("CONTROLLER_KEY_WATCHER_PATH", add_to_controller=True)
 
         self.button_remapper = ButtonRemapper(self.system_config)
@@ -94,6 +108,10 @@ class EnvVarDevice(DeviceCommon):
                 system_cfg_path, self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
             if os.environ.get("SPEAKER_AMP_CMD"):
                 threading.Thread(target=self.sync_speaker_amp, daemon=True).start()
+            if self.firmware_volume is not None:
+                self.firmware_volume.watch()
+            if self.firmware_volume is not None or self.panel is not None:
+                threading.Thread(target=self._show_firmware_state, daemon=True).start()
 
         super().__init__()
 
@@ -109,6 +127,35 @@ class EnvVarDevice(DeviceCommon):
             return path.exists() and path.stat().st_size > 0
         except OSError:
             return False
+
+    # Variables the launcher sets for PyUI alone, not for what PyUI starts: those UNSET_FOR_CHILDREN
+    # names (a preloaded library has been loaded by now), and WAIT_FOR_PID, a process of the
+    # launcher's that has to be gone before PyUI touches the display.
+    def _drop_launch_only_variables(self):
+        for name in os.environ.get("UNSET_FOR_CHILDREN", "").split():
+            os.environ.pop(name, None)
+        ProcessWait(os.environ.pop("WAIT_FOR_PID", ""), "the launcher's process").wait(EnvVarDevice.WAIT_FOR_PID_TIMEOUT_S)
+
+    WAIT_FOR_PID_TIMEOUT_S = 15
+
+    # STOCK_SETTINGS_PATH: the firmware's key daemon owns the volume. VOLUME_LEVEL_SHM ("key:index")
+    # is where it keeps the level when that is not the settings file.
+    def _create_firmware_volume(self):
+        if self.stock_settings is None:
+            return None
+        shared_level = None
+        if os.environ.get("VOLUME_LEVEL_SHM"):
+            key, index = os.environ["VOLUME_LEVEL_SHM"].split(":")
+            shared_level = SharedMemoryLevel(int(key, 0), int(index))
+        return FirmwareVolume(self.stock_settings, shared_level)
+
+    # The one display setting PyUI applies at launch: the panel takes its colours only from a
+    # process that has the display up, so no boot script can.
+    def _show_firmware_state(self):
+        if self.firmware_volume is not None:
+            self.firmware_volume.refresh()
+        if self.panel is not None:
+            self.panel.apply(self.system_config)
 
     # Whatever sets up the display at boot can hold DISPLAY_LOCK_PATH's flock while it does.
     # Returns at once when nothing holds it, or there is no such file.
@@ -199,23 +246,46 @@ class EnvVarDevice(DeviceCommon):
 
     def get_fw_version(self):
         return os.environ.get("FW_VERSION", "UNKNOWN")
-        
+
+    # A colour goes to the panel or to the setting's command, and into the firmware's own
+    # settings under its name there.
+    def _apply_colour(self, cmd_var, value, stock_name=None):
+        self._save_stock_setting(stock_name, value)
+        if self.panel is not None:
+            self.panel.apply(self.system_config)
+        else:
+            self._run_setting_cmd(cmd_var, value)
+
+    def _save_stock_setting(self, name, value):
+        if self.stock_settings is not None and name is not None:
+            self.stock_settings.set(name, value)
+
     def _set_brightness_to_config(self):
-        self._run_setting_cmd("BRIGHTNESS_CMD", self.system_config.brightness)
+        self._apply_colour("BRIGHTNESS_CMD", self.system_config.brightness, "lumination")
 
     def _set_lumination_to_config(self):
+        self._save_stock_setting("brightness", self.system_config.backlight)
         self._run_setting_cmd("BACKLIGHT_CMD", self.system_config.backlight)
 
     def _set_contrast_to_config(self):
-        self._run_setting_cmd("CONTRAST_CMD", self.system_config.contrast)
+        self._apply_colour("CONTRAST_CMD", self.system_config.contrast, "contrast")
 
     def _set_saturation_to_config(self):
-        self._run_setting_cmd("SATURATION_CMD", self.system_config.saturation)
+        self._apply_colour("SATURATION_CMD", self.system_config.saturation, "saturation")
 
     def _set_hue_to_config(self):
-        self._run_setting_cmd("HUE_CMD", self.system_config.hue)
+        self._apply_colour("HUE_CMD", self.system_config.hue)
+
+    # The volume in the settings file is not the real one when it is the firmware's.
+    def on_system_config_changed(self):
+        if self.firmware_volume is not None:
+            self.reload_display_settings()
+        else:
+            super().on_system_config_changed()
 
     def get_volume(self):
+        if self.firmware_volume is not None:
+            return self.firmware_volume.get_volume()
         return self.system_config.get_volume()
     
     def prompt_power_down(self):
@@ -229,8 +299,11 @@ class EnvVarDevice(DeviceCommon):
         self._run_setting_cmd("VOL_DOWN_CMD")
         self._sync_speaker_amp_after_volume_change()
 
-    # VOLUME_SETTING_PATH: a file that is there only while PyUI can set the volume.
+    # SUPPORTS_VOLUME=false: PyUI can't set it. VOLUME_SETTING_PATH: a file that is there only
+    # while it can.
     def supports_volume(self):
+        if os.environ.get("SUPPORTS_VOLUME", "true").lower() == "false":
+            return False
         path = os.environ.get("VOLUME_SETTING_PATH")
         return super().supports_volume() and (not path or os.path.exists(path))
 
@@ -380,13 +453,13 @@ class EnvVarDevice(DeviceCommon):
         return self.get_game_system_utils().get_save_state_image(rom_info)
 
     def supports_brightness_calibration(self):
-        return bool(os.environ.get("BRIGHTNESS_CMD"))
+        return self.panel is not None or bool(os.environ.get("BRIGHTNESS_CMD"))
 
     def supports_contrast_calibration(self):
-        return bool(os.environ.get("CONTRAST_CMD"))
+        return self.panel is not None or bool(os.environ.get("CONTRAST_CMD"))
 
     def supports_saturation_calibration(self):
-        return bool(os.environ.get("SATURATION_CMD"))
+        return self.panel is not None or bool(os.environ.get("SATURATION_CMD"))
 
     def supports_hue_calibration(self):
         return bool(os.environ.get("HUE_CMD"))
@@ -561,7 +634,10 @@ class EnvVarDevice(DeviceCommon):
                 self._sync_speaker_amp_after_volume_change()
             return controller_input
 
-        PyUiLogger.get_logger().debug(f"Unrecognized keycode {key_code}")
+        # The watched node can be the whole pad: each other key is logged once, not at every press.
+        if key_code not in self.unrecognized_key_codes:
+            self.unrecognized_key_codes.add(key_code)
+            PyUiLogger.get_logger().debug(f"Unrecognized keycode {key_code}")
         return None
 
     # Without all three variables the framebuffer calls do nothing.
@@ -615,8 +691,27 @@ class EnvVarDevice(DeviceCommon):
     @Throttle(1)
     def post_present_operations(self):
         threshold_mb = os.environ.get("CLEAR_DISPLAY_CACHE_BELOW_MB")
-        if threshold_mb:
+        if threshold_mb and int(threshold_mb) > 0:
             self.clear_display_cache_if_memory_full(os.environ.get("FREE_MEMORY_FIELD") or "MemAvailable", int(threshold_mb))
+
+    # The largest image the display driver takes; unset: no known limit.
+    def max_texture_width(self):
+        return int(os.environ.get("MAX_TEXTURE_WIDTH") or super().max_texture_width())
+
+    def max_texture_height(self):
+        return int(os.environ.get("MAX_TEXTURE_HEIGHT") or super().max_texture_height())
+
+    # "WIDTHxHEIGHT" of the full-size box art PyUI makes.
+    def get_boxart_large_resize_dimensions(self):
+        size = os.environ.get("BOXART_LARGE_SIZE")
+        return tuple(int(side) for side in size.split("x")) if size else super().get_boxart_large_resize_dimensions()
+
+    # For a driver whose first set-up of the display is not good.
+    def double_init_sdl_display(self):
+        return os.environ.get("DOUBLE_INIT_SDL_DISPLAY", "false").lower() == "true"
+
+    def supports_popup_menu(self):
+        return os.environ.get("SUPPORTS_POPUP_MENU", "true").lower() != "false"
 
     # For a GPU whose driver has no desktop GL.
     def wants_gles_context(self):
@@ -691,7 +786,9 @@ class EnvVarDevice(DeviceCommon):
 
     def run_game(self, rom_info: RomInfo):
         self._run_setting_cmd("SPEAKER_AMP_CMD", "on")
-        return self.rom_app_setup.run_game(self, rom_info)
+        # GAME_PRELOAD: a library games are started with, for sound through the firmware's server.
+        preload = os.environ.get("GAME_PRELOAD")
+        return self.rom_app_setup.run_game(self, rom_info, run_prefix=f"LD_PRELOAD={preload} " if preload else "")
 
     def run_cmd(self, args, dir = None, is_power_cmd = False):
         self._run_setting_cmd("SPEAKER_AMP_CMD", "on")

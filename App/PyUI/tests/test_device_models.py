@@ -33,9 +33,11 @@ from devices import device_common
 from devices.device_common import DeviceCommon
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.mini import miyoo_mini_common
+from devices.miyoo.mini.mi_disp_panel import MiDispPanel
 from devices.miyoo.mini.miyoo_mini_common import MiyooMiniCommon
 from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.trimui.trim_ui_smart_pro_s import TrimUISmartProS
+from devices.utils.file_watcher import FileWatcher
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
 from themes.theme import Theme
@@ -841,7 +843,7 @@ class LaunchTest(DeviceModelTestCase):
         self.pyui_config(mimicMiyooMainUiMode=False)
         device = self.host.build("MIYOO_MINI_PLUS")
         self.MENU_OPTIONS["Emulator"]["devices"] = ["MIYOO_MINI_PLUS"]
-        MiyooMiniCommon._last_csc = (1, 2, 3, 4)
+        device.panel._last_csc = (1, 2, 3, 4)
         os.environ["SDL_VIDEODRIVER"] = "mmiyoo"
         self.host.write("/mnt/SDCARD/miyoo/lib/libpadsp.so")
         with mock.patch.object(os, "sync", create=True):
@@ -854,7 +856,7 @@ class LaunchTest(DeviceModelTestCase):
         self.assertNotIn("SDL_VIDEODRIVER", run.env)
         self.assertEqual(os.environ["SDL_VIDEODRIVER"], "mmiyoo")
         self.assertEqual([args[0] for args in self.shown], ["deinit_display", "init"])
-        self.assertIsNone(MiyooMiniCommon._last_csc)  # RetroArch changed the colours: they are written again
+        self.assertIsNone(device.panel._last_csc)  # RetroArch changed the colours: they are written again
 
     def test_a_mini_with_no_core_for_the_game_says_so(self):
         self.pyui_config(mimicMiyooMainUiMode=False)
@@ -1454,12 +1456,12 @@ class MiyooMiniTest(DeviceModelTestCase):
         self.assertEqual((self.written, library.MI_DISP_SetPubAttr.call_count), ([], 1))  # tried once
 
     def test_no_display_library(self):
-        self.assertFalse(self.mini()._apply_lcd_csc(50, 50, 50, 50))
+        self.assertFalse(self.mini().panel._apply_lcd_csc(50, 50, 50, 50))
 
     def test_a_read_that_fails_later_does_not_clear_the_matrix(self):
         device, library = self.mini(), self.panel(0, 31)
         self.colours(device)
-        self.assertEqual(self.written, [(device.DEFAULT_CSC_MATRIX, 55, 60, 50, 65, device.DEFAULT_SHARPNESS)])
+        self.assertEqual(self.written, [(device.panel.DEFAULT_CSC_MATRIX, 55, 60, 50, 65, device.panel.DEFAULT_SHARPNESS)])
 
     def test_the_colour_balance(self):
         device = self.mini()
@@ -1469,14 +1471,14 @@ class MiyooMiniTest(DeviceModelTestCase):
         device.set_disp_green(300)
         device.set_disp_blue(128)
         self.assertEqual(self.host.read("/proc/mi_modules/mi_disp/mi_disp0"), "colortemp 0 0 0 0 128 255 24\n")
-        self.assertIsNotNone(device._display_fd)  # held open: closing it undoes the colours
+        self.assertIsNotNone(device.panel._display_fd)  # held open: closing it undoes the colours
 
     def test_a_display_device_that_does_not_come_up_is_closed(self):
         device = self.mini()
         self.host.write("/dev/mi_disp")
         with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
-            self.assertFalse(device._ensure_display_device_open())
-        self.assertEqual((device._display_fd, self.host.open_fds), (None, set()))
+            self.assertFalse(device.panel._ensure_display_device_open())
+        self.assertEqual((device.panel._display_fd, self.host.open_fds), (None, set()))
 
     @on_each(SPRIG_MINIS)
     def test_sprig_follows_its_own_settings_file(self, name, device):
@@ -1824,6 +1826,120 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         device.volume_down()
         self.assertEqual(self.host.commands, [["/x/vol.sh", "up"], ["/x/vol.sh", "down"]])
 
+    STOCK = "/appconfigs/system.json"
+
+    def watched_files(self):
+        return [call.args[0] for call in self.file_watchers.call_args_list]
+
+    def firmware_mini(self, **variables):
+        with mock.patch.object(FileWatcher, "start_file_watcher", return_value=(None, None)) as self.file_watchers:
+            device = self.build(STOCK_SETTINGS_PATH=self.STOCK, **variables)
+        del self.host.commands[:]
+        return device
+
+    def test_the_volume_can_be_the_firmwares(self):
+        device = self.firmware_mini()
+        self.assertIn(self.STOCK, self.watched_files())
+        self.assertEqual(device.get_volume(), 0)  # not known yet
+        for text, volume, shown in (('{"vol": 7, "x": 1}', 35, [35]), ('{"vol":7}', 35, []), ('{"vol":\t12}garbage"}', 60, [60]),
+                                    ('{"x": 1}', 60, []), ("", 60, [])):
+            with self.subTest(text):
+                del self.shown[:]
+                self.host.write(self.STOCK, text)
+                device.firmware_volume.refresh()
+                self.assertEqual((device.get_volume(), self.volumes()), (volume, shown))
+        del self.shown[:]
+        path = os.environ["SYSTEM_CFG_PATH"]
+        self.host.write(path, json.dumps({**json.loads(self.host.read(path)), "vol": 1, "backlight": 3}))
+        device.on_system_config_changed()
+        self.assertEqual((self.volumes(), device.get_volume(), device.lumination()), ([], 60, 3))  # not the settings file's
+
+    def test_the_firmware_can_keep_the_volume_in_shared_memory(self):
+        device = self.firmware_mini(VOLUME_LEVEL_SHM="0x4e4f4d4b:6")
+        self.host.libraries[None].shmget.assert_called_once_with(0x4e4f4d4b, 0, 0)
+        self.assertNotIn(self.STOCK, self.watched_files())
+        self.assertIn(device.firmware_volume._poll, [thread.target for thread in self.host.threads])
+        self.host.keymon_volume[6] = 11
+        device.firmware_volume.refresh()
+        self.assertEqual((self.volumes(), device.get_volume()), ([55], 55))
+        self.host.libraries[None].shmget.return_value = -1
+        self.firmware_mini()
+        self.assertIn(self.STOCK, self.watched_files())  # without its daemon, the file
+
+    def test_levels_are_saved_for_the_firmware_too(self):
+        device = self.firmware_mini(BACKLIGHT_CMD="/x/light.sh", CONTRAST_CMD="/x/contrast.sh")
+        self.host.write(self.STOCK, '{"brightness": 1, "keep": "me"}')
+        for name in ("backlight", "brightness", "contrast", "saturation", "hue"):
+            getattr(device.system_config, f"set_{name}")(8)
+        for name in ("lumination", "brightness", "contrast", "saturation", "hue"):
+            getattr(device, f"_set_{name}_to_config")()
+        self.assertEqual(json.loads(self.host.read(self.STOCK)),
+                         {"brightness": 8, "lumination": 8, "contrast": 8, "saturation": 8, "keep": "me"})
+        self.assertEqual(self.host.commands, [["/x/light.sh", "8"], ["/x/contrast.sh", "8"]])
+
+    def test_pyui_can_set_the_panels_colours_itself(self):
+        with mock.patch.object(MiDispPanel, "apply") as apply:
+            device = self.build(PANEL_COLORS="MI_DISP", CONTRAST_CMD="/x/contrast.sh")
+            self.assertEqual([device.supports_brightness_calibration(), device.supports_contrast_calibration(), device.supports_saturation_calibration(),
+                              device.supports_hue_calibration()], [True, True, True, False])
+            apply.assert_not_called()
+            starter, = [thread.target for thread in self.host.threads if thread.target == device._show_firmware_state]
+            starter()
+            apply.assert_called_once_with(device.system_config)
+            for name in ("contrast", "saturation", "brightness", "hue"):
+                apply.reset_mock()
+                getattr(device, f"_set_{name}_to_config")()
+                apply.assert_called_once_with(device.system_config)
+        self.assertNotIn(["/x/contrast.sh", "10"], self.host.commands)
+
+    def test_what_the_launcher_set_for_pyui_alone(self):
+        os.environ.update(LD_PRELOAD="/x/sound.so", OTHER="1")
+        self.host.write("/proc/77/stat", "77 (free mma) S 1 1")
+        steps = []
+
+        def sleep(seconds):
+            steps.append(seconds)
+            self.host.write("/proc/77/stat", "77 (free mma) Z 1 1")  # ended, not collected yet
+
+        with mock.patch("time.sleep", sleep):
+            self.build(UNSET_FOR_CHILDREN="LD_PRELOAD MISSING", WAIT_FOR_PID="77")
+        self.assertEqual((steps, os.environ["OTHER"]), ([0.01], "1"))
+        self.assertFalse({"LD_PRELOAD", "WAIT_FOR_PID"} & set(os.environ))
+
+    def test_the_limits_of_a_display_driver(self):
+        def limits(device):
+            return (device.max_texture_width(), device.max_texture_height(), device.get_boxart_large_resize_dimensions(),
+                    device.double_init_sdl_display(), device.supports_popup_menu(), device.supports_volume())
+
+        self.assertEqual(limits(self.build()), (sys.maxsize, sys.maxsize, (640, 480), False, True, True))
+        self.assertEqual(limits(self.build(MAX_TEXTURE_WIDTH="800", MAX_TEXTURE_HEIGHT="600", BOXART_LARGE_SIZE="400x300",
+                                           DOUBLE_INIT_SDL_DISPLAY="true", SUPPORTS_POPUP_MENU="false", SUPPORTS_VOLUME="false")),
+                         (800, 600, (400, 300), True, False, False))
+
+    def test_games_can_be_started_with_a_library(self):
+        with mock.patch.object(MiyooTrimCommon, "run_game") as run_game:
+            for variables, prefix in (({}, ""), ({"GAME_PRELOAD": "/x/sound.so"}, "LD_PRELOAD=/x/sound.so ")):
+                device = self.build(**variables)
+                device.run_game("rom")
+                run_game.assert_called_with(device, "rom", run_prefix=prefix)
+
+    def test_one_watcher_for_two_kinds_of_keys_on_one_node(self):
+        self.host.write("/dev/input/event0")
+        self.host.write("/dev/input/event1")
+        device = self.build(VOL_KEY_WATCHER_PATH="/dev/input/event0", POWER_KEY_WATCHER_PATH="/dev/input/event0")
+        self.assertIsNone(device.power_key_watcher)
+        device = self.build(POWER_KEY_WATCHER_PATH="/dev/input/event1")
+        self.assertEqual(device.power_key_watcher.event_path, "/dev/input/event1")
+        device = self.build(VOL_KEY_WATCHER_PATH="")
+        self.assertIsNotNone(device.power_key_watcher)
+
+    def test_other_keys_of_a_watched_pad_are_logged_once(self):
+        device = self.build()
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="DEBUG") as logs:
+            for code in (57, 57, 29, 57):
+                self.assertIsNone(device.map_key(code))
+        self.assertEqual(len([line for line in logs.output if "Unrecognized" in line]), 2)
+
     def test_the_speaker_amplifier_is_on_only_while_the_menu_has_sounds(self):
         device = self.build(SPEAKER_AMP_CMD="/x/amp.sh speaker")
         self.assertIn(device.sync_speaker_amp, [thread.target for thread in self.host.threads])
@@ -1952,6 +2068,10 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         for _ in range(11):
             self.host.read_fresh(device, "post_present_operations")
         self.assertEqual([args[0] for args in self.shown], ["clear_cache"])
+        device = self.build(CLEAR_DISPLAY_CACHE_BELOW_MB="0")
+        with mock.patch.object(device, "get_free_mem_mb") as free:
+            self.host.read_fresh(device, "post_present_operations")
+        free.assert_not_called()
 
     def test_an_old_kernel_has_only_its_free_memory(self):
         device = self.build(CLEAR_DISPLAY_CACHE_BELOW_MB="100", FREE_MEMORY_FIELD="MemFree")

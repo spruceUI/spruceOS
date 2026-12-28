@@ -346,11 +346,16 @@ case "$PLATFORM" in
         fi
         export LD_PRELOAD="/mnt/SDCARD/miyoo/lib/libpadsp.so"
 
-        miyoo_device=$(get_miyoo_mini_variant)
+        DEVICE=$(get_miyoo_mini_variant)
+        if [ "$PYUI_ENV_DEVICE" = "true" ]; then
+            DEVICE="ENV_VAR"
+            export WAIT_FOR_PID="$PYUI_MMA_CLEANUP_PID"
+            unset PYUI_MMA_CLEANUP_PID
+        fi
 
         cmd="/mnt/SDCARD/spruce/bin/python/bin/MainUI \
                 /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-                -device $miyoo_device \
+                -device $DEVICE \
                 -logDir /mnt/SDCARD/Saves/spruce \
                 -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
                 -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"

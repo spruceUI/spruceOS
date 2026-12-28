@@ -47,6 +47,19 @@
 #   AUTOMATIC_TIMEZONE   false: never take the time zone the network suggests
 #   REQUIRES_SURFACE_FORMAT_CONVERSION  true if images do not load without it
 #   WANTS_GLES_CONTEXT   true for a GPU driver without desktop GL
+#   DOUBLE_INIT_SDL_DISPLAY  true for a display driver whose first set-up is not good
+#   MAX_TEXTURE_WIDTH/HEIGHT  the largest image the display driver takes
+#   BOXART_LARGE_SIZE    "400x300": the full-size box art PyUI makes, when 640x480 is too much
+#   SUPPORTS_POPUP_MENU  false: no menu over the running screen
+#   SUPPORTS_VOLUME      false: no volume setting or indicator
+#   STOCK_SETTINGS_PATH  a Miyoo Mini firmware's settings: its keymon owns the volume, and PyUI's
+#                        backlight and colours are saved there too
+#   VOLUME_LEVEL_SHM     "key:index": the shared memory int where that keymon has the volume
+#   PANEL_COLORS         MI_DISP: PyUI sets the colours itself, through SigmaStar's display library
+#   GAME_PRELOAD         a library games are started with (LD_PRELOAD)
+#   UNSET_FOR_CHILDREN   variables launch.sh sets for PyUI alone, not for what PyUI starts
+#   WAIT_FOR_PID         launch.sh's: a process that must be gone before PyUI uses the display
+#   CLEAR_DISPLAY_CACHE_BELOW_MB  0: keep PyUI's image cache however little memory is free
 
 # Exports $1 with the value $2 unless the cfg already set it; an empty value stays unset.
 spruce_env_default() {
