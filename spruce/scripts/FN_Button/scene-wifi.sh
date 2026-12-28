@@ -15,8 +15,7 @@
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
 
 set_wifi_config_value() {
-    tmp="$(mktemp)"
-    jq ".wifi = $1" "$SYSTEM_JSON" > "$tmp" && mv "$tmp" "$SYSTEM_JSON"
+    json_update "$SYSTEM_JSON" ".wifi = $1"
 }
 
 case "$1" in

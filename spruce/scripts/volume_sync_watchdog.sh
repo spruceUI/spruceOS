@@ -104,7 +104,11 @@ sync_value() {
     [ "$new_vol" = "$last_seen" ] && return 0
     last_seen="$new_vol"
     if [ "$new_vol" != "$(get_volume_level)" ]; then
-        sed -i "s/\"vol\":[[:space:]]*[0-9]*/\"vol\": $new_vol/" "$SYSTEM_JSON" 2>/dev/null
+        # sed under the lock, not json_update, whose jq and flushes are too slow for a held key.
+        if json_lock "$SYSTEM_JSON"; then
+            sed -i "s/\"vol\":[[:space:]]*[0-9]*/\"vol\": $new_vol/" "$SYSTEM_JSON" 2>/dev/null
+            json_unlock "$SYSTEM_JSON"
+        fi
     fi
     usb_audio_follow_volume "$new_vol"
     unmute_if_raised "$new_vol"

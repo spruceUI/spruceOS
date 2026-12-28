@@ -47,13 +47,9 @@ SS_NEW_PATH='.menuOptions."Button Settings".globalScreenshotShortcut'
 if [ -f "$CONFIG_BACKUP" ]; then
     ss_old_value="$(jq -r "$SS_OLD_PATH.selected // empty" "$CONFIG_BACKUP" 2>/dev/null)"
     if [ -n "$ss_old_value" ]; then
-        if jq "$SS_NEW_PATH = $SS_OLD_PATH | del($SS_OLD_PATH)" \
-               "$CONFIG_BACKUP" > "${CONFIG_BACKUP}.tmp" 2>/dev/null \
-           && [ -s "${CONFIG_BACKUP}.tmp" ]; then
-            mv -f "${CONFIG_BACKUP}.tmp" "$CONFIG_BACKUP"
+        if json_update "$CONFIG_BACKUP" "$SS_NEW_PATH = $SS_OLD_PATH | del($SS_OLD_PATH)"; then
             log_message "4.3.6: moved screenshot shortcut ($ss_old_value) to Button Settings so the merge keeps it"
         else
-            rm -f "${CONFIG_BACKUP}.tmp"
             log_message "4.3.6: could not move the screenshot shortcut - it will reset to the default"
         fi
     fi

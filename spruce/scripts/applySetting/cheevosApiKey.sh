@@ -2,6 +2,8 @@
 # changeCmd of Settings > RetroAchievements Settings > Web API Key. Cheevos reads the key
 # from KEY_FILE.
 
+. /mnt/SDCARD/spruce/scripts/jsonFunctions.sh
+
 KEY_FILE=/mnt/SDCARD/Saves/cheevos/apikey.txt
 SPRUCE_CFG=/mnt/SDCARD/Saves/spruce/spruce-config.json
 KEY_PATH='.menuOptions."RetroAchievements Settings".webApiKey.selected'
@@ -23,6 +25,4 @@ esac
 # character on the keyboard) shows as not saved instead of looking saved.
 saved="$(tr -d ' \t\r' 2>/dev/null <"$KEY_FILE" | grep -m1 .)"
 [ "$saved" = "$1" ] && exit 0
-jq --arg key "$saved" "$KEY_PATH = \$key" "$SPRUCE_CFG" >"$SPRUCE_CFG.tmp" &&
-	[ -s "$SPRUCE_CFG.tmp" ] && mv -f "$SPRUCE_CFG.tmp" "$SPRUCE_CFG"
-rm -f "$SPRUCE_CFG.tmp"
+json_update "$SPRUCE_CFG" --arg key "$saved" "$KEY_PATH = \$key"

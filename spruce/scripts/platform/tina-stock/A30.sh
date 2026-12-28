@@ -170,7 +170,7 @@ A30_notify_about_FW_update_if_needed(){
     VERSION=$(cat /usr/miyoo/version)
     if [ "$VERSION" -lt 20240713100458 ]; then
         log_message "Detected firmware version $VERSION, turning off wifi and suggesting update"
-        jq '.wifi = 0' "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
+        json_update "$SYSTEM_JSON" '.wifi = 0'
         display_image_and_text "$FW_ICON" 35 25 "Visit the App section from the main menu to update your firmware to the latest version. It fixes the A30's Wi-Fi issues!" 75
         sleep 5
     fi
@@ -334,11 +334,6 @@ set_default_ra_hotkeys() {
         "input_state_slot_increase = \"right\"" \
         "input_toggle_slowmotion = \"e\"" \
         "input_toggle_fast_forward = \"t\""
-}
-
-save_volume_to_config_file() {
-    VOLUME_LV=$1
-    jq ".vol = $VOLUME_LV" "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
 }
 
 _set_volume() {

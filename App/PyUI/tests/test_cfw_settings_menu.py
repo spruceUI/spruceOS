@@ -147,6 +147,24 @@ class CfwSettingsMenuTest(unittest.TestCase):
         self.assertEqual(CfwSystemConfig.get_selected_value(CATEGORY, "enableService"), "False")
         self.assertIsNone(CfwSystemConfig.get_menu_option(CATEGORY, ("nope", "x")))
 
+    def test_a_failed_save_leaves_the_file_whole(self):
+        before = self.config_path.read_text()
+        failures = {
+            "card full mid-write": mock.patch("utils.cfw_system_config.json.dump", side_effect=self.write_half),
+            "rename failed": mock.patch("utils.cfw_system_config.os.replace", side_effect=OSError("I/O error")),
+        }
+        for reason, failure in failures.items():
+            with self.subTest(reason):
+                with failure, self.assertRaises(OSError):
+                    CfwSystemConfig.save_config()
+                self.assertEqual(self.config_path.read_text(), before)
+                self.assertEqual([p.name for p in self.config_path.parent.iterdir()], [self.config_path.name])
+
+    @staticmethod
+    def write_half(data, file, **kwargs):
+        file.write('{"menuOptions": {')
+        raise OSError("No space left on device")
+
 
 class EnumEntryTest(unittest.TestCase):
     """Left and right on an enum row step its value, wrapping, and save it."""

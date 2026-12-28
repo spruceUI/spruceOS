@@ -31,7 +31,7 @@ migrate_selected() {
     _cfg="/mnt/SDCARD/Saves/spruce/emu_backups/$1.json"
     [ -f "$_cfg" ] || return 0
     [ "$(jq -r --arg k "$2" '.menuOptions[$k].selected // ""' "$_cfg")" = "$3" ] || return 0
-    jq --arg k "$2" --arg v "$4" '.menuOptions[$k].selected = $v' "$_cfg" > "$_cfg.tmp" && mv "$_cfg.tmp" "$_cfg"
+    json_update "$_cfg" --arg k "$2" --arg v "$4" '.menuOptions[$k].selected = $v'
     log_message "$1 $2: $3 -> $4"
 }
 

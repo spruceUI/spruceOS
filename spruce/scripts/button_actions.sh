@@ -221,36 +221,29 @@ update_gameswitcher_json() {
     esac
     gameswitcher_json="/mnt/SDCARD/Saves/gameswitcher.json"
 
-    # Create file if missing
-    [ ! -f "$gameswitcher_json" ] && echo "[]" > "$gameswitcher_json"
-    if ! head -c 1 "$gameswitcher_json" | grep -q '[\[{]'; then
+    [ ! -f "$gameswitcher_json" ] && echo "[]" | json_write "$gameswitcher_json"
+    if ! json_recover "$gameswitcher_json"; then
         ts="$(date +%Y%m%d-%H%M%S)"
         bak="${gameswitcher_json}.bak.$ts"
 
         log_message "button_actions.sh: JSON invalid/empty, backing up to $bak"
 
-        # Only move if file exists
-        [ -f "$gameswitcher_json" ] && mv "$gameswitcher_json" "$bak"
-
-        echo "[]" > "$gameswitcher_json"
+        mv "$gameswitcher_json" "$bak"
+        echo "[]" | json_write "$gameswitcher_json"
     fi
-
-    tmpfile="$(mktemp)"
 
     # -------------------------------
     # Update JSON (remove duplicates + add new entry to top)
     # -------------------------------
-    jq --arg rom_file_path "$rom_file_path" \
+    json_update "$gameswitcher_json" \
+       --arg rom_file_path "$rom_file_path" \
        --arg game_system_name "$game_system_name" '
         map(select(.rom_file_path != $rom_file_path)) |
         ([{
             rom_file_path: $rom_file_path,
             game_system_name: $game_system_name
         }] + .)
-       ' "$gameswitcher_json" > "$tmpfile"
-
-    log_message "Added $rom_file_path to $gameswitcher_json"
-    mv "$tmpfile" "$gameswitcher_json"
+       ' && log_message "Added $rom_file_path to $gameswitcher_json"
 }
 
 

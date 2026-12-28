@@ -97,9 +97,7 @@ download_nursery_assets() {
 filter_config_for_platform() {
     if [ "$PLATFORM" != "A30" ]; then
         log_message "Game Nursery: Filtering out Ports (platform is $PLATFORM, not A30)"
-        jq 'with_entries(select(.key | startswith("Ports/") | not))' \
-            "$CONFIG_DIR/nursery_config_v2" > "$CONFIG_DIR/nursery_config_v2.tmp" \
-            && mv "$CONFIG_DIR/nursery_config_v2.tmp" "$CONFIG_DIR/nursery_config_v2"
+        json_update "$CONFIG_DIR/nursery_config_v2" 'with_entries(select(.key | startswith("Ports/") | not))'
     fi
 }
 

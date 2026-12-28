@@ -838,17 +838,14 @@ _rg351p_migrate_v1() {
 
     # spruce-config.json: the RG351P overlay no longer carries Saves/, so a
     # spruce that predates the RG351P lacks it in the Menu button setting's
-    # devices. Only an existing setting is touched, and through a temp file so
-    # a failed write cannot truncate the settings store.
+    # devices. Only an existing setting is touched.
     _msc="/mnt/SDCARD/Saves/spruce/spruce-config.json"
     if [ -f "$_msc" ]; then
         if jq -e '.menuOptions."Button Settings".menuButton | type == "object"' "$_msc" >/dev/null 2>&1 &&
             ! jq -e '.menuOptions."Button Settings".menuButton.devices | index("ANBERNIC_RG351P")' "$_msc" >/dev/null 2>&1; then
-            if jq '.menuOptions."Button Settings".menuButton.devices |= ((. // []) | if index("ANBERNIC_RG351P") then . else . + ["ANBERNIC_RG351P"] end)' \
-                "$_msc" > "$_msc.tmp" 2>/dev/null && [ -s "$_msc.tmp" ] && mv -f "$_msc.tmp" "$_msc"; then
+            if json_update "$_msc" '.menuOptions."Button Settings".menuButton.devices |= ((. // []) | if index("ANBERNIC_RG351P") then . else . + ["ANBERNIC_RG351P"] end)'; then
                 log_message "$PLATFORM: added the RG351P to the Menu button setting (one-time fix)"
             else
-                rm -f "$_msc.tmp"
                 _mok=0
             fi
         fi

@@ -47,6 +47,8 @@ if [ -f /mnt/SDCARD/spruce/flags/ports_PORTS_migration ]; then
 fi
 # HOME is shared by every device on the card; the device that needs one writes it in device_init.
 rm -f "$HOME/.asoundrc"
+json_recover "$SYSTEM_JSON"
+json_recover /mnt/SDCARD/Saves/spruce/spruce-config.json
 device_init
 ensure_dev_shm
 ensure_dev_fd

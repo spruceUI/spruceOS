@@ -22,6 +22,9 @@ export SSL_CERT_FILE=/mnt/SDCARD/spruce/etc/ca-certificates.crt
 # Sourced here specifically because some ${PLATFORM}.sh functions depend on it.
 . "/mnt/SDCARD/spruce/scripts/usb_audio_helpers.sh"
 
+# json_update and friends: the only way to change a JSON file.
+. "/mnt/SDCARD/spruce/scripts/jsonFunctions.sh"
+
 
 ###################################################################
 # Detect device and export to any script sourcing helperFunctions #
@@ -967,10 +970,8 @@ set_config_value() {
     local key="$1"
     local value="$2"
     local file="/mnt/SDCARD/Saves/spruce/spruce-config.json"
-    local tmp="${file}.tmp"
 
-    jq --indent 4 "${key} = \$value" --arg value "$value" "$file" > "$tmp" &&
-        mv "$tmp" "$file"
+    json_update "$file" --indent 4 --arg value "$value" "${key} = \$value"
 }
 
 CUSTOM_BOOT_FILE="/mnt/SDCARD/Saves/spruce/custom_boot.sh"
@@ -1336,10 +1337,17 @@ get_pyui_config_value() {
 set_pyui_config_value() {
     local key="$1"
     local value="$2"
-    local tmp="${SYSTEM_JSON}.tmp"
 
-    jq "${key} = \$value" --arg value "$value" "$SYSTEM_JSON" > "$tmp" &&
-        mv "$tmp" "$SYSTEM_JSON"
+    json_update "$SYSTEM_JSON" --arg value "$value" "${key} = \$value"
+}
+
+# An app is in PyUI's menu only while its config.json has a "label". $1: that config.json
+app_label_hide() {
+    json_update "$1" 'if .label then ."#label" = .label | del(.label) else . end'
+}
+
+app_label_show() {
+    json_update "$1" 'if ."#label" then .label = ."#label" | del(."#label") else . end'
 }
 
 map_color_name_to_hex() {

@@ -142,11 +142,11 @@ EOF
 }
 
 hide_fw_app() {
-    jq 'if .label then ."#label" = .label | del(.label) else . end' /mnt/SDCARD/App/-FirmwareUpdate-/config.json > /mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp && mv /mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp /mnt/SDCARD/App/-FirmwareUpdate-/config.json
+    app_label_hide /mnt/SDCARD/App/-FirmwareUpdate-/config.json
 }
 
 show_fw_app() {
-    jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' /mnt/SDCARD/App/-FirmwareUpdate-/config.json > /mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp && mv /mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp /mnt/SDCARD/App/-FirmwareUpdate-/config.json
+    app_label_show /mnt/SDCARD/App/-FirmwareUpdate-/config.json
 }
 
 # Define the function to check and hide the firmware update app
@@ -330,11 +330,11 @@ check_for_update() {
         # Update is available - show app and set label and description
         available_text="Version $TARGET_VERSION is available"
         [ "$nightly_rebuilt" = "1" ] && available_text="A new build of version $TARGET_VERSION ($(printf '%s' "$target_build" | cut -c1-7)) is available"
-        jq --arg desc "$available_text" '
+        json_update "$CONFIG_FILE" --arg desc "$available_text" '
           (if ."#label" then del(."#label") else . end)
           | .label = "Update Available"
           | .description = $desc
-        ' "$CONFIG_FILE" > "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
+        '
         rm -rf "$TMP_DIR"
 
         # Check if update was previously prompted
@@ -378,8 +378,7 @@ check_for_update() {
         log_message "Update Check: Current version is up to date"
         # No update - if app is visible, set label and description back to default
         if grep -q '"label"' "$CONFIG_FILE"; then
-            jq '.label = "Check for Updates" | .description = "Download and install updates over Wi-Fi"' \
-              "$CONFIG_FILE" > "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
+            json_update "$CONFIG_FILE" '.label = "Check for Updates" | .description = "Download and install updates over Wi-Fi"'
         fi
         rm -rf "$TMP_DIR"
         return 1
@@ -433,10 +432,10 @@ check_for_update_file() {
 # Function to check and hide the Update App if necessary
 check_and_hide_update_app() {
     if ! check_for_update_file; then
-        jq 'if .label then ."#label" = .label | del(.label) else . end' "/mnt/SDCARD/App/-Updater/config.json" > "/mnt/SDCARD/App/-Updater/config.json.tmp" && mv "/mnt/SDCARD/App/-Updater/config.json.tmp" "/mnt/SDCARD/App/-Updater/config.json"
+        app_label_hide /mnt/SDCARD/App/-Updater/config.json
         log_message "No update file found; hiding Updater app"
     else
-        jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "/mnt/SDCARD/App/-Updater/config.json" > "/mnt/SDCARD/App/-Updater/config.json.tmp" && mv "/mnt/SDCARD/App/-Updater/config.json.tmp" "/mnt/SDCARD/App/-Updater/config.json"
+        app_label_show /mnt/SDCARD/App/-Updater/config.json
         log_message "Update file found; Updater app is visible"
     fi
 }

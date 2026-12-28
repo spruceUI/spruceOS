@@ -107,22 +107,16 @@ migrate_pokedaisy_selection() {
                 ;;
         esac
 
-        _tmp="$(mktemp "${_cfg}.tmp.XXXXXX")" || {
-            log_message "Failed to create temporary file for $_cfg"
-            _upgrade_warnings=1
-            continue
-        }
-        if cp -p "$_cfg" "$_tmp" && jq --arg core "$_core" '
+        if json_update "$_cfg" --arg core "$_core" '
             .menuOptions.Emulator |= (
                 if .selected == "pokedaisy" then .selected = $core else . end |
                 if (.overrides | type) == "object" then
                     .overrides |= map_values(if . == "pokedaisy" then $core else . end)
                 else . end
             )
-        ' "$_cfg" > "$_tmp" && mv -f "$_tmp" "$_cfg"; then
+        '; then
             log_message "$_system: migrated PokeDaisy selections to $_core in $_cfg"
         else
-            rm -f "$_tmp"
             log_message "Failed to migrate PokeDaisy selections in $_cfg"
             _upgrade_warnings=1
         fi
@@ -137,15 +131,9 @@ enable_spruce_context_buttons() {
         [ -f "$_cfg" ] || continue
         jq -e '.hint.contextbuttons == true' "$_cfg" >/dev/null 2>&1 && continue
 
-        _tmp="$(mktemp "${_cfg}.tmp.XXXXXX")" || {
-            log_message "Failed to create temporary file for $_cfg"
-            _upgrade_warnings=1
-            continue
-        }
-        if cp -p "$_cfg" "$_tmp" && jq '.hint.contextbuttons = true' "$_cfg" > "$_tmp" && mv -f "$_tmp" "$_cfg"; then
+        if json_update "$_cfg" '.hint.contextbuttons = true'; then
             log_message "Enabled context buttons in $_cfg"
         else
-            rm -f "$_tmp"
             log_message "Failed to enable context buttons in $_cfg"
             _upgrade_warnings=1
         fi
@@ -160,17 +148,11 @@ rename_darkmoss_emulator_key() {
         [ -f "$_cfg" ] || continue
         jq -e '.menuOptions | has("Emulator_RGB30") and (has("Emulator_DARKMOSS") | not)' "$_cfg" >/dev/null || continue
 
-        _tmp="$(mktemp "${_cfg}.tmp.XXXXXX")" || {
-            log_message "Failed to create temporary file for $_cfg"
-            _upgrade_warnings=1
-            continue
-        }
-        if cp -p "$_cfg" "$_tmp" && jq '
+        if json_update "$_cfg" '
             .menuOptions |= with_entries(if .key == "Emulator_RGB30" then .key = "Emulator_DARKMOSS" else . end)
-        ' "$_cfg" > "$_tmp" && mv -f "$_tmp" "$_cfg"; then
+        '; then
             log_message "$_system: renamed Emulator_RGB30 to Emulator_DARKMOSS in $_cfg"
         else
-            rm -f "$_tmp"
             log_message "Failed to rename Emulator_RGB30 in $_cfg"
             _upgrade_warnings=1
         fi
@@ -331,12 +313,7 @@ migrate_saturn_core_name() {
                 ;;
         esac
 
-        _tmp="$(mktemp "${_cfg}.tmp.XXXXXX")" || {
-            log_message "Failed to create temporary file for $_cfg"
-            _upgrade_warnings=1
-            continue
-        }
-        if cp -p "$_cfg" "$_tmp" && jq '
+        if json_update "$_cfg" '
             .menuOptions |= with_entries(
                 if (.key | startswith("Emulator")) then
                     .value |= (
@@ -347,10 +324,9 @@ migrate_saturn_core_name() {
                     )
                 else . end
             )
-        ' "$_cfg" > "$_tmp" && mv -f "$_tmp" "$_cfg"; then
+        '; then
             log_message "SATURN: migrated yabasanshiro_generic_libretro selections to yabasanshiro_libretro in $_cfg"
         else
-            rm -f "$_tmp"
             log_message "Failed to migrate Saturn core selections in $_cfg"
             _upgrade_warnings=1
         fi
@@ -367,14 +343,12 @@ migrate_sfc_emulator_keys() {
     _src32="Emulator_MiyooMini"
     [ "$PLATFORM" = "A30" ] && _src32="Emulator"
 
-    _tmp="$(mktemp "${_cfg}.tmp.XXXXXX")" || return 1
-    if cp -p "$_cfg" "$_tmp" && jq --arg src32 "$_src32" '
+    if json_update "$_cfg" --arg src32 "$_src32" '
         .menuOptions.Emulator_64 = (.menuOptions.Emulator | {selected, overrides}) |
         .menuOptions.Emulator_32 = ((.menuOptions[$src32] // {}) | {selected, overrides})
-    ' "$_cfg" > "$_tmp" && mv -f "$_tmp" "$_cfg"; then
+    '; then
         log_message "SFC: Emulator_64 set from Emulator, Emulator_32 from $_src32"
     else
-        rm -f "$_tmp"
         return 1
     fi
 }

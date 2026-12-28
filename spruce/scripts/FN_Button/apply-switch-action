@@ -56,13 +56,8 @@ action_for_script() {
 }
 
 set_configured_action() {
-    tmp="$(mktemp)" || return 1
-    if jq --arg v "$1" '.menuOptions."Button Settings".switchAction.selected = $v' "$CONFIG" > "$tmp"; then
-        mv "$tmp" "$CONFIG"
-    else
-        rm -f "$tmp"
+    json_update "$CONFIG" --arg v "$1" '.menuOptions."Button Settings".switchAction.selected = $v' ||
         log_message "apply-switch-action: could not write $CONFIG"
-    fi
 }
 
 # Adopt whatever the switch was already doing, once, on the first boot after this
