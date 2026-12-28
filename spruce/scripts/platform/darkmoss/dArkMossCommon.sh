@@ -576,6 +576,14 @@ if [ "$DARKMOSS_PANEL_CALIBRATION" = "1" ]; then
     apply_display_hue() {
         _apply_panel_property hue "$1"
     }
+
+    # PyUI offers only the settings the panel has.
+    device_has_display_setting() {
+        _panel="$(_panel_properties)"
+        _connector="${_panel#* }"
+        case " ${_connector#* } " in *" $1 "*) return 0 ;; esac
+        return 1
+    }
 fi
 
 PANEL_DRM_TOOL="/usr/local/bin/panel_drm_tool"

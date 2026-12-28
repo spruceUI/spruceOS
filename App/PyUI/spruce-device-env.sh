@@ -21,6 +21,7 @@
 #   APPLY_TIMEZONE_CMD                apply-timezone.sh, if it defines apply_system_timezone
 #   VOL_UP/DOWN_CMD                   spruce/scripts/step-volume.sh up/down (volume_up/volume_down)
 #   CONTRAST/SATURATION/BRIGHTNESS/HUE_CMD  set-display.sh, if it defines apply_display_<setting>
+#                                     (and device_has_display_setting, when defined, agrees)
 #   FW_VERSION                        device_get_fw_version, if defined
 #   HAS_FFMPEG                        ffmpeg on PATH, which PyUI's image resizing runs
 #   ROMS/FAVORITES/RECENTS/APPS_CONFIG/COLLECTIONS/STATE_PATH  spruce's fixed paths
@@ -130,7 +131,9 @@ spruce_env_default VOL_DOWN_CMD "/mnt/SDCARD/spruce/scripts/step-volume.sh down"
 command -v apply_backlight >/dev/null 2>&1 &&
     spruce_env_default BACKLIGHT_CMD "/mnt/SDCARD/App/PyUI/set-backlight.sh"
 for _setting in contrast saturation brightness hue; do
-    command -v "apply_display_$_setting" >/dev/null 2>&1 &&
+    command -v "apply_display_$_setting" >/dev/null 2>&1 || continue
+    # A device may define this hook, for a panel that has only some of them.
+    ! command -v device_has_display_setting >/dev/null 2>&1 || device_has_display_setting "$_setting" &&
         spruce_env_default "$(echo "$_setting" | tr a-z A-Z)_CMD" "/mnt/SDCARD/App/PyUI/set-display.sh $_setting"
 done
 command -v apply_stick_calibration >/dev/null 2>&1 &&
