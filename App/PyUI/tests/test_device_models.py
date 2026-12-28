@@ -1765,6 +1765,16 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         self.host.write("/tmp/headset")
         self.assertTrue(device.supports_volume())
 
+    def test_analog_triggers(self):
+        provider = self.build(TRIGGER_AXES="L2:2:5 R2:5:6", STICK_DEADZONE="4", LEFT_STICK_X_AXIS="0").get_controller_interface().mapping_provider
+        feed = lambda code, *values: [[(r.controller_input.name, r.key_state.name) for r in provider.get_mapped_events(KeyEvent(3, code, value)) or []]
+                                      for value in values]
+        self.assertEqual(feed(2, 4, 5, 9, 3, 2, 0), [[], [("L2", "PRESS")], [], [], [("L2", "RELEASE")], []])
+        self.assertEqual(feed(5, 5, 6), [[], [("R2", "PRESS")]])
+        self.assertIn(("LEFT_STICK_RIGHT", "PRESS"), feed(0, 9)[0])
+        provider.reset()
+        self.assertEqual(feed(5, 9), [[("R2", "PRESS")]])
+
     def test_a_menu_button_choice_leaves_the_rest_of_the_pad(self):
         plain = self.build().get_controller_interface().mapping_provider
         chosen = self.build(MENU_BUTTON_CHOICES="L3:317 R3:318").get_controller_interface().mapping_provider

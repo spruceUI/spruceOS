@@ -37,6 +37,9 @@
 #                        and reads its stick ranges from it instead of using STICK_DEADZONE
 #   CONTROLLER_PROXY_PHYS  the phys of a virtual pad that stands in for it
 #   VOLUME_SETTING_PATH  the volume setting is offered only while this file exists
+#   TRIGGER_AXES         "L2:2:5 R2:5:5": analog triggers, each the button, its axis and the
+#                        value that presses it (half of that lets it go); B_L2/B_R2 are not used
+#   EXTRA_BUTTONS        "B:464": keys that are a button besides its own B_* one
 #   MENU_BUTTON_CHOICES  "L3:317 R3:318": buttons that can be MENU, the default first, and
 #   MENU_BUTTON_OPTION   "Section/option", the spruce-config.json setting that picks one
 #   MENU_CHORD           "SELECT START": the second is MENU while the first is held
@@ -73,9 +76,14 @@ spruce_env_key_mappings() {
     _buttons="A:A B:B X:X Y:Y L1:L1 L2:L2 R1:R1 R2:R2 START:START SELECT:SELECT MENU:MENU HOME:HOME"
     _buttons="$_buttons UP:DPAD_UP DOWN:DPAD_DOWN LEFT:DPAD_LEFT RIGHT:DPAD_RIGHT"
     [ "${DEVICE_NUM_ANALOG_STICKS:-0}" -gt 0 ] && _buttons="$_buttons L3:L3 R3:R3"
-    for _button in $_buttons; do
-        eval "echo \"${_button#*:} \$B_${_button%%:*}\""
-    done | awk '
+    {
+        for _button in $_buttons; do
+            eval "echo \"${_button#*:} \$B_${_button%%:*}\""
+        done
+        for _button in $EXTRA_BUTTONS; do
+            echo "${_button%%:*} 1 ${_button#*:}"
+        done
+    } | awk '
         function add(type, code, value, results) {
             json = json sep "{\"type\":" type ",\"code\":" code ",\"value\":" value ",\"results\":[" results "]}"
             sep = ","

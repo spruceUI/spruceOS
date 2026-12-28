@@ -17,6 +17,7 @@ from controller.key_watcher import KeyWatcher
 from controller.key_watcher_controller import AxisKeyMappingProvider, DictKeyMappingProvider, HorizontalStickAxis, KeyWatcherController, VerticalStickAxis
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from controller.named_pad import NamedPad, NamedPadKeyWatcher, PadStickRanges, RangedAxisKeyMappingProvider
+from controller.trigger_axes import TriggerAxis, TriggerAxisProvider
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
 from devices.env.menu_button_providers import MenuButtonChoiceProvider, MenuChordProvider
@@ -439,7 +440,7 @@ class EnvVarDevice(DeviceCommon):
 
         return KeyWatcherController(
             event_path=os.environ["CONTROLLER_EVENT_PATH"],
-            mapping_provider=self._with_menu_button(mapping_provider),
+            mapping_provider=self._with_special_buttons(mapping_provider),
             event_format=os.environ.get("CONTROLLER_EVENT_FORMAT"),
         )
 
@@ -457,15 +458,20 @@ class EnvVarDevice(DeviceCommon):
             pad,
             # Never a numbered node: it may belong to another input device by now.
             event_path=node or "",
-            mapping_provider=self._with_menu_button(RangedAxisKeyMappingProvider(key_mappings, ranges)),
+            mapping_provider=self._with_special_buttons(RangedAxisKeyMappingProvider(key_mappings, ranges)),
             event_format=os.environ.get("CONTROLLER_EVENT_FORMAT"),
         )
 
     # For a pad without a menu button. MENU_BUTTON_CHOICES ("L3:317 R3:318") are the buttons
     # that can be it, the default first; MENU_BUTTON_OPTION ("Section/option") is the setting
     # that says which one is. MENU_CHORD ("SELECT START") makes the second button MENU while
-    # the first is held.
-    def _with_menu_button(self, provider):
+    # the first is held. TRIGGER_AXES ("L2:2:5 R2:5:5") are analog triggers: the button, its
+    # axis and the value that presses it (half of that lets it go).
+    def _with_special_buttons(self, provider):
+        triggers = [trigger.split(":") for trigger in os.environ.get("TRIGGER_AXES", "").split()]
+        if triggers:
+            provider = TriggerAxisProvider(
+                provider, {int(axis): TriggerAxis(ControllerInput[name], int(threshold)) for name, axis, threshold in triggers})
         choices = os.environ.get("MENU_BUTTON_CHOICES")
         if choices:
             buttons = dict(choice.split(":") for choice in choices.split())
