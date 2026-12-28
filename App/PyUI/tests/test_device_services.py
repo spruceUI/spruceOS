@@ -464,12 +464,40 @@ class PollingFileWatcherTest(unittest.TestCase):
         self.assertEqual(self.watch(path, [nothing, lambda: write(1000), nothing, lambda: write(2000), path.unlink, nothing, nothing]),
                          [0, 0, 1, 1, 2, 2, 2])
 
+    def test_a_file_already_there_is_called_back_for_once(self):
+        # A change between the caller's own read of it and the first look would be missed.
+        path = TestSupport.temp_dir(self) / "watched"
+        path.write_text("x")
+        nothing = lambda: None
+        self.assertEqual(self.watch(path, [nothing] * 3, repeat=True), [1, 1, 1])
+
+    def test_a_change_within_the_same_file_time_is_noticed(self):
+        path = TestSupport.temp_dir(self) / "watched"
+
+        def write(text):
+            path.write_text(text)
+            os.utime(path, (1000, 1000))
+
+        write("day")
+        self.assertEqual(self.watch(path, [lambda: write("night"), lambda: None]), [1, 2])
+
+    def test_a_failing_callback_does_not_end_the_watching(self):
+        path = TestSupport.temp_dir(self) / "watched"
+        path.write_text("x")
+        callback = mock.Mock(side_effect=RuntimeError("half a file"))
+        stop = mock.Mock()
+        stop.is_set.side_effect = [False, False, True]
+        stop.wait.side_effect = lambda _interval: path.write_text("longer")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            PollingFileWatcher().watch_file(str(path), callback, 1.0, False, stop)
+        self.assertEqual(callback.call_count, 2)
+
     def test_repeats_for_two_seconds_when_asked(self):
         path = TestSupport.temp_dir(self) / "watched"
         path.write_text("x")
         os.utime(path, (1000, 1000))
         nothing = lambda: None
-        self.assertEqual(self.watch(path, [lambda: os.utime(path, (2000, 2000))] + [nothing] * 5, repeat=True), [0, 1, 2, 3, 3, 3])
+        self.assertEqual(self.watch(path, [lambda: os.utime(path, (2000, 2000))] + [nothing] * 5, repeat=True), [1, 2, 3, 4, 4, 4])
 
     def test_the_environment_chooses_the_watcher(self):
         for value, used in (("INOTIFY", "INotifyFileWatcher"), ("POLL", "PollingFileWatcher")):
@@ -1057,11 +1085,12 @@ class INotifyFileWatcherTest(unittest.TestCase):
         self.watch()
         self.watch(self.folder / "other.json", "other")
         self.watcher._dispatch(None)
-        self.assertEqual(self.calls, [])
+        self.assertEqual(self.calls, ["one", "other"])  # once each: they may have changed before the watch
+        self.watcher._dispatch(None)
         self.path.write_text("22")
         self.watcher._dispatch(None)
         self.watcher._dispatch(None)
-        self.assertEqual(self.calls, ["one"])
+        self.assertEqual(self.calls, ["one", "other", "one"])
 
     def test_too_many_events_check_every_file(self):
         self.watch()
@@ -1074,6 +1103,7 @@ class INotifyFileWatcherTest(unittest.TestCase):
         self.assertEqual(self.watcher._folders, {})
         self.watcher._dispatch(None)
         self.assertEqual(self.watcher._folders, {str(self.folder): 2})
+        self.calls.clear()
         self.path.write_text("333")
         self.assertEqual(self.events((2, 8, "settings.json")), ["one"])
 

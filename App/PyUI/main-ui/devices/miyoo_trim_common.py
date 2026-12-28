@@ -108,6 +108,7 @@ class MiyooTrimCommon():
         import time
         from controller.controller import Controller
         from devices.miyoo.trim_ui_joystick import TrimUIJoystick
+        from menus.language.language import Language
         from utils.py_ui_config import PyUiConfig
         sdl2.SDL_QuitSubSystem(sdl2.SDL_INIT_GAMECONTROLLER)
         ProcessRunner.run(["killall","-9","miyoo_inputd"])
@@ -115,9 +116,9 @@ class MiyooTrimCommon():
         joystick = TrimUIJoystick()
         joystick.open()
         try:
-            MiyooTrimCommon.run_analog_stick_calibration(device,"Left stick",joystick,"/userdata/joypad.config","L")
+            MiyooTrimCommon.run_analog_stick_calibration(device,Language.label("calibrationLeftStick", "Left stick"),joystick,"/userdata/joypad.config","L")
             #TODO check for existance of right stick
-            MiyooTrimCommon.run_analog_stick_calibration(device,"Right stick",joystick,"/userdata/joypad_right.config","R")
+            MiyooTrimCommon.run_analog_stick_calibration(device,Language.label("calibrationRightStick", "Right stick"),joystick,"/userdata/joypad_right.config","R")
         finally:
             # miyoo_inputd reads the same port: left open, PyUI would take frames from it
             joystick.close()

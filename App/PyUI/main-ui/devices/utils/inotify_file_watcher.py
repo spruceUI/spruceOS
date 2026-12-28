@@ -27,6 +27,7 @@ class INotifyFileWatcher():
     _add_watch = None
     _thread = None
     _folders = {}  # folder -> watch descriptor
+    _UNSEEN = object()  # the signature of a file not yet called back for
     _watches = []  # [path, folder, name, callback, stop_event, signature]
 
     def start_file_watcher(self, path, callback, interval=1.0, repeat_trigger_for_mtime_granularity_issues=False):
@@ -39,13 +40,14 @@ class INotifyFileWatcher():
 
     @classmethod
     def watch(cls, path, callback, stop_event=None):
-        """Calls callback after each change to path. False when inotify is unavailable: poll instead."""
+        """Calls callback after each change to path, and once at the next backstop, as path may have
+        changed since the caller read it. False when inotify is unavailable: poll instead."""
         path = os.path.abspath(path)
         folder, name = os.path.split(path)
         with cls._lock:
             if not cls._start() or cls._watch_folder(folder) < 0:
                 return False
-            cls._watches.append([path, folder, name, callback, stop_event, cls._signature(path)])
+            cls._watches.append([path, folder, name, callback, stop_event, cls._UNSEEN])
         return True
 
     @classmethod
