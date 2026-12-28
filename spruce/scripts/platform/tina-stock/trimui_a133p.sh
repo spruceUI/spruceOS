@@ -218,6 +218,11 @@ device_init_a133p() {
     export LD_LIBRARY_PATH="/usr/trimui/lib:/usr/lib:/lib"
     chmod a+x /usr/bin/notify
 
+    # The firmware's own settings, which its daemons read: start from ours if they are gone.
+    if [ -n "$STOCK_SYSTEM_JSON_DEFAULT" ] && [ ! -s /mnt/UDISK/system.json ]; then
+        cp "$STOCK_SYSTEM_JSON_DEFAULT" /mnt/UDISK/system.json
+    fi
+
     init_gpio_a133p
     restore_display >/dev/null 2>&1 &
     DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
@@ -266,6 +271,12 @@ apply_backlight() {
 fd = os.open('/dev/disp', os.O_RDWR)
 fcntl.ioctl(fd, 0x102, (ctypes.c_ulong * 4)(0, $raw, 0, 0))
 os.close(fd)"
+}
+
+# For what reads the system's zone rather than TZ. $1: a tz file.
+apply_system_timezone() {
+    ln -sf "$1" /etc/localtime
+    hwclock -w -u
 }
 
 device_get_fw_version() {

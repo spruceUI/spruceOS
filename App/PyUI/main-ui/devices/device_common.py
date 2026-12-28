@@ -144,10 +144,15 @@ class DeviceCommon(AbstractDevice):
     def on_system_config_changed(self):
         """The config file watcher's callback: something, often a CFW script, saved the file."""
         old_volume = self.system_config.get_volume()
+        old_wifi_enabled = self.system_config.is_wifi_enabled()
         self.reload_display_settings()
         new_volume = self.system_config.get_volume()
         if old_volume != new_volume:
             Display.volume_changed(new_volume)
+        # Such as the TrimUI switch's scene-wifi.sh. The WiFi status caches need the nudge, or the
+        # menu and the top bar icon wait out their own throttle window.
+        if old_wifi_enabled != self.system_config.is_wifi_enabled():
+            self.note_wifi_change()
 
     def reload_display_settings(self):
         """Reloads the config, and acts on a display profile or level changed outside PyUI.

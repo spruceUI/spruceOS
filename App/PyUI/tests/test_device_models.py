@@ -245,14 +245,18 @@ class EveryDeviceTest(DeviceModelTestCase):
         if changed is None:
             return
         path = device.system_config.filepath
-        for wifi in (1, 0):
+        was_on = device.is_wifi_enabled()  # some start with it on
+        for wifi in (int(not was_on), int(was_on)):
             with open(path) as f:
                 settings = json.load(f)
             with open(path, "w") as f:
                 json.dump({**settings, "wifi": wifi}, f)
-            with self.assertNoLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            with self.assertNoLogs(TestSupport.LOGGER_NAME, level="WARNING"), mock.patch.object(device, "note_wifi_change") as noted:
+                changed()
                 changed()
             self.assertEqual(device.is_wifi_enabled(), bool(wifi))
+            if getattr(changed, "__func__", None) is device_common.DeviceCommon.on_system_config_changed:
+                noted.assert_called_once_with()  # the status caches are dropped, once per switch
 
     @on_each(ALL)
     def test_the_way_out(self, name, device):
