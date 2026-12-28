@@ -18,7 +18,7 @@ from controller.key_watcher_controller import AxisKeyMappingProvider, DictKeyMap
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
-from devices.env.menu_button_providers import MenuButtonChoiceProvider
+from devices.env.menu_button_providers import MenuButtonChoiceProvider, MenuChordProvider
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from menus.games.utils.rom_info import RomInfo
@@ -429,7 +429,8 @@ class EnvVarDevice(DeviceCommon):
 
     # For a pad without a menu button. MENU_BUTTON_CHOICES ("L3:317 R3:318") are the buttons
     # that can be it, the default first; MENU_BUTTON_OPTION ("Section/option") is the setting
-    # that says which one is.
+    # that says which one is. MENU_CHORD ("SELECT START") makes the second button MENU while
+    # the first is held.
     def _with_menu_button(self, provider):
         choices = os.environ.get("MENU_BUTTON_CHOICES")
         if choices:
@@ -437,6 +438,9 @@ class EnvVarDevice(DeviceCommon):
             category, _, option = os.environ.get("MENU_BUTTON_OPTION", "").partition("/")
             provider = MenuButtonChoiceProvider(
                 provider, {int(code): ControllerInput[name] for name, code in buttons.items()}, category, option)
+        chord = os.environ.get("MENU_CHORD")
+        if chord:
+            provider = MenuChordProvider(provider, *(ControllerInput[name] for name in chord.split()))
         return provider
 
     def are_headphones_plugged_in(self):

@@ -1696,6 +1696,26 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         with mock.patch.object(CfwSystemConfig, "get_menu_option", return_value={"devices": ["ANOTHER"]}):
             self.assertEqual(self.pad_buttons(provider, (317, 1), (317, 0)), [[("L3", "PRESS")], [("L3", "RELEASE")]])
 
+    def test_two_buttons_together_are_menu(self):
+        key = lambda code, value, name, state: {"type": 1, "code": code, "value": value, "results": [{"input": name, "state": state}]}
+        mappings = json.dumps([key(code, value, name, state) for code, name in ((5, "SELECT"), (6, "START"), (7, "A"))
+                               for value, state in ((1, "PRESS"), (0, "RELEASE"))])
+        provider = self.build(MENU_CHORD="SELECT START", CONTROLLER_KEY_MAPPINGS=mappings).get_controller_interface().mapping_provider
+        select, start, a = 5, 6, 7
+        self.assertEqual(self.pad_buttons(provider, (select, 1), (start, 1), (start, 2), (a, 1), (start, 0), (select, 0)),
+                         [[("SELECT", "PRESS")], [("SELECT", "RELEASE"), ("MENU", "PRESS")], [], [("A", "PRESS")],
+                          [("MENU", "RELEASE")], []])
+        # SELECT let go first, and then either one alone.
+        self.assertEqual(self.pad_buttons(provider, (select, 1), (start, 1), (select, 0), (start, 0)),
+                         [[("SELECT", "PRESS")], [("SELECT", "RELEASE"), ("MENU", "PRESS")], [], [("MENU", "RELEASE")]])
+        self.assertEqual(self.pad_buttons(provider, (select, 1), (select, 0), (start, 1), (select, 1), (start, 0), (select, 0)),
+                         [[("SELECT", "PRESS")], [("SELECT", "RELEASE")], [("START", "PRESS")], [("SELECT", "PRESS")],
+                          [("START", "RELEASE")], [("SELECT", "RELEASE")]])
+        # Without the releases, a pad that comes back starts afresh.
+        self.pad_buttons(provider, (select, 1), (start, 1))
+        provider.reset()
+        self.assertEqual(self.pad_buttons(provider, (start, 1), (start, 0)), [[("START", "PRESS")], [("START", "RELEASE")]])
+
     def test_a_menu_button_choice_leaves_the_rest_of_the_pad(self):
         plain = self.build().get_controller_interface().mapping_provider
         chosen = self.build(MENU_BUTTON_CHOICES="L3:317 R3:318").get_controller_interface().mapping_provider

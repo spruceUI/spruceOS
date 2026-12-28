@@ -34,6 +34,7 @@
 #   FONT_HEIGHT_ADJUSTMENT  pixels to add to the font heights SDL gives
 #   MENU_BUTTON_CHOICES  "L3:317 R3:318": buttons that can be MENU, the default first, and
 #   MENU_BUTTON_OPTION   "Section/option", the spruce-config.json setting that picks one
+#   MENU_CHORD           "SELECT START": the second is MENU while the first is held
 #   WANTS_GLES_CONTEXT   true for a GPU driver without desktop GL
 
 # Exports $1 with the value $2 unless the cfg already set it; an empty value stays unset.
