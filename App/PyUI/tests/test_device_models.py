@@ -25,7 +25,7 @@ from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher_controller_dataclasses import KeyEvent
 from devices.charge.charge_status import ChargeStatus
-from devices.darkmoss import rg351p
+from devices.darkmoss import darkmoss_device, rg351p
 from devices.device import Device
 from devices import device_common
 from devices.device_common import DeviceCommon
@@ -763,11 +763,20 @@ class DisplayHardwareTest(DeviceModelTestCase):
         tool = "/usr/local/bin/panel_drm_tool"
         self.host.answers[tool + " list"] = ("Card /dev/dri/card0\nConnector: 130\n  mode 720x720\n  property (6): contrast = 50\n"
                                              "  property (7): hue = 50\n")
-        self.assertEqual([device.supports_brightness_calibration(), device.supports_contrast_calibration(),
-                          device.supports_saturation_calibration(), device.supports_hue_calibration()], [False, True, False, True])
-        del self.host.commands[:]
-        self.levels(device)
-        self.assertEqual([command[-2:] for command in self.host.commands], [["contrast", "60"], ["hue", "70"]])
+        with mock.patch.object(darkmoss_device.shutil, "which", return_value=None):
+            self.assertFalse(device.supports_hue_calibration())
+        with mock.patch.object(darkmoss_device.shutil, "which", return_value="/usr/bin/gammastep"):
+            self.assertEqual([device.supports_brightness_calibration(), device.supports_contrast_calibration(),
+                              device.supports_saturation_calibration(), device.supports_hue_calibration()], [False, True, False, True])
+            del self.host.commands[:]
+            self.levels(device)
+            device.system_config.set_hue(10)
+            device._set_hue_to_config()
+        self.assertEqual(self.host.commands, [
+            [tool, "set", "/dev/dri/card0", "130", "contrast", "60"],
+            ["gammastep", "-m", "drm", "-O", "5100", "-P"],
+            ["gammastep", "-m", "drm", "-x"],
+        ])
 
     @on_each(("MIYOO_FLIP", "MIYOO_A30"))
     def test_levels_an_old_hotkey_saved_as_text(self, name, device):
