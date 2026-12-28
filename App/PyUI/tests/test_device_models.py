@@ -1668,6 +1668,37 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         device.volume_down()
         self.assertEqual(self.host.commands, [["/x/vol.sh", "up"], ["/x/vol.sh", "down"]])
 
+    def test_the_speaker_amplifier_is_on_only_while_the_menu_has_sounds(self):
+        device = self.build(SPEAKER_AMP_CMD="/x/amp.sh speaker")
+        self.assertIn(device.sync_speaker_amp, [thread.target for thread in self.host.threads])
+        config = device.system_config
+        for click, music, expected in ((True, False, "on"), (False, True, "on"), (False, False, "off")):
+            with mock.patch.object(config, "play_button_press_sound", lambda: click), mock.patch.object(config, "play_bgm", lambda: music):
+                del self.host.commands[:]
+                device.menu_sound_settings_changed()
+                self.assertEqual(self.host.commands, [["/x/amp.sh", "speaker", expected]])
+
+    def test_the_speaker_amplifier_is_on_for_games_and_apps(self):
+        for variables, expected in (({}, []), ({"SPEAKER_AMP_CMD": "/x/amp.sh"}, [["/x/amp.sh", "on"]])):
+            device = self.build(**variables)
+            for start in ("run_game", "run_app", "run_cmd"):
+                with mock.patch.object(MiyooTrimCommon, start) as run:
+                    del self.host.commands[:]
+                    getattr(device, start)(*{"run_game": ["rom"], "run_app": ["folder", "launch"], "run_cmd": [["x"]]}[start])
+                    self.assertEqual(self.host.commands, expected)
+                    run.assert_called_once()
+
+    def test_a_volume_change_does_not_leave_the_speaker_amplifier_on(self):
+        codes = {"VOLUME_UP_KEYCODE": "115", "VOLUME_DOWN_KEYCODE": "114", "POWER_BUTTON_KEYCODE": "116"}
+        for command, sounds, timers in (("", False, 0), ("/x/amp.sh", True, 0), ("/x/amp.sh", False, 4)):
+            device = self.build(SPEAKER_AMP_CMD=command, **codes)
+            with mock.patch.object(device, "_menu_sounds_enabled", return_value=sounds), mock.patch.object(threading, "Timer") as timer:
+                self.assertEqual([device.map_key(code) for code in (114, 115, 116)],
+                                 [ControllerInput.VOLUME_DOWN, ControllerInput.VOLUME_UP, ControllerInput.POWER_BUTTON])
+                device.volume_up()
+                device.volume_down()
+                self.assertEqual(timer.call_count, timers)
+
     def test_the_battery(self):
         device = self.build(BATTERY_PERCENT_PATH="/sys/class/power_supply/battery/capacity",
                             CHARGE_STATUS_PATH="/sys/class/power_supply/battery/status")

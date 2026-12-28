@@ -83,6 +83,8 @@ class EnvVarDevice(DeviceCommon):
             # Done to try to account for external systems editting the config file
             self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
                 system_cfg_path, self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
+            if os.environ.get("SPEAKER_AMP_CMD"):
+                threading.Thread(target=self.sync_speaker_amp, daemon=True).start()
 
         super().__init__()
 
@@ -197,9 +199,29 @@ class EnvVarDevice(DeviceCommon):
         
     def volume_up(self):
         self._run_setting_cmd("VOL_UP_CMD")
+        self._sync_speaker_amp_after_volume_change()
 
     def volume_down(self):
         self._run_setting_cmd("VOL_DOWN_CMD")
+        self._sync_speaker_amp_after_volume_change()
+
+    # SPEAKER_AMP_CMD (given on or off) is for a speaker that hisses while nothing plays: off
+    # while the menu has no sounds of its own, on again for a game, app or command.
+    def _menu_sounds_enabled(self):
+        return self.system_config.play_button_press_sound() or self.system_config.play_bgm()
+
+    def sync_speaker_amp(self):
+        self._run_setting_cmd("SPEAKER_AMP_CMD", "on" if self._menu_sounds_enabled() else "off")
+
+    def menu_sound_settings_changed(self):
+        self.sync_speaker_amp()
+
+    # Changing the volume can power the amp back on, a moment later.
+    def _sync_speaker_amp_after_volume_change(self):
+        if os.environ.get("SPEAKER_AMP_CMD") and not self._menu_sounds_enabled():
+            timer = threading.Timer(0.5, self.sync_speaker_amp)
+            timer.daemon = True
+            timer.start()
 
     def special_input(self, controller_input, length_in_seconds):
         pass # do not do for env based devicess
@@ -442,7 +464,10 @@ class EnvVarDevice(DeviceCommon):
 
     def map_key(self, key_code):
         if key_code in self.watched_key_codes:
-            return self.watched_key_codes[key_code]
+            controller_input = self.watched_key_codes[key_code]
+            if controller_input in (ControllerInput.VOLUME_UP, ControllerInput.VOLUME_DOWN):
+                self._sync_speaker_amp_after_volume_change()
+            return controller_input
 
         PyUiLogger.get_logger().debug(f"Unrecognized keycode {key_code}")
         return None
@@ -564,12 +589,15 @@ class EnvVarDevice(DeviceCommon):
         return self.games_file_parser.parse_recents()
 
     def run_game(self, rom_info: RomInfo):
+        self._run_setting_cmd("SPEAKER_AMP_CMD", "on")
         return self.rom_app_setup.run_game(self, rom_info)
 
     def run_cmd(self, args, dir = None, is_power_cmd = False):
+        self._run_setting_cmd("SPEAKER_AMP_CMD", "on")
         return self.rom_app_setup.run_cmd(self, args, dir, is_power_cmd)
             
     def run_app(self, folder,launch):
+        self._run_setting_cmd("SPEAKER_AMP_CMD", "on")
         return self.rom_app_setup.run_app(self, folder,launch)
 
     def get_image_for_activity(self, activity):
