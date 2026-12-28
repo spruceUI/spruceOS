@@ -287,10 +287,13 @@ case "$PLATFORM" in
         export SDL_VIDEODRIVER=kmsdrm
         export SDL_AUDIODRIVER=alsa
 
+        DEVICE="$(device_names | head -n 1)"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
+
         log_message "Starting PyUI on $PLATFORM"
         /mnt/SDCARD/spruce/flip/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device "$(device_names | head -n 1)" \
+            -device "$DEVICE" \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json  "$@"

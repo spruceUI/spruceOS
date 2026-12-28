@@ -545,6 +545,10 @@ class EnvVarDevice(DeviceCommon):
         if threshold_mb:
             self.clear_display_cache_if_memory_full(os.environ.get("FREE_MEMORY_FIELD") or "MemAvailable", int(threshold_mb))
 
+    # For a GPU whose driver has no desktop GL.
+    def wants_gles_context(self):
+        return os.environ.get("WANTS_GLES_CONTEXT", "false").lower() == "true"
+
     def screen_width(self):
         return int(os.environ["SCREEN_WIDTH"])
     

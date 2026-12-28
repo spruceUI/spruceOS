@@ -1679,6 +1679,10 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
             device._set_lumination_to_config()
 
+    def test_a_gpu_without_desktop_gl(self):
+        self.assertFalse(self.build().wants_gles_context())
+        self.assertTrue(self.build(WANTS_GLES_CONTEXT="true").wants_gles_context())
+
     def test_volume_commands(self):
         device = self.build(VOL_UP_CMD="/x/vol.sh up", VOL_DOWN_CMD="/x/vol.sh down")
         device.volume_up()
