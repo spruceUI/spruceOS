@@ -16,7 +16,7 @@ fi
 for _cfg in /mnt/SDCARD/Saves/spruce/spruce-config.json /mnt/SDCARD/Saves/spruce/backups/spruce-config.json; do
     [ -f "$_cfg" ] || continue
     if [ "$(jq -r '.menuOptions."RetroAchievements Settings".modeToggle.selected // ""' "$_cfg")" = "Softcore" ]; then
-        jq '.menuOptions["RetroAchievements Settings"].modeToggle.selected = "Casual"' "$_cfg" > "$_cfg.tmp" && mv "$_cfg.tmp" "$_cfg"
+        json_update "$_cfg" '.menuOptions["RetroAchievements Settings"].modeToggle.selected = "Casual"'
         log_message "Renamed RetroAchievements mode Softcore to Casual in $_cfg"
     fi
 done
@@ -29,7 +29,7 @@ for _cfg in /mnt/SDCARD/Saves/spruce/spruce-config.json /mnt/SDCARD/Saves/spruce
     _old="$(jq -r "$_leds.disableLEDs.selected // \"\"" "$_cfg")"
     [ -n "$_old" ] || continue
     if [ "$_old" = "True" ]; then _new="Off"; else _new="On"; fi
-    jq "$_leds.enableLEDs = ($_leds.disableLEDs | .selected = \"$_new\") | del($_leds.disableLEDs)" "$_cfg" > "$_cfg.tmp" && mv "$_cfg.tmp" "$_cfg"
+    json_update "$_cfg" "$_leds.enableLEDs = ($_leds.disableLEDs | .selected = \"$_new\") | del($_leds.disableLEDs)"
     log_message "Renamed disableLEDs=$_old to enableLEDs=$_new in $_cfg"
 done
 

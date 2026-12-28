@@ -21,6 +21,7 @@ device_set_hostname() { echo "device_set_hostname \$1" >>"$calls"; }
 network_is_connected() { echo network_is_connected >>"$calls"; }
 device_manages_own_wifi() { [ -f "$test_dir/own_wifi" ]; }
 sleep() { :; }
+. "$script_dir/../jsonFunctions.sh"
 EOF2
 # The real avahi path; the mdnsd side is recorded.
 cat "$script_dir/../network/mdnsFunctions.sh" - >"$sdcard/spruce/scripts/network/mdnsFunctions.sh" <<EOF2

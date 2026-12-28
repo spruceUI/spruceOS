@@ -55,7 +55,7 @@ run_yabasanshiro() {
 	esac
 
 	[ -n "$GUID" ] && \
-	jq --arg guid "$GUID" '.player1.deviceGUID = $guid' "$KEYMAP_FILE" > "${KEYMAP_FILE}.tmp" && mv "${KEYMAP_FILE}.tmp" "$KEYMAP_FILE"
+	json_update "$KEYMAP_FILE" --arg guid "$GUID" '.player1.deviceGUID = $guid'
 	seed_yaba_pad
 
 	if [ -f "$SATURN_BIOS" ] && [ "$CORE" = "yabasanshiro-standalone-bios" ]; then
@@ -83,7 +83,7 @@ seed_xx_yaba_keymap() {
 	fi
 	src="$(platform_path "$EMU_DIR/xx-pad/keymap-%s.json")"
 	if [ -f "$src" ]; then
-		jq --slurpfile seed "$src" '. + $seed[0] | .player1.deviceName = "ANBERNIC-keys"' "$KEYMAP_FILE" > "${KEYMAP_FILE}.tmp" && mv "${KEYMAP_FILE}.tmp" "$KEYMAP_FILE"
+		json_update "$KEYMAP_FILE" --slurpfile seed "$src" '. + $seed[0] | .player1.deviceName = "ANBERNIC-keys"'
 	else
 		# Fallback only: no shipped entry for this platform. Not reached while
 		# Emu/SATURN/xx-pad ships one per platform.
@@ -100,7 +100,7 @@ generate_xx_yaba_keymap_fallback() {
 		*)       l2=13; r2=14 ;;
 	esac
 	key="0_ANBERNIC-keys_19000000010000000100000000010000"
-	jq --arg key "$key" --argjson l2 "$l2" --argjson r2 "$r2" '
+	json_update "$KEYMAP_FILE" --arg key "$key" --argjson l2 "$l2" --argjson r2 "$r2" '
 	  .[$key] = {
 	    "a": {"id": 4, "type": "button", "value": 1},
 	    "b": {"id": 3, "type": "button", "value": 1},
@@ -118,7 +118,7 @@ generate_xx_yaba_keymap_fallback() {
 	    "left": {"id": 0, "type": "hat", "value": 8},
 	    "analogx": {"id": 0, "type": "axis", "value": 1},
 	    "analogy": {"id": 1, "type": "axis", "value": -1}
-	  } | .player1.deviceName = "ANBERNIC-keys"' "$KEYMAP_FILE" > "${KEYMAP_FILE}.tmp" && mv "${KEYMAP_FILE}.tmp" "$KEYMAP_FILE"
+	  } | .player1.deviceName = "ANBERNIC-keys"'
 }
 
 # A board whose cfg names a pad table (SATURN_PAD_TABLE) ships Emu/SATURN/pad/keymap-<table>.json: player1 names that
@@ -127,11 +127,11 @@ seed_yaba_pad() {
 	[ -n "$SATURN_PAD_TABLE" ] || return 0
 	src="$EMU_DIR/pad/keymap-$SATURN_PAD_TABLE.json"
 	[ -f "$src" ] && [ -f "$KEYMAP_FILE" ] || return 0
-	jq --slurpfile s "$src" '
+	json_update "$KEYMAP_FILE" --slurpfile s "$src" '
 	  $s[0] as $seed | $seed.player1 as $p | ("0_" + $p.deviceName + "_" + $p.deviceGUID) as $k
 	  | .player1 = ((.player1 // {}) + {"DeviceID": 0, "deviceName": $p.deviceName, "deviceGUID": $p.deviceGUID})
 	  | if (.[$k].spruce_table // "") == $seed[$k].spruce_table then . else .[$k] = $seed[$k] end
-	' "$KEYMAP_FILE" > "${KEYMAP_FILE}.tmp" && mv "${KEYMAP_FILE}.tmp" "$KEYMAP_FILE"
+	'
 	[ -f "$EMU_DIR/pad/es-$SATURN_PAD_TABLE.xml" ] && apply_yaba_es_entry "$EMU_DIR/pad/es-$SATURN_PAD_TABLE.xml"
 }
 

@@ -689,9 +689,6 @@ set_volume() {
 
         if [ "$current_volume" -ne "$new_vol" ]; then
             save_volume_to_config_file "$new_vol"
-
-            sed 's/"vol":[[:space:]]*[0-9]\+/"vol": '"$new_vol"'/' \
-                "$SYSTEM_JSON" > "$SYSTEM_JSON.tmp" && mv "$SYSTEM_JSON.tmp" "$SYSTEM_JSON"
         fi
     fi
 }

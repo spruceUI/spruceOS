@@ -19,7 +19,7 @@ move_setting() {
     for _cfg in /mnt/SDCARD/Saves/spruce/spruce-config.json /mnt/SDCARD/Saves/spruce/backups/spruce-config.json; do
         [ -f "$_cfg" ] || continue
         [ "$(jq -r "$_old.selected // \"\"" "$_cfg")" != "" ] || continue
-        jq "$_new = $_old | del($_old)" "$_cfg" > "$_cfg.tmp" && mv "$_cfg.tmp" "$_cfg"
+        json_update "$_cfg" "$_new = $_old | del($_old)"
         log_message "Moved $1 $3 to $2 ${4:-$3} in $_cfg"
     done
 }
@@ -41,7 +41,7 @@ for _cfg in /mnt/SDCARD/Saves/spruce/spruce-config.json /mnt/SDCARD/Saves/spruce
         4) _to="3" ;;
         *) continue ;;
     esac
-    jq "$_hold = \"$_to\"" "$_cfg" > "$_cfg.tmp" && mv "$_cfg.tmp" "$_cfg"
+    json_update "$_cfg" "$_hold = \"$_to\""
     log_message "Menu hold time set to $_to in $_cfg"
 done
 
@@ -51,8 +51,8 @@ for _sys in GB GBC GBA; do
     _cfg="/mnt/SDCARD/Saves/spruce/emu_backups/$_sys.json"
     [ -f "$_cfg" ] || continue
     jq -e '.menuOptions.Emulator_MiyooMini' "$_cfg" >/dev/null 2>&1 && continue
-    jq '.menuOptions.Emulator_MiyooMini = (.menuOptions.Emulator | {selected, overrides})' "$_cfg" > "$_cfg.tmp" &&
-        mv -f "$_cfg.tmp" "$_cfg" && log_message "$_sys: Emulator_MiyooMini set from Emulator"
+    json_update "$_cfg" '.menuOptions.Emulator_MiyooMini = (.menuOptions.Emulator | {selected, overrides})' &&
+        log_message "$_sys: Emulator_MiyooMini set from Emulator"
 done
 
 # Recover DraStic saves and states buried by the old architecture-folder moves.

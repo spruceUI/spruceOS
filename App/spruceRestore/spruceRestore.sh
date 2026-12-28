@@ -71,12 +71,11 @@ restore_pyui_settings() {
 
     [ -f "$saved" ] || { log_message "No saved PyUI settings: $saved"; return 1; }
 
-    jq -s '.[0] * (.[1] | {language} | with_entries(select(.value != null)))' "$config" "$saved" > "$config.tmp" &&
-        mv -f "$config.tmp" "$config" || rm -f "$config.tmp"
+    json_update "$config" --slurpfile saved "$saved" '. * ($saved[0] | {language} | with_entries(select(.value != null)))'
 
-    [ -s "$user_config" ] || echo '{}' > "$user_config"
-    jq -s '(.[1] | del(.language)) * .[0]' "$user_config" "$saved" > "$user_config.tmp" &&
-        mv -f "$user_config.tmp" "$user_config" && log_message "Restored PyUI settings" || rm -f "$user_config.tmp"
+    [ -s "$user_config" ] || echo '{}' | json_write "$user_config"
+    json_update "$user_config" --slurpfile saved "$saved" '($saved[0] | del(.language)) * .' &&
+        log_message "Restored PyUI settings"
 }
 
 restore_theme_configs() {

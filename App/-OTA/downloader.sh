@@ -201,8 +201,7 @@ nightly_is_newer_than_advertised() {
 # "Update Available"), so the menu never contradicts this app.
 reset_update_label() {
     if grep -q '"label"' "$CONFIG_FILE"; then
-        jq '.label = "Check for Updates" | .description = "Download and install updates over Wi-Fi"' \
-            "$CONFIG_FILE" > "$CONFIG_FILE.tmp" && mv "$CONFIG_FILE.tmp" "$CONFIG_FILE"
+        json_update "$CONFIG_FILE" '.label = "Check for Updates" | .description = "Download and install updates over Wi-Fi"'
     fi
 }
 
@@ -230,7 +229,7 @@ rgb_led lrm12b blink2 0000FF 1500 "-1" mmc0
 if [ "$PLATFORM" = "A30" ]; then
     VERSION="$(cat /usr/miyoo/version)"
     if [ "$VERSION" -lt 20240713100458 ]; then
-        jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "/mnt/SDCARD/App/-FirmwareUpdate-/config.json" > "/mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp" && mv "/mnt/SDCARD/App/-FirmwareUpdate-/config.json.tmp" "/mnt/SDCARD/App/-FirmwareUpdate-/config.json"
+        app_label_show /mnt/SDCARD/App/-FirmwareUpdate-/config.json
         display_image_and_text "$IMAGE_PATH" 35 25 "Firmware version is too old. Please update your firmware using the Firmware Updater app, then try again." 75
         sleep 5
         exit 1
@@ -715,7 +714,7 @@ done < "$TMP_DIR/ota_queue"
 sync
 
 # Show updater app
-jq 'if ."#label" then .label = ."#label" | del(."#label") else . end' "/mnt/SDCARD/App/-Updater/config.json" > "/mnt/SDCARD/App/-Updater/config.json.tmp" && mv "/mnt/SDCARD/App/-Updater/config.json.tmp" "/mnt/SDCARD/App/-Updater/config.json"
+app_label_show /mnt/SDCARD/App/-Updater/config.json
 
 # Check battery level before asking to update
 BATTERY_CAPACITY="$(device_get_battery_percent)"

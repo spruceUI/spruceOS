@@ -359,7 +359,7 @@ run_retroarch() {
 		[ -f "$IGM_ITEMS.simple" ] || cp -f "$IGM_ITEMS" "$IGM_ITEMS.simple"
 		_items="$(jq -c '[.items[] | select(. != "retroarch")]' "$IGM_ITEMS.simple" 2>/dev/null)"
 		case "$_items" in ""|"[]") _items='["resume","save","load","reset","exit"]' ;; esac
-		echo "{\"items\":$_items}" > "$IGM_ITEMS.tmp" && mv -f "$IGM_ITEMS.tmp" "$IGM_ITEMS"
+		echo "{\"items\":$_items}" | json_write "$IGM_ITEMS"
 	elif [ -f "$IGM_ITEMS.simple" ]; then
 		mv -f "$IGM_ITEMS.simple" "$IGM_ITEMS"
 	fi
@@ -640,13 +640,11 @@ backup_rac_creds_to_spruce_cfg() {
 
 	log_message "Cheevos creds updated during runtime. Syncing back to spruce-config.json."
 	SPRUCE_JSON="/mnt/SDCARD/Saves/spruce/spruce-config.json"
-	TMP_JSON="$(mktemp)"
-	jq \
+	json_update "$SPRUCE_JSON" \
 		--arg user "$ra_user" \
 		--arg pass "$ra_pass" \
 		'.menuOptions["RetroAchievements Settings"].username.selected = $user
-		 | .menuOptions["RetroAchievements Settings"].password.selected = $pass' \
-		"$SPRUCE_JSON" > "$TMP_JSON" && mv "$TMP_JSON" "$SPRUCE_JSON"
+		 | .menuOptions["RetroAchievements Settings"].password.selected = $pass'
 }
 
 load_n64_controller_profile() {
