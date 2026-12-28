@@ -1,0 +1,19 @@
+{
+  "label": "ErmReader",
+  "icon": "ermreader.png",
+  "pyuiEntry": "ermreader:main",
+  "description": "PDF, EPUB, comics and text reader",
+  "devices": [
+    "MIYOO_A30",
+    "MIYOO_MINI_FAMILY",
+    "TRIMUI_A133P",
+    "TRIMUI_SMART_PRO_S",
+    "MIYOO_FLIP",
+    "GKD_PIXEL2",
+    "ANBERNIC_RGXX",
+    "OAKMOSS_A133P",
+    "DARKMOSS",
+    "AISLPC_POCKET_AIS"
+  ],
+  "hideInSimpleMode": false
+}
