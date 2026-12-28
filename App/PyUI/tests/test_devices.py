@@ -14,7 +14,7 @@ from tests.support import TestSupport
 
 TestSupport.use_pyui_config(unittest.TestCase())
 
-from controller import key_watcher, key_watcher_controller, touch_watcher
+from controller import key_watcher, key_watcher_controller, named_pad, touch_watcher
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher import KeyWatcher
@@ -239,7 +239,7 @@ class DarkmossTest(unittest.TestCase):
 class RG351PTest(unittest.TestCase):
     def setUp(self):
         self.sys = FakeSysfs(self)
-        self.sys.patch(rg351p)
+        self.sys.patch(named_pad)
 
     def add_event(self, number, name, phys=None):
         base = f"/sys/class/input/event{number}/device/"
@@ -268,11 +268,11 @@ class RG351PTest(unittest.TestCase):
 
     def test_read_abs_range(self):
         def ioctl(fd, request, buf):
-            self.assertEqual(request, rg351p.RG351P.EVIOCGABS_BASE + 3)
-            buf[:] = struct.pack(rg351p.RG351P.ABSINFO_FORMAT, 0, -1800, 1800, 0, 0, 0)
+            self.assertEqual(request, named_pad.NamedPad.EVIOCGABS_BASE + 3)
+            buf[:] = struct.pack(named_pad.NamedPad.ABSINFO_FORMAT, 0, -1800, 1800, 0, 0, 0)
 
         with mock.patch.object(os, "open", return_value=99), mock.patch.object(os, "close"), \
-                mock.patch.object(rg351p.fcntl, "ioctl", ioctl, create=True):
+                mock.patch.object(named_pad.fcntl, "ioctl", ioctl, create=True):
             self.assertEqual(rg351p.RG351PPad().read_abs_range("/dev/input/event1", 3), (-1800, 1800))
         with mock.patch.object(os, "open", side_effect=OSError()):
             self.assertIsNone(rg351p.RG351PPad().read_abs_range("/dev/input/event1", 3))
@@ -280,31 +280,30 @@ class RG351PTest(unittest.TestCase):
 
     def test_read_abs_range_empty_axis(self):
         def ioctl(fd, request, buf):
-            buf[:] = struct.pack(rg351p.RG351P.ABSINFO_FORMAT, 0, 0, 0, 0, 0, 0)
+            buf[:] = struct.pack(named_pad.NamedPad.ABSINFO_FORMAT, 0, 0, 0, 0, 0, 0)
 
         with mock.patch.object(os, "open", return_value=99), mock.patch.object(os, "close"), \
-                mock.patch.object(rg351p.fcntl, "ioctl", ioctl, create=True):
+                mock.patch.object(named_pad.fcntl, "ioctl", ioctl, create=True):
             self.assertIsNone(rg351p.RG351PPad().read_abs_range("/dev/input/event1", 0))
 
     def test_constants(self):
         self.assertEqual(rg351p.RG351P.PAD_NAME, "OpenSimHardware OSH PB Controller")
         self.assertEqual(rg351p.RG351P.PROXY_PHYS, "rg351p-padproxy")
-        self.assertEqual(struct.calcsize(rg351p.RG351P.ABSINFO_FORMAT), 24)
-        self.assertTrue(hasattr(rg351p.RG351P._FD_SWAP_LOCK, "acquire"))
+        self.assertEqual(struct.calcsize(named_pad.NamedPad.ABSINFO_FORMAT), 24)
+        self.assertTrue(hasattr(named_pad.NamedPadKeyWatcher._FD_SWAP_LOCK, "acquire"))
 
     def test_fd_swap_closes_the_old_fd_and_forgets_held_keys(self):
-        watcher = object.__new__(rg351p.RG351PKeyWatcher)
+        watcher = object.__new__(named_pad.NamedPadKeyWatcher)
         import threading
         watcher.lock = threading.Lock()
         watcher.held_controller_inputs = {"A": 1}
-        watcher.mapping_provider = mock.Mock(thumb_pressed_as={"x": 1})
+        watcher.mapping_provider = mock.Mock()
         watcher.fd = 10  # first assignment: nothing to close
         with mock.patch.object(os, "close") as close:
             watcher.fd = 11
         close.assert_called_once_with(10)
         self.assertEqual(watcher.held_controller_inputs, {})
-        watcher.mapping_provider.reset_chord_state.assert_called_once()
-        self.assertEqual(watcher.mapping_provider.thumb_pressed_as, {})
+        watcher.mapping_provider.reset.assert_called_once()
         self.assertEqual(watcher.fd, 11)
 
 

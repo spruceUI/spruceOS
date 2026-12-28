@@ -16,6 +16,7 @@ from controller.key_state import KeyState
 from controller.key_watcher import KeyWatcher
 from controller.key_watcher_controller import AxisKeyMappingProvider, DictKeyMappingProvider, HorizontalStickAxis, KeyWatcherController, VerticalStickAxis
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
+from controller.named_pad import NamedPad, NamedPadKeyWatcher, PadStickRanges, RangedAxisKeyMappingProvider
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
 from devices.env.menu_button_providers import MenuButtonChoiceProvider, MenuChordProvider
@@ -225,6 +226,11 @@ class EnvVarDevice(DeviceCommon):
         self._run_setting_cmd("VOL_DOWN_CMD")
         self._sync_speaker_amp_after_volume_change()
 
+    # VOLUME_SETTING_PATH: a file that is there only while PyUI can set the volume.
+    def supports_volume(self):
+        path = os.environ.get("VOLUME_SETTING_PATH")
+        return super().supports_volume() and (not path or os.path.exists(path))
+
     # SPEAKER_AMP_CMD (given on or off) is for a speaker that hisses while nothing plays: off
     # while the menu has no sounds of its own, on again for a game, app or command.
     def _menu_sounds_enabled(self):
@@ -380,15 +386,18 @@ class EnvVarDevice(DeviceCommon):
             for mapping in mappings
         }
 
-        # STICK_INVERT_X/Y flip the directions, for sticks whose axes run the other way.
-        invert_x = os.environ.get("STICK_INVERT_X", "false").lower() == "true"
-        invert_y = os.environ.get("STICK_INVERT_Y", "false").lower() == "true"
+        # STICK_INVERT_X/Y flip the directions, for sticks whose axes run the other way;
+        # RIGHT_STICK_INVERT_X/Y are for a right stick that differs from the left.
+        invert_x = os.environ.get("STICK_INVERT_X") or "false"
+        invert_y = os.environ.get("STICK_INVERT_Y") or "false"
+        right_invert_x = os.environ.get("RIGHT_STICK_INVERT_X") or invert_x
+        right_invert_y = os.environ.get("RIGHT_STICK_INVERT_Y") or invert_y
 
-        def horizontal(left, right):
-            return HorizontalStickAxis(right, left) if invert_x else HorizontalStickAxis(left, right)
+        def horizontal(left, right, invert):
+            return HorizontalStickAxis(right, left) if invert.lower() == "true" else HorizontalStickAxis(left, right)
 
-        def vertical(up, down):
-            return VerticalStickAxis(down, up) if invert_y else VerticalStickAxis(up, down)
+        def vertical(up, down, invert):
+            return VerticalStickAxis(down, up) if invert.lower() == "true" else VerticalStickAxis(up, down)
 
         stick_axes = {}
 
@@ -396,25 +405,32 @@ class EnvVarDevice(DeviceCommon):
             stick_axes[int(os.environ["LEFT_STICK_X_AXIS"])] = horizontal(
                 ControllerInput.LEFT_STICK_LEFT,
                 ControllerInput.LEFT_STICK_RIGHT,
+                invert_x,
             )
 
         if "LEFT_STICK_Y_AXIS" in os.environ:
             stick_axes[int(os.environ["LEFT_STICK_Y_AXIS"])] = vertical(
                 ControllerInput.LEFT_STICK_UP,
                 ControllerInput.LEFT_STICK_DOWN,
+                invert_y,
             )
 
         if "RIGHT_STICK_X_AXIS" in os.environ:
             stick_axes[int(os.environ["RIGHT_STICK_X_AXIS"])] = horizontal(
                 ControllerInput.RIGHT_STICK_LEFT,
                 ControllerInput.RIGHT_STICK_RIGHT,
+                right_invert_x,
             )
 
         if "RIGHT_STICK_Y_AXIS" in os.environ:
             stick_axes[int(os.environ["RIGHT_STICK_Y_AXIS"])] = vertical(
                 ControllerInput.RIGHT_STICK_UP,
                 ControllerInput.RIGHT_STICK_DOWN,
+                right_invert_y,
             )
+
+        if os.environ.get("CONTROLLER_NAME"):
+            return self._named_controller_interface(key_mappings, stick_axes)
 
         if "STICK_DEADZONE" in os.environ:
             mapping_provider = AxisKeyMappingProvider(key_mappings, stick_axes, int(os.environ.get("STICK_DEADZONE")))
@@ -424,6 +440,24 @@ class EnvVarDevice(DeviceCommon):
         return KeyWatcherController(
             event_path=os.environ["CONTROLLER_EVENT_PATH"],
             mapping_provider=self._with_menu_button(mapping_provider),
+            event_format=os.environ.get("CONTROLLER_EVENT_FORMAT"),
+        )
+
+    # For a USB pad, whose event number changes when it reconnects: it is found by its name
+    # CONTROLLER_NAME, a virtual pad with the phys CONTROLLER_PROXY_PHYS first. Its stick
+    # ranges come from the pad, so STICK_DEADZONE is not used.
+    def _named_controller_interface(self, key_mappings, stick_axes):
+        pad = NamedPad(os.environ["CONTROLLER_NAME"], os.environ.get("CONTROLLER_PROXY_PHYS") or None)
+        node = pad.wait_for_pad_node()
+        if node is None:
+            PyUiLogger.get_logger().error(f"No '{pad.name}' input device yet, waiting for it")
+        ranges = PadStickRanges(pad, stick_axes)
+        ranges.load(node)
+        return NamedPadKeyWatcher(
+            pad,
+            # Never a numbered node: it may belong to another input device by now.
+            event_path=node or "",
+            mapping_provider=self._with_menu_button(RangedAxisKeyMappingProvider(key_mappings, ranges)),
             event_format=os.environ.get("CONTROLLER_EVENT_FORMAT"),
         )
 

@@ -32,6 +32,11 @@
 #   DISPLAY_LOCK_PATH    a file flocked while the boot sets up the display: PyUI waits for it
 #   FREE_MEMORY_FIELD    the /proc/meminfo field CLEAR_DISPLAY_CACHE_BELOW_MB goes by (MemAvailable)
 #   FONT_HEIGHT_ADJUSTMENT  pixels to add to the font heights SDL gives
+#   RIGHT_STICK_INVERT_X/Y  true or false, for a right stick that runs unlike the left
+#   CONTROLLER_NAME      a USB pad's evdev name: PyUI finds it by that wherever it reconnects,
+#                        and reads its stick ranges from it instead of using STICK_DEADZONE
+#   CONTROLLER_PROXY_PHYS  the phys of a virtual pad that stands in for it
+#   VOLUME_SETTING_PATH  the volume setting is offered only while this file exists
 #   MENU_BUTTON_CHOICES  "L3:317 R3:318": buttons that can be MENU, the default first, and
 #   MENU_BUTTON_OPTION   "Section/option", the spruce-config.json setting that picks one
 #   MENU_CHORD           "SELECT START": the second is MENU while the first is held
@@ -78,13 +83,23 @@ spruce_env_key_mappings() {
         function result(input, state) { return "{\"input\":\"" input "\",\"state\":\"" state "\"}" }
         # A key presses at 1 and releases at 0.
         $2 == 1 && $3 ~ /^[0-9]+$/ { add(1, $3, 1, result($1, "PRESS")); add(1, $3, 0, result($1, "RELEASE")) }
-        # An axis button presses at its value; 0 releases every button on that axis.
+        # An axis button presses at its value; 0 releases every button on that axis. So does a
+        # press the others, since a hat can go from one end to the other without a 0 in between.
         $2 == 3 && $3 ~ /^[0-9]+$/ && $4 ~ /^-?[0-9]+$/ && $4 != 0 {
-            add(3, $3, $4, result($1, "PRESS"))
+            n++; name[n] = $1; axis[n] = $3; at[n] = $4
             prefix = ($3 in released) ? released[$3] "," : ""
             released[$3] = prefix result($1, "RELEASE")
         }
-        END { for (code in released) add(3, code, 0, released[code]); print "[" json "]" }'
+        END {
+            for (i = 1; i <= n; i++) {
+                results = ""
+                for (j = 1; j <= n; j++)
+                    if (axis[j] == axis[i] && at[j] != at[i]) results = results result(name[j], "RELEASE") ","
+                add(3, axis[i], at[i], results result(name[i], "PRESS"))
+            }
+            for (code in released) add(3, code, 0, released[code])
+            print "[" json "]"
+        }'
 }
 
 spruce_env_default SCREEN_WIDTH "$DISPLAY_WIDTH"

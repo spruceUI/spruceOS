@@ -20,6 +20,7 @@ TestSupport.use_pyui_config(unittest.TestCase())
 
 from tests.device_support import FakeHost
 
+from controller import named_pad
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
@@ -1213,11 +1214,11 @@ class RG351PPadTest(DeviceModelTestCase):
                 self.add_pad(6)
 
         with mock.patch("time.sleep", wait), self.ranges(0, 4095), \
-                mock.patch.object(rg351p.KeyWatcherController, "poll_keyboard") as poll:
+                mock.patch.object(named_pad.KeyWatcherController, "poll_keyboard") as poll:
             watcher.poll_keyboard()
         self.assertIsNotNone(watcher.fd)
         self.assertEqual((waits, watcher.held_controller_inputs), ([1.0, 1.0], {}))
-        self.assertTrue(watcher.mapping_provider.stick_ranges)
+        self.assertTrue(watcher.mapping_provider.stick_ranges.ranges)
         poll.assert_called_once()
 
     def test_a_proxy_that_takes_the_pad_over_is_followed(self):
@@ -1251,6 +1252,14 @@ class RG351PPadTest(DeviceModelTestCase):
             watcher._follow_proxy()
         self.assertEqual(fds[watcher.fd], "/dev/input/event9")
         self.assertEqual(os.read(watcher._signal_read_fd, 10), b"\0")  # woken once, and not reopened after
+
+    def test_a_pad_that_went_away_holds_nothing(self):
+        provider = rg351p.RG351PKeyMappingProvider(self.device._button_mappings())
+        for code in (rg351p.RG351P.SELECT_KEY, rg351p.RG351P.START_KEY, provider.R3_KEY):
+            provider.get_mapped_events(KeyEvent(1, code, 1))
+        provider.reset()
+        self.assertEqual((provider.select_down, provider.menu_down, provider.select_released_by_chord, provider.thumb_pressed_as),
+                         (False, False, False, {}))
 
     def test_a_signal_can_wake_the_reader(self):
         watcher = self.device.get_controller_interface()
@@ -1715,6 +1724,46 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         self.pad_buttons(provider, (select, 1), (start, 1))
         provider.reset()
         self.assertEqual(self.pad_buttons(provider, (start, 1), (start, 0)), [[("START", "PRESS")], [("START", "RELEASE")]])
+
+    def test_a_usb_pad_is_found_by_name(self):
+        for number, name, phys in ((3, "Some keyboard", "usb-1"), (5, "The Pad", "usb-2")):
+            self.host.write(f"/sys/class/input/event{number}/device/name", name + "\n")
+            self.host.write(f"/sys/class/input/event{number}/device/phys", phys + "\n")
+            self.host.write(f"/dev/input/event{number}")
+        variables = dict(CONTROLLER_NAME="The Pad", CONTROLLER_PROXY_PHYS="stand-in", MENU_BUTTON_CHOICES="L3:317 R3:318",
+                         MENU_CHORD="SELECT START", LEFT_STICK_X_AXIS="0", STICK_INVERT_X="true",
+                         RIGHT_STICK_X_AXIS="3", RIGHT_STICK_INVERT_X="false")
+        with mock.patch.object(named_pad.NamedPad, "read_abs_range", return_value=(0, 4000)):
+            controller = self.build(**variables).get_controller_interface()
+        self.assertEqual(controller.event_path, "/dev/input/event5")
+        provider = controller.mapping_provider
+        pressed = lambda code, value: [r.controller_input.name for r in provider.get_mapped_events(KeyEvent(3, code, value)) or []
+                                       if r.key_state == KeyState.PRESS]
+        # Around the middle of the pad's own range, a quarter of it either way.
+        self.assertEqual([pressed(0, value) for value in (0, 1100, 2000, 2900, 4000)],
+                         [["LEFT_STICK_RIGHT"], [], [], [], ["LEFT_STICK_LEFT"]])
+        self.assertEqual([pressed(3, value) for value in (0, 4000)], [["RIGHT_STICK_LEFT"], ["RIGHT_STICK_RIGHT"]])
+        # A reconnected pad has nothing held, all the way down the chain.
+        provider.first_held = True
+        provider.provider.pressed_as[317] = ControllerInput.MENU
+        provider.reset()
+        self.assertEqual((provider.first_held, provider.provider.pressed_as), (False, {}))
+        self.host.write("/sys/class/input/event7/device/name", "The Pad\n")
+        self.host.write("/sys/class/input/event7/device/phys", "stand-in\n")
+        self.assertEqual(controller.event_path, "/dev/input/event7")
+
+    def test_a_usb_pad_that_is_not_there_yet(self):
+        with mock.patch("time.sleep"), self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR") as logged:
+            controller = self.build(CONTROLLER_NAME="The Pad").get_controller_interface()
+        self.assertIn("waiting for it", logged.output[0])
+        self.assertIsNone(controller.fd)
+
+    def test_the_volume_setting_can_come_and_go(self):
+        self.assertTrue(self.build().supports_volume())
+        device = self.build(VOLUME_SETTING_PATH="/tmp/headset")
+        self.assertFalse(device.supports_volume())
+        self.host.write("/tmp/headset")
+        self.assertTrue(device.supports_volume())
 
     def test_a_menu_button_choice_leaves_the_rest_of_the_pad(self):
         plain = self.build().get_controller_interface().mapping_provider

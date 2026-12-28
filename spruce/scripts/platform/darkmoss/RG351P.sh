@@ -97,12 +97,15 @@ device_on_bt_audio_route() {
     fi
 }
 
+# There are no volume keys: only PyUI's volume setting steps it, for a routed headset.
 volume_up() {
-    :
+    _lvl=$(get_volume_level)
+    [ -e /tmp/rg351p_bt_route ] && [ "$_lvl" -lt 20 ] && set_volume "$((_lvl + 1))"
 }
 
 volume_down() {
-    :
+    _lvl=$(get_volume_level)
+    [ -e /tmp/rg351p_bt_route ] && [ "$_lvl" -gt 0 ] && set_volume "$((_lvl - 1))"
 }
 
 # A real stick and a hat d-pad: nothing to swap.
