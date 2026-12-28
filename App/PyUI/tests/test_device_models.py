@@ -1679,6 +1679,31 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
             device._set_lumination_to_config()
 
+    def pad_buttons(self, provider, *events):
+        return [[(r.controller_input.name, r.key_state.name) for r in provider.get_mapped_events(KeyEvent(1, code, value)) or []]
+                for code, value in events]
+
+    def test_a_setting_picks_the_menu_button(self):
+        provider = self.build(MENU_BUTTON_CHOICES="L3:317 R3:318", MENU_BUTTON_OPTION="Buttons/menu").get_controller_interface().mapping_provider
+        for option, menu, other, name in ((None, 317, 318, "R3"), ({"selected": "R3"}, 318, 317, "L3"), ({"selected": "gone"}, 317, 318, "R3")):
+            with mock.patch.object(CfwSystemConfig, "get_menu_option", return_value=option) as read:
+                self.assertEqual(self.pad_buttons(provider, (menu, 1), (menu, 2), (menu, 0), (other, 1)),
+                                 [[("MENU", "PRESS")], [], [("MENU", "RELEASE")], [(name, "PRESS")]])
+            read.assert_called_with("Buttons", "menu")
+            # The setting changed while the button was down: it still lets go of what it pressed.
+            with mock.patch.object(CfwSystemConfig, "get_menu_option", return_value={"selected": name}):
+                self.assertEqual(self.pad_buttons(provider, (other, 0), (other, 0)), [[(name, "RELEASE")], []])
+        with mock.patch.object(CfwSystemConfig, "get_menu_option", return_value={"devices": ["ANOTHER"]}):
+            self.assertEqual(self.pad_buttons(provider, (317, 1), (317, 0)), [[("L3", "PRESS")], [("L3", "RELEASE")]])
+
+    def test_a_menu_button_choice_leaves_the_rest_of_the_pad(self):
+        plain = self.build().get_controller_interface().mapping_provider
+        chosen = self.build(MENU_BUTTON_CHOICES="L3:317 R3:318").get_controller_interface().mapping_provider
+        events = [KeyEvent(kind, code, value) for kind, code, value in [(1, code, 1) for code in range(317)] + [(3, 0, 317), (3, 1, -900)]]
+        self.assertTrue(any(plain.get_mapped_events(event) for event in events))
+        for event in events:
+            self.assertEqual(chosen.get_mapped_events(event), plain.get_mapped_events(event))
+
     def test_a_gpu_without_desktop_gl(self):
         self.assertFalse(self.build().wants_gles_context())
         self.assertTrue(self.build(WANTS_GLES_CONTEXT="true").wants_gles_context())

@@ -18,6 +18,7 @@ from controller.key_watcher_controller import AxisKeyMappingProvider, DictKeyMap
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
+from devices.env.menu_button_providers import MenuButtonChoiceProvider
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from menus.games.utils.rom_info import RomInfo
@@ -416,21 +417,27 @@ class EnvVarDevice(DeviceCommon):
             )
 
         if "STICK_DEADZONE" in os.environ:
-            return KeyWatcherController(
-                event_path=os.environ["CONTROLLER_EVENT_PATH"],
-                mapping_provider=AxisKeyMappingProvider(
-                    key_mappings,
-                    stick_axes,
-                    int(os.environ.get("STICK_DEADZONE")),
-                ),
-                event_format=os.environ.get("CONTROLLER_EVENT_FORMAT"),
-            )
+            mapping_provider = AxisKeyMappingProvider(key_mappings, stick_axes, int(os.environ.get("STICK_DEADZONE")))
         else:
-            return KeyWatcherController(
-                event_path=os.environ["CONTROLLER_EVENT_PATH"],
-                mapping_provider=DictKeyMappingProvider(key_mappings),
-                event_format=os.environ.get("CONTROLLER_EVENT_FORMAT"),
-            )
+            mapping_provider = DictKeyMappingProvider(key_mappings)
+
+        return KeyWatcherController(
+            event_path=os.environ["CONTROLLER_EVENT_PATH"],
+            mapping_provider=self._with_menu_button(mapping_provider),
+            event_format=os.environ.get("CONTROLLER_EVENT_FORMAT"),
+        )
+
+    # For a pad without a menu button. MENU_BUTTON_CHOICES ("L3:317 R3:318") are the buttons
+    # that can be it, the default first; MENU_BUTTON_OPTION ("Section/option") is the setting
+    # that says which one is.
+    def _with_menu_button(self, provider):
+        choices = os.environ.get("MENU_BUTTON_CHOICES")
+        if choices:
+            buttons = dict(choice.split(":") for choice in choices.split())
+            category, _, option = os.environ.get("MENU_BUTTON_OPTION", "").partition("/")
+            provider = MenuButtonChoiceProvider(
+                provider, {int(code): ControllerInput[name] for name, code in buttons.items()}, category, option)
+        return provider
 
     def are_headphones_plugged_in(self):
         cmd = os.environ.get("HEADPHONES_STATUS_CMD")

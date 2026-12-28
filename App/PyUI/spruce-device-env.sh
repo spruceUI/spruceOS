@@ -32,6 +32,8 @@
 #   DISPLAY_LOCK_PATH    a file flocked while the boot sets up the display: PyUI waits for it
 #   FREE_MEMORY_FIELD    the /proc/meminfo field CLEAR_DISPLAY_CACHE_BELOW_MB goes by (MemAvailable)
 #   FONT_HEIGHT_ADJUSTMENT  pixels to add to the font heights SDL gives
+#   MENU_BUTTON_CHOICES  "L3:317 R3:318": buttons that can be MENU, the default first, and
+#   MENU_BUTTON_OPTION   "Section/option", the spruce-config.json setting that picks one
 #   WANTS_GLES_CONTEXT   true for a GPU driver without desktop GL
 
 # Exports $1 with the value $2 unless the cfg already set it; an empty value stays unset.
