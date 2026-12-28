@@ -24,6 +24,7 @@ EARLIEST_CLOCK=28928160
 CLOCK_WAIT_SECONDS=600
 CLOCK_POLL_SECONDS=5
 CHECK_SECONDS=10
+SWITCH_CHECK_SECONDS=2
 # A clock set back by less than this is a small correction: wait for it to catch up.
 MAX_SETBACK_MINUTES=3
 
@@ -79,6 +80,17 @@ save_last_handled() {
     echo "$1" > "$LAST_HANDLED_FILE"
 }
 
+# Switches to profile $1, and again if the save failed or another write to SYSTEM_JSON, such as a
+# volume change, was made from a copy read before the switch and undid it.
+switch_profile() {
+    for _attempt in 1 2 3; do
+        [ "$(jq -r '.display_profile // "day"' "$SYSTEM_JSON")" = "$1" ] && return 0
+        log_message "Night mode schedule: switching to the $1 display profile"
+        device_set_display_profile "$1"
+        sleep "$SWITCH_CHECK_SECONDS"
+    done
+}
+
 last="$(cat "$LAST_HANDLED_FILE" 2>/dev/null)"
 case "$last" in *[!0-9]*) last="" ;; esac
 
@@ -119,11 +131,7 @@ while true; do
         last="$now"
         if [ -n "$due" ]; then
             switched_for="${due#* }"
-            due="${due% *}"
-            if [ "$due" != "$(jq -r '.display_profile // "day"' "$SYSTEM_JSON")" ]; then
-                log_message "Night mode schedule: switching to the $due display profile"
-                device_set_display_profile "$due"
-            fi
+            switch_profile "${due% *}"
             save_last_handled "$now"
         fi
     fi
