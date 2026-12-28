@@ -117,10 +117,15 @@ case "$PLATFORM" in
     "Flip" )
         cd /usr/miyoo/bin/
         export PYSDL2_DLL_PATH="/mnt/SDCARD/App/PyUI/dll"
+        export SDL_VIDEODRIVER=KMSDRM
+        export SDL_RENDER_DRIVER=opengles2
+
+        DEVICE="MIYOO_FLIP"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
 
         cmd="/mnt/SDCARD/spruce/flip/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device MIYOO_FLIP \
+            -device $DEVICE \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"

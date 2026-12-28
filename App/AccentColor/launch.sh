@@ -46,6 +46,8 @@ case "$PLATFORM" in
     "Flip")
         RUN_DIR="/usr/miyoo/bin"
         export PYSDL2_DLL_PATH="/mnt/SDCARD/App/PyUI/dll"
+        export SDL_VIDEODRIVER=KMSDRM
+        export SDL_RENDER_DRIVER=opengles2
         PYTHON="/mnt/SDCARD/spruce/flip/bin/MainUI"
         ACCENT_PYUI_DEVICE="MIYOO_FLIP"
         ;;

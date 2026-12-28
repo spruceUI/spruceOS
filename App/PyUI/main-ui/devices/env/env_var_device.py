@@ -539,6 +539,13 @@ class EnvVarDevice(DeviceCommon):
             except OSError:
                 pass
 
+    # The shared behaviour sets the zone for PyUI; the command, given the tz file, for the rest of the system.
+    def apply_timezone(self, timezone):
+        if not super().apply_timezone(timezone):
+            return False
+        self._run_setting_cmd("APPLY_TIMEZONE_CMD", os.path.join(self.get_zoneinfo_dir(), timezone))
+        return True
+
     def supports_analog_calibration(self):
         return os.environ.get("STICK_CALIBRATION_TYPE", None) is not None
 

@@ -18,6 +18,7 @@
 #   SUPPORTS_WIFI                     wifi_available_on_device, unless the cfg sets CHECK_WIFI_SUPPORT_CMD
 #   BACKLIGHT_CMD                     set-backlight.sh, if the device defines apply_backlight
 #   APPLY_STICK_CALIBRATION           apply-stick-calibration.sh, if it defines apply_stick_calibration
+#   APPLY_TIMEZONE_CMD                apply-timezone.sh, if it defines apply_system_timezone
 #   VOL_UP/DOWN_CMD                   spruce/scripts/step-volume.sh up/down (volume_up/volume_down)
 #   CONTRAST/SATURATION/BRIGHTNESS/HUE_CMD  set-display.sh, if it defines apply_display_<setting>
 #   FW_VERSION                        device_get_fw_version, if defined
@@ -128,6 +129,8 @@ for _setting in contrast saturation brightness hue; do
 done
 command -v apply_stick_calibration >/dev/null 2>&1 &&
     spruce_env_default APPLY_STICK_CALIBRATION "/mnt/SDCARD/App/PyUI/apply-stick-calibration.sh"
+command -v apply_system_timezone >/dev/null 2>&1 &&
+    spruce_env_default APPLY_TIMEZONE_CMD "/mnt/SDCARD/App/PyUI/apply-timezone.sh"
 command -v device_get_fw_version >/dev/null 2>&1 &&
     spruce_env_default FW_VERSION "$(device_get_fw_version)"
 

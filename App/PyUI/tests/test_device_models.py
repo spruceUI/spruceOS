@@ -1783,6 +1783,19 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         calibrator.assert_called_once_with("/dev/input/event3", device.apply_stick_calibration)
         calibrator.return_value.run.assert_called_once()
 
+    def test_a_chosen_zone_is_given_to_the_launchers_command(self):
+        self.host.write("/usr/share/zoneinfo/Asia/Tokyo", "TZif2")
+        device = self.build()
+        with mock.patch.object(device_common.PyUiConfig, "get_timezone_dir", return_value="/usr/share/zoneinfo"):
+            self.assertTrue(device.apply_timezone("Asia/Tokyo"))
+            self.assertEqual(self.host.commands, [])  # no command: PyUI's own clock only
+            os.environ["APPLY_TIMEZONE_CMD"] = "/x/zone.sh set"
+            self.assertFalse(device.apply_timezone("Asia/Atlantis"))
+            self.assertEqual(self.host.commands, [])
+            self.assertTrue(device.apply_timezone("Asia/Tokyo"))
+        self.assertEqual([[part.replace("\\", "/") for part in command] for command in self.host.commands],
+                         [["/x/zone.sh", "set", "/usr/share/zoneinfo/Asia/Tokyo"]])
+
     def test_the_volume_keys_are_reopened_after_a_calibration(self):
         self.host.write("/dev/input/event1")
         device = self.build(VOL_KEY_WATCHER_PATH="/dev/input/event1", APPLY_STICK_CALIBRATION="/x/restart.sh")
@@ -1878,6 +1891,16 @@ class MiyooStickTest(DeviceModelTestCase):
                                  ["x_min=30", "x_max=230", "y_min=40", "y_max=240", "x_zero=130", "y_zero=140"])
                 self.assertEqual(self.host.commands, [["killall", "-9", "miyoo_inputd"], ["/usr/miyoo/bin/miyoo_inputd"], ["/mnt/SDCARD/pad.sh"]])
                 Controller.re_init_controller.assert_called_once()
+
+    def test_the_sticks_are_named_in_the_users_language(self):
+        from menus.language.language import Language
+        words = {"calibrationLeftStick": "Palanca izquierda", "calibrationRightStick": "Palanca derecha"}
+        for way, run in self.ways():
+            with self.subTest(way), mock.patch.object(Language, "label", side_effect=lambda key, default: words.get(key, default)):
+                del self.shown[:]
+                self.calibrate(run)
+                self.assertEqual(self.messages(), ["Rotate Palanca izquierda", "Leave Palanca izquierda Still",
+                                                   "Rotate Palanca derecha", "Leave Palanca derecha Still"])
 
     def test_the_port_is_given_back_after_a_calibration(self):
         # The restarted input daemon reads the same serial port: a second reader takes frames from it.
