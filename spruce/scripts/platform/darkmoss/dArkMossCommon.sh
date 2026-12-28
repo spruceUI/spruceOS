@@ -584,8 +584,12 @@ if [ "$DARKMOSS_PANEL_CALIBRATION" = "1" ]; then
         fi
     }
 
-    # PyUI offers only the settings the panel has.
+    # PyUI offers only the settings the panel has, and hue where gammastep is installed.
     device_has_display_setting() {
+        if [ "$1" = hue ]; then
+            command -v gammastep >/dev/null 2>&1
+            return
+        fi
         _panel="$(_panel_properties)"
         _connector="${_panel#* }"
         case " ${_connector#* } " in *" $1 "*) return 0 ;; esac
