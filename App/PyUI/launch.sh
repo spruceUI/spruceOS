@@ -37,9 +37,12 @@ case "$PLATFORM" in
 
         export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/a30/sdl2"
 
+        DEVICE="MIYOO_A30"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
+
         cmd="/mnt/SDCARD/spruce/bin/python/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device MIYOO_A30 \
+            -device $DEVICE \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
@@ -117,10 +120,15 @@ case "$PLATFORM" in
     "Flip" )
         cd /usr/miyoo/bin/
         export PYSDL2_DLL_PATH="/mnt/SDCARD/App/PyUI/dll"
+        export SDL_VIDEODRIVER=KMSDRM
+        export SDL_RENDER_DRIVER=opengles2
+
+        DEVICE="MIYOO_FLIP"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
 
         cmd="/mnt/SDCARD/spruce/flip/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device MIYOO_FLIP \
+            -device $DEVICE \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
@@ -212,10 +220,13 @@ case "$PLATFORM" in
         export SDL_VIDEODRIVER=kmsdrm
         export SDL_AUDIODRIVER=alsa
 
+        DEVICE="MINILOONG_POCKET1"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
+
         log_message "Starting PyUI on $PLATFORM"
         /mnt/SDCARD/spruce/flip/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device MINILOONG_POCKET1 \
+            -device "$DEVICE" \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json  "$@"
@@ -234,10 +245,13 @@ case "$PLATFORM" in
         # The GPU userspace is AisOS's libmali (gpudriver's binds, mirrored into the chroot), and flip/lib's
         # libraries AisOS also ships resolve to AisOS's: both done by aisos_handoff.sh.
 
+        DEVICE="$(device_names | head -n 1)"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
+
         log_message "Starting PyUI on $PLATFORM"
         /mnt/SDCARD/spruce/flip/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device "$(device_names | head -n 1)" \
+            -device "$DEVICE" \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json  "$@"
@@ -279,10 +293,13 @@ case "$PLATFORM" in
         export SDL_VIDEODRIVER=kmsdrm
         export SDL_AUDIODRIVER=alsa
 
+        DEVICE="$(device_names | head -n 1)"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
+
         log_message "Starting PyUI on $PLATFORM"
         /mnt/SDCARD/spruce/flip/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device "$(device_names | head -n 1)" \
+            -device "$DEVICE" \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json  "$@"
@@ -329,11 +346,16 @@ case "$PLATFORM" in
         fi
         export LD_PRELOAD="/mnt/SDCARD/miyoo/lib/libpadsp.so"
 
-        miyoo_device=$(get_miyoo_mini_variant)
+        DEVICE=$(get_miyoo_mini_variant)
+        if [ "$PYUI_ENV_DEVICE" = "true" ]; then
+            DEVICE="ENV_VAR"
+            export WAIT_FOR_PID="$PYUI_MMA_CLEANUP_PID"
+            unset PYUI_MMA_CLEANUP_PID
+        fi
 
         cmd="/mnt/SDCARD/spruce/bin/python/bin/MainUI \
                 /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-                -device $miyoo_device \
+                -device $DEVICE \
                 -logDir /mnt/SDCARD/Saves/spruce \
                 -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
                 -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
@@ -359,9 +381,12 @@ case "$PLATFORM" in
         cd /usr/bin/
         export PYSDL2_DLL_PATH="/usr/lib"
 
+        DEVICE="GKD_PIXEL2"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
+
         cmd="/usr/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device GKD_PIXEL2 \
+            -device $DEVICE \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"

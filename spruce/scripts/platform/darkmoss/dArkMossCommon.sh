@@ -237,6 +237,13 @@ darkmoss_unit() {
     printf '%s' "${_unit:-$PLATFORM}" | tr 'a-z' 'A-Z'
 }
 
+# For PyUI's About screen: OS_VERSION as stamped, else dArkOS's own build date.
+device_get_fw_version() {
+    _ver=$(sed -n 's/^OS_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/os-release 2>/dev/null)
+    [ -n "$_ver" ] || _ver=$(cat /home/ark/.config/.VERSION 2>/dev/null)
+    echo "dArkMoss${_ver:+ $_ver}"
+}
+
 local_fw_update_file() {
     ls /mnt/SDCARD/dArkMoss_"$(darkmoss_unit)"_*.dmupd 2>/dev/null | sort | tail -n 1
 }
@@ -575,6 +582,14 @@ if [ "$DARKMOSS_PANEL_CALIBRATION" = "1" ]; then
         else
             gammastep -m drm -O $((6500 - ($1 - 10) * 350)) -P >/dev/null 2>&1
         fi
+    }
+
+    # PyUI offers only the settings the panel has.
+    device_has_display_setting() {
+        _panel="$(_panel_properties)"
+        _connector="${_panel#* }"
+        case " ${_connector#* } " in *" $1 "*) return 0 ;; esac
+        return 1
     }
 fi
 

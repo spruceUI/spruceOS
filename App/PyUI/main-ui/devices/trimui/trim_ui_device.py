@@ -37,19 +37,6 @@ class TrimUIDevice(DeviceCommon):
         self.game_utils = self.create_game_system_utils()
         super().__init__()
 
-    def on_system_config_changed(self):
-        old_wifi_enabled = self.system_config.is_wifi_enabled()
-        super().on_system_config_changed()
-
-        # Something outside this process - the physical switch's
-        # scene-wifi.sh, today - can flip .wifi in this same file while PyUI
-        # is already running. The reload above picks up the fresh
-        # value, but the WiFi status caches still
-        # need an explicit nudge so the WiFi menu/top bar icon catch up
-        # immediately instead of waiting on their own throttle window.
-        if(old_wifi_enabled != self.system_config.is_wifi_enabled()):
-            self.note_wifi_change()
-
     def clear_framebuffer(self):
         pass
 

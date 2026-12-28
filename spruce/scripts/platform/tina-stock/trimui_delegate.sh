@@ -379,3 +379,20 @@ apply_stick_calibration() {
     done
     sleep 0.3
 }
+
+# The firmware's own settings, which its daemons read: start from ours if they are gone.
+seed_stock_system_json() {
+    if [ -n "$STOCK_SYSTEM_JSON_DEFAULT" ] && [ ! -s /mnt/UDISK/system.json ]; then
+        cp "$STOCK_SYSTEM_JSON_DEFAULT" /mnt/UDISK/system.json
+    fi
+}
+
+# For what reads the system's zone rather than TZ. $1: a tz file.
+apply_system_timezone() {
+    ln -sf "$1" /etc/localtime
+    hwclock -w -u
+}
+
+device_get_fw_version() {
+    cat /etc/version 2>/dev/null
+}

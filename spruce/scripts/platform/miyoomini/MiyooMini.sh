@@ -117,7 +117,7 @@ device_init() {
         echo 1 >  /sys/class/pwm/pwmchip0/pwm0/enable
     fi
     # Not restore_display: the panel can't take its colours before PyUI has the display up, so
-    # PyUI applies those (MiyooMiniCommon.startup_init).
+    # PyUI applies those (mi_disp_panel.py).
     apply_backlight "$(get_display_level backlight 10)"
     killall -9 main ### SUPER important in preventing .tmp_update suicide
     start_audioserver_after_startup_sound &
@@ -344,6 +344,11 @@ apply_display_hue() {
     /mnt/SDCARD/spruce/miyoomini/bin/mm_set_display.py hue "$1"
 }
 
+# So PyUI's settings don't go through the functions above: it sets the colours itself (PANEL_COLORS).
+device_has_display_setting() {
+    return 1
+}
+
 device_backlight_down() {
     local backlight
     backlight=$(current_backlight)
@@ -354,6 +359,10 @@ device_backlight_up() {
     local backlight
     backlight=$(current_backlight)
     device_set_backlight $((backlight + 1))
+}
+
+device_get_fw_version() {
+    /etc/fw_printenv miyoo_version 2>/dev/null | cut -d= -f2
 }
 
 set_event_arg_for_idlemon() {

@@ -287,6 +287,8 @@ device_init() {
     export LD_LIBRARY_PATH="/usr/trimui/lib:/usr/lib:/lib"
     chmod a+x /usr/bin/notify
 
+    seed_stock_system_json
+
     echo 1 > /sys/class/drm/card0-DSI-1/rotate
     echo 1 > /sys/class/drm/card0-DSI-1/force_rotate
     # The first userspace modeset after boot re-runs the whole panel init;

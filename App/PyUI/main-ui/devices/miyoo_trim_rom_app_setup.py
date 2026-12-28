@@ -6,8 +6,8 @@ from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 
 class MiyooTrimRomAppSetup(RomAppSetup):
 
-    def run_game(self, device, rom_info: RomInfo):
-        MiyooTrimCommon.run_game(device, rom_info)
+    def run_game(self, device, rom_info: RomInfo, run_prefix=""):
+        MiyooTrimCommon.run_game(device, rom_info, run_prefix=run_prefix)
 
     def run_cmd(self, device, args, dir = None, is_power_cmd = False):
         MiyooTrimCommon.run_cmd(device, args, dir, is_power_cmd)

@@ -330,6 +330,12 @@ device_stop_thermal_process() {
   ####################
 
 # AisOS is the vendor's; spruce offers no update for it.
+# For PyUI's About screen.
+device_get_fw_version() {
+    _ver=$(sed -n 's/^OS_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/os-release 2>/dev/null)
+    echo "AisOS${_ver:+ $_ver}"
+}
+
 check_if_fw_needs_update() {
     echo "false"
 }
@@ -693,6 +699,13 @@ apply_display_saturation() {
 
 apply_display_hue() {
     _apply_panel_property hue "$1"
+}
+
+# PyUI offers only the settings the panel has.
+device_has_display_setting() {
+    _panel="$(_panel_properties)"
+    case " ${_panel#* } " in *" $1 "*) return 0 ;; esac
+    return 1
 }
 
 PANEL_PROPERTIES_FILE="/tmp/panel_properties"
