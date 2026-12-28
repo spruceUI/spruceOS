@@ -184,6 +184,17 @@ class DeviceCommon(AbstractDevice):
         from controller.controller import Controller
         Controller.request_redraw()
 
+    # The Miyoo hotkeys of spruce 4.6 and 4.7 saved these levels as JSON strings; PyUI's +/- and dim need an int
+    def _save_levels_as_numbers(self):
+        cfg = self.system_config
+        backlight, contrast = cfg.backlight, cfg.contrast
+        if isinstance(backlight, str):
+            cfg.set_backlight(max(0, min(10, int(backlight) if backlight.isdigit() else 5)))
+        if isinstance(contrast, str):
+            cfg.set_contrast(max(1, min(20, int(contrast) if contrast.isdigit() else 10)))
+        if isinstance(backlight, str) or isinstance(contrast, str):
+            cfg.save_config()
+
     def supports_display_calibration(self):
         """Whether the panel has anything to adjust besides the backlight."""
         return (

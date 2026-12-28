@@ -1658,6 +1658,14 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
             self.host.write("/mnt/SDCARD/Saves/old.json", old)
             self.assertEqual(self.build(LEGACY_CFG_PATH="/mnt/SDCARD/Saves/old.json").get_volume(), volume)
 
+    def test_levels_an_old_hotkey_saved_as_text_are_numbers_from_the_start(self):
+        config = self.build().system_config
+        config.set_backlight("7")
+        config.set_contrast("0")
+        config.save_config()
+        saved = self.build().system_config
+        self.assertEqual((saved.backlight, saved.contrast), (7, 1))
+
     def test_levels_run_the_launchers_commands(self):
         device = self.build(BRIGHTNESS_CMD="/x/set.sh brightness", CONTRAST_CMD="/x/set.sh 'the contrast'", BACKLIGHT_CMD="/x/light.sh")
         self.assertEqual([device.supports_brightness_calibration(), device.supports_contrast_calibration(),

@@ -83,6 +83,7 @@ class EnvVarDevice(DeviceCommon):
             raise ValueError(f"Unsupported ROM setup: {self.rom_setup}")
             
         if(main_ui_mode):
+            self._save_levels_as_numbers()
             # Done to try to account for external systems editting the config file
             self.config_watcher_thread, self.config_watcher_thread_stop_event = FileWatcher().start_file_watcher(
                 system_cfg_path, self.on_system_config_changed, interval=0.2, repeat_trigger_for_mtime_granularity_issues=True)
