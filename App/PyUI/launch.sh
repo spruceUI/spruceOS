@@ -37,9 +37,12 @@ case "$PLATFORM" in
 
         export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/a30/sdl2"
 
+        DEVICE="MIYOO_A30"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
+
         cmd="/mnt/SDCARD/spruce/bin/python/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device MIYOO_A30 \
+            -device $DEVICE \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"

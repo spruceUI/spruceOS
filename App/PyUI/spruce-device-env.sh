@@ -29,6 +29,8 @@
 # Optional, for hardware that needs it, and also the cfg's:
 #   SPEAKER_AMP_CMD      given on or off: a speaker amp to switch off while the menu is silent
 #   DISPLAY_LOCK_PATH    a file flocked while the boot sets up the display: PyUI waits for it
+#   FREE_MEMORY_FIELD    the /proc/meminfo field CLEAR_DISPLAY_CACHE_BELOW_MB goes by (MemAvailable)
+#   FONT_HEIGHT_ADJUSTMENT  pixels to add to the font heights SDL gives
 
 # Exports $1 with the value $2 unless the cfg already set it; an empty value stays unset.
 spruce_env_default() {

@@ -537,12 +537,13 @@ class EnvVarDevice(DeviceCommon):
     def might_require_surface_format_conversion(self):
         return os.environ.get("REQUIRES_SURFACE_FORMAT_CONVERSION", "false").lower() == "true"
 
-    # Frees the image cache once available memory drops below this many MB.
+    # Frees the image cache once available memory drops below this many MB. An old kernel's
+    # /proc/meminfo has no MemAvailable: FREE_MEMORY_FIELD names the one to go by.
     @Throttle(1)
     def post_present_operations(self):
         threshold_mb = os.environ.get("CLEAR_DISPLAY_CACHE_BELOW_MB")
         if threshold_mb:
-            self.clear_display_cache_if_memory_full("MemAvailable", int(threshold_mb))
+            self.clear_display_cache_if_memory_full(os.environ.get("FREE_MEMORY_FIELD") or "MemAvailable", int(threshold_mb))
 
     def screen_width(self):
         return int(os.environ["SCREEN_WIDTH"])
@@ -552,6 +553,10 @@ class EnvVarDevice(DeviceCommon):
         
     def screen_rotation(self):
         return int(os.environ["SCREEN_ROTATION"])
+
+    # Pixels to add to every font height, for an SDL that measures them wrong.
+    def fix_device_font_height_calc_issues(self, height):
+        return height + int(os.environ.get("FONT_HEIGHT_ADJUSTMENT") or 0)
 
     def supports_image_resizing(self):
         return os.environ.get("HAS_FFMPEG", "false").lower() == "true"

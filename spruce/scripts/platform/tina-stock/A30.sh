@@ -177,6 +177,10 @@ A30_notify_about_FW_update_if_needed(){
 }
 
 
+device_get_fw_version() {
+    cat /usr/miyoo/version 2>/dev/null
+}
+
 # Should the above be merged into here?
 check_if_fw_needs_update() {
     VERSION="$(cat /usr/miyoo/version)"
@@ -275,6 +279,11 @@ runtime_mounts_A30() {
 
 device_init() {
     runtime_mounts_A30
+
+    # The firmware's own settings: start from ours if they are gone.
+    if [ -n "$STOCK_SYSTEM_JSON_DEFAULT" ] && [ ! -s /config/system.json ]; then
+        cp "$STOCK_SYSTEM_JSON_DEFAULT" /config/system.json
+    fi
 
     echo L,L2,R,R2,X,A,B,Y > /sys/module/gpio_keys_polled/parameters/button_config
     nice -n -18 sh -c '/etc/init.d/sysntpd stop && /etc/init.d/ntpd stop' > /dev/null 2>&1  # Stop NTPD

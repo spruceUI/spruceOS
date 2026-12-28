@@ -1814,6 +1814,17 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
             self.host.read_fresh(device, "post_present_operations")
         self.assertEqual([args[0] for args in self.shown], ["clear_cache"])
 
+    def test_an_old_kernel_has_only_its_free_memory(self):
+        device = self.build(CLEAR_DISPLAY_CACHE_BELOW_MB="100", FREE_MEMORY_FIELD="MemFree")
+        self.host.write("/proc/meminfo", "MemFree: 1024 kB\nMemAvailable: 2048000 kB\n")
+        for _ in range(11):
+            self.host.read_fresh(device, "post_present_operations")
+        self.assertEqual([args[0] for args in self.shown], ["clear_cache"])
+
+    def test_the_fonts_height(self):
+        for adjustment, height in (("", 20), ("-1", 19)):
+            self.assertEqual(self.build(FONT_HEIGHT_ADJUSTMENT=adjustment).fix_device_font_height_calc_issues(20), height)
+
     def test_simple_answers(self):
         device = self.build(POWER_OFF_CMD="off", REBOOT_CMD="again", FW_VERSION="7", HAS_FFMPEG="TRUE", SCREEN_ROTATION="90",
                             REQUIRES_SURFACE_FORMAT_CONVERSION="true")
