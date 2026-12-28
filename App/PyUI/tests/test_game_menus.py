@@ -157,8 +157,11 @@ class GameSelectTest(GameMenuTestCase):
         self.assertEqual([os.path.basename(r.rom_file_path) for r in RecentsManager.get_recents()], ["Tiny Game"])
 
     def test_folder_matching_launch_is_opt_in(self):
-        self.start(setup=lambda ui: ui.add_rom("GBA", "Hacks/Hacks.rom"))
-        self.play(lambda: GameSelectMenu().run_rom_selection(self.system()), "a", "b")
+        def setup(ui):
+            ui.add_system("THUMBY", label="Thumby", extlist="py")
+            ui.add_rom("THUMBY", "Tiny Game/Tiny Game.py")
+        self.start(setup=setup)
+        self.play(lambda: GameSelectMenu().run_rom_selection(self.system("THUMBY")), "a", "b")
         self.assertEqual(self.launched(), [])
         self.assertEqual(RecentsManager.get_recents(), [])
 
