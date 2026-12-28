@@ -54,15 +54,16 @@ class DefaultThemePatcher():
     def contains_qoi(cls,path):
         """Return True if any .qoi file exists under path (including subdirectories)."""
         try:
-            for entry in os.scandir(path):
-                if entry.is_file(follow_symlinks=False):
-                    # Check last 4 characters, case-insensitive
-                    if entry.name[-4:].lower() == ".qoi":
-                        return True
-                elif entry.is_dir(follow_symlinks=False):
-                    # Recurse into subdirectory
-                    if cls.contains_qoi(entry.path):
-                        return True
+            with os.scandir(path) as entries:
+                for entry in entries:
+                    if entry.is_file(follow_symlinks=False):
+                        # Check last 4 characters, case-insensitive
+                        if entry.name[-4:].lower() == ".qoi":
+                            return True
+                    elif entry.is_dir(follow_symlinks=False):
+                        # Recurse into subdirectory
+                        if cls.contains_qoi(entry.path):
+                            return True
         except PermissionError:
             pass  # Skip directories we can't access
         return False        
