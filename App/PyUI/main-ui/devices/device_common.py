@@ -144,10 +144,15 @@ class DeviceCommon(AbstractDevice):
     def on_system_config_changed(self):
         """The config file watcher's callback: something, often a CFW script, saved the file."""
         old_volume = self.system_config.get_volume()
+        old_wifi_enabled = self.system_config.is_wifi_enabled()
         self.reload_display_settings()
         new_volume = self.system_config.get_volume()
         if old_volume != new_volume:
             Display.volume_changed(new_volume)
+        # Such as the TrimUI switch's scene-wifi.sh. The WiFi status caches need the nudge, or the
+        # menu and the top bar icon wait out their own throttle window.
+        if old_wifi_enabled != self.system_config.is_wifi_enabled():
+            self.note_wifi_change()
 
     def reload_display_settings(self):
         """Reloads the config, and acts on a display profile or level changed outside PyUI.
@@ -178,6 +183,17 @@ class DeviceCommon(AbstractDevice):
                     PyUiLogger.get_logger().error(f"Could not apply the display profile: {e}")
         from controller.controller import Controller
         Controller.request_redraw()
+
+    # The Miyoo hotkeys of spruce 4.6 and 4.7 saved these levels as JSON strings; PyUI's +/- and dim need an int
+    def _save_levels_as_numbers(self):
+        cfg = self.system_config
+        backlight, contrast = cfg.backlight, cfg.contrast
+        if isinstance(backlight, str):
+            cfg.set_backlight(max(0, min(10, int(backlight) if backlight.isdigit() else 5)))
+        if isinstance(contrast, str):
+            cfg.set_contrast(max(1, min(20, int(contrast) if contrast.isdigit() else 10)))
+        if isinstance(backlight, str) or isinstance(contrast, str):
+            cfg.save_config()
 
     def supports_display_calibration(self):
         """Whether the panel has anything to adjust besides the backlight."""

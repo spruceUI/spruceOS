@@ -9,6 +9,7 @@ from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher_controller import HorizontalStickAxis, KeyWatcherController, VerticalStickAxis
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
+from controller.trigger_axes import TriggerAxis
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
@@ -134,26 +135,6 @@ class AislpcPanelCalibration:
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
         except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"AISLPC: setting panel {name} failed: {e}")
-
-
-
-class TriggerAxis:
-    """An analog trigger as a button: PRESS once it is pulled to the threshold, RELEASE once it falls to half
-    of it, so a trigger held near the threshold does not flutter."""
-
-    def __init__(self, control, threshold):
-        self.control = control
-        self.threshold = threshold
-        self.pressed = False
-
-    def get_mapped_events(self, value):
-        if value >= self.threshold and not self.pressed:
-            self.pressed = True
-            return [InputResult(self.control, KeyState.PRESS)]
-        if value <= self.threshold // 2 and self.pressed:
-            self.pressed = False
-            return [InputResult(self.control, KeyState.RELEASE)]
-        return None
 
 
 class AislpcKeyMappingProvider:

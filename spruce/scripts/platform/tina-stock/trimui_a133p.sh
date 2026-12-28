@@ -218,6 +218,8 @@ device_init_a133p() {
     export LD_LIBRARY_PATH="/usr/trimui/lib:/usr/lib:/lib"
     chmod a+x /usr/bin/notify
 
+    seed_stock_system_json
+
     init_gpio_a133p
     restore_display >/dev/null 2>&1 &
     DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
@@ -266,8 +268,4 @@ apply_backlight() {
 fd = os.open('/dev/disp', os.O_RDWR)
 fcntl.ioctl(fd, 0x102, (ctypes.c_ulong * 4)(0, $raw, 0, 0))
 os.close(fd)"
-}
-
-device_get_fw_version() {
-    cat /etc/version 2>/dev/null
 }

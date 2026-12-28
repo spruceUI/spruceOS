@@ -5,7 +5,7 @@ from menus.games.utils.rom_info import RomInfo
 class RomAppSetup(ABC):
 
     @abstractmethod
-    def run_game(self, device, rom_info: RomInfo):
+    def run_game(self, device, rom_info: RomInfo, run_prefix=""):
         pass
 
     @abstractmethod

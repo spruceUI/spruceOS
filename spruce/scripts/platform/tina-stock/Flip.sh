@@ -309,6 +309,17 @@ check_if_fw_needs_update() {
     [ "$VERSION" -ge "$TARGET_FW_VERSION" ] && echo "false" || echo "true"
 }
 
+device_get_fw_version() {
+    cat /usr/miyoo/version 2>/dev/null || echo "Unknown"
+}
+
+# The two files the stock firmware reads its zone from. $1: a tz file.
+# Either can be a folder: runtime_mounts_Flip makes localtime and timezone as such.
+apply_system_timezone() {
+    rm -rf /userdata/localtime /userdata/timezone
+    cp "$1" /userdata/localtime && cp "$1" /userdata/timezone
+}
+
 take_screenshot() {
     screenshot_path="$1"
     /mnt/SDCARD/spruce/flip/screenshot.sh "$screenshot_path"

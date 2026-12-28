@@ -27,6 +27,9 @@ class DictKeyMappingProvider:
     def __init__(self, key_mappings):
         self.key_mappings = key_mappings
 
+    def reset(self):
+        """Forgets what is held: nothing here, but a provider that remembers it extends this."""
+
     def get_mapped_events(self, key_event):
         return self.key_mappings.get(key_event)
 

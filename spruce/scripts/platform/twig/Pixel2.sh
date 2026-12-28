@@ -150,6 +150,18 @@ check_if_fw_needs_update() {
     log_message "There is only a single firmware, it was never updated" -v
 }
 
+device_get_fw_version() {
+    cat /etc/release 2>/dev/null
+}
+
+# $1: the zone's tz file. The OS keeps the zone's name in /storage, and tz-data.service applies it.
+apply_system_timezone() {
+    _zone="${1#*/zoneinfo/}"
+    echo "$_zone" > /storage/.cache/system_timezone
+    echo "TIMEZONE=$_zone" > /storage/.cache/timezone
+    systemctl restart tz-data.service
+}
+
 enable_or_disable_rgb() {
     killall -q cava 2>/dev/null
     killall -q leds_manager.sh 2>/dev/null

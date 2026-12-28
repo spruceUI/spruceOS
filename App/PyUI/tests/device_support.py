@@ -33,7 +33,6 @@ from devices.darkmoss.darkmoss_common import DarkmossPanelCalibration
 from devices.device import Device
 from devices.device_factory import DeviceFactory
 from devices.miyoo.mini.axp_test_methods import AxpTestMehthods
-from devices.miyoo.mini.miyoo_mini_common import MiyooMiniCommon
 from devices.miyoo.mini.og_mini_methods import OgMiniMethods
 from utils.cached_exists import CachedExists
 from utils.throttle import Throttle
@@ -178,8 +177,6 @@ class FakeHost:
         self._patch(Controller, "additional_button_watchers", [], create=True)
         # What a class remembers from one launch to the next.
         self._patch(CachedExists, "_dir_cache", {})
-        for name in ("_mi_disp_lib", "_mi_disp_lib_tried", "_mi_sys_lib", "_last_csc", "_lcd_output_ready"):
-            self._patch(MiyooMiniCommon, name, getattr(MiyooMiniCommon, name))
         for calibration in (AislpcPanelCalibration, DarkmossPanelCalibration):
             self._patch(calibration, "_panel", None)
         self._real_close = os.close
