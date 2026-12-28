@@ -21,9 +21,11 @@ from controller.trigger_axes import TriggerAxis, TriggerAxisProvider
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
 from devices.env.menu_button_providers import MenuButtonChoiceProvider, MenuChordProvider
+from devices.gkd.usb_wifi_menu import USBWifiMenu
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from menus.games.utils.rom_info import RomInfo
+from menus.language.language import Language
 from menus.settings.button_remapper import ButtonRemapper
 from utils.throttle import Throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
@@ -326,6 +328,26 @@ class EnvVarDevice(DeviceCommon):
         except Exception as e:
             self._log_status_error("WiFi support", e)
             return False
+
+    # USB_WIFI_ADAPTER: the radio is an adapter the user plugs in, and the menu asks for it.
+    def _needs_usb_wifi_adapter(self):
+        return os.environ.get("USB_WIFI_ADAPTER", "false").lower() == "true"
+
+    def get_wifi_menu(self):
+        return USBWifiMenu() if self._needs_usb_wifi_adapter() else super().get_wifi_menu()
+
+    def get_ip_addr_text(self):
+        if not self._needs_usb_wifi_adapter() or not self.is_wifi_enabled():
+            return super().get_ip_addr_text()
+        if not USBWifiMenu().adapter_is_connected():
+            return Language.label("noUsbAdapter", "No USB adapter")
+        # The adapter can be a wired one, which the Wi-Fi status knows nothing of.
+        wired = None if self._wifi_status().get("link") == "connected" else USBWifiMenu().wired_address()
+        return wired or super().get_ip_addr_text()
+
+    # AUTOMATIC_TIMEZONE=false: the user's zone is not replaced by the one the network suggests.
+    def supports_automatic_timezone(self):
+        return os.environ.get("AUTOMATIC_TIMEZONE", "true").lower() == "true" and super().supports_automatic_timezone()
 
     def get_roms_dir(self):
         return os.environ["ROMS_PATH"]

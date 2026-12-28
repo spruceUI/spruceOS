@@ -6,6 +6,7 @@ import functools
 import json
 import os
 import shutil
+import socket
 import struct
 import subprocess
 import sys
@@ -1757,6 +1758,36 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
             controller = self.build(CONTROLLER_NAME="The Pad").get_controller_interface()
         self.assertIn("waiting for it", logged.output[0])
         self.assertIsNone(controller.fd)
+
+    def test_wifi_by_a_usb_adapter(self):
+        self.assertEqual(type(self.build().get_wifi_menu()).__name__, "WifiMenu")
+        device = self.build(USB_WIFI_ADAPTER="true")
+        self.assertEqual(type(device.get_wifi_menu()).__name__, "USBWifiMenu")
+        self.host.folder("/sys/class/net/lo")
+        address = SimpleNamespace(family=socket.AF_INET, address="10.0.0.6")
+        psutil = SimpleNamespace(net_if_addrs=lambda: {"eth0": [SimpleNamespace(family=17, address="aa:bb"), address]})
+        status = {"link": "no_network"}
+        with mock.patch.dict(sys.modules, psutil=psutil), mock.patch.object(device, "_wifi_status", lambda: status):
+            device.system_config.set_wifi(0)
+            self.assertEqual(device.get_ip_addr_text(), "Off")
+            device.system_config.set_wifi(1)
+            self.assertEqual(device.get_ip_addr_text(), "No USB adapter")
+            self.host.folder("/sys/class/net/eth0")
+            self.assertEqual(device.get_ip_addr_text(), "10.0.0.6")
+            status = {"link": "connected", "ip": "10.0.0.5"}
+            self.assertEqual(device.get_ip_addr_text(), "10.0.0.5")
+            status = {"link": "no_network"}
+            psutil.net_if_addrs = lambda: {}
+            self.assertEqual(device.get_ip_addr_text(), "No network selected")
+            psutil.net_if_addrs = mock.Mock(side_effect=OSError("none"))
+            with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+                self.assertEqual(device.get_ip_addr_text(), "No network selected")
+
+    def test_the_zone_can_be_the_users_alone(self):
+        for value, automatic in (("true", True), ("false", False)):
+            device = self.build(AUTOMATIC_TIMEZONE=value, SUPPORTS_WIFI="true")
+            with mock.patch.object(device, "supports_timezone_setting", return_value=True):
+                self.assertEqual(device.supports_automatic_timezone(), automatic)
 
     def test_the_volume_setting_can_come_and_go(self):
         self.assertTrue(self.build().supports_volume())

@@ -376,9 +376,12 @@ case "$PLATFORM" in
         cd /usr/bin/
         export PYSDL2_DLL_PATH="/usr/lib"
 
+        DEVICE="GKD_PIXEL2"
+        [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
+
         cmd="/usr/bin/MainUI \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
-            -device GKD_PIXEL2 \
+            -device $DEVICE \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
