@@ -522,8 +522,13 @@ class EnvVarDevice(DeviceCommon):
             from devices.trimui.trim_ui_stick_calibrator import TrimUIStickCalibrator
             TrimUIStickCalibrator(Controller.controller_interface.event_path, self.apply_stick_calibration).run()
 
+    # Raises when it fails, and the calibrator puts the previous calibration back.
     def apply_stick_calibration(self):
-        self._run_setting_cmd("APPLY_STICK_CALIBRATION")
+        cmd = self._cmd("APPLY_STICK_CALIBRATION")
+        if not cmd:
+            raise RuntimeError("APPLY_STICK_CALIBRATION is not set")
+        subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=30, check=True)
         if os.environ.get("REOPEN_VOLUME_WATCHER_AFTER_CALIBRATION", "false").lower() != "true":
             return
         watcher = self.volume_key_watcher

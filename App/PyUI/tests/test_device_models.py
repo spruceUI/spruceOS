@@ -1800,6 +1800,16 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         self.assertEqual([[part.replace("\\", "/") for part in command] for command in self.host.commands],
                          [["/x/zone.sh", "set", "/usr/share/zoneinfo/Asia/Tokyo"]])
 
+    def test_a_calibration_that_is_not_applied_is_an_error(self):
+        # The calibrator puts the previous calibration back on one.
+        device = self.build(APPLY_STICK_CALIBRATION="")
+        with self.assertRaises(RuntimeError):
+            device.apply_stick_calibration()
+        os.environ["APPLY_STICK_CALIBRATION"] = "/x/restart.sh"
+        self.host.answers["/x/restart.sh"] = (1, "")
+        with self.assertRaises(subprocess.CalledProcessError):
+            device.apply_stick_calibration()
+
     def test_the_volume_keys_are_reopened_after_a_calibration(self):
         self.host.write("/dev/input/event1")
         device = self.build(VOL_KEY_WATCHER_PATH="/dev/input/event1", APPLY_STICK_CALIBRATION="/x/restart.sh")
