@@ -3,6 +3,8 @@
 # plus what PortMaster runtimes expect from a newer base. Only /run is written to the rootfs.
 # Libraries are copied to RAM and the image unmounted, so nothing maps the card at shutdown.
 # Binds go through the static busybox so no exec runs with a half-swapped libc.
+# "bind.sh prepare" only makes the RAM copies, which is safe beside other work: the boot starts
+# it early, waits for it, then runs bind.sh alone. Without it bind.sh makes the copies itself.
 
 FLIP=/mnt/SDCARD/spruce/flip
 SQSH=$FLIP/muOS-pixie-reduced.sqsh
@@ -18,16 +20,20 @@ if [ -f "$SQSH-partaa" ]; then
 fi
 [ -f "$SQSH" ] || exit 1
 
-mkdir -p "$MUOS" "$LIBS"
-grep -q " $MUOS " /proc/mounts || mount -t squashfs "$SQSH" "$MUOS" || exit 1
-for f in lib/libc.so.6 lib/ld-linux-aarch64.so.1 lib/libm.so.6 lib/libpthread.so.0 \
+copy_libs() {
+    mkdir -p "$MUOS" "$LIBS"
+    grep -q " $MUOS " /proc/mounts || mount -t squashfs "$SQSH" "$MUOS" || return 1
+    ( cd "$MUOS" && cp lib/libc.so.6 lib/ld-linux-aarch64.so.1 lib/libm.so.6 lib/libpthread.so.0 \
     lib/libdl.so.2 lib/librt.so.1 lib/libresolv.so.2 lib/libutil.so.1 lib/libanl.so.1 \
     lib/libcrypt.so.1 lib/libnss_dns.so.2 lib/libnss_files.so.2 lib/libgcc_s.so.1 \
     lib/libatomic.so.1.2.0 usr/lib/libstdc++.so.6.0.32 usr/lib/libz.so.1.3.1 \
-    usr/bin/setsid usr/bin/script; do
-    cp "$MUOS/$f" "$LIBS/" || { umount "$MUOS"; rm -rf "$LIBS"; exit 1; }
-done
-umount "$MUOS"
+    usr/bin/setsid usr/bin/script "$LIBS/" ) || { umount "$MUOS"; rm -rf "$LIBS"; return 1; }
+    umount "$MUOS"
+    : > "$LIBS/.complete"
+}
+
+[ -f "$LIBS/.complete" ] || copy_libs || exit 1
+[ "$1" = "prepare" ] && exit 0
 
 [ -e /run ] || ln -s /var/run /run
 

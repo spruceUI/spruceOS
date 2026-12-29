@@ -33,7 +33,7 @@ log_message "---------Starting up---------"
 write_device_info
 
 run_sd_card_fix_if_triggered    # do this before anything else
-manage_ds_bootmenu_stubs
+device_init_prepare
 
 # Extra cores stay up through the boot; the first set_smart offlines them.
 boot_performance=
@@ -51,6 +51,9 @@ rm -f "$HOME/.asoundrc"
 json_recover "$SYSTEM_JSON"
 json_recover /mnt/SDCARD/Saves/spruce/spruce-config.json
 device_init
+# After device_init, which may swap the C library; awaited with its jobs, before the frontend.
+manage_ds_bootmenu_stubs &
+DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 ensure_dev_shm
 ensure_dev_fd
 battery_snapshot boot

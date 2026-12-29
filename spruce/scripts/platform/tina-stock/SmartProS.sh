@@ -252,13 +252,48 @@ init_gpio_SmartProS() {
     ) &
 }
 
+# ssh-keygen and sshd wait for the kernel's random numbers, and rcS for them, with the launcher
+# last in line. Run both in the background. sshd may then start after our /etc/passwd is
+# mounted, so that has to have its sshd user. Only the stock file is changed, never one we do not know.
+STOCK_SSHD_INIT_MD5="f45438ac1821f46cba9d0a292ef0194f"
+
+background_stock_sshd() {
+    _sshd_init="${1:-/etc/init.d/S50sshd}"
+    case "$(md5sum "$_sshd_init" 2>/dev/null)" in
+        "$STOCK_SSHD_INIT_MD5"*) ;;
+        *) return 0 ;;
+    esac
+    _sshd_tmp="/tmp/S50sshd.$$"
+    sed '/^  start)$/{n;s/start$/start \&/;}' "$_sshd_init" > "$_sshd_tmp" \
+        && grep -q '^[[:space:]]*start &$' "$_sshd_tmp" \
+        && replace_firmware_script "$_sshd_tmp" "$_sshd_init"
+    rm -f "$_sshd_tmp"
+}
+
+device_patch_firmware_boot() {
+    update_trimui_boot_launcher
+    background_stock_sshd
+}
+
+GLIBC_PREPARE_PID=""
+
+device_init_prepare() {
+    /mnt/SDCARD/spruce/brick/glibc/bind.sh prepare >> /mnt/SDCARD/Saves/spruce/spruce.log 2>&1 &
+    GLIBC_PREPARE_PID=$!
+}
+
 runtime_mounts_SmartProS() {
 
+    [ -n "$GLIBC_PREPARE_PID" ] && wait "$GLIBC_PREPARE_PID"
     /mnt/SDCARD/spruce/brick/glibc/bind.sh >> /mnt/SDCARD/Saves/spruce/spruce.log 2>&1
     mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
+    _mount_pids="$!"
     mount -o bind "${SPRUCE_ETC_DIR}/group" /etc/group &
+    _mount_pids="$_mount_pids $!"
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
-    wait
+    _mount_pids="$_mount_pids $!"
+    # By pid: a bare wait would also wait for the read-ahead of PyUI's files.
+    wait $_mount_pids
     # Not awaited: the SDL libraries are needed only once the frontend starts.
     /mnt/SDCARD/spruce/brick/sdl2/bind.sh &
     touch /mnt/SDCARD/spruce/flip/bin/MainUI
@@ -279,6 +314,34 @@ set_panel_timing() {
     fi
     # Everything needed to add this panel later.
     log_message "Panel timing skipped: $(grep -o 'lcd=[^ ]*' /proc/cmdline) dsi18=$(devmem 0x05508018 32) dsi1c=$_dsi_vt tcon44=$(devmem 0x05502044 32) tcon48=$(devmem 0x05502048 32) tcon4c=$(devmem 0x0550204C 32) tcon50=$_tcon_vt tcon54=$(devmem 0x05502054 32)"
+}
+
+# The stock daemons, and what must follow them. Awaited by runtime.sh before the frontend.
+start_stock_services_SmartProS() {
+    device_run_tsps_blobs
+
+    # Not awaited: nothing before the first menu frame needs it.
+    device_run_boot_thermal_process &
+
+    # Install the configured switch action into /usr/trimui/scene so the physical
+    # switch follows Settings -> Button Settings -> Switch action. --now also
+    # adopts, once, whatever action was already installed - on the Brick line that
+    # is whatever the old fn_editor app last wrote, and it outlives the SD card.
+    # Its boot LED scene must land before the menu LEDs are set.
+    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now &
+    _switch_action_pid=$!
+
+    echo 1 > /sys/class/speaker/mute
+
+    tinymix set 23 1
+    tinymix set 18 23
+    tinymix set 26 1
+    tinymix set 27 1
+    tinymix set 28 1
+    tinymix set 29 1
+    amixer set DAC 255 # reset this to max so we're not double attenuating vol with two different mixer controls
+
+    wait "$_switch_action_pid"
 }
 
 device_init() {
@@ -307,7 +370,8 @@ device_init() {
     #syslogd -S
 
     # PyUI reads .asoundrc once; the bluetooth.sh boot below writes it too late.
-    /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" >/dev/null 2>&1
+    /mnt/SDCARD/spruce/scripts/asound-setup.sh "$HOME" >/dev/null 2>&1 &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 
     # load wifi and low power bluetooth modules
     (
@@ -319,28 +383,8 @@ device_init() {
     ) &
 
 
-    device_run_tsps_blobs
-
-    # Not awaited: nothing before the first menu frame needs it.
-    device_run_boot_thermal_process &
-
-    # Install the configured switch action into /usr/trimui/scene so the physical
-    # switch follows Settings -> Button Settings -> Switch action. --now also
-    # adopts, once, whatever action was already installed - on the Brick line that
-    # is whatever the old fn_editor app last wrote, and it outlives the SD card.
-    # Its boot LED scene must land before the menu LEDs are set.
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now &
+    start_stock_services_SmartProS &
     DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
-
-    echo 1 > /sys/class/speaker/mute
-
-    tinymix set 23 1
-    tinymix set 18 23
-    tinymix set 26 1
-    tinymix set 27 1
-    tinymix set 28 1
-    tinymix set 29 1
-    amixer set DAC 255 # reset this to max so we're not double attenuating vol with two different mixer controls
 
     (
         # Set volume on startup by simulating button presses
@@ -487,7 +531,9 @@ release_trimui_fan_cap() {
 }
 
 device_run_tsps_blobs() {
-    run_trimui_blobs "trimui_inputd trimui_scened trimui_btmanager hardwareservice"
+    # Together, as the stock runtrimui.sh starts them, then a moment to come up.
+    run_trimui_blobs "trimui_inputd trimui_scened trimui_btmanager hardwareservice" 0
+    sleep 0.05
     release_trimui_fan_cap
     # again once a freshly started hardwareservice has applied its settings
     ( sleep 3; release_trimui_fan_cap ) &
