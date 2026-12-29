@@ -1,7 +1,6 @@
 
 import math
 import os
-import shutil
 import subprocess
 import sys
 from utils.image_utils import ImageUtils
@@ -91,6 +90,7 @@ class FfmpegImageUtils(ImageUtils):
                 ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
                 # Replace original file
+                import shutil
                 shutil.move(temp_path, output_path)
                 PyUiLogger().get_logger().info(f"Scaled: {input_path} → {output_path} to {max_width}x{max_height}")
             except subprocess.CalledProcessError as e:
@@ -135,6 +135,7 @@ class FfmpegImageUtils(ImageUtils):
             if new_width == actual_width and new_height == actual_height:
                 # If output_path differs from input_path, copy; otherwise nothing to do
                 if os.path.abspath(input_path) != os.path.abspath(output_path):
+                    import shutil
                     shutil.copy2(input_path, output_path)
                     PyUiLogger().get_logger().info(f"Copied without scaling: {input_path} → {output_path} ({new_width}x{new_height})")
                 else:
@@ -166,6 +167,7 @@ class FfmpegImageUtils(ImageUtils):
             subprocess.run(ffmpeg_cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
             # Move temp file to final destination (atomic on same filesystem)
+            import shutil
             shutil.move(tmp_output, output_path)
             PyUiLogger().get_logger().info(f"Resized: {input_path} → {output_path} -> {new_width}x{new_height}")
 

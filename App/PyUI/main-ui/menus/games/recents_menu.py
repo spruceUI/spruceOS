@@ -8,7 +8,6 @@ from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import RomSelectOptions
 from utils.consts import Consts
 from views.grid_or_list_entry import GridOrListEntry
-from typing import List
 
 from views.rom_grid_or_list_entry import RomGridOrListEntry
 
@@ -22,7 +21,7 @@ class RecentsMenu(RomsMenuCommon):
     def get_amount_of_recents_to_allow(self):
         return sys.maxsize
     
-    def get_rom_list(self) -> List[RomInfo]:
+    def get_rom_list(self) -> list[RomInfo]:
         return RecentsManager.get_recents()
     
     def _get_rom_list(self) -> list[GridOrListEntry]:

@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device

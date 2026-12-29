@@ -6,13 +6,12 @@ import sdl2.sdlmixer as sdlmixer
 import threading
 import queue
 import time
-from typing import Optional
 from utils.logger import PyUiLogger
 from utils.time_logger import TimeLogger
 
 # Commands for the worker
 class _Cmd:
-    def __init__(self, name, args=(), kwargs=None, resp_q: Optional[queue.Queue]=None):
+    def __init__(self, name, args=(), kwargs=None, resp_q: queue.Queue=None):
         self.name = name
         self.args = args
         self.kwargs = kwargs or {}
@@ -20,8 +19,8 @@ class _Cmd:
 
 class Sdl2AudioPlayer:
     # Worker state
-    _worker_thread: Optional[threading.Thread] = None
-    _cmd_q: Optional[queue.Queue] = None
+    _worker_thread: threading.Thread = None
+    _cmd_q: queue.Queue = None
     _running = False
 
     # Public state
@@ -97,7 +96,7 @@ class Sdl2AudioPlayer:
         Sdl2AudioPlayer._send_cmd("start_loop_wav", file_path)
 
     @staticmethod
-    def mp3_to_safe_ogg(mp3_path: str) -> Optional[str]:
+    def mp3_to_safe_ogg(mp3_path: str) -> str | None:
         """
         Convert MP3 to OGG once. Returns path to OGG or None on failure.
         """

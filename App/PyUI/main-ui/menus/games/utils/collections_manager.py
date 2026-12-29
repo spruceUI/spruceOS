@@ -1,25 +1,23 @@
 
-from dataclasses import dataclass
 import json
 import os
 import threading
-from typing import List
+from utils.field_equality import FieldEquality
 from devices.device import Device
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.roms_list_manager import RomsListEntry
 from utils.logger import PyUiLogger
 
 
-@dataclass
-class CollectionEntry:
-    collection_name: str
-    game_list: List[RomsListEntry] 
+class CollectionEntry(FieldEquality):
+    _FIELDS = ("collection_name", "game_list")
+
     def __init__(self, collection_name, game_list):
         self.collection_name = collection_name
         self.game_list = game_list
         
 class CollectionsManager:
-    _collections: List[CollectionEntry] = []
+    _collections: list[CollectionEntry] = []
     _collections_file_name = "collections.json"
     _init_event = threading.Event()  # signals when initialize() has been called
 
@@ -40,9 +38,9 @@ class CollectionsManager:
         return RomsListEntry(rom_info.rom_file_path, rom_info.game_system.system_name)
 
     @classmethod
-    def load_entries_as_rom_info(cls, game_list) -> List['RomInfo']:
+    def load_entries_as_rom_info(cls, game_list) -> list['RomInfo']:
         cls._wait_for_init()
-        rom_info_list: List['RomInfo'] = []
+        rom_info_list: list['RomInfo'] = []
 
         for entry in game_list:
             try:
@@ -181,7 +179,7 @@ class CollectionsManager:
         return []
     
     @classmethod
-    def get_collections_containing_rom(cls, rom_file_path: str) -> List[str]:
+    def get_collections_containing_rom(cls, rom_file_path: str) -> list[str]:
         cls._wait_for_init()
         matching_collections = []
         for coll in cls._collections:
@@ -190,7 +188,7 @@ class CollectionsManager:
         return matching_collections
     
     @classmethod
-    def get_collections_not_containing_rom(cls, rom_file_path: str) -> List[str]:
+    def get_collections_not_containing_rom(cls, rom_file_path: str) -> list[str]:
         cls._wait_for_init()
         matching_collections = []
         for coll in cls._collections:

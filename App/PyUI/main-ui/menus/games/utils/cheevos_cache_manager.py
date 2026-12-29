@@ -1,5 +1,4 @@
 import threading
-from typing import List
 
 from menus.games.utils.raproxy_cli import RaproxyCli
 from menus.games.utils.rom_info import RomInfo
@@ -14,7 +13,7 @@ class CheevosCacheEntry:
 
 
 class CheevosCacheManager:
-    _entries: List[CheevosCacheEntry] = []
+    _entries: list[CheevosCacheEntry] = []
     _rom_paths = set()
     _loaded = threading.Event()
     _start_lock = threading.Lock()
@@ -47,7 +46,7 @@ class CheevosCacheManager:
         return bool(cls._rom_paths) and RaproxyCli().rom_key(rom_info.rom_file_path) in cls._rom_paths
 
     @classmethod
-    def get_cached(cls) -> List[CheevosCacheEntry]:
+    def get_cached(cls) -> list[CheevosCacheEntry]:
         cls.initialize()
         cls._loaded.wait(30)
         return list(cls._entries)
@@ -66,6 +65,6 @@ class CheevosCacheManager:
         return next(iter(matches)) if len(matches) == 1 else None
 
     @classmethod
-    def is_pending(cls, rom_info: RomInfo) -> List[CheevosCacheEntry]:
+    def is_pending(cls, rom_info: RomInfo) -> list[CheevosCacheEntry]:
         # TODO
         return False

@@ -1,11 +1,10 @@
 
 import threading
-from typing import List, Optional
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.roms_list_manager import RomsListManager
 
 class FavoritesManager:
-    _favoritesManager = Optional[RomsListManager]
+    _favoritesManager: RomsListManager = None
     _init_event = threading.Event()  # signals when initialize() has been called
 
     @classmethod
@@ -34,7 +33,7 @@ class FavoritesManager:
         return cls._favoritesManager.is_on_list(rom_info)
 
     @classmethod
-    def get_favorites(cls) -> List[RomInfo]:
+    def get_favorites(cls) -> list[RomInfo]:
         cls._wait_for_init()
         return cls._favoritesManager.get_games()
 

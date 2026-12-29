@@ -1,6 +1,5 @@
 import json
 import logging
-import shlex
 import subprocess
 
 from utils.logger import PyUiLogger
@@ -100,6 +99,7 @@ class CfwSystemConfig():
             change_cmd = option.get('changeCmd')
             if change_cmd:
                 try:
+                    import shlex
                     command = shlex.split(change_cmd)
                     subprocess.run(command + [str(selected_value)], check=True)
                 except subprocess.CalledProcessError as e:

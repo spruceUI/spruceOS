@@ -1,13 +1,12 @@
 
 
-from collections import deque
+from collections import OrderedDict, deque
 import errno
 import os
 import select
 import struct
 import threading
 import time
-from typing import OrderedDict
 
 from controller.controller_interface import ControllerInterface
 from controller.key_state import KeyState

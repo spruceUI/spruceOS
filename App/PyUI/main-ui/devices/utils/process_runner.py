@@ -1,6 +1,5 @@
 
 
-import inspect
 import os
 import subprocess
 from utils.logger import PyUiLogger
@@ -46,6 +45,7 @@ class ProcessRunner:
         return ""
 
     def get_caller_info(self, skip=2):
+        import inspect  # deferred: slow to load, and only the logged runs need it
         frame = inspect.stack()[skip]
         filename = os.path.basename(frame.filename)
         func_name = frame.function

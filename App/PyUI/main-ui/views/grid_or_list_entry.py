@@ -1,11 +1,9 @@
 import os
-from typing import Callable, TypeVar
+from collections.abc import Callable
 
 from devices.device import Device
 from devices.miyoo.user_config import UserConfig
 from utils.cached_exists import CachedExists
-
-T = TypeVar('T')  # Generic input type
 
 class GridOrListEntry:
     __slots__ = (
@@ -33,10 +31,10 @@ class GridOrListEntry:
         image_path_selected=None,
         description=None,
         icon=None,
-        value: T = None,
-        image_path_searcher: Callable[[T], str] = None,
-        image_path_selected_searcher: Callable[[T], str] = None,
-        icon_searcher: Callable[[T], str] = None,
+        value = None,
+        image_path_searcher: Callable[..., str] = None,
+        image_path_selected_searcher: Callable[..., str] = None,
+        icon_searcher: Callable[..., str] = None,
         primary_text_long=None,
         extra_data=None
     ):        

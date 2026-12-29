@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import shutil
 import time
 from devices.device import Device
 from menus.language.language import Language
@@ -249,11 +248,13 @@ class DefaultThemePatcher():
 
                 if not os.path.exists(output_file):
                     # Means non image -- should this be raised as an error as part of resize?
+                    import shutil
                     shutil.copyfile(input_file, output_file)
 
             except Exception as e:
                 # Copy the file instead of scaling if something fails
                 try:
+                    import shutil
                     shutil.copyfile(input_file, output_file)
                     PyUiLogger().get_logger().warning(f"Scaling failed for {input_file}, copied original instead: {e}")
                 except Exception as copy_err:

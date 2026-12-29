@@ -1,5 +1,4 @@
 import time
-from typing import List
 from devices.device import Device
 from display.display import Display
 from display.font_purpose import FontPurpose
@@ -13,7 +12,7 @@ class TextListView(NonDescriptiveListView):
     DONT_SHOW_ICONS = False
 
     def __init__(self, top_bar_text,
-                 options: List[GridOrListEntry], 
+                 options: list[GridOrListEntry], 
                  selected_index : int, show_icons : bool, image_render_mode: RenderMode, selected_bg = None, usable_height = None,
                  allow_scrolling=False):
         super().__init__(top_bar_text=top_bar_text,

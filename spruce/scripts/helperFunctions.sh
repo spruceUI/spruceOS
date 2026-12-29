@@ -2089,6 +2089,12 @@ extract_entry_name() {
 }
 
 
+# The files PyUI loads to start, one list per device since cards move between them.
+# See App/PyUI/docs/startup_files_readme.txt.
+pyui_startup_files_path() {
+    echo "/mnt/SDCARD/Saves/spruce/pyui-startup-files-$PLATFORM.txt"
+}
+
 log_activity_event() {
     app="$1"
     event="$2"

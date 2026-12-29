@@ -1,5 +1,4 @@
 import time
-from typing import List
 from devices.device import Device
 from display.display import Display
 from display.font_purpose import FontPurpose
@@ -13,7 +12,7 @@ from views.list_view import ListView
 class DescriptiveListView(ListView):
 
     def __init__(self, top_bar_text,
-                 options: List[GridOrListEntry], selected_bg, selected : int = 0,
+                 options: list[GridOrListEntry], selected_bg, selected : int = 0,
                  icon_and_desc_use_image_in_place_of_icon=None):
         super().__init__()
         self.use_icons_to_calculate_line_height = False
@@ -89,7 +88,7 @@ class DescriptiveListView(ListView):
         return width
 
     def _render(self):
-        visible_options: List[GridOrListEntry] = self.options[self.current_top:self.current_bottom]
+        visible_options: list[GridOrListEntry] = self.options[self.current_top:self.current_bottom]
 
         row_offset_x = Theme.get_descriptive_list_icon_offset_x()
         #TODO get padding from theme

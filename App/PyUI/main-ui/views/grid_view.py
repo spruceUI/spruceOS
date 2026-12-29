@@ -1,4 +1,3 @@
-from typing import List
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.font_purpose import FontPurpose
@@ -13,7 +12,7 @@ from views.view import View
 
 
 class GridView(View):
-    def __init__(self, top_bar_text, options: List[GridOrListEntry], cols: int, rows: int, selected_bg: str = None,
+    def __init__(self, top_bar_text, options: list[GridOrListEntry], cols: int, rows: int, selected_bg: str = None,
                  selected_index=0, show_grid_text=True, resized_width=None, resized_height=None,
                  set_top_bar_text_to_selection=False, set_bottom_bar_text_to_selection=False, resize_type=None, 
                  unselected_bg = None, grid_img_y_offset=None, missing_image_path=None,
@@ -245,7 +244,7 @@ class GridView(View):
         self.correct_selected_for_off_list()
 
         if(self.rows > 1):
-            visible_options: List[GridOrListEntry] = self.options[self.current_left:self.current_right]
+            visible_options: list[GridOrListEntry] = self.options[self.current_left:self.current_right]
         else:
             if self.current_left <= self.current_right:
                 # Normal contiguous window

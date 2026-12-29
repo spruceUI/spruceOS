@@ -8,6 +8,10 @@
 # The device scripts choose whether PyUI's file watchers wait on inotify (device.sh).
 if device_pyui_file_events; then export FILE_WATCH_EVENT_TYPE=INOTIFY; else export FILE_WATCH_EVENT_TYPE=POLLING; fi
 
+# PyUI lists the files its startup loads here; runtime.sh reads them ahead on the next boot.
+PYUI_STARTUP_FILES="$(pyui_startup_files_path)"
+export PYUI_STARTUP_FILES
+
 runifnecessary() {
     a=$(pgrep "$1")
     if [ "$a" = "" ] ; then

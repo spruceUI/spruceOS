@@ -5,14 +5,11 @@ See tools/theme-options/theme-options-format.md for the format.
 """
 import array
 import collections
-import hashlib
 import json
 import os
 import re
-import shutil
 import struct
 import sys
-import tempfile
 import zlib
 
 try:
@@ -386,9 +383,11 @@ class ThemeOptions:
         The name comes from the colors and size, so a strip is never stale.
         """
         key = "%s-%dx%d" % ("".join(c[1:].upper() for c in colors), width, height)
+        import hashlib
         path = os.path.join(directory, "swatch-%s.png" % hashlib.sha1(key.encode("ascii")).hexdigest()[:16])
         if not os.path.exists(path):
             os.makedirs(directory, exist_ok=True)
+            import tempfile
             fd, tmp = tempfile.mkstemp(prefix=".swatch-", suffix=".tmp", dir=directory)
             try:
                 with os.fdopen(fd, "wb") as fh:
@@ -511,6 +510,7 @@ class ThemeOptions:
         # No per-file fsync: apply() flushes everything once with os.sync() before applied.json.
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         tmp = dest + ".tmp"
+        import shutil
         shutil.copyfile(src, tmp)
         os.replace(tmp, dest)
 
@@ -566,6 +566,7 @@ class ThemeOptions:
             full = os.path.join(theme_dir, name)
             try:
                 if os.path.isdir(full) and not os.path.islink(full):
+                    import shutil
                     shutil.rmtree(full)
                 else:
                     os.remove(full)

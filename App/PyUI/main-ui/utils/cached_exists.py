@@ -1,5 +1,4 @@
 import os
-from typing import Dict, List
 
 
 class CachedExists:
@@ -12,15 +11,15 @@ class CachedExists:
     """
 
     # directory -> lowercased name -> names as they are on disk
-    _dir_cache: Dict[str, Dict[str, List[str]]] = {}
+    _dir_cache: dict[str, dict[str, list[str]]] = {}
 
     @classmethod
-    def _names(cls, directory: str) -> Dict[str, List[str]]:
+    def _names(cls, directory: str) -> dict[str, list[str]]:
         cached = cls._dir_cache.get(directory)
         if cached is not None:
             return cached
 
-        names: Dict[str, List[str]] = {}
+        names: dict[str, list[str]] = {}
         try:
             for f in os.listdir(directory):
                 names.setdefault(f.lower(), []).append(f)
@@ -45,7 +44,7 @@ class CachedExists:
         return filename in cls._names(directory).get(filename.lower(), ())
 
     @classmethod
-    def matches_ignore_case(cls, directory: str, filename: str) -> List[str]:
+    def matches_ignore_case(cls, directory: str, filename: str) -> list[str]:
         return cls._names(os.path.normpath(directory)).get(filename.lower(), [])
 
     @classmethod

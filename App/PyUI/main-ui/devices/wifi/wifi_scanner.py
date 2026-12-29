@@ -1,18 +1,20 @@
+from collections.abc import Callable
 import re
 import threading
-from dataclasses import dataclass
-from typing import Callable, List, Set, Tuple
 
+from utils.field_equality import FieldEquality
 from utils.logger import PyUiLogger
 
 
-@dataclass
-class WiFiNetwork:
-    bssid: str
-    frequency: int
-    signal_level: int
-    flags: str
-    ssid: str
+class WiFiNetwork(FieldEquality):
+    __slots__ = _FIELDS = ("bssid", "frequency", "signal_level", "flags", "ssid")
+
+    def __init__(self, bssid, frequency, signal_level, flags, ssid):
+        self.bssid = bssid
+        self.frequency = frequency
+        self.signal_level = signal_level
+        self.flags = flags
+        self.ssid = ssid
 
     def requires_password(self) -> bool:
         return "WPA" in self.flags or "WEP" in self.flags
@@ -30,8 +32,8 @@ class WiFiScanner:
 
     def __init__(
         self,
-        scan_fn: Callable[[], List[WiFiNetwork]],
-        connected_fn: Callable[[], Tuple[str | None, int | None]],
+        scan_fn: Callable[[], list[WiFiNetwork]],
+        connected_fn: Callable[[], tuple[str | None, int | None]],
         delay=2,
     ):
         self._scan_fn = scan_fn
@@ -42,9 +44,9 @@ class WiFiScanner:
         self._stop_event = threading.Event()
 
         self._lock = threading.Lock()
-        self._known_ssids: Set[str] = set()
-        self._known_bssids: Set[str] = set()
-        self._networks: List[WiFiNetwork] = []
+        self._known_ssids: set[str] = set()
+        self._known_bssids: set[str] = set()
+        self._networks: list[WiFiNetwork] = []
 
     def _scan_worker(self):
         log = PyUiLogger.get_logger()
@@ -88,7 +90,7 @@ class WiFiScanner:
             PyUiLogger.get_logger().warning(f"Failed to decode escaped SSID: {ssid}")
             return ssid
 
-    def scan_networks(self) -> List[WiFiNetwork]:
+    def scan_networks(self) -> list[WiFiNetwork]:
         """Non-blocking: starts the worker if needed and returns what is known."""
         if not self._thread or not self._thread.is_alive():
             self._start_thread()

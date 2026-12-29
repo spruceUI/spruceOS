@@ -1,5 +1,4 @@
 
-from typing import List
 from devices.device import Device
 from display.resize_type import ResizeType
 from menus.games.recents_menu import RecentsMenu
@@ -28,7 +27,7 @@ class RecentsMenuGS(RecentsMenu):
     def prefer_savestate_screenshot(self):
         return Device.get_device().get_system_config().use_savestate_screenshots(Consts.GAME_SWITCHER)
 
-    def get_rom_list(self) -> List[RomInfo]:
+    def get_rom_list(self) -> list[RomInfo]:
         if(PyUiConfig.get_gameswitcher_path() is not None and Device.get_device().get_system_config().use_custom_gameswitcher_path()):
             return CustomGameSwitcherListManager.get_recents()
         else:

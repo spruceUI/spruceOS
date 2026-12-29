@@ -1,5 +1,4 @@
 import time
-from typing import List
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.font_purpose import FontPurpose
@@ -14,7 +13,7 @@ from views.view import View
 
 
 class FullScreenGridView(View):
-    def __init__(self, top_bar_text, options: List[GridOrListEntry], selected_bg: str = None,
+    def __init__(self, top_bar_text, options: list[GridOrListEntry], selected_bg: str = None,
                  selected_index=0, show_grid_text=True,
                  set_top_bar_text_to_selection=False, 
                  unselected_bg = None, missing_image_path=None,
@@ -35,7 +34,7 @@ class FullScreenGridView(View):
 
         self.top_bar_text = top_bar_text
         self.set_top_bar_text_to_selection = set_top_bar_text_to_selection and not Theme.skip_main_menu()
-        self.options: List[GridOrListEntry] = options
+        self.options: list[GridOrListEntry] = options
 
         self.max_img_height = self.resized_height
         if (self.max_img_height is None):

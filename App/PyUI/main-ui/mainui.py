@@ -1,4 +1,9 @@
-import argparse
+import gc
+if __name__ == "__main__":
+    # Startup allocates a lot and frees little, so collecting garbage during it is wasted
+    # time. finish_startup turns it back on, or main() in the helper modes. Not when an app
+    # imports this module: nothing would turn it on again.
+    gc.disable()
 import logging
 import os
 from pathlib import Path
@@ -6,6 +11,7 @@ import signal
 import subprocess
 import sys
 import threading
+from types import SimpleNamespace
 from devices.device import Device
 from devices.device_factory import DeviceFactory, initialize_device  # noqa: F401  (apps import mainui.initialize_device)
 from devices.miyoo.user_config import UserConfig
@@ -29,24 +35,50 @@ from utils.py_ui_state import PyUiState
 from utils.time_logger import TimeLogger
 from utils.audio_reopen_signal import AudioReopenSignal
 from utils.shutdown import Shutdown
+from utils.startup_files import StartupFiles
 
+
+
+# name: (default, required, help). The CFW's launcher (and desktop.py) always passes the required ones.
+ARGUMENTS = {
+    'logDir': (None, True, 'Directory to store logs'),
+    'pyUiConfig': (None, True, 'Location of PyUI config'),
+    'device': ('MIYOO_FLIP', False, 'The device type (MIYOO_FLIP or TRIMUI_BRICK)'),
+    'cfwConfig': (None, False, 'Path to the systems json config'),
+    'msgDisplay': (None, False, 'A message to display and then exit'),
+    'msgDisplayTimeMs': (None, False, 'How long to display the message'),
+    'msgDisplayRealtime': (None, False, 'Reads from stdin to display messages'),
+    'msgDisplayRealtimePort': (None, False, 'Reads from the passed in port to display messages'),
+    'optionListFile': (None, False, 'Runs in a mode to just display a list of options'),
+    'optionListTitle': (None, False, 'Title to display if option list is provided'),
+    'buttonListenerMode': (None, False, 'Just run and output button presses'),
+    'startupInitOnly': (None, False, 'Only run startup sequences for the device'),
+}
+
+
+def parse_plain_arguments(argv):
+    """The arguments when they are all plain "-name value" pairs, as the launcher passes them;
+    None for anything else, which is left to argparse. Loading argparse on every launch is slow."""
+    values = {name: default for name, (default, _, _) in ARGUMENTS.items()}
+    if len(argv) % 2:
+        return None
+    for option, value in zip(argv[::2], argv[1::2]):
+        if option[:1] != '-' or option[1:] not in ARGUMENTS or value.startswith('-'):
+            return None
+        values[option[1:]] = value
+    if any(required and values[name] is None for name, (_, required, _) in ARGUMENTS.items()):
+        return None
+    return SimpleNamespace(**values)
 
 
 def parse_arguments():
+    args = parse_plain_arguments(sys.argv[1:])
+    if args is not None:
+        return args
+    import argparse
     parser = argparse.ArgumentParser()
-    # The CFW's launcher (and desktop.py) always passes these.
-    parser.add_argument('-logDir', type=str, required=True, help='Directory to store logs')
-    parser.add_argument('-pyUiConfig', type=str, required=True, help='Location of PyUI config')
-    parser.add_argument('-device', type=str, default='MIYOO_FLIP', help='The device type (MIYOO_FLIP or TRIMUI_BRICK)')
-    parser.add_argument('-cfwConfig', type=str, default=None, help='Path to the systems json config')
-    parser.add_argument('-msgDisplay', type=str, default=None, help='A message to display and then exit')
-    parser.add_argument('-msgDisplayTimeMs', type=str, default=None, help='How long to display the message')
-    parser.add_argument('-msgDisplayRealtime', type=str, default=None, help='Reads from stdin to display messages')
-    parser.add_argument('-msgDisplayRealtimePort', type=str, default=None, help='Reads from the passed in port to display messages')
-    parser.add_argument('-optionListFile', type=str, default=None, help='Runs in a mode to just display a list of options')
-    parser.add_argument('-optionListTitle', type=str, default=None, help='Title to display if option list is provided')
-    parser.add_argument('-buttonListenerMode', type=str, default=None, help='Just run and output button presses')
-    parser.add_argument('-startupInitOnly', type=str, default=None, help='Only run startup sequences for the device')
+    for name, (default, required, description) in ARGUMENTS.items():
+        parser.add_argument('-' + name, type=str, default=default, required=required, help=description)
     return parser.parse_args()
 
 def log_renderer_info():
@@ -111,8 +143,12 @@ def run_first_frame_cmd():
 
 def finish_startup():
     """Release the startup clock and warm optional data after the first frame."""
+    # What startup made stays for as long as PyUI runs: keep later collections off it.
+    gc.freeze()
+    gc.enable()
     threading.Thread(target=Device.get_device().set_cpu_normal, daemon=True).start()
     threading.Thread(target=run_first_frame_cmd, name="FirstFrameCmd", daemon=True).start()
+    threading.Thread(target=StartupFiles().save, name="StartupFiles", daemon=True).start()
     from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
     CheevosCacheManager.initialize()
 
@@ -211,6 +247,7 @@ def main():
 
         if(args.msgDisplayRealtime or args.msgDisplay or args.msgDisplayRealtimePort or args.optionListFile or args.buttonListenerMode):
             main_ui_mode = False
+            gc.enable()
 
         if main_ui_mode:
             # Before the slow part of startup, so a power-off during it still gets the farewell.

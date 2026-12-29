@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 import os
 import time
 from devices.device import Device
@@ -23,7 +22,6 @@ from utils.py_ui_config import PyUiConfig
 from utils.time_logger import TimeLogger
 from utils.shutdown import Shutdown
 
-@dataclass
 class CachedImageTexture:
     def __init__(self, texture, width, height):
         self.texture = texture
@@ -72,13 +70,6 @@ class ImageTextureCache:
     def size(self):
         return len(self.cache)
 
-@dataclass(frozen=True)
-class TextTextureKey:
-    texture_id : str
-    font : object
-    color : tuple
-
-@dataclass
 class CachedTextTexture:
     def __init__(self, texture, width, height):
         self.texture = texture
@@ -90,10 +81,10 @@ class TextTextureCache:
         self.cache = {} 
 
     def get_texture(self, texture_id, font, color) -> CachedTextTexture:
-        return self.cache.get(TextTextureKey(texture_id, font, color))
+        return self.cache.get((texture_id, font, color))
 
     def add_texture(self, texture_id, font, color, surface, texture):
-        self.cache[TextTextureKey(texture_id, font, color)] = CachedTextTexture(texture, surface.contents.w, surface.contents.h)
+        self.cache[(texture_id, font, color)] = CachedTextTexture(texture, surface.contents.w, surface.contents.h)
         return True
     
     def clear_cache(self):
