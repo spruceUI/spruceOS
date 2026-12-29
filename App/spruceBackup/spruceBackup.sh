@@ -28,7 +28,7 @@ backup_pyui_settings() {
     jq '{gameSystemSortMode, gameSystemSortTypePrio, gameSystemSortBrandPrio, gameSystemSortYearPrio,
          gameSystemSortNamePrio, language, showAllGameSystems, showAmPm, syncTimeViaNetwork,
          turboDelayMs, use24HourClock} | with_entries(select(.value != null))' \
-        "/mnt/SDCARD/App/PyUI/py-ui-config.json" > "/mnt/SDCARD/Saves/spruce/backups/pyui-settings.json" &&
+        "/mnt/SDCARD/App/PyUI/py-ui-config.json" | json_write "/mnt/SDCARD/Saves/spruce/backups/pyui-settings.json" &&
         log_message "Backed up PyUI settings"
 }
 

@@ -10,13 +10,12 @@ ITEMS_FILE="${IGM_ITEMS_FILE:-/mnt/SDCARD/RetroArch/igm_items.json}"
 SPRUCE_CFG="${SPRUCE_CFG:-/mnt/SDCARD/Saves/spruce/spruce-config.json}"
 
 igm_items_write() {
-    _cur='null'
     # A Simple Mode copy left by ra_functions.sh holds the user's real list.
     [ -f "$ITEMS_FILE.simple" ] && mv -f "$ITEMS_FILE.simple" "$ITEMS_FILE"
-    [ -f "$ITEMS_FILE" ] && _cur="$(jq -c '.items // null' "$ITEMS_FILE" 2>/dev/null)"
-    [ -n "$_cur" ] || _cur='null'
+    { [ -f "$ITEMS_FILE" ] && json_recover "$ITEMS_FILE"; } || echo '{}' | json_write "$ITEMS_FILE"
 
-    jq -n --argjson cur "$_cur" --slurpfile cfg "$SPRUCE_CFG" '
+    json_update "$ITEMS_FILE" --slurpfile cfg "$SPRUCE_CFG" '
+        (.items? // null) as $cur |
         [["resume","igmResume"], ["save","igmSave"], ["load","igmLoad"],
          ["ff_speed","igmFfSpeed"], ["reset","igmReset"],
          ["retroarch","igmRetroarch"], ["exit","igmExit"],
@@ -40,7 +39,7 @@ igm_items_write() {
         | ([.[] | select(. == "resume")] + [.[] | select(. != "resume" and . != "exit")]
            + [.[] | select(. == "exit")])
         | {items: (if length == 0 then ["resume"] else . end)}
-    ' > "$ITEMS_FILE.tmp" && mv -f "$ITEMS_FILE.tmp" "$ITEMS_FILE"
+    '
 }
 
 if [ "$1" = "--now" ]; then

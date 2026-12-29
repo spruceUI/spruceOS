@@ -313,12 +313,8 @@ get_display_level() {
 
 # $1: level name; $2: the level, a number. Saves only, the caller drives the panel.
 save_display_level() {
-    local _level_tmp="$SYSTEM_JSON.tmp.$$"
-    jq --arg key "$1" --arg level "$2" '
-        .[(if .display_profile == "night" then "night_" else "" end) + $key] = ($level | tonumber)
-        ' "$SYSTEM_JSON" > "$_level_tmp" && mv "$_level_tmp" "$SYSTEM_JSON" && return 0
-    rm -f "$_level_tmp"
-    return 1
+    json_update "$SYSTEM_JSON" --arg key "$1" --arg level "$2" '
+        .[(if .display_profile == "night" then "night_" else "" end) + $key] = ($level | tonumber)'
 }
 
 # Current device backlight value and setter, used by the brightness shortcuts.
@@ -396,16 +392,13 @@ device_supports_display_profiles() {
 
 # $1: day or night. Makes it the current display profile and puts its levels on the panel.
 device_set_display_profile() {
-    local _profile_tmp="$SYSTEM_JSON.tmp.$$"
     case "$1" in
         day|night) ;;
         *) log_message "Unknown display profile: $1"; return 1 ;;
     esac
     # Before the save: PyUI reacts to the save, and dims again if its screensaver is on.
     apply_backlight "$(get_display_level backlight 10 "$1")"
-    if ! jq --arg profile "$1" '.display_profile = $profile' "$SYSTEM_JSON" > "$_profile_tmp" \
-        || ! mv "$_profile_tmp" "$SYSTEM_JSON"; then
-        rm -f "$_profile_tmp"
+    if ! json_update "$SYSTEM_JSON" --arg profile "$1" '.display_profile = $profile'; then
         log_message "Failed to save display profile $1 to $SYSTEM_JSON"
         apply_backlight "$(get_display_level backlight 10)"
         return 1
@@ -561,8 +554,7 @@ device_run_reboot_cmd() {
 save_volume_to_config_file() {
     VOLUME_LV=$1
 
-    # Update MainUI Config file
-    sed -i "s/\"vol\":\s*\([0-9]*\)/\"vol\": $VOLUME_LV/" "$SYSTEM_JSON"
+    json_update "$SYSTEM_JSON" --arg vol "$VOLUME_LV" '.vol = ($vol | tonumber)'
 }
 
 device_prepare_for_poweroff() {

@@ -12,6 +12,7 @@ import shutil
 import sys
 import tempfile
 import types
+import unittest
 import warnings
 from pathlib import Path
 
@@ -21,8 +22,10 @@ if str(Path(__file__).resolve().parents[1] / "main-ui") not in sys.path:
 # No window or sound card: SDL's dummy drivers.
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
-warnings.filterwarnings("ignore", category=RuntimeWarning)
-warnings.filterwarnings("ignore", category=DeprecationWarning)
+# The one warning allowed: pysdl2-dll's notice, on import, of which SDL2 it uses.
+with warnings.catch_warnings():
+    warnings.filterwarnings("ignore", message="Using SDL2 binaries from pysdl2-dll", category=UserWarning)
+    import sdl2  # noqa: F401
 
 
 class _LinuxOnlyModules:
@@ -53,6 +56,42 @@ class _LinuxOnlyModules:
 
 
 _LinuxOnlyModules.install()
+
+
+class _WarningsFailTests:
+    """Fails any test during which a warning is shown, its tearDown and cleanups included.
+
+    An "error" filter is not enough: a ResourceWarning comes from a destructor, where Python
+    prints the exception and carries on. A test that expects a warning catches it with assertWarns."""
+
+    _shown = []
+    _show = staticmethod(warnings.showwarning)
+    _run = unittest.TestCase.run
+
+    @classmethod
+    def _record(cls, message, category, filename, lineno, file=None, line=None):
+        cls._shown.append(f"{filename}:{lineno}: {category.__name__}: {message}")
+        cls._show(message, category, filename, lineno, file, line)
+
+    @classmethod
+    def _check(cls, test_case):
+        shown, cls._shown[:] = list(cls._shown), []
+        if shown:
+            test_case.fail("warnings are not allowed (App/PyUI/AGENTS.md, rule 6):\n" + "\n".join(shown))
+
+    @classmethod
+    def install(cls):
+        def run(test_case, result=None):
+            test_case.addCleanup(cls._check, test_case)  # Added first, so it runs last
+            with warnings.catch_warnings():
+                warnings.simplefilter("always")
+                return cls._run(test_case, result)
+
+        warnings.showwarning = cls._record
+        unittest.TestCase.run = run
+
+
+_WarningsFailTests.install()
 
 
 class TestSupport:

@@ -3,7 +3,6 @@ import json
 import os
 import threading
 import unittest
-import warnings
 from types import SimpleNamespace
 from unittest import mock
 
@@ -43,9 +42,6 @@ class GameLibraryTestCase(unittest.TestCase):
     """A card in a temporary folder, with the device that serves it."""
 
     def setUp(self):
-        # RomUtils.has_roms stops at the first game, leaving its scandir to the garbage collector.
-        self.enterContext(warnings.catch_warnings())
-        warnings.simplefilter("ignore", ResourceWarning)
         TestSupport.use_pyui_config(self)
         self.card = TestSupport.temp_dir(self)
         self.roms = self.card / "Roms"

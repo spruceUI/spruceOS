@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import subprocess
 
 from utils.logger import PyUiLogger
@@ -37,9 +38,21 @@ class CfwSystemConfig():
 
     @classmethod
     def save_config(cls):
-        """Save the current _data back to the JSON file."""
-        with open(cls._config_path, 'w', encoding='utf-8') as f:
-            json.dump(cls._data, f, indent=4)
+        """Save the current _data back to the JSON file, whole or not at all: it is staged
+        beside the file and renamed over it, so a power cut or full card can't truncate it."""
+        tmp_path = f"{cls._config_path}.tmp"
+        try:
+            with open(tmp_path, 'w', encoding='utf-8') as f:
+                json.dump(cls._data, f, indent=4)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, cls._config_path)
+        except BaseException:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+            raise
 
     @classmethod
     def get_categories(cls):

@@ -156,6 +156,12 @@ No test is needed when there is no logic to check: comments, log text, renames, 
 code, or code that only works on real hardware. Say so when you finish, and why. If logic is
 mixed in with drawing or hardware code, move it into its own method or class and test that.
 
+**Warnings are never allowed.** A test during which Python shows any warning fails
+(`tests/support.py` sees to it). Fix the code the warning points to: an unclosed file, socket or
+`os.scandir`, for example, belongs in a `with` block. Never silence one, in the code or in the
+tests, with `warnings.simplefilter`, `filterwarnings`, `catch_warnings` or `-W ignore`. A test for a
+warning the code raises on purpose uses `assertWarns`.
+
 Run them from `App/PyUI`: `python -m unittest discover -s tests -t .`
 
 ## 7. Reuse existing helpers

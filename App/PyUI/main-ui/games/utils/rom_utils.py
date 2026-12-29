@@ -66,23 +66,24 @@ class RomUtils:
             ignore_list = game_system.game_system_config.get_ignore_list()
 
             try:
-                for entry in os.scandir(dir_to_search):
-                    if not entry.is_file(follow_symlinks=False):
-                        if (entry.is_dir(follow_symlinks=False) and game_system.game_system_config.scan_subfolders()):
-                            if(self.has_roms(game_system, directory=entry)):
+                with os.scandir(dir_to_search) as entries:
+                    for entry in entries:
+                        if not entry.is_file(follow_symlinks=False):
+                            if (entry.is_dir(follow_symlinks=False) and game_system.game_system_config.scan_subfolders()):
+                                if(self.has_roms(game_system, directory=entry)):
+                                    return True
+                            continue
+
+                        # The same files _scan_directory leaves out, or the system would open to an empty list
+                        if entry.name.startswith('.') or entry.name in ignore_list:
+                            continue
+
+                        if len(valid_suffix_set) == 0:
+                            if not entry.name.endswith(('.xml', '.txt', '.db')):
                                 return True
-                        continue
-
-                    # The same files _scan_directory leaves out, or the system would open to an empty list
-                    if entry.name.startswith('.') or entry.name in ignore_list:
-                        continue
-
-                    if len(valid_suffix_set) == 0:
-                        if not entry.name.endswith(('.xml', '.txt', '.db')):
-                            return True
-                    else:
-                        if Path(entry.name).suffix.lower() in valid_suffix_set:
-                            return True
+                        else:
+                            if Path(entry.name).suffix.lower() in valid_suffix_set:
+                                return True
 
             except Exception as e:
                 PyUiLogger.get_logger().error(f"Error scanning directory '{dir_to_search}': {e}")

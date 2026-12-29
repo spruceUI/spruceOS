@@ -322,6 +322,9 @@ jobs:
               App/PyUI/tests|App/PyUI/tests/*)
                 return 0
                 ;;
+              spruce/scripts/tests|spruce/scripts/tests/*)
+                return 0
+                ;;
 
             esac
 
@@ -565,6 +568,7 @@ jobs:
             -xr!.git \
             -xr!.github \
             -xr!App/PyUI/tests \
+            -x!spruce/scripts/tests \
             -x!tools \
             -xr!.gitkeep \
             -x!.gitignore \

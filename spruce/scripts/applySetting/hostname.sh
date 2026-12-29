@@ -15,9 +15,7 @@ HOSTNAME_PATH='.menuOptions."Network Settings".hostname.selected'
 if [ "$1" = name ]; then
     typed="$(normalize_hostname "$2")"
     if [ "$typed" != "$2" ]; then
-        jq --arg name "$typed" "$HOSTNAME_PATH = \$name" "$SPRUCE_CFG" >"$SPRUCE_CFG.tmp" &&
-            [ -s "$SPRUCE_CFG.tmp" ] && mv -f "$SPRUCE_CFG.tmp" "$SPRUCE_CFG"
-        rm -f "$SPRUCE_CFG.tmp"
+        json_update "$SPRUCE_CFG" --arg name "$typed" "$HOSTNAME_PATH = \$name"
     fi
 fi
 

@@ -55,12 +55,7 @@ migrate_core_name() {
                 ;;
         esac
 
-        _tmp="$(mktemp "${_cfg}.tmp.XXXXXX")" || {
-            log_message "4.7.1: could not create temporary file for $_cfg"
-            _upgrade_warnings=1
-            continue
-        }
-        if cp -p "$_cfg" "$_tmp" && jq --arg old "$_old_core" --arg new "$_new_core" '
+        if json_update "$_cfg" --arg old "$_old_core" --arg new "$_new_core" '
             if (.menuOptions | type) == "object" then
                 .menuOptions |= with_entries(
                     if (.key | startswith("Emulator")) then
@@ -77,10 +72,9 @@ migrate_core_name() {
                 )
             else . end |
             if .default_emulator == $old then .default_emulator = $new else . end
-        ' "$_cfg" > "$_tmp" && mv -f "$_tmp" "$_cfg"; then
+        '; then
             log_message "4.7.1: migrated $_old_core selections to $_new_core in $_cfg"
         else
-            rm -f "$_tmp"
             log_message "4.7.1: failed to migrate $_old_core selections in $_cfg"
             _upgrade_warnings=1
         fi
