@@ -1,4 +1,5 @@
 """What PyUI saves and reads back: its state, the settings files, play time, logs and translations."""
+import contextlib
 import json
 import inspect
 import io
@@ -33,6 +34,7 @@ from utils.cached_exists import CachedExists
 from utils.cfw_system_config import CfwSystemConfig
 from utils.config_copier import ConfigCopier
 from utils.etension_preserving_rotating_file_handler import ExtensionPreservingRotatingFileHandler
+from utils.log_rotation import LogRotation
 from utils.logger import PyUiLogger, StreamToLogger
 from utils.py_ui_state import PyUiState
 
@@ -158,8 +160,20 @@ class LogRotationTest(unittest.TestCase):
     def test_each_start_keeps_the_last_five_logs(self):
         for name, text in (("pyui.log", "0"), ("pyui.1.log", "1"), ("pyui.4.log", "4"), ("pyui.5.log", "5")):
             (self.folder / name).write_text(text)
-        PyUiLogger.rotate_logs(str(self.folder))
+        PyUiLogger.rotate_logs(str(self.folder)).join()
         self.assertEqual(self.logs(), {"pyui.1.log": "0", "pyui.2.log": "1", "pyui.5.log": "4"})
+
+    def test_the_first_start_has_no_logs_to_move(self):
+        PyUiLogger.rotate_logs(str(self.folder)).join()
+        self.assertEqual(self.logs(), {})
+
+    def test_the_log_is_free_before_the_old_ones_are_numbered(self):
+        (self.folder / "pyui.log").write_text("0")
+        with mock.patch.object(LogRotation, "_number_old_logs", side_effect=OSError("read-only")), \
+                contextlib.redirect_stdout(io.StringIO()) as printed:
+            PyUiLogger.rotate_logs(str(self.folder)).join()
+        self.assertFalse((self.folder / "pyui.log").exists())
+        self.assertIn("read-only", printed.getvalue())
 
     def test_a_full_log_moves_aside_and_keeps_its_extension(self):
         handler = ExtensionPreservingRotatingFileHandler(str(self.folder / "pyui.log"), maxBytes=12, backupCount=2)

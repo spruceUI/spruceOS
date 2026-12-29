@@ -10,6 +10,7 @@
 
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
 . /mnt/SDCARD/spruce/scripts/runtimeHelper.sh
+. /mnt/SDCARD/spruce/scripts/boot/pyui_prestart.sh
 
 WIKI_ICON="/mnt/SDCARD/spruce/imgs/book.png"
 HAPPY_ICON="/mnt/SDCARD/spruce/imgs/smile.png"
@@ -27,6 +28,7 @@ if flag_check "shutting_down"; then
     exit 0
 fi
 
+prestart_pyui
 rotate_logs
 log_file="/mnt/SDCARD/Saves/spruce/spruce.log" # Resetting log file location
 log_message "---------Starting up---------"
@@ -107,6 +109,7 @@ if flag_check "first_boot_$(get_firstboot_key)"; then
         log_message "Firstboot: firstboot.sh returned non-zero; skipping completion UX."
     fi
 elif archives_queued; then
+    cancel_pyui_prestart
     boot_performance=
     run_unpacker_foreground "foreground run" "0"
     start_boot_jobs "unpacked"
@@ -151,6 +154,7 @@ set_up_boot_action
 # Nothing from device_init may still be touching the display or the LEDs under the frontend.
 # PyUI waits for the display itself; a game staged to run first does not.
 if [ -f /tmp/cmd_to_run.sh ]; then
+    cancel_pyui_prestart
     start_boot_jobs "game first"
     wait_device_init_jobs
 else

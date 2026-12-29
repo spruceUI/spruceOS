@@ -1,5 +1,6 @@
 #!/bin/sh
-# Boot work that doesn't need to beat the menu: the WiFi bring-up and RAOfflineProxy.
+# Boot work that doesn't need to beat the menu: the WiFi bring-up, RAOfflineProxy and the
+# device's own (device_after_first_frame).
 # Started beside PyUI, they slow its first frame, most on two-core devices like the Mini.
 #
 # PyUI runs this after every first frame (firstFrameCmd in App/PyUI/py-ui-config.json).
@@ -11,6 +12,8 @@ mkdir /tmp/spruce_boot_jobs_started 2>/dev/null || exit 0
 
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
 . /mnt/SDCARD/spruce/scripts/network/raproxyFunctions.sh
+
+device_after_first_frame &
 
 log_message "Starting WiFi and RAOfflineProxy (${1:-first frame})"
 # The proxy goes first: on boots without the menu a game follows at once, and RetroArch

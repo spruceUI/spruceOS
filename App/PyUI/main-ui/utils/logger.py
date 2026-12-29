@@ -3,6 +3,7 @@ import os
 import sys
 
 from utils.etension_preserving_rotating_file_handler import ExtensionPreservingRotatingFileHandler
+from utils.log_rotation import LogRotation
 
 class StreamToLogger:
     """Redirect writes to a logger."""
@@ -93,32 +94,7 @@ class PyUiLogger:
 
     @staticmethod
     def rotate_logs(log_dir):
-        try:
-            base = os.path.join(log_dir, "pyui")
-            ext = ".log"
-            max_backups = 5
-
-            # Remove oldest
-            oldest = "%s.%d%s" % (base, max_backups, ext)
-            if os.path.exists(oldest):
-                os.remove(oldest)
-
-            # Shift backups up
-            for i in range(max_backups - 1, 0, -1):
-                src = "%s.%d%s" % (base, i, ext)
-                dst = "%s.%d%s" % (base, i + 1, ext)
-                if os.path.exists(src):
-                    os.rename(src, dst)
-
-            # Rotate current log
-            current = "%s%s" % (base, ext)
-            first = "%s.1%s" % (base, ext)
-            if os.path.exists(current):
-                os.rename(current, first)
-
-        except Exception as e:
-            print("Error rotating logs (likely RO filesystem): %s" % e)
-
+        return LogRotation(log_dir).start()
 
     @classmethod
     def set_level(cls, level):

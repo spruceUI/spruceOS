@@ -1,6 +1,7 @@
 #!/bin/sh
 
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. /mnt/SDCARD/spruce/scripts/boot/pyui_prestart.sh
 
 # A platform cfg with PYUI_ENV_DEVICE=true runs PyUI as the env-driven ENV_VAR device.
 [ "$PYUI_ENV_DEVICE" = "true" ] && . /mnt/SDCARD/App/PyUI/spruce-device-env.sh
@@ -336,7 +337,10 @@ case "$PLATFORM" in
         export SDL_MMIYOO_DOUBLE_BUFFER=1
         # Menu sounds go to audioserver through /dev/dsp (audio_player_oss.py).
         # Its boot-time start fails on some units, so make sure it is up.
-        pidof audioserver >/dev/null || { audioserver >/dev/null 2>&1 & sleep 0.5; }
+        # At boot it starts after the first frame: device_after_first_frame.
+        if [ -d /tmp/spruce_boot_jobs_started ]; then
+            pidof audioserver >/dev/null || { audioserver >/dev/null 2>&1 & sleep 0.5; }
+        fi
 
         # freemma frees what an exited graphics app left behind and clears the
         # framebuffer. MI_SYS_Init in the first new process after an audioserver start
@@ -344,11 +348,20 @@ case "$PLATFORM" in
         # Python imports; PyUI waits for this PID before it touches MI or SDL. Started
         # inside $( ) so that init reaps it.
         unset PYUI_MMA_CLEANUP_PID
-        if [ $skip_freemma -eq 0 ]; then
-            PYUI_MMA_CLEANUP_PID="$(freemma >/dev/null 2>&1 & echo $!)"
+        if [ $skip_freemma -eq 0 ] && [ -z "$PYUI_PRESTART_ENV" ]; then
+            # The Plus's first launch of a boot: miyoo_mini_startup.sh has started one already
+            if [ -f /tmp/boot_freemma_pid ]; then
+                read -r PYUI_MMA_CLEANUP_PID < /tmp/boot_freemma_pid
+                rm -f /tmp/boot_freemma_pid
+            else
+                PYUI_MMA_CLEANUP_PID="$(freemma >/dev/null 2>&1 & echo $!)"
+            fi
             export PYUI_MMA_CLEANUP_PID
         fi
-        export LD_PRELOAD="/mnt/SDCARD/miyoo/lib/libpadsp.so"
+        # PyUI drops this from its environment, so what it starts gets the real libraries. The
+        # nogl ones keep the 21 MB GL library out of PyUI, which has no use for it (nogl.c).
+        NOGL=/mnt/SDCARD/spruce/miyoomini/lib/nogl
+        export LD_PRELOAD="/mnt/SDCARD/miyoo/lib/libpadsp.so $NOGL/libEGL.so $NOGL/libGLESv2.so"
 
         DEVICE=$(get_miyoo_mini_variant)
         if [ "$PYUI_ENV_DEVICE" = "true" ]; then
@@ -364,11 +377,18 @@ case "$PLATFORM" in
                 -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
                 -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
 
+        launch_args=$#
         set -- $cmd "$@"
+
+        if [ -n "$PYUI_PRESTART_ENV" ]; then
+            exec_pyui_prestart "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1
+        fi
 
         log_message "Starting PyUI on $PLATFORM"
 
-        if [ $button_listener_mode -eq 1 ]; then
+        if [ $launch_args -eq 0 ] && run_prestarted_pyui; then
+            :
+        elif [ $button_listener_mode -eq 1 ]; then
             "$@"
         elif [ "$redirect_output" -eq 1 ]; then
             "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1
