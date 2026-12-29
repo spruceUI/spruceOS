@@ -371,6 +371,28 @@ class MainArgumentsTest(unittest.TestCase):
                     contextlib.redirect_stderr(io.StringIO()):
                 self.parse(argv)
 
+    def test_plain_pairs_do_not_need_argparse(self):
+        plain = ["-logDir", "/l", "-pyUiConfig", "/c", "-msgDisplay", "Hello there"]
+        with mock.patch.dict(sys.modules, argparse=None):  # importing it would raise
+            args = self.parse(plain)
+        self.assertEqual((args.msgDisplay, args.cfwConfig, args.optionListFile), ("Hello there", None, None))
+
+    def test_other_forms_still_reach_argparse(self):
+        required = ["-logDir", "/l", "-pyUiConfig", "/c"]
+        for extra in (["-device=TRIMUI_BRICK"], ["-dev", "TRIMUI_BRICK"]):
+            with self.subTest(extra=extra):
+                self.assertIsNone(mainui.parse_plain_arguments(required + extra))
+                self.assertEqual(self.parse(required + extra).device, "TRIMUI_BRICK")
+        for extra in (["-unknown", "1"], ["-msgDisplay"], ["-msgDisplay", "-device"]):
+            with self.subTest(extra=extra), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                self.parse(required + extra)
+
+    def test_both_parsers_agree(self):
+        argv = ["-logDir", "/l", "-pyUiConfig", "/c", "-cfwConfig", "/w"]
+        plain = self.parse(argv)
+        with mock.patch.object(mainui, "parse_plain_arguments", return_value=None):
+            self.assertEqual(vars(plain), vars(self.parse(argv)))
+
     def test_default_device(self):
         self.assertEqual(self.parse(["-logDir", "/l", "-pyUiConfig", "/c"]).device, "MIYOO_FLIP")
 

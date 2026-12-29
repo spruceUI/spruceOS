@@ -1,7 +1,6 @@
 
 
 import os
-import socket
 import subprocess
 import sys
 import threading
@@ -648,6 +647,7 @@ class DeviceCommon(AbstractDevice):
                     return lines[-1].strip()
             except Exception as e:
                 PyUiLogger.get_logger().warning(f"Hostname check failed: {e}")
+        import socket
         return socket.gethostname()
 
     def get_ip_addr_text(self):
@@ -1126,11 +1126,12 @@ class DeviceCommon(AbstractDevice):
 
 
     def is_filesystem_read_only(self,path="/mnt/SDCARD"):
+        # Not tempfile: loading it takes longer than this check, which every start makes.
+        probe = os.path.join(path, f".pyui-write-test-{os.getpid()}")
         try:
-            # Deferred: off the startup path.
-            import tempfile
-            with tempfile.NamedTemporaryFile(dir=path, delete=True):
+            with open(probe, "w"):
                 pass
+            os.remove(probe)
             return False
         except OSError:
             return True

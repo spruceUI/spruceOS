@@ -1,6 +1,5 @@
 import math
 import time
-from typing import List
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.font_purpose import FontPurpose
@@ -13,7 +12,7 @@ from views.selection import Selection
 from views.view import View
 
 class CarouselView(View):
-    def __init__(self,top_bar_text, options: List[GridOrListEntry], cols : int, 
+    def __init__(self,top_bar_text, options: list[GridOrListEntry], cols : int, 
                   selected_index=0, show_grid_text=False,  
                   set_top_bar_text_to_selection=False, 
                   set_bottom_bar_text_to_selection=None, 
@@ -34,7 +33,7 @@ class CarouselView(View):
         self.resize_type = resize_type
         self.top_bar_text = top_bar_text
         self.set_top_bar_text_to_selection = set_top_bar_text_to_selection
-        self.options : List[GridOrListEntry] = list(options)
+        self.options : list[GridOrListEntry] = list(options)
         self.options_are_sorted = self.is_alphabetized(options)
         self.font_purpose = FontPurpose.GRID_ONE_ROW
         self.show_grid_text = show_grid_text
@@ -146,7 +145,7 @@ class CarouselView(View):
 
         return visible, selected_visible_index
 
-    def get_width_percentages(self) -> List[float]:
+    def get_width_percentages(self) -> list[float]:
         if(self.shrink_further_away):
             mid_size = self.selected_entry_width_percent
             scale_size = (100.0 - mid_size) //2

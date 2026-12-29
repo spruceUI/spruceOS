@@ -1,11 +1,10 @@
-from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
-from typing import List, Tuple
 from devices.device import Device
 from devices.miyoo.user_config import UserConfig
 from menus.games.utils.rom_info import RomInfo
+from utils.field_equality import FieldEquality
 from utils.logger import PyUiLogger
 
 class RomNameSort:
@@ -39,11 +38,8 @@ class RomPathResolver:
         return resolved
 
 
-@dataclass
-class RomsListEntry:
-    rom_file_path: str
-    game_system_name: str
-    display_name: str = None
+class RomsListEntry(FieldEquality):
+    _FIELDS = ("rom_file_path", "game_system_name", "display_name")
 
     def __init__(self, rom_file_path, game_system_name, display_name=None):
         self.rom_file_path = rom_file_path
@@ -57,13 +53,13 @@ class RomsListEntry:
 class RomsListManager:
     def __init__(self, entries_file):
         self.entries_file = entries_file
-        self._entries: List[RomsListEntry] = []
-        self._entries_dict: dict[Tuple[str, str], RomsListEntry] = {}
+        self._entries: list[RomsListEntry] = []
+        self._entries_dict: dict[tuple[str, str], RomsListEntry] = {}
         self.load_from_file()
         self.game_system_utils = Device.get_device().get_game_system_utils()
         self.rom_info_list = self.load_entries_as_rom_info()
 
-    def _entry_key(self, rom_file_path: str, game_system_name: str) -> Tuple[str, str]:
+    def _entry_key(self, rom_file_path: str, game_system_name: str) -> tuple[str, str]:
         return (RomPathResolver().resolve(rom_file_path), game_system_name)
 
     def add_game(self, rom_info: RomInfo):
@@ -210,7 +206,7 @@ class RomsListManager:
             PyUiLogger.get_logger().error(f"Failed to load entries: {e}")
 
 
-    def get_games(self) -> List[RomInfo]:
+    def get_games(self) -> list[RomInfo]:
         return self.rom_info_list
 
     def is_on_list(self, rom_info: RomInfo) -> bool:
@@ -229,8 +225,8 @@ class RomsListManager:
 
         return lookup
 
-    def load_entries_as_rom_info(self) -> List[RomInfo]:
-        rom_info_list: List[RomInfo] = []
+    def load_entries_as_rom_info(self) -> list[RomInfo]:
+        rom_info_list: list[RomInfo] = []
         get_game_system = self._game_system_lookup()
 
         for entry in self._entries:

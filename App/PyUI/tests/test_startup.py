@@ -1,4 +1,5 @@
 """mainui.py: the order PyUI starts in, the one-shot modes shell scripts use, and how it ends."""
+import gc
 import io
 import json
 import logging
@@ -102,8 +103,11 @@ class MainTest(MainuiTestCase):
     def test_a_one_shot_mode_starts_only_what_it_shows(self):
         for option in ("-msgDisplay", "-msgDisplayRealtime", "-msgDisplayRealtimePort", "-optionListFile", "-buttonListenerMode"):
             with self.subTest(option):
+                gc.disable()
+                self.addCleanup(gc.enable)
                 calls = self.start(option, "1", defer_audio=True)
                 self.assertFalse(self.parts.DeviceFactory.return_value.initialize_device.call_args[0][1])
+                self.assertTrue(gc.isenabled())  # these never reach finish_startup
                 self.assertFalse({"Shutdown.get_shutdown().listen", "Shutdown.get_shutdown().arm", "warm_wifi_status", "Theme.init_audio"} & set(calls))
                 self.assertFalse(self.parts.Theme.convert_theme_if_needed.call_args[1]["apply_options"])
 
@@ -148,9 +152,18 @@ class StartupPartsTest(MainuiTestCase):
     def test_after_the_first_frame(self):
         device, started = self.use_device(), self.threads()
         cheevos = self.patch(CheevosCacheManager, "initialize")
+        startup_files = self.patch(mainui, "StartupFiles")
+        gc.disable()
+        self.addCleanup(gc.enable)
         mainui.finish_startup()
-        self.assertCountEqual([target for group in started.values() for target in group], [device.set_cpu_normal, mainui.run_first_frame_cmd])
+        self.assertCountEqual([target for group in started.values() for target in group],
+                              [device.set_cpu_normal, mainui.run_first_frame_cmd, startup_files.return_value.save])
         cheevos.assert_called_once()
+        self.assertTrue(gc.isenabled())
+
+    def test_importing_mainui_leaves_garbage_collection_on(self):
+        # Apps import it for initialize_device and have no first frame to turn it back on.
+        self.assertTrue(gc.isenabled())
 
     def test_the_first_wifi_read_is_off_the_ui_thread(self):
         device, started = self.use_device(), self.threads()

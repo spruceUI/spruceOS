@@ -1,5 +1,4 @@
 
-from typing import List
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
@@ -10,7 +9,7 @@ from views.text_list_view import TextListView
 
 
 class PopupTextListView(TextListView):
-    def __init__(self, options: List[GridOrListEntry], 
+    def __init__(self, options: list[GridOrListEntry], 
                  selected_index : int, show_icons : bool, image_render_mode: RenderMode, selected_bg = None):
         super().__init__(top_bar_text=Display.get_current_top_bar_title(),
                          options=options,

@@ -1,14 +1,12 @@
 
 
-from dataclasses import dataclass
-
 from games.utils.game_system import GameSystem
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
+from utils.field_equality import FieldEquality
 
 
-@dataclass
-class RomInfo:
-    __slots__ = ("game_system", "rom_file_path", "is_collection", "display_name")
+class RomInfo(FieldEquality):
+    __slots__ = _FIELDS = ("game_system", "rom_file_path", "is_collection", "display_name")
     
     game_system: "GameSystem"
     rom_file_path: str

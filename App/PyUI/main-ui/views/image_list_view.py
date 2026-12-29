@@ -1,5 +1,4 @@
 import time
-from typing import List
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
@@ -14,7 +13,7 @@ from views.text_to_image_relationship import TextToImageRelationship
 
 class ImageListView(NonDescriptiveListView):
     def __init__(self, top_bar_text,
-                 options: List[GridOrListEntry], img_offset_x : int, img_offset_y : int, img_width : int, img_height: int,
+                 options: list[GridOrListEntry], img_offset_x : int, img_offset_y : int, img_width : int, img_height: int,
                  selected_index : int, use_icons_to_calculate_line_height : bool, image_render_mode: RenderMode, selected_bg = None, usable_height = None,
                  text_to_image_relationship = TextToImageRelationship.LEFT_OF_IMAGE):
         super().__init__(top_bar_text=top_bar_text,

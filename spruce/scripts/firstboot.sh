@@ -285,7 +285,8 @@ run_firstboot_wrapup_splore_launcher() {
 }
 
 run_firstboot_wrapup_pyui_compile() {
-    "$(get_python_path)" -O -m compileall /mnt/SDCARD/App/PyUI/main-ui/
+    # Not with -O: that writes .opt-1.pyc files, which only a python started with -O reads.
+    "$(get_python_path)" -m compileall -q /mnt/SDCARD/App/PyUI/main-ui/
 }
 
 run_firstboot_wrapup_phase() {

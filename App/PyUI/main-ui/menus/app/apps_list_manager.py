@@ -1,14 +1,11 @@
-from dataclasses import dataclass
 import json
 import os
-from typing import List
 from apps.app_config import AppConfig
+from utils.field_equality import FieldEquality
 from utils.logger import PyUiLogger
 
-@dataclass
-class AppEntry:
-    launch: str
-    hidden: bool = False
+class AppEntry(FieldEquality):
+    _FIELDS = ("launch", "hidden")
 
     def __init__(self, launch: str, hidden: bool = False):
         self.launch = launch
@@ -17,7 +14,7 @@ class AppEntry:
 class AppListManager:
     def __init__(self, entries_file: str):
         self.entries_file = entries_file
-        self._entries: List[AppEntry] = []
+        self._entries: list[AppEntry] = []
         self._entries_dict: dict[str, AppEntry] = {}
         self.load_from_file()
 
@@ -63,7 +60,7 @@ class AppListManager:
         except Exception as e:
             PyUiLogger.get_logger().error(f"Failed to load entries: {e}")
 
-    def get_apps(self) -> List[AppEntry]:
+    def get_apps(self) -> list[AppEntry]:
         return self._entries
 
     def get_app(self, app_config: AppConfig) -> AppEntry:

@@ -1,11 +1,10 @@
 
 import threading
-from typing import List, Optional
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.roms_list_manager import RomsListManager
 
 class RecentsManager:
-    _recentsManager = Optional[RomsListManager]
+    _recentsManager: RomsListManager = None
     _init_event = threading.Event()  # signals when initialize() has been called
 
     @classmethod
@@ -27,7 +26,7 @@ class RecentsManager:
                 cls._recentsManager.remove_game(game)
                 
     @classmethod
-    def get_recents(cls) -> List[RomInfo]:
+    def get_recents(cls) -> list[RomInfo]:
         cls._wait_for_init()
         return cls._recentsManager.get_games()
 

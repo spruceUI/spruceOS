@@ -12,6 +12,15 @@ DEVICE_INIT_WAIT_PIDS=""
 # Pids of device_init jobs holding the display.
 DEVICE_INIT_DISPLAY_PIDS=""
 
+# Read what PyUI loads to start into the page cache while the boot does its other work,
+# so the menu does not wait for the card. Backgrounds itself.
+read_ahead_pyui_files() {
+    flag_check "save_active" && return 0    # a game resumes first, not the menu
+    _startup_files="$(pyui_startup_files_path)"
+    [ -s "$_startup_files" ] || return 0
+    xargs cat < "$_startup_files" >/dev/null 2>&1 &
+}
+
 # POSIX shared memory. PortMaster's dialog mode (autoinstall, and every port
 # that shows a message through PortMasterDialog.txt) puts its FIFOs under
 # /dev/shm/portmaster, and stock TrimUI firmware has no /dev/shm at all:

@@ -1,11 +1,10 @@
 
 import threading
-from typing import Optional
 from apps.app_config import AppConfig
 from menus.app.apps_list_manager import AppListManager
 
 class AppsManager:
-    _appsManager = Optional[AppListManager]
+    _appsManager: AppListManager = None
     _init_event = threading.Event()  # signals when initialize() has been called
 
     @classmethod

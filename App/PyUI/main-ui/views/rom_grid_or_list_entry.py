@@ -1,12 +1,9 @@
 import os
-from typing import TypeVar
 
 from devices.device import Device
 from devices.miyoo.user_config import UserConfig
 from menus.games.utils.rom_info import RomInfo
 from utils.cached_exists import CachedExists
-
-T = TypeVar('T')  # Generic input type
 
 class RomGridOrListEntry:
     __slots__ = (

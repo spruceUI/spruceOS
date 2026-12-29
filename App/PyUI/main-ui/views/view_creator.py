@@ -1,5 +1,4 @@
 
-from typing import List
 from devices.device import Device
 from display.display import Display
 from display.render_mode import RenderMode
@@ -17,7 +16,7 @@ class ViewCreator:
 
     @staticmethod
     def create_view(view_type: ViewType,
-                    options: List[GridOrListEntry],
+                    options: list[GridOrListEntry],
                     top_bar_text,
                     selected_index: int = None,
                     carousel_cols=None,

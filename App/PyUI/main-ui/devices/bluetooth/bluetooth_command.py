@@ -1,12 +1,8 @@
+from collections import namedtuple
 import threading
-from dataclasses import dataclass
 
 
-@dataclass
-class BluetoothDevice:
-    address: str
-    name: str
-    paired: bool = False
+BluetoothDevice = namedtuple("BluetoothDevice", ("address", "name", "paired"), defaults=(False,))
 
 
 class BluetoothCommand:

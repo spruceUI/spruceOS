@@ -1,5 +1,4 @@
 from abc import abstractmethod
-from typing import List
 from display.display import Display
 from display.render_mode import RenderMode
 from views.grid_or_list_entry import GridOrListEntry
@@ -10,7 +9,7 @@ class NonDescriptiveListView(ListView):
     DONT_USE_ICONS_FOR_LINE_HEIGHT_CALC = False
 
     def __init__(self, top_bar_text,
-                 options: List[GridOrListEntry],
+                 options: list[GridOrListEntry],
                  selected_index : int, use_icons_to_calculate_line_height : bool, image_render_mode: RenderMode, selected_bg = None, usable_height = None):
         super().__init__()
         self.top_bar_text = top_bar_text

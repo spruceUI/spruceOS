@@ -2,6 +2,7 @@
 the emulator choice, watched files, and the messages and option lists shell scripts send."""
 import json
 import os
+import socket
 import subprocess
 import sys
 import threading
@@ -970,7 +971,7 @@ class SharedAnswersTest(SharedDeviceTestCase):
         self.assertEqual(self.device.get_mac_address(), "Unknown")
         for answer in ((1, "x"), "\n", OSError()):
             host.answers["/x/name.sh"] = answer
-            self.assertEqual(self.device.get_hostname_text(), device_common.socket.gethostname())
+            self.assertEqual(self.device.get_hostname_text(), socket.gethostname())
 
     def test_free_memory(self):
         from tests.device_support import FakeHost

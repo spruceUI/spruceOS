@@ -40,6 +40,7 @@ boot_performance=
 if ! flag_check "setting_cpu" && set_performance --no-offline; then
     boot_performance=--boot-performance
 fi
+read_ahead_pyui_files
 # Roms/PORTS -> Roms/ports on the first boot after an install/update; before device_init.
 if [ -f /mnt/SDCARD/spruce/flags/ports_PORTS_migration ]; then
     . /mnt/SDCARD/spruce/scripts/ports_migration.sh

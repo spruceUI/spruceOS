@@ -1,8 +1,4 @@
-from dataclasses import dataclass
+from collections import namedtuple
 
 
-@dataclass
-class WiFiConnectionQualityInfo:
-    noise_level: int
-    signal_level: int
-    link_quality: int
+WiFiConnectionQualityInfo = namedtuple("WiFiConnectionQualityInfo", ("noise_level", "signal_level", "link_quality"))

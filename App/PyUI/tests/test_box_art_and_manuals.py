@@ -903,7 +903,7 @@ class FfmpegImageUtilsTest(unittest.TestCase):
         self.size, self.fails = "800x600", True
         with self.assertLogs("pyui-tests", "ERROR"):
             self.utils.resize_image(self.source, self.target, 400, 400)
-        with mock.patch("utils.ffmpeg_image_utils.shutil.move", side_effect=OSError("full")), self.assertLogs("pyui-tests", "ERROR"):
+        with mock.patch("shutil.move", side_effect=OSError("full")), self.assertLogs("pyui-tests", "ERROR"):
             self.fails = False
             self.utils.resize_image(self.source, self.target, 400, 400)
         self.assertEqual(self.left(), ["in.png"])

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from collections import namedtuple
 
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -8,10 +8,8 @@ from menus.language.language import Language
 from themes.theme import Theme
 
 
-@dataclass(frozen=True)
-class BottomBarHint:
-    button: ControllerInput
-    label: str
+# A ControllerInput and the text beside its icon
+BottomBarHint = namedtuple("BottomBarHint", ("button", "label"))
 
 
 class BottomBar:

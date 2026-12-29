@@ -1,19 +1,11 @@
 
-from dataclasses import dataclass
-
-from controller.controller_inputs import ControllerInput
-from controller.key_state import KeyState
+from collections import namedtuple
 
 
-@dataclass
-class InputResult:
-    controller_input: ControllerInput
-    key_state: KeyState
+# namedtuple, not @dataclass: see utils.field_equality
+# A ControllerInput and its KeyState
+InputResult = namedtuple("InputResult", ("controller_input", "key_state"))
 
-@dataclass(frozen=True)
-class KeyEvent:
-    event_type: int
-    code: int
-    value: int
+KeyEvent = namedtuple("KeyEvent", ("event_type", "code", "value"))
 
     
