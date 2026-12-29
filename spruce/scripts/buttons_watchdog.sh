@@ -12,23 +12,29 @@ L3_DOWN=false
 
 # Map the System Value to MainUI brightness level 
 
+# On release, save only a level the hold itself reached. The first step is saved already, and saving
+# it again after a tap can land on top of the next key's step: the boot's up-down tap then ends one up.
 volume_down_bg() {
-    trap 'set_volume "$CURR_VOLUME"; exit' TERM
+    HELD_VOLUME=""
+    trap '[ -n "$HELD_VOLUME" ] && set_volume "$HELD_VOLUME"; exit' TERM
     while true; do
         sleep 0.3
         if [ $CURR_VOLUME -gt 0 ]; then
             CURR_VOLUME=$((${CURR_VOLUME} - 1))
+            HELD_VOLUME=$CURR_VOLUME
             set_volume "$CURR_VOLUME" false &
         fi
     done
 }
 
 volume_up_bg() {
-    trap 'set_volume "$CURR_VOLUME"; exit' TERM
+    HELD_VOLUME=""
+    trap '[ -n "$HELD_VOLUME" ] && set_volume "$HELD_VOLUME"; exit' TERM
     while true; do
         sleep 0.3
         if [ $CURR_VOLUME -lt 20 ]; then
             CURR_VOLUME=$((${CURR_VOLUME} + 1))
+            HELD_VOLUME=$CURR_VOLUME
             set_volume "$CURR_VOLUME" false &
         fi
     done
