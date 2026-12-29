@@ -15,6 +15,7 @@ DEVICE_INIT_DISPLAY_PIDS=""
 # Read what PyUI loads to start into the page cache while the boot does its other work,
 # so the menu does not wait for the card. Backgrounds itself.
 read_ahead_pyui_files() {
+    [ -n "${PYUI_FILES_READ_AHEAD:-}" ] && return 0     # the device's startup script did
     flag_check "save_active" && return 0    # a game resumes first, not the menu
     _startup_files="$(pyui_startup_files_path)"
     [ -s "$_startup_files" ] || return 0

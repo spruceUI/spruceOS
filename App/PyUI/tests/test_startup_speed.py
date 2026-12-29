@@ -12,6 +12,7 @@ TestSupport.use_pyui_config(unittest.TestCase())
 
 from menus.app.apps_list_manager import AppEntry
 from menus.games.utils.roms_list_manager import RomsListEntry
+from utils.prestart import Prestart
 from utils.startup_files import StartupFiles
 
 
@@ -43,6 +44,34 @@ class FieldEqualityTest(unittest.TestCase):
     def test_prints_its_fields(self):
         self.assertEqual(repr(RomsListEntry("/r/a.gb", "GB")),
                          "RomsListEntry(rom_file_path='/r/a.gb', game_system_name='GB', display_name=None)")
+
+
+class PrestartTest(unittest.TestCase):
+    def setUp(self):
+        self.env_path = TestSupport.temp_dir(self) / "env"
+        patcher = mock.patch.dict(os.environ)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        read_end, self.pipe = os.pipe()
+        self.addCleanup(os.close, self.pipe)
+        self.launcher = os.fdopen(read_end, "rb")
+        self.addCleanup(self.launcher.close)
+
+    def test_a_normal_launch_does_not_wait(self):
+        os.environ.pop(Prestart.ENV_VAR, None)
+        Prestart(pipe_fd=-1).wait()
+
+    def test_goes_on_with_the_launchers_environment(self):
+        os.environ.update({Prestart.ENV_VAR: str(self.env_path), "EARLY_ONLY": "1", "BOTH": "early"})
+
+        def launcher_writes(_):
+            self.env_path.write_bytes(b"BOTH=a=b c\0NEW=1\0EMPTY=\0" + Prestart.ENV_VAR.encode() + b"=x\0")
+
+        with mock.patch("utils.prestart.time.sleep", side_effect=launcher_writes) as sleep:
+            Prestart(self.pipe).wait()
+        sleep.assert_called_once()
+        self.assertEqual(dict(os.environ), {"BOTH": "a=b c", "NEW": "1", "EMPTY": ""})
+        self.assertEqual(self.launcher.readline(), b"started\n")
 
 
 class StartupFilesTest(unittest.TestCase):

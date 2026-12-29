@@ -120,7 +120,6 @@ device_init() {
     # PyUI applies those (mi_disp_panel.py).
     apply_backlight "$(get_display_level backlight 10)"
     killall -9 main ### SUPER important in preventing .tmp_update suicide
-    start_audioserver_after_startup_sound &
 
     # The stock firmware starts an unauthenticated root shell on telnet; Onion kills it the same way.
     pkill -9 -f "telnetd -l sh" 2>/dev/null
@@ -129,9 +128,7 @@ device_init() {
 # The stock main script plays its startup sound with audio_all_test, which holds the
 # audio device until it exits: an audioserver started before that fails
 # MI_AO_SetPubAttr (0xa0052009) and dies. The player is normally gone by now; the wait
-# covers a slow one. Every audioserver start also makes the next process to open MI_SYS
-# wait ~2 s, so start it once, here, rather than leaving it to launch.sh's fallback
-# right before the menu.
+# covers a slow one.
 start_audioserver_after_startup_sound() {
     _sound_wait=50  # each poll forks twice: a few seconds at most
     while pidof audio_all_test >/dev/null && [ "$_sound_wait" -gt 0 ]; do
@@ -141,6 +138,31 @@ start_audioserver_after_startup_sound() {
     pidof audioserver >/dev/null && return 0
     unset LD_PRELOAD
     exec audioserver >/dev/null 2>&1
+}
+
+device_prestarts_pyui() {
+    return 0
+}
+
+# The first process to open MI_SYS after audioserver has started waits ~2 s in the kernel; those
+# after it don't. Started before the menu, audioserver made PyUI pay that. PyUI has the display
+# up by now, so start it here and let a process of no consequence take the wait, not the first game.
+device_after_first_frame() {
+    start_audioserver_after_startup_sound &
+    _server_wait=50
+    while [ ! -p /tmp/audio_fifo_server ] && [ "$_server_wait" -gt 0 ]; do
+        sleep 0.05
+        _server_wait=$((_server_wait - 1))
+    done
+    LD_LIBRARY_PATH="/mnt/SDCARD/spruce/bin/python/lib:$LD_LIBRARY_PATH" \
+        /mnt/SDCARD/spruce/bin/python/bin/python3.10 -I -S -c 'import ctypes
+mi_sys = ctypes.CDLL("libmi_sys.so")
+mi_sys.MI_SYS_Init()
+mi_sys.MI_SYS_Exit()' >/dev/null 2>&1
+
+    # keymon sets the level only on a volume key, so tap up and down
+    send_event /dev/input/event0 115:1
+    send_event /dev/input/event0 114:1
 }
 
 # Sleeps floor at 10ms, so tiers are pulse rate, not strength.
@@ -246,7 +268,12 @@ post_pyui_exit(){
 }
 
 # MINI_HAS_LID comes from the model overlay (the Mini Flip's hall sensor)
+# runtime.sh runs this in the background. The watchdogs are five shell scripts starting at once,
+# which holds up PyUI on two cores, so they wait for the first frame (at most ~20 s: start_boot_jobs).
 launch_startup_watchdogs(){
+    while [ ! -d /tmp/spruce_boot_jobs_started ]; do
+        sleep 0.1
+    done
     launch_common_startup_watchdogs_v2 "${MINI_HAS_LID:-false}"
 }
 

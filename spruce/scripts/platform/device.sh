@@ -209,6 +209,18 @@ device_init_prepare() {
     :
 }
 
+# Start PyUI early in the boot, beside the shell work before the menu (boot/pyui_prestart.sh).
+# Default: no.
+device_prestarts_pyui() {
+    return 1
+}
+
+# Runs in the background once the menu has drawn its first frame, or once the boot does something
+# else first (boot/after_first_frame.sh): for what the menu does not need and would wait for.
+device_after_first_frame() {
+    :
+}
+
 # Runs at the start of firstboot.sh, so after every update: changes to the scripts the device's own
 # firmware boots with. Must do nothing where they are already made.
 device_patch_firmware_boot() {
