@@ -295,6 +295,8 @@ run_firstboot_wrapup_phase() {
     run_firstboot_wrapup_pyui_compile
 }
 
+# First: the firstboot flag is already gone, so an abort further on must not skip it.
+device_patch_firmware_boot
 run_firstboot_intro_phase
 run_firstboot_package_phase
 run_firstboot_theme_phase

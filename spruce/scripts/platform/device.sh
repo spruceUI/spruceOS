@@ -203,6 +203,18 @@ device_specific_wake_from_sleep() {
     log_message "Missing device_specific_wake_from_sleep function"
 }
 
+# Runs once the SD card is known to be good, a little before device_init and beside the work
+# between them: for slow reads device_init needs, started in the background.
+device_init_prepare() {
+    :
+}
+
+# Runs at the start of firstboot.sh, so after every update: changes to the scripts the device's own
+# firmware boots with. Must do nothing where they are already made.
+device_patch_firmware_boot() {
+    :
+}
+
 device_init() {
     log_message "Missing device_init function"
 }

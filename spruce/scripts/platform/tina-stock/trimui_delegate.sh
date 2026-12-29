@@ -281,22 +281,27 @@ launch_startup_watchdogs() {
     launch_trimui_startup_watchdogs
 }
 
+# $1: the daemons to start, those already running aside. $2: seconds between them.
 run_trimui_blobs() {
     blobs="$1"
+    _blob_delay="${2:-0.05}"
 
     cd /usr/trimui/bin || return 1
     mkdir -p /tmp/trimui_inputd
 
+    _blobs_running="$(ps)"
     for blob in $blobs; do
         if [ ! -x "./$blob" ]; then
             log_message "$blob not present on this device."
             continue
         fi
 
-        if ps | grep "[/]$blob" >/dev/null 2>&1; then
-            log_message "$blob already running, skipping."
-            continue
-        fi
+        case "$_blobs_running" in
+            *"/$blob"*)
+                log_message "$blob already running, skipping."
+                continue
+                ;;
+        esac
 
         bin="./$blob"
         if [ "$blob" = "trimui_inputd" ] && [ -x "$TRIMUI_INPUTD_PATCHED" ]; then
@@ -305,7 +310,7 @@ run_trimui_blobs() {
 
         LD_LIBRARY_PATH=/usr/trimui/lib "$bin" &
         log_message "Started $bin"
-        sleep 0.05
+        [ "$_blob_delay" = 0 ] || sleep "$_blob_delay"
     done
 }
 
@@ -378,6 +383,40 @@ apply_stick_calibration() {
         sleep 0.1
     done
     sleep 0.3
+}
+
+# Replace a firmware script $2 with $1. Renamed into place, so it is complete or not there at all,
+# and a shell running the old one keeps it. The dot keeps rcS from running a leftover copy.
+replace_firmware_script() {
+    _fw_new="$(dirname "$2")/.$(basename "$2").spruce"
+    if sh -n "$1" 2>/dev/null \
+        && cp "$1" "$_fw_new" \
+        && chmod 755 "$_fw_new" \
+        && sync \
+        && cmp -s "$1" "$_fw_new" \
+        && mv -f "$_fw_new" "$2"; then
+        sync
+        log_message "Updated $2"
+    else
+        rm -f "$_fw_new"
+        log_message "Could not update $2"
+        return 1
+    fi
+}
+
+# trimui/app/MainUI installs runtrimui.sh once and never again. Copies from before it looked for
+# the card by device name wait 3 s for a mount the Smart Pro S never shows under that name.
+update_trimui_boot_launcher() {
+    _bl_src="${1:-/mnt/SDCARD/trimui/app/runtrimui.sh}"
+    _bl_dir="${2:-/usr/trimui/bin}"
+    # Only where spruce's launcher is installed: runtrimui-original.sh is the way back to stock.
+    [ -s "$_bl_dir/runtrimui-original.sh" ] && [ -s "$_bl_src" ] || return 0
+    cmp -s "$_bl_src" "$_bl_dir/runtrimui.sh" && return 0
+    replace_firmware_script "$_bl_src" "$_bl_dir/runtrimui.sh"
+}
+
+device_patch_firmware_boot() {
+    update_trimui_boot_launcher
 }
 
 # The firmware's own settings, which its daemons read: start from ours if they are gone.
