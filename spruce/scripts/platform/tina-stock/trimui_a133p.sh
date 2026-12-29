@@ -113,13 +113,19 @@ runtime_mounts_a133p() {
 
     /mnt/SDCARD/spruce/brick/glibc/bind.sh >> /mnt/SDCARD/Saves/spruce/spruce.log 2>&1
     mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
+    _mount_pids="$!"
     mount -o bind "${SPRUCE_ETC_DIR}/group" /etc/group &
+    _mount_pids="$_mount_pids $!"
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
+    _mount_pids="$_mount_pids $!"
     # Bound from /tmp so the mount does not hold the card. See bluetooth-main.conf.
     { cp "${SPRUCE_ETC_DIR}/bluetooth-main.conf" /tmp/bluetooth-main.conf &&
         mount -o bind /tmp/bluetooth-main.conf /etc/bluetooth/main.conf; } &
+    _mount_pids="$_mount_pids $!"
     /mnt/SDCARD/spruce/brick/sdl2/bind.sh &
-    wait
+    _mount_pids="$_mount_pids $!"
+    # By pid: a bare wait would also wait for the read-ahead of PyUI's files.
+    wait $_mount_pids
     touch /mnt/SDCARD/spruce/flip/bin/MainUI
     mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
 }

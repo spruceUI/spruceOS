@@ -267,12 +267,19 @@ device_specific_wake_from_sleep() {
 runtime_mounts_A30() {
     mkdir -p /var/lib/alsa
     mount -o bind "/mnt/SDCARD/miyoo/var/lib" /var/lib &
+    _mount_pids="$!"
     mount -o bind /mnt/SDCARD/miyoo/lib /usr/miyoo/lib &
+    _mount_pids="$_mount_pids $!"
     mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
+    _mount_pids="$_mount_pids $!"
     mount -o bind "${SPRUCE_ETC_DIR}/group" /etc/group &
+    _mount_pids="$_mount_pids $!"
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
+    _mount_pids="$_mount_pids $!"
     /mnt/SDCARD/spruce/a30/sdl2/bind.sh &
-    wait
+    _mount_pids="$_mount_pids $!"
+    # By pid: a bare wait would also wait for the read-ahead of PyUI's files.
+    wait $_mount_pids
     touch /mnt/SDCARD/spruce/bin/python/bin/MainUI
     mount --bind /mnt/SDCARD/spruce/bin/python/bin/python3.10 /mnt/SDCARD/spruce/bin/python/bin/MainUI
 }

@@ -154,9 +154,13 @@ oakmoss_touch_event_path() {
 # TrimUI's stock SDL2 into the card; PyUI on oakMOSS loads /usr/magicx/lib directly.
 oakmoss_runtime_mounts() {
     mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
+    _mount_pids="$!"
     mount -o bind "${SPRUCE_ETC_DIR}/group" /etc/group &
+    _mount_pids="$_mount_pids $!"
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
-    wait
+    _mount_pids="$_mount_pids $!"
+    # By pid: a bare wait would also wait for the read-ahead of PyUI's files.
+    wait $_mount_pids
     touch /mnt/SDCARD/spruce/flip/bin/MainUI
     mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
 }
