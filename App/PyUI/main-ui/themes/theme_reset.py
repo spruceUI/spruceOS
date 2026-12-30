@@ -11,16 +11,16 @@ class ThemeReset:
 
     config.json.orig is the config as it was before the first change; an empty one (made by
     spruceRestore.sh) means PyUI scaled the config from config.json and can do so again.
-    config.json.locked is what the user locked, and wins over it.
+    config.json.default is what the user saved as default, and wins over it.
     archiveUnpacker.sh, spruceBackup.sh and spruceRestore.sh know these names too.
     """
     ORIGINAL = ".orig"
-    LOCKED = ".locked"
+    DEFAULT = ".default"
 
     def __init__(self, config_path):
         self._config = config_path
         self._original = config_path + self.ORIGINAL
-        self._locked = config_path + self.LOCKED
+        self._default = config_path + self.DEFAULT
 
     def _copy(self, src, dest):
         tmp = dest + ".tmp"
@@ -35,12 +35,12 @@ class ThemeReset:
         except OSError:
             PyUiLogger.get_logger().exception(f"Could not keep the original of {self._config}")
 
-    def lock(self):
-        self._copy(self._config, self._locked)
+    def save_default(self):
+        self._copy(self._config, self._default)
 
     def forget(self):
         """The theme replaced this config, so what was kept of the old one no longer fits it."""
-        for kept in (self._original, self._locked):
+        for kept in (self._original, self._default):
             try:
                 os.remove(kept)
             except FileNotFoundError:
@@ -64,11 +64,11 @@ class ThemeReset:
             ThemeOptions._patch_json_file(self._config, config_keys, applied["colors"])
 
     def reset(self, theme_dir):
-        """Put the locked or original settings back. False when there are none to go back to.
+        """Put the saved default, or else the original, back. False when there are none to go back to.
 
         The caller restarts PyUI afterwards.
         """
-        for kept in (self._locked, self._original):
+        for kept in (self._default, self._original):
             if self._is_config(kept):
                 self._copy(kept, self._config)
                 self._recolor(theme_dir)

@@ -1139,28 +1139,28 @@ class ThemeSettingsTest(SettingsTestCase):
         self.ui.press("down", "right", "b")
         menu.show_theme_options_menu()
 
-    def test_locking_the_settings(self):
+    def test_saving_the_default(self):
         self.start()
         menu = ThemeSettingsMenu()
-        with mock.patch.object(ThemeReset, "lock") as lock:
-            self.use(menu, "Lock Current Settings", RIGHT)
+        with mock.patch.object(ThemeReset, "save_default") as save:
+            self.use(menu, "Save Current as Default", RIGHT)
             self.ui.press("b")
-            self.use(menu, "Lock Current Settings", A)
-            lock.assert_not_called()
+            self.use(menu, "Save Current as Default", A)
+            save.assert_not_called()
             self.ui.press("a")
-            self.use(menu, "Lock Current Settings", A)
-            lock.assert_called_once()
-            self.assertIn("Theme settings locked", self.ui.seen_texts())
-            lock.side_effect = OSError("full")
+            self.use(menu, "Save Current as Default", A)
+            save.assert_called_once()
+            self.assertIn("Saved as default", self.ui.seen_texts())
+            save.side_effect = OSError("full")
             self.ui.press("a")
             with self.assertLogs("pyui-tests", "ERROR"):
-                self.use(menu, "Lock Current Settings", A)
-        self.assertIn("Could not lock the theme settings", self.ui.seen_texts())
+                self.use(menu, "Save Current as Default", A)
+        self.assertIn("Could not save the default settings", self.ui.seen_texts())
 
     def test_resetting_the_settings(self):
         self.start()
         menu = ThemeSettingsMenu()
-        self.assertEqual(self.labels(menu)[-2:], ["Lock Current Settings", "Reset Theme Settings"])
+        self.assertEqual(self.labels(menu)[-2:], ["Save Current as Default", "Reset Theme Settings"])
         with mock.patch.object(ThemeReset, "reset", return_value=False) as reset:
             self.use(menu, "Reset Theme Settings", RIGHT)
             self.ui.press("b")

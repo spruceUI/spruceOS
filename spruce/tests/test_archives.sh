@@ -43,14 +43,14 @@ pack "$SD/Themes/New.7z" mnt/SDCARD/Themes/New/config.json mnt/SDCARD/Themes/New
 unpack
 check "sized images kept with a sized config" "config_640x480.json skin_640x480" "$(ls "$theme" | grep 640 | joined)"
 
-: > "$theme/config.json.orig"; : > "$theme/config_640x480.json.locked"
+: > "$theme/config.json.orig"; : > "$theme/config_640x480.json.default"
 mkdir -p "$SD/Themes/Other"; : > "$SD/Themes/Other/config.json.orig"
 pack "$SD/Themes/New.7z" mnt/SDCARD/Themes/New/skin/b.png
 unpack
-check "settings to reset to kept when the archive has no config" "config.json.orig config_640x480.json.locked" "$(ls "$theme" | grep -e orig -e locked | joined)"
+check "settings to reset to kept when the archive has no config" "config.json.orig config_640x480.json.default" "$(ls "$theme" | grep -e orig -e default | joined)"
 pack "$SD/Themes/New.7z" mnt/SDCARD/Themes/New/config.json
 unpack
-check "gone with the config they belong to" "" "$(ls "$theme" | grep -e orig -e locked)"
+check "gone with the config they belong to" "" "$(ls "$theme" | grep -e orig -e default)"
 check "another theme's settings kept" config.json.orig "$(ls "$SD/Themes/Other" | grep orig)"
 
 # --- archives that must not be unpacked, or can't be

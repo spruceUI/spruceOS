@@ -63,28 +63,28 @@ class ThemeSettingsMenu():
         if(ControllerInput.A == input):
             ScreenSaverSettingsMenu().show_menu()
 
-    def lock_settings(self, input):
+    def save_as_default(self, input):
         if ControllerInput.A != input:
             return
         if not UserPrompt.prompt_yes_no(
-                Language.get("themeSettingsLock", "Lock Current Settings"),
-                [Language.get("themeSettingsLockPrompt", "Lock the current theme settings?"),
-                 Language.get("themeSettingsLockHint", "A reset will go back to them")]):
+                Language.get("themeSettingsSaveDefault", "Save Current as Default"),
+                [Language.get("themeSettingsSaveDefaultPrompt", "Save the current settings as default?"),
+                 Language.get("themeSettingsSaveDefaultHint", "A reset will go back to them")]):
             return
         try:
-            ThemeReset(Theme._loaded_file_path).lock()
+            ThemeReset(Theme._loaded_file_path).save_default()
         except OSError:
-            PyUiLogger.get_logger().exception("Locking the theme settings failed")
-            Display.display_message(Language.get("themeSettingsLockFailed", "Could not lock the theme settings"), 2500)
+            PyUiLogger.get_logger().exception("Saving the default theme settings failed")
+            Display.display_message(Language.get("themeSettingsSaveDefaultFailed", "Could not save the default settings"), 2500)
             return
-        Display.display_message(Language.get("themeSettingsLocked", "Theme settings locked"), 1200)
+        Display.display_message(Language.get("themeSettingsDefaultSaved", "Saved as default"), 1200)
 
     def reset_settings(self, input):
         if ControllerInput.A != input:
             return
         theme_dir = Theme.get_theme_path()
         manifest = ThemeOptions.load_manifest(theme_dir)
-        messages = [Language.get("themeSettingsResetPrompt", "Reset to the locked or default settings?")]
+        messages = [Language.get("themeSettingsResetPrompt", "Reset to the default settings?")]
         if manifest is not None:
             messages.append(Language.get("themeSettingsResetHint", "The variant and colors stay as they are"))
         if not UserPrompt.prompt_yes_no(Language.get("themeSettingsReset", "Reset Theme Settings"), messages):
@@ -254,8 +254,8 @@ class ThemeSettingsMenu():
 
         option_list.append(
             GridOrListEntry(
-                primary_text=Language.get("themeSettingsLock", "Lock Current Settings"),
-                value=self.lock_settings
+                primary_text=Language.get("themeSettingsSaveDefault", "Save Current as Default"),
+                value=self.save_as_default
             )
         )
 

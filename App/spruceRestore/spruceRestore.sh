@@ -106,7 +106,7 @@ restore_theme_configs() {
                 fi
                 cp -f "$f" "$dest_dir"/
             done
-            for f in "$theme_name"/config*.json.locked; do
+            for f in "$theme_name"/config*.json.default; do
                 [ -f "$f" ] && cp -f "$f" "$dest_dir"/
             done
             log_message "Restored configs for theme $base_theme"

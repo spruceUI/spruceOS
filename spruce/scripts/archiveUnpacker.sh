@@ -181,7 +181,7 @@ EOF
             done
 
             # What PyUI's theme reset goes back to belongs to the config just overwritten.
-            for kept in "$theme_path"/config*.json.orig "$theme_path"/config*.json.locked; do
+            for kept in "$theme_path"/config*.json.orig "$theme_path"/config*.json.default; do
                 [ -f "$kept" ] || continue
                 name=$(basename "${kept%.*}")
                 if printf '%s\n' "$shipped_list" | grep -qxF -e "config.json" -e "$name"; then

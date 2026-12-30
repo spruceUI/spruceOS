@@ -47,15 +47,15 @@ backup_theme_configs() {
         log_message "Backed up $(basename "$config") for $theme_name"
     done
 
-    # Locked theme settings; a lock that is gone must not come back from an older backup.
-    rm -f "$backup_root"/*/config*.json.locked
-    for locked in /mnt/SDCARD/Themes/*/config*.json.locked; do
-        [ -f "$locked" ] || continue
-        theme_name="$(basename "$(dirname "$locked")")"
+    # Theme settings saved as default; ones that are gone must not come back from an older backup.
+    rm -f "$backup_root"/*/config*.json.default
+    for saved in /mnt/SDCARD/Themes/*/config*.json.default; do
+        [ -f "$saved" ] || continue
+        theme_name="$(basename "$(dirname "$saved")")"
 
         mkdir -p "$backup_root/$theme_name"
-        cp -f "$locked" "$backup_root/$theme_name/"
-        log_message "Backed up $(basename "$locked") for $theme_name"
+        cp -f "$saved" "$backup_root/$theme_name/"
+        log_message "Backed up $(basename "$saved") for $theme_name"
     done
 
     for selected in /mnt/SDCARD/Themes/*/options/selected.json; do

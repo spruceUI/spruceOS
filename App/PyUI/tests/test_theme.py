@@ -585,17 +585,17 @@ class ThemeResetTest(ThemeTestCase):
             self.assertEqual((self.theme / "config.json").read_bytes(), shipped)
             self.load()
 
-    def test_back_to_the_locked_settings(self):
+    def test_back_to_the_saved_default(self):
         self.change(11)
-        self.kept().lock()
+        self.kept().save_default()
         self.change(12)
         self.assertTrue(self.kept().reset(str(self.theme)))
         self.assertEqual(self.config()["FontSize"], 11)
         self.assertEqual(self.config("config.json.orig")["FontSize"], 10)
 
-    def test_a_damaged_lock_falls_back_to_the_original(self):
+    def test_a_damaged_default_falls_back_to_the_original(self):
         self.change(11)
-        (self.theme / "config.json.locked").write_text("{")
+        (self.theme / "config.json.default").write_text("{")
         self.assertTrue(self.kept().reset(str(self.theme)))
         self.assertEqual(self.config()["FontSize"], 10)
 
@@ -630,7 +630,7 @@ class ThemeResetTest(ThemeTestCase):
         TestSupport.write_json(self.theme / "options" / "variants" / "b" / "config.json", {"FontSize": 20, "color": "#111111"})
         manifest = ThemeOptions.load_manifest(str(self.theme))
         self.change(11)
-        self.kept().lock()
+        self.kept().save_default()
         # Colors chosen later are kept by a reset
         ThemeOptions.write_selected(str(self.theme), manifest, {"variant": "a", "colors": {"text": "#222222"}})
         ThemeOptions.apply(str(self.theme))
