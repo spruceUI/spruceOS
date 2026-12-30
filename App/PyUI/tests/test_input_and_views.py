@@ -234,7 +234,8 @@ class ButtonRemapperTest(unittest.TestCase):
 
     def setUp(self):
         path = TestSupport.write_json(TestSupport.temp_dir(self) / "device.json", {})
-        self.config = DeviceUserConfig(str(path))
+        self.path = str(path)
+        self.config = DeviceUserConfig(self.path)
         self.remapper = ButtonRemapper(self.config)
 
     def assert_required_reachable(self):
@@ -259,6 +260,33 @@ class ButtonRemapperTest(unittest.TestCase):
             self.remapper.update_mapping(physical, wanted)
             self.assertEqual(self.remapper.get_mappping(physical), wanted)
             self.assert_required_reachable()
+
+    def test_layouts_replace_the_whole_mapping_and_are_saved(self):
+        swapped = {self.A: self.B, self.B: self.A, self.X: self.Y, self.Y: self.X}
+        self.assertEqual(self.remapper.get_layout(), "Nintendo")
+        self.remapper.update_mapping(ControllerInput.L1, ControllerInput.R1)
+        for layout, mapping in (("Xbox", swapped), ("Nintendo", {})):
+            self.remapper.set_layout(layout)
+            self.assertEqual(self.remapper.get_layout_options(), ["Nintendo", "Xbox"])
+            reloaded = ButtonRemapper(DeviceUserConfig(self.path))
+            self.assertEqual((reloaded.get_layout(), reloaded.button_mapping), (layout, mapping))
+
+    def test_any_other_mapping_is_the_custom_layout(self):
+        self.remapper.set_layout("Xbox")
+        self.remapper.update_mapping(self.X, self.X)
+        mapping = dict(self.remapper.button_mapping)
+        self.assertEqual(self.remapper.get_layout(), "Custom")
+        self.assertEqual(self.remapper.get_layout_options(), ["Nintendo", "Xbox", "Custom"])
+        self.remapper.set_layout("Custom")
+        self.assertEqual(self.config.get_button_mapping(), mapping)
+
+    def test_remapping_a_button_leaves_the_layouts_alone(self):
+        for layout in ("Nintendo", "Xbox"):
+            self.remapper.set_layout(layout)
+            self.remapper.update_mapping(ControllerInput.L1, ControllerInput.R1)
+            self.assertEqual(self.remapper.get_layout(), "Custom")
+            self.remapper.set_layout(layout)
+            self.assertEqual(self.remapper.get_layout(), layout)
 
 
 class ViewTestCase(unittest.TestCase):

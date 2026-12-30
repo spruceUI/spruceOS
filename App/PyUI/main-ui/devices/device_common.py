@@ -1291,6 +1291,9 @@ class DeviceCommon(AbstractDevice):
             return menu_options["Emulator"].get("selected")
         return None
     
+    def get_button_remapper(self):
+        return self.button_remapper
+
     def check_for_button_remap(self, input):
         return self.button_remapper.get_mappping(input)
 

@@ -272,6 +272,10 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
+    def get_button_remapper(self):
+        pass
+
+    @abstractmethod
     def get_extra_settings_options(self):
         pass
 
