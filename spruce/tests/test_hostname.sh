@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-script_dir="$(CDPATH="" cd -- "$(dirname "$0")/.." && pwd)"
+script_dir="$(CDPATH="" cd -- "$(dirname "$0")/../scripts/network" && pwd)"
 test_dir="$(mktemp -d /tmp/spruce-hostname.XXXXXX)"
 trap 'find "$test_dir" -type f -exec rm -f -- {} +; find "$test_dir" -depth -type d -exec rmdir -- {} +' EXIT
 
@@ -183,7 +183,8 @@ fb_extra="-s /etc/init.d/udhcpc.script "
 fb_checks
 
 # trimui_a133p: extract its hook, point the log at the temp dir, run the sh -c wrapper with a stub
-# udhcpc on PATH and a setsid stub that runs its arguments.
+# udhcpc and a setsid stub that runs its arguments. By full path: some busybox builds run their own
+# applet before looking in PATH.
 mkdir "$test_dir/bin"
 cat > "$test_dir/bin/udhcpc" <<STUB
 #!/bin/sh
@@ -194,10 +195,11 @@ STUB
 printf '#!/bin/sh\nexec "$@"\n' > "$test_dir/bin/setsid"
 chmod +x "$test_dir/bin/udhcpc" "$test_dir/bin/setsid"
 sed -n '/^device_start_dhcp_client() {/,/^}/p' "$script_dir/../platform/tina-stock/trimui_a133p.sh" |
-    sed "s#/tmp/spruce-dhcp.log#$test_dir/dhcp.log#g" > "$test_dir/a133_hook.sh"
+    sed -e "s#/tmp/spruce-dhcp.log#$test_dir/dhcp.log#g" -e "s#setsid #$test_dir/bin/setsid #" \
+        -e "s#udhcpc \([-\"]\)#$test_dir/bin/udhcpc \1#" > "$test_dir/a133_hook.sh"
 a133_run() {
     : > "$test_dir/calls"; : > "$test_dir/dhcp.log"
-    env -i PATH="$test_dir/bin:$PATH" "$@" sh -c "
+    env -i PATH="$PATH" "$@" sh -c "
         pgrep() { return 1; }
         . '$test_dir/a133_hook.sh'
         device_start_dhcp_client
