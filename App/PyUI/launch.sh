@@ -13,6 +13,13 @@ if device_pyui_file_events; then export FILE_WATCH_EVENT_TYPE=INOTIFY; else expo
 PYUI_STARTUP_FILES="$(pyui_startup_files_path)"
 export PYUI_STARTUP_FILES
 
+# PyUI asks get-audio-option.sh this before its first frame. Leave the answer where that script
+# looks, or it would load the helpers this shell already has.
+if [ ! -f /tmp/pyui_audio_option_defer-startup ]; then
+    device_defer_startup_audio
+    echo $? > /tmp/pyui_audio_option_defer-startup
+fi
+
 runifnecessary() {
     a=$(pgrep "$1")
     if [ "$a" = "" ] ; then

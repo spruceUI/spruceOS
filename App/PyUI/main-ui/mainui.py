@@ -227,7 +227,7 @@ def check_for_startup_init_only(args):
         sys.exit(0)
 
 def main():
-    Prestart().wait()
+    Prestart().wait(meanwhile=lambda: DeviceFactory().import_early(sys.argv))
     args = parse_arguments()
     # Keep startup quiet until the saved logging preference has been loaded.
     PyUiLogger.init(args.logDir, "PyUI", level=logging.WARNING)

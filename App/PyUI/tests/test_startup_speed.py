@@ -12,6 +12,7 @@ TestSupport.use_pyui_config(unittest.TestCase())
 
 from menus.app.apps_list_manager import AppEntry
 from menus.games.utils.roms_list_manager import RomsListEntry
+from devices.device_factory import DeviceFactory
 from utils.prestart import Prestart
 from utils.startup_files import StartupFiles
 
@@ -59,7 +60,9 @@ class PrestartTest(unittest.TestCase):
 
     def test_a_normal_launch_does_not_wait(self):
         os.environ.pop(Prestart.ENV_VAR, None)
-        Prestart(pipe_fd=-1).wait()
+        meanwhile = mock.Mock()
+        Prestart(pipe_fd=-1).wait(meanwhile)
+        meanwhile.assert_not_called()
 
     def test_goes_on_with_the_launchers_environment(self):
         os.environ.update({Prestart.ENV_VAR: str(self.env_path), "EARLY_ONLY": "1", "BOTH": "early"})
@@ -68,10 +71,27 @@ class PrestartTest(unittest.TestCase):
             self.env_path.write_bytes(b"BOTH=a=b c\0NEW=1\0EMPTY=\0" + Prestart.ENV_VAR.encode() + b"=x\0")
 
         with mock.patch("utils.prestart.time.sleep", side_effect=launcher_writes) as sleep:
-            Prestart(self.pipe).wait()
+            Prestart(self.pipe).wait(lambda: self.assertFalse(self.env_path.exists()))
         sleep.assert_called_once()
         self.assertEqual(dict(os.environ), {"BOTH": "a=b c", "NEW": "1", "EMPTY": ""})
         self.assertEqual(self.launcher.readline(), b"started\n")
+
+
+class EarlyImportTest(unittest.TestCase):
+    def test_the_module_of_the_device_it_is_started_for(self):
+        with mock.patch("devices.device_factory.importlib.import_module") as load:
+            DeviceFactory().import_early(["mainui.py", "-device", "TRIMUI_BRICK", "-logDir", "/logs"])
+        load.assert_called_once_with("devices.trimui.trim_ui_brick")
+
+    def test_nothing_for_another_device_or_none(self):
+        with mock.patch("devices.device_factory.importlib.import_module") as load:
+            for argv in (["mainui.py"], ["mainui.py", "-device"], ["mainui.py", "-device", "MIYOO_A30"], ["mainui.py", "-logDir", "TRIMUI_BRICK"]):
+                DeviceFactory().import_early(argv)
+        load.assert_not_called()
+
+    def test_the_modules_exist(self):
+        for module in DeviceFactory.EARLY_MODULES.values():
+            self.assertTrue((TestSupport.MAIN_UI / (module.replace(".", "/") + ".py")).is_file(), module)
 
 
 class StartupFilesTest(unittest.TestCase):
