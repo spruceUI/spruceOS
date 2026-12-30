@@ -27,6 +27,8 @@ new_card() {
     cp -r "$REPO/spruce/scripts" "$SD/spruce/"
     # shellcheck disable=SC2046 # no spaces in these names
     move_paths $(find "$SCRIPTS" -type f \( -name '*.sh' -o -name '*.cfg' \))
+    # As on the card, whose FAT has no modes. In a checkout most scripts aren't executable.
+    chmod -R +x "$SCRIPTS"
     # Take out what needs a device: waits, disk flushes and PyUI
     cat >> "$SCRIPTS/helperFunctions.sh" <<EOF
 SYSTEM_JSON="$T/system.json"
@@ -53,18 +55,37 @@ load_functions() {
     for _t_name in "$@"; do command -v "$_t_name" >/dev/null || check "$_t_name" "in $_t_file" "not found"; done
 }
 
+# run COMMAND...: keeps its output, for the next check that fails to show. Use it instead of >/dev/null.
+run() {
+    echo "$*" > "$T/last_command"
+    "$@" > "$T/last_output" 2>&1
+    set -- "$?"
+    echo "$1" > "$T/last_status"
+    return "$1"
+}
+
 # check LABEL EXPECTED ACTUAL
 check() {
     [ "$2" = "$3" ] && return 0
-    printf "FAIL: %s: expected '%s', got '%s'\n" "$1" "$2" "$3"
+    printf "FAIL: %s\n  expected: '%s'\n  got:      '%s'\n" "$1" "$2" "$3"
     _t_failures=$((_t_failures + 1))
+    # Once for each command: the checks after it often fail for the same reason
+    [ -f "$T/last_output" ] || return 0
+    echo "  last command: $(sed "s#$T/##g" "$T/last_command") (exit status $(cat "$T/last_status"))"
+    if [ -s "$T/last_output" ]; then
+        echo "  its output, up to 40 lines:"
+        tail -n 40 "$T/last_output" | sed -e "s#$T/##g" -e 's/^/    | /'
+    else
+        echo "  it printed nothing"
+    fi
+    rm -f "$T/last_output"
 }
 
 # check_status LABEL EXPECTED_STATUS COMMAND...
 check_status() {
     _t_label="$1"; _t_want="$2"; shift 2
-    "$@" >/dev/null 2>&1
-    check "$_t_label (status)" "$_t_want" "$?"
+    run "$@"
+    check "$_t_label" "exit status $_t_want" "exit status $?"
 }
 
 # The lines of stdin on one line, for comparing lists

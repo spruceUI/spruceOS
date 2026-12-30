@@ -35,7 +35,7 @@ for cfg in "$SCRIPTS"/platform/*/*.cfg; do
     [ -n "$names" ] || check "$platform: device_names" "a name" ""
 
     : > "$T/device"
-    MINI_MODEL=MIYOO_MINI_FLIP sh "$SD/App/PyUI/launch.sh" >/dev/null 2>&1
+    run env MINI_MODEL=MIYOO_MINI_FLIP sh "$SD/App/PyUI/launch.sh"
     device="$(cat "$T/device")"
     case " $names ENV_VAR " in
         *" ${device:-none} "*) ;;

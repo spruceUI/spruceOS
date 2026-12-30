@@ -20,7 +20,7 @@ pack() {
 }
 # damage ARCHIVE: its list still reads, its contents don't
 damage() { printf 'XXXX' | dd of="$1" bs=1 seek=36 conv=notrunc 2>/dev/null; }
-unpack() { sh "$SCRIPTS/archiveUnpacker.sh" "$@" >/dev/null 2>&1; }
+unpack() { run sh "$SCRIPTS/archiveUnpacker.sh" "$@"; }
 state() { sed -n "s/^$1=//p" "$SD/Saves/spruce/unpacker_state"; }
 
 check_status "nothing to unpack" 0 unpack
@@ -77,10 +77,10 @@ scummvm="$SD/Emu/SCUMMVM" arcade="$SD/Emu/ARCADE" portmaster="$SD/App/PortMaster
 version="$SD/Persistent/portmaster/PortMaster/version"
 mkdir -p "$scummvm" "$arcade" "$SD/App/PortMaster" "$SD/Roms/PICO8" "$SD/App/PyUI/main-ui"
 echo 4.7.1 > "$SD/spruce/spruce"
-# first_boot PLATFORM FAMILY
+# first_boot PLATFORM FAMILY: ends with 2 when a theme failed to unpack
 first_boot() {
     set_platform "$1" "$2"
-    sh "$SCRIPTS/firstboot.sh" >/dev/null 2>&1
+    run sh "$SCRIPTS/firstboot.sh"
 }
 pack_portmaster() {
     _src="$(mktemp -d)"

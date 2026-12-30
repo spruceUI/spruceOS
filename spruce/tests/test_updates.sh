@@ -36,7 +36,7 @@ channel() { set_config_value '.menuOptions."Network Settings".releaseChannel.sel
 # the update app's label after a check
 offered() {
     : > "$T/curl_calls"
-    check_for_update >/dev/null 2>&1
+    run check_for_update
     jq -r .label "$config"
 }
 yes="Update Available" no="Check for Updates"

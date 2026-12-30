@@ -190,7 +190,7 @@ for v in 4.2.0 4.3.0 4.4.0; do echo "echo $v >> '$T/ran'" > "$upgrades/$v.sh"; d
 upgrade() {
     : > "$T/ran"
     if [ -n "$1" ]; then echo "spruce_version=$1" > "$stamp"; else rm -f "$stamp"; fi
-    ( run_upgrade_scripts ) >/dev/null 2>&1
+    ( run run_upgrade_scripts )
     upgrade_status=$?
     ran="$(joined < "$T/ran")"
 }

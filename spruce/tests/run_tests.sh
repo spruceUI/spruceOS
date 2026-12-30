@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs every shell test here, all at once, and prints the output of the ones that fail.
+# Runs every shell test here, all at once, and prints the output of the ones that fail, last.
 # Needs jq and 7zr, and shellcheck for test_shell_syntax.
 # Not part of a release: the release workflows leave spruce/tests out.
 # Usage: sh spruce/tests/run_tests.sh [SHELL]    e.g. "busybox sh" or dash; default sh
@@ -19,7 +19,7 @@ for test in "$tests"/test_*.sh; do
 done
 wait
 
-failed=0
+failed=
 count=0
 for file in "$out"/*.log; do
     count=$((count + 1))
@@ -28,10 +28,17 @@ for file in "$out"/*.log; do
         echo "ok    $name"
         grep '^SKIPPED' "$file" | sed 's/^/      /'
     else
-        echo "FAIL  $name"
-        sed 's/^/      /' "$file"
-        failed=$((failed + 1))
+        failed="$failed $name"
     fi
 done
-echo "$((count - failed)) of $count test files passed ($shell)"
-[ "$failed" -eq 0 ]
+for name in $failed; do
+    echo
+    echo "FAIL  $name"
+    sed 's/^/      /' "$out/$name.log"
+    grep -q '^FAIL' "$out/$name.log" || echo "      it stopped with exit status $(cat "$out/$name.status") before a check failed"
+done
+[ -z "$failed" ] || echo
+# shellcheck disable=SC2086 # a list of names
+set -- $failed
+echo "$((count - $#)) of $count test files passed ($shell)${failed:+. Failed:$failed}"
+[ "$#" -eq 0 ]
