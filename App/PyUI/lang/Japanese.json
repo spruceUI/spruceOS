@@ -72,6 +72,7 @@
     "additionalSettings": "追加設定",
     "Status": "ステータス",
     "calibrateAnalogSticks": "アナログスティック校正",
+    "buttonLayout": "Button Layout",
     "remapButtons": "ボタン再割当",
     "Brightness": "明るさ",
     "Contrast": "コントラスト",

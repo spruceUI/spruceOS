@@ -72,6 +72,7 @@
     "additionalSettings": "추가 설정",
     "Status": "상태",
     "calibrateAnalogSticks": "아날로그 스틱 보정",
+    "buttonLayout": "Button Layout",
     "remapButtons": "버튼 재설정",
     "Brightness": "밝기",
     "Contrast": "대비",

@@ -72,6 +72,7 @@
     "additionalSettings": "Lisäasetukset",
     "Status": "Tila",
     "calibrateAnalogSticks": "Kalibroi analogisauvat",
+    "buttonLayout": "Button Layout",
     "remapButtons": "Määritä painikkeet uudelleen",
     "Brightness": "Kirkkaus",
     "Contrast": "Kontrasti",

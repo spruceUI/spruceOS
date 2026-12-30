@@ -72,6 +72,7 @@
     "additionalSettings": "其他设置",
     "Status": "状态",
     "calibrateAnalogSticks": "校准模拟摇杆",
+    "buttonLayout": "Button Layout",
     "remapButtons": "重新映射按钮",
     "Brightness": "亮度",
     "Contrast": "对比度",
