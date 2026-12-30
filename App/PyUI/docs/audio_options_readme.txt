@@ -45,13 +45,16 @@ get-audio-option.sh maps each option to a function in spruce's device scripts:
 
 spruce/scripts/platform/device.sh defines both as off (return 1). A device
 turns one on by defining the function in its own platform file to return 0.
-Today the H700 Anbernics (h700/AnbernicXXCommon.sh) defer startup audio, and
+Today the H700 Anbernics (h700/AnbernicXXCommon.sh) and the A133P boards
+(platform/a133p.sh) defer startup audio, and
 the TrimUI Smart Pro S (tina-stock/SmartProS.sh) releases idle audio.
 
 An answer cannot change within a boot, so the script keeps each one in
 /tmp/pyui_audio_option_<option>, which clears at boot. Later PyUI starts read
 the answer from there without loading helperFunctions.sh. After changing a
 device file, reboot or delete that file to get a new answer.
+launch.sh, which has the helpers loaded, writes the defer-startup answer there
+itself, so PyUI does not wait for them again before its first frame.
 An unknown option prints a usage line on stderr and exits 2. A missing
 helperFunctions.sh exits 1, so the option stays off.
 

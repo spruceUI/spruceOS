@@ -12,13 +12,14 @@ class Prestart:
     def __init__(self, pipe_fd=8):
         self.pipe_fd = pipe_fd  # the launcher reads this pipe: "started", then its end when PyUI exits
 
-    def wait(self):
-        """Returns at once on a normal launch."""
+    def wait(self, meanwhile):
+        """Returns at once on a normal launch; else calls meanwhile, then waits."""
         env_path = os.environ.get(self.ENV_VAR)
         if not env_path:
             return
         # Children must not keep the pipe open: the launcher would wait for them too.
         os.set_inheritable(self.pipe_fd, False)
+        meanwhile()
         while not os.path.exists(env_path):
             time.sleep(self.POLL_S)
         with open(env_path, "rb") as f:

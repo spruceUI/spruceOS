@@ -30,9 +30,17 @@ export SSL_CERT_FILE=/mnt/SDCARD/spruce/etc/ca-certificates.crt
 # Detect device and export to any script sourcing helperFunctions #
 ###################################################################
 
+# The first script of a boot saves what it detected for the rest: "PLATFORM PLATFORM_FAMILY BASEOS_TARGET".
+# In /tmp, not on the card, which can move to another device.
+PLATFORM_CACHE="/tmp/spruce_platform"
+platform_to_cache=
+
+if { read -r PLATFORM PLATFORM_FAMILY BASEOS_TARGET < "$PLATFORM_CACHE"; } 2>/dev/null && [ -n "$PLATFORM_FAMILY" ]; then
+    export PLATFORM
+    [ "$PLATFORM_FAMILY" != "h700" ] || export SPRUCE_BASEOS=1
 # The oakMOSS boards (MagicX, Powkiddy V90S/V20, TrimUI Brick) are decided by their /usr/magicx marker, not by
 # cpuinfo: the A133P shares the H700's Cortex-A53 part id (0xd03) and fell into its arm.
-if [ -e /usr/magicx ]; then
+elif platform_to_cache=1; [ -e /usr/magicx ]; then
     # /usr/magicx/device names the model. Fall back to Z28 if missing.
     case "$(tr -d '\r\n' < /usr/magicx/device 2>/dev/null)" in
         zero40) export PLATFORM="Zero40" ;;
@@ -106,10 +114,19 @@ else
             esac
             ;;
         *SStar*) export PLATFORM="MiyooMini";   PLATFORM_FAMILY="miyoomini" ;;    # SSD202D: Mini, Mini V4, Mini Plus, Mini Flip
-        *) export PLATFORM="MiyooMini";         PLATFORM_FAMILY="miyoomini" ;;
+        *) export PLATFORM="MiyooMini";         PLATFORM_FAMILY="miyoomini"
+           platform_to_cache= ;;                                                # a guess
     esac
 fi
 export PLATFORM_FAMILY
+
+# An RGB20SX looks like an RGB30 until its WiFi chip is up, so that answer is not final.
+[ "$PLATFORM" != "RGB30" ] || platform_to_cache=
+if [ -n "$platform_to_cache" ] && [ -n "$PLATFORM" ]; then
+    # Renamed into place: other scripts may be reading it
+    { echo "$PLATFORM $PLATFORM_FAMILY ${BASEOS_TARGET:-}" > "$PLATFORM_CACHE.$$" &&
+        mv -f "$PLATFORM_CACHE.$$" "$PLATFORM_CACHE"; } 2>/dev/null || true
+fi
 
 platform_config="/mnt/SDCARD/spruce/scripts/platform/${PLATFORM_FAMILY}/${PLATFORM}.cfg"
 if [ -z "$PLATFORM_FAMILY" ] || [ ! -f "$platform_config" ]; then

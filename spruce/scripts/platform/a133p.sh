@@ -149,6 +149,11 @@ take_screenshot() {
 }
 
 
+# PyUI draws its first menu while the audio worker opens the mixer.
+device_defer_startup_audio() {
+    return 0
+}
+
 # The vendor daemons, on the bases that have any.
 start_stock_services_a133p() {
     :

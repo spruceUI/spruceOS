@@ -1,10 +1,25 @@
 """Create PyUI devices without importing the launcher or its menus."""
 
+import importlib
+
 from devices.device import Device
 from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MiyooMiniModels
 
 
 class DeviceFactory:
+    # The modules of the devices whose launcher starts PyUI early (docs/prestart_readme.txt)
+    EARLY_MODULES = {
+        "TRIMUI_BRICK": "devices.trimui.trim_ui_brick",
+        "TRIMUI_BRICK_PRO": "devices.trimui.trim_ui_brick_pro",
+        "TRIMUI_SMART_PRO": "devices.trimui.trim_ui_smart_pro",
+    }
+
+    def import_early(self, argv):
+        """Loads the module of the device that argv names, while PyUI waits to be launched."""
+        for option, device in zip(argv, argv[1:]):
+            if option == "-device" and device in self.EARLY_MODULES:
+                importlib.import_module(self.EARLY_MODULES[device])
+
     def initialize_device(self, device, main_ui_mode):
         if "MIYOO_FLIP" == device or "SPRUCE_MIYOO_FLIP" == device:
             from devices.miyoo.flip.miyoo_flip import MiyooFlip
