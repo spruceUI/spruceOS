@@ -84,6 +84,7 @@
     "displaySettings": "o ante e kule lipu",
     "displayProfile": "nasin",
     "displayProfileMainMenu": "nasin lipu",
+    "blueLightFilter": "weka pi suno laso",
     "timeSettings": "o ante e tenpo",
     "gameSystemSelectSettings": "o ante e nasin pali pi lipu pi kule musi",
     "gameSelectSettings": "o ante e nasin pali pi lipu musi",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "lon tenpo pona la o kepeken nasin pi tenpo pimeja, o kama sin tawa nasin pi tenpo suno",
         "When to switch to Night and back to Day": "tenpo seme la nasin li ante",
         "Switches to the Night profile": "o kepeken nasin pi tenpo pimeja",
-        "Switches back to the Day profile": "o kama sin tawa nasin pi tenpo suno"
+        "Switches back to the Day or Warm profile, whichever was last in use": "o kama sin tawa nasin pi tenpo suno anu nasin seli"
     },
     "gameSystems": {
         "MEDIA": "sitelen en kalama"

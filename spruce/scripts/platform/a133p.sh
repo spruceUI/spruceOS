@@ -268,6 +268,8 @@ apply_display_brightness() {
     echo $(($1 * 5)) > /sys/devices/virtual/disp/disp/attr/enhance_bright
 }
 
+# Hue here is the panel's colour temperature: PyUI then offers the Warm display profile.
+export HUE_IS_COLOR_TEMPERATURE="true"
 apply_display_hue() {
     echo $(($1 * 5 - 50)) > /sys/devices/virtual/disp/disp/attr/color_temperature
 }

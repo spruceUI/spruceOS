@@ -84,6 +84,7 @@
     "displaySettings": "Skærmindstillinger",
     "displayProfile": "Profil",
     "displayProfileMainMenu": "Skærmprofil",
+    "blueLightFilter": "Blåt lys-filter",
     "timeSettings": "Dato/tid",
     "gameSystemSelectSettings": "Indstillinger for systemvalg",
     "gameSelectSettings": "Indstillinger for spilliste",
@@ -886,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Skifter til profilen Nat og tilbage til Dag på faste tidspunkter",
         "When to switch to Night and back to Day": "Hvornår der skiftes til Nat og tilbage til Dag",
         "Switches to the Night profile": "Skifter til profilen Nat",
-        "Switches back to the Day profile": "Skifter tilbage til profilen Dag"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Skifter tilbage til profilen Dag eller Varm, den der sidst var i brug"
     },
     "gameSystems": {
         "MEDIA": "Medier"

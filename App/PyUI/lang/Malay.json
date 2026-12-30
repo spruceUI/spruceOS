@@ -84,6 +84,7 @@
     "displaySettings": "Tetapan paparan",
     "displayProfile": "Profil",
     "displayProfileMainMenu": "Profil paparan",
+    "blueLightFilter": "Penapis Cahaya Biru",
     "timeSettings": "Tarikh/masa",
     "gameSystemSelectSettings": "Tetapan pilihan sistem",
     "gameSelectSettings": "Tetapan senarai permainan",
@@ -886,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Bertukar ke profil Malam dan kembali ke Siang pada masa yang ditetapkan",
         "When to switch to Night and back to Day": "Bila hendak bertukar ke Malam dan kembali ke Siang",
         "Switches to the Night profile": "Bertukar ke profil Malam",
-        "Switches back to the Day profile": "Kembali ke profil Siang"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Kembali ke profil Siang atau Hangat, yang terakhir digunakan"
     },
     "gameSystems": {
         "MEDIA": "Media"

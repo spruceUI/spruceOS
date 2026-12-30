@@ -84,6 +84,7 @@
     "displaySettings": "顯示設定",
     "displayProfile": "設定檔",
     "displayProfileMainMenu": "顯示設定檔",
+    "blueLightFilter": "藍光過濾",
     "timeSettings": "時間設定",
     "gameSystemSelectSettings": "遊戲系統選擇設定",
     "gameSelectSettings": "遊戲選擇設定",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "在設定的時間切換到夜間設定檔，再切換回白天設定檔",
         "When to switch to Night and back to Day": "何時切換到夜間以及切換回白天",
         "Switches to the Night profile": "切換到夜間設定檔",
-        "Switches back to the Day profile": "切換回白天設定檔"
+        "Switches back to the Day or Warm profile, whichever was last in use": "切換回上次使用的白天或暖色設定檔"
     },
     "gameSystems": {
         "MEDIA": "媒體"

@@ -84,6 +84,7 @@
     "displaySettings": "Налаштування дисплея",
     "displayProfile": "Профіль",
     "displayProfileMainMenu": "Профіль дисплея",
+    "blueLightFilter": "Фільтр синього світла",
     "timeSettings": "Налаштування часу",
     "gameSystemSelectSettings": "Налаштування вибору системи",
     "gameSelectSettings": "Налаштування вибору гри",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "Перемикає на профіль «Ніч» і назад на «День» у заданий час",
         "When to switch to Night and back to Day": "Коли перемикатися на «Ніч» і назад на «День»",
         "Switches to the Night profile": "Перемикає на профіль «Ніч»",
-        "Switches back to the Day profile": "Повертає профіль «День»"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Повертає профіль «День» або «Теплий», який використовувався останнім"
     },
     "gameSystems": {
         "MEDIA": "Медіа"

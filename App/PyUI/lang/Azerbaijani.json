@@ -648,7 +648,7 @@
         "Switch to the Night profile and back to Day at set times": "Təyin olunmuş saatlarda Gecə profilinə və geri Gündüzə keçir",
         "When to switch to Night and back to Day": "Gecəyə və geri Gündüzə nə vaxt keçilsin",
         "Switches to the Night profile": "Gecə profilinə keçir",
-        "Switches back to the Day profile": "Gündüz profilinə qayıdır"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Son istifadə olunan Gündüz və ya İsti profilinə qayıdır"
     },
     "gameSystems": {
         "MEDIA": "Media"
@@ -1181,6 +1181,7 @@
     "displaySettings": "Ekran parametrləri",
     "displayProfile": "Profil",
     "displayProfileMainMenu": "Ekran profili",
+    "blueLightFilter": "Mavi işıq filtri",
     "timeSettings": "Vaxt parametrləri",
     "gameSystemSelectSettings": "Oyun sistemi seçim parametrləri",
     "gameSelectSettings": "Oyun seçim parametrləri",

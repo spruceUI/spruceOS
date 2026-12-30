@@ -84,6 +84,7 @@
     "displaySettings": "Skärminställningar",
     "displayProfile": "Profil",
     "displayProfileMainMenu": "Skärmprofil",
+    "blueLightFilter": "Blåljusfilter",
     "timeSettings": "Datum/tid",
     "gameSystemSelectSettings": "Inställningar systemval",
     "gameSelectSettings": "Inställningar spellista",
@@ -886,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Byter till profilen Natt och tillbaka till Dag på bestämda tider",
         "When to switch to Night and back to Day": "När byte sker till Natt och tillbaka till Dag",
         "Switches to the Night profile": "Byter till profilen Natt",
-        "Switches back to the Day profile": "Byter tillbaka till profilen Dag"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Byter tillbaka till profilen Dag eller Varm, den som senast användes"
     },
     "gameSystems": {
         "MEDIA": "Media"

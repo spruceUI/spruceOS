@@ -575,6 +575,8 @@ if [ "$DARKMOSS_PANEL_CALIBRATION" = "1" ]; then
 
     # Use gammastep for hue adjustment
     # TODO: Unsure if gammastep needs to be checked here
+    # Hue here is the panel's colour temperature: PyUI then offers the Warm display profile.
+    export HUE_IS_COLOR_TEMPERATURE="true"
     apply_display_hue() {
         command -v gammastep >/dev/null 2>&1 || return 1
         if [ "$1" -eq 10 ]; then

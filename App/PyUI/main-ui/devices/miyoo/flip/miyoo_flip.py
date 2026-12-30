@@ -1,4 +1,5 @@
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import threading
@@ -205,6 +206,25 @@ class MiyooFlip(MiyooDevice):
     def _set_hue_to_config(self):
         ProcessRunner.run(["modetest", "-M", "rockchip", "-a", "-w", 
                                      "179:hue:"+str(self.system_config.hue * 5)])
+
+    # The panel's connector has no colour gains: the CFW's RGB_CMD sets them, as on EnvVarDevice.
+    def _set_disp_rgb_to_config(self):
+        try:
+            result = ProcessRunner.run([*shlex.split(os.environ["RGB_CMD"]), str(self.get_disp_red()),
+                                        str(self.get_disp_green()), str(self.get_disp_blue())], timeout=10)
+            if result.returncode != 0:
+                PyUiLogger.get_logger().warning(f"RGB_CMD failed: {result.stderr}")
+        except (KeyError, OSError, subprocess.SubprocessError) as e:
+            PyUiLogger.get_logger().warning(f"RGB_CMD failed: {e!r}")
+
+    def _set_disp_red_to_config(self):
+        self._set_disp_rgb_to_config()
+
+    def _set_disp_green_to_config(self):
+        self._set_disp_rgb_to_config()
+
+    def _set_disp_blue_to_config(self):
+        self._set_disp_rgb_to_config()
         
             
     def take_snapshot(self, path):
@@ -264,6 +284,9 @@ class MiyooFlip(MiyooDevice):
 
     def supports_hue_calibration(self):
         return True
+
+    def supports_rgb_calibration(self):
+        return bool(os.environ.get("RGB_CMD"))
 
     def get_image_utils(self):
         return FfmpegImageUtils()

@@ -84,6 +84,7 @@
     "displaySettings": "การตั้งค่าหน้าจอ",
     "displayProfile": "โปรไฟล์",
     "displayProfileMainMenu": "โปรไฟล์หน้าจอ",
+    "blueLightFilter": "ตัวกรองแสงสีฟ้า",
     "timeSettings": "การตั้งค่าเวลา",
     "gameSystemSelectSettings": "การตั้งค่าการเลือกระบบเกม",
     "gameSelectSettings": "การตั้งค่าการเลือกเกม",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "สลับเป็นโปรไฟล์กลางคืนและกลับเป็นกลางวันตามเวลาที่ตั้งไว้",
         "When to switch to Night and back to Day": "เวลาที่จะสลับเป็นกลางคืนและกลับเป็นกลางวัน",
         "Switches to the Night profile": "สลับเป็นโปรไฟล์กลางคืน",
-        "Switches back to the Day profile": "กลับเป็นโปรไฟล์กลางวัน"
+        "Switches back to the Day or Warm profile, whichever was last in use": "กลับเป็นโปรไฟล์กลางวันหรือโทนอุ่นที่ใช้ล่าสุด"
     },
     "gameSystems": {
         "MEDIA": "สื่อ"

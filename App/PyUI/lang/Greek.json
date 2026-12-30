@@ -84,6 +84,7 @@
     "displaySettings": "Ρυθμίσεις οθόνης",
     "displayProfile": "Προφίλ",
     "displayProfileMainMenu": "Προφίλ οθόνης",
+    "blueLightFilter": "Φίλτρο μπλε φωτός",
     "timeSettings": "Ρυθμίσεις ώρας",
     "gameSystemSelectSettings": "Ρυθμίσεις επιλογής συστήματος",
     "gameSelectSettings": "Ρυθμίσεις επιλογής παιχνιδιού",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "Αλλαγή στο προφίλ Νύχτα και πίσω στο Ημέρα σε καθορισμένες ώρες",
         "When to switch to Night and back to Day": "Πότε γίνεται αλλαγή σε Νύχτα και πίσω σε Ημέρα",
         "Switches to the Night profile": "Αλλαγή στο προφίλ Νύχτα",
-        "Switches back to the Day profile": "Επιστροφή στο προφίλ Ημέρα"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Επιστροφή στο προφίλ Ημέρα ή Θερμό, όποιο χρησιμοποιήθηκε τελευταίο"
     },
     "gameSystems": {
         "MEDIA": "Πολυμέσα"

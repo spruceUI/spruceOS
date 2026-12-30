@@ -41,6 +41,44 @@ check "same times: never" "" "$(due 21:05 0)"
 echo '{' > "$SPRUCE_CONFIG"
 check_status "unreadable config" 1 profile_due 0
 
+# --- the profile night mode ends with, and the levels of each
+apply_backlight() { echo "backlight $1" >> "$T/panel"; }
+apply_display_brightness() { :; }
+apply_display_contrast() { :; }
+apply_display_saturation() { :; }
+apply_display_hue() { echo "hue $1" >> "$T/panel"; }
+echo '{"backlight":8,"hue":10,"warm_backlight":6,"warm_hue":16,"night_backlight":2}' > "$SYSTEM_JSON"
+check "day until another is used" day "$(get_daytime_display_profile)"
+run device_set_display_profile night
+check "still day" day "$(get_daytime_display_profile)"
+: > "$T/panel"
+run device_set_display_profile warm
+check "warm's levels on the panel" "backlight 6 hue 16" "$(joined < "$T/panel")"
+run save_display_level backlight 5
+check "saved to warm only" "8 5 2" "$(jq -r '"\(.backlight) \(.warm_backlight) \(.night_backlight)"' "$SYSTEM_JSON")"
+run device_set_display_profile night
+check "back to warm" warm "$(get_daytime_display_profile)"
+check "night's level" 2 "$(get_display_level backlight 10)"
+check "night's hue is day's" 10 "$(get_display_level hue 0)"
+check "another profile's level" 16 "$(get_display_level hue 0 warm)"
+check "day's, by night" 8 "$(get_display_level backlight 0 day)"
+run device_set_display_profile day
+run device_set_display_profile night
+check "back to day" day "$(get_daytime_display_profile)"
+check_status "unknown profile" 1 device_set_display_profile dusk
+echo '{"daytime_display_profile":"night"}' > "$SYSTEM_JSON"
+check "never night" day "$(get_daytime_display_profile)"
+
+apply_display_rgb() { echo "$*" >> "$T/panel"; }
+: > "$T/panel"
+echo '{}' > "$SYSTEM_JSON"
+run apply_saved_display_rgb skip_neutral
+check "neutral gains left alone at boot" "" "$(cat "$T/panel")"
+run apply_saved_display_rgb
+echo '{"display_profile":"warm","disp_red":128,"warm_disp_green":108,"warm_disp_blue":77}' > "$SYSTEM_JSON"
+run apply_saved_display_rgb skip_neutral
+check "gains" "128 128 128 128 108 77" "$(joined < "$T/panel")"
+
 # --- switching
 : > "$T/switched"
 device_set_display_profile() { echo "{\"display_profile\":\"$1\"}" > "$SYSTEM_JSON"; echo "$1" >> "$T/switched"; }

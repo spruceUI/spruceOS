@@ -85,6 +85,7 @@
     "displaySettings": "Configuració de la pantalla",
     "displayProfile": "Perfil",
     "displayProfileMainMenu": "Perfil de pantalla",
+    "blueLightFilter": "Filtre de llum blava",
     "timeSettings": "Configuració de l'hora",
     "gameSystemSelectSettings": "Configuració de selecció del sistema de jocs",
     "gameSelectSettings": "Configuració de selecció de jocs",
@@ -772,7 +773,7 @@
         "Switch to the Night profile and back to Day at set times": "Canvia al perfil Nit i torna a Dia a les hores fixades",
         "When to switch to Night and back to Day": "Quan canviar a Nit i tornar a Dia",
         "Switches to the Night profile": "Canvia al perfil Nit",
-        "Switches back to the Day profile": "Torna al perfil Dia"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Torna al perfil Dia o Càlid, el darrer que s'ha fet servir"
     },
     "menuOptionValues": {
         "Off": "Desactivat",

@@ -41,6 +41,26 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
+    def display_profiles(self):
+        pass
+
+    @abstractmethod
+    def supports_blue_light_filter(self):
+        pass
+
+    @abstractmethod
+    def blue_light_filter(self):
+        pass
+
+    @abstractmethod
+    def lower_blue_light_filter(self):
+        pass
+
+    @abstractmethod
+    def raise_blue_light_filter(self):
+        pass
+
+    @abstractmethod
     def set_display_profile(self, profile):
         pass
 

@@ -84,6 +84,7 @@
     "displaySettings": "डिस्प्ले सेटिंग्स",
     "displayProfile": "प्रोफ़ाइल",
     "displayProfileMainMenu": "डिस्प्ले प्रोफ़ाइल",
+    "blueLightFilter": "नीली रोशनी फ़िल्टर",
     "timeSettings": "समय सेटिंग्स",
     "gameSystemSelectSettings": "खेल सिस्टम चयन सेटिंग्स",
     "gameSelectSettings": "खेल चयन सेटिंग्स",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "तय समय पर रात प्रोफ़ाइल पर और वापस दिन पर बदलता है",
         "When to switch to Night and back to Day": "कब रात पर और वापस दिन पर बदलना है",
         "Switches to the Night profile": "रात प्रोफ़ाइल पर बदलता है",
-        "Switches back to the Day profile": "वापस दिन प्रोफ़ाइल पर बदलता है"
+        "Switches back to the Day or Warm profile, whichever was last in use": "वापस दिन या गर्म प्रोफ़ाइल पर बदलता है, जो भी पिछली बार उपयोग में थी"
     },
     "gameSystems": {
         "MEDIA": "मीडिया"

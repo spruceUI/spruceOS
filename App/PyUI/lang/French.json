@@ -84,6 +84,7 @@
     "displaySettings": "Paramètres d’affichage",
     "displayProfile": "Profil",
     "displayProfileMainMenu": "Profil d’affichage",
+    "blueLightFilter": "Filtre de lumière bleue",
     "timeSettings": "Paramètres de l’heure",
     "gameSystemSelectSettings": "Paramètres de sélection du système",
     "gameSelectSettings": "Paramètres de sélection des jeux",
@@ -536,7 +537,7 @@
         "Switch to the Night profile and back to Day at set times": "Passe au profil Nuit puis revient à Jour aux heures définies",
         "When to switch to Night and back to Day": "Quand passer à Nuit et revenir à Jour",
         "Switches to the Night profile": "Passe au profil Nuit",
-        "Switches back to the Day profile": "Revient au profil Jour"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Revient au profil Jour ou Chaud, le dernier utilisé"
     },
     "gameSystems": {
         "MEDIA": "Médias"

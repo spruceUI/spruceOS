@@ -121,9 +121,74 @@ class DeviceCommon(AbstractDevice):
 
     def set_display_profile(self, profile):
         self.system_config.reload_config()
-        self.system_config.set_display_profile(profile)
+        first_levels = self.warm_display_levels() if profile == self.system_config.WARM_DISPLAY_PROFILE else None
+        self.system_config.set_display_profile(profile, first_levels)
         self.system_config.save_config()
         self._apply_display_levels()
+
+    # Whether the Hue setting is the panel's colour temperature, warmer above 10, and not a
+    # rotation of the colours, which takes no blue out.
+    HUE_IS_COLOR_TEMPERATURE = False
+    # What each step of the blue light filter takes off a colour. It has 10: blue is never all gone.
+    FILTER_GREEN_STEP = 0.032
+    FILTER_BLUE_STEP = 0.08
+    BLUE_LIGHT_FILTER_MAX = 10
+    WARM_FILTER_LEVEL = 5
+    NEUTRAL_GAIN = 128
+    NEUTRAL_HUE = 10
+
+    def warm_display_levels(self):
+        """The levels that filter blue light, from day's. Empty when the panel has no means to."""
+        day = self.system_config.get_day_levels()
+        if self.supports_rgb_calibration():
+            return self._filtered_gains(day["disp_green"], day["disp_blue"], self.WARM_FILTER_LEVEL)
+        if self.supports_blue_light_filter():
+            return {"hue": min(20, day["hue"] + self.WARM_FILTER_LEVEL)}
+        return {}
+
+    def _filtered_gains(self, green, blue, level):
+        return {"disp_green": round(green * (1 - self.FILTER_GREEN_STEP * level)),
+                "disp_blue": round(blue * (1 - self.FILTER_BLUE_STEP * level))}
+
+    def supports_blue_light_filter(self):
+        return self.supports_rgb_calibration() or (self.HUE_IS_COLOR_TEMPERATURE and self.supports_hue_calibration())
+
+    def blue_light_filter(self):
+        """0 (off) to 10, for the current profile. Not saved itself: it is read from blue, or from hue."""
+        if self.supports_rgb_calibration():
+            level = round((1 - self.get_disp_blue() / self.NEUTRAL_GAIN) / self.FILTER_BLUE_STEP)
+        else:
+            level = self.hue() - self.NEUTRAL_HUE
+        return max(0, min(self.BLUE_LIGHT_FILTER_MAX, level))
+
+    def lower_blue_light_filter(self):
+        self._step_blue_light_filter(-1)
+
+    def raise_blue_light_filter(self):
+        self._step_blue_light_filter(1)
+
+    def _step_blue_light_filter(self, step):
+        config = self.system_config
+        config.reload_config()
+        level = self.blue_light_filter() + step
+        if not 0 <= level <= self.BLUE_LIGHT_FILTER_MAX:
+            return
+        if self.supports_rgb_calibration():
+            gains = self._filtered_gains(self.NEUTRAL_GAIN, self.NEUTRAL_GAIN, level)
+            config.set_disp_green(gains["disp_green"])
+            config.set_disp_blue(gains["disp_blue"])
+            config.save_config()
+            self._set_disp_rgb_to_config()
+        else:
+            config.set_hue(self.NEUTRAL_HUE + level)
+            config.save_config()
+            self._set_hue_to_config()
+
+    def display_profiles(self):
+        """The display profiles to offer: warm only where it can filter blue light."""
+        config = self.system_config
+        return [profile for profile in config.DISPLAY_PROFILES
+                if profile != config.WARM_DISPLAY_PROFILE or self.supports_blue_light_filter()]
 
     def _apply_display_levels(self):
         self._set_lumination_to_config()
@@ -136,9 +201,13 @@ class DeviceCommon(AbstractDevice):
         if(self.supports_hue_calibration()):
             self._set_hue_to_config()
         if(self.supports_rgb_calibration()):
-            self._set_disp_red_to_config()
-            self._set_disp_green_to_config()
-            self._set_disp_blue_to_config()
+            self._set_disp_rgb_to_config()
+
+    # All three. A device that sets them together overrides it, to do so once.
+    def _set_disp_rgb_to_config(self):
+        self._set_disp_red_to_config()
+        self._set_disp_green_to_config()
+        self._set_disp_blue_to_config()
 
     def on_system_config_changed(self):
         """The config file watcher's callback: something, often a CFW script, saved the file."""

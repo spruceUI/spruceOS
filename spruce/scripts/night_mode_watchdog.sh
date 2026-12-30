@@ -3,6 +3,7 @@
 #
 # It acts when a set time has passed since the last check, so one that passed while the device was
 # off or asleep is caught up on, and a profile picked by hand stays until the next set time.
+# Night mode ends with the profile that was last in use before it, Day or Warm.
 # launch_night_mode_watchdog starts it, only while the schedule is on.
 #
 # The clock can be wrong for a while after power-on: 1970, or some later date, until the RTC or the
@@ -55,7 +56,8 @@ minutes_between() {
     echo $((($2 - $1 + DAY_MINUTES) % DAY_MINUTES))
 }
 
-# Prints "<profile> <when>" for the latest set time after $1, or nothing if none has passed since.
+# Prints "night <when>", or "day <when>" when night mode ends, for the latest set time after $1.
+# Prints nothing if none has passed since.
 profile_due() {
     _times="$(jq -r '.menuOptions."Display Settings".nightModeSchedule.subMenu.options
         | "\(.start.selected) \(.end.selected)"' "$SPRUCE_CONFIG" 2>/dev/null)"
@@ -131,7 +133,10 @@ while true; do
         last="$now"
         if [ -n "$due" ]; then
             switched_for="${due#* }"
-            switch_profile "${due% *}"
+            case "$due" in
+                night*) switch_profile night ;;
+                *) switch_profile "$(get_daytime_display_profile)" ;;
+            esac
             save_last_handled "$now"
         fi
     fi

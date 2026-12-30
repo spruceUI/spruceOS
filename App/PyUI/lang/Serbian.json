@@ -84,6 +84,7 @@
     "displaySettings": "Podešavanja ekrana",
     "displayProfile": "Profil",
     "displayProfileMainMenu": "Profil ekrana",
+    "blueLightFilter": "Filter plave svetlosti",
     "timeSettings": "Podešavanja vremena",
     "gameSystemSelectSettings": "Podešavanja izbora sistema",
     "gameSelectSettings": "Podešavanja izbora igre",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "Prelazi na profil Noć i nazad na Dan u zadato vreme",
         "When to switch to Night and back to Day": "Kada preći na Noć i nazad na Dan",
         "Switches to the Night profile": "Prelazi na profil Noć",
-        "Switches back to the Day profile": "Vraća se na profil Dan"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Vraća se na profil Dan ili Topli, koji je poslednji korišćen"
     },
     "gameSystems": {
         "MEDIA": "Mediji"

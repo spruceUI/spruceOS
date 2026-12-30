@@ -84,6 +84,7 @@
     "displaySettings": "ການຕັ້ງຄ່າຈໍ",
     "displayProfile": "ໂປຣໄຟລ໌",
     "displayProfileMainMenu": "ໂປຣໄຟລ໌ຈໍ",
+    "blueLightFilter": "ຕົວກອງແສງສີຟ້າ",
     "timeSettings": "ການຕັ້ງຄ່າເວລາ",
     "gameSystemSelectSettings": "ການຕັ້ງຄ່າເລືອກລະບົບເກມ",
     "gameSelectSettings": "ການຕັ້ງຄ່າເລືອກເກມ",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "ປ່ຽນເປັນໂປຣໄຟລ໌ກາງຄືນ ແລະ ກັບຄືນເປັນກາງເວັນຕາມເວລາທີ່ຕັ້ງໄວ້",
         "When to switch to Night and back to Day": "ເວລາປ່ຽນເປັນກາງຄືນ ແລະ ກັບຄືນເປັນກາງເວັນ",
         "Switches to the Night profile": "ປ່ຽນເປັນໂປຣໄຟລ໌ກາງຄືນ",
-        "Switches back to the Day profile": "ກັບຄືນເປັນໂປຣໄຟລ໌ກາງເວັນ"
+        "Switches back to the Day or Warm profile, whichever was last in use": "ກັບຄືນເປັນໂປຣໄຟລ໌ກາງເວັນ ຫຼື ສີອົບອຸ່ນ ທີ່ໃຊ້ຫຼ້າສຸດ"
     },
     "gameSystems": {
         "MEDIA": "ມີເດຍ"

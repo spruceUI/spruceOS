@@ -229,6 +229,8 @@ device_enter_sleep() {
 device_exit_sleep() {
     fix_sleep_sound_bug
     echo 0 >"$WAKE_ALARM_PATH" 2>/dev/null
+    # In case the display controller lost its gamma table while it was off.
+    apply_saved_display_rgb skip_neutral >/dev/null 2>&1 &
     # A dongle that was the radio gets a bounded wait to re-enumerate, then the
     # system json decides whether WiFi comes back (the boot path's rule).
     if usb_wifi_wait_after_resume; then
@@ -727,6 +729,11 @@ apply_display_saturation() {
 
 apply_display_hue() {
     _apply_panel_property hue "$1"
+}
+
+# The connector has no colour gains, so these go in the display controller's gamma table.
+apply_display_rgb() {
+    "$DEVICE_PYTHON3_PATH" /mnt/SDCARD/spruce/scripts/platform/utils/flip/drm_gamma.py "$1" "$2" "$3"
 }
 
 # 179 is the panel's DRM connector; its properties run 0-100.

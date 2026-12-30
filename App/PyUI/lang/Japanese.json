@@ -84,6 +84,7 @@
     "displaySettings": "ディスプレイ設定",
     "displayProfile": "プロファイル",
     "displayProfileMainMenu": "ディスプレイプロファイル",
+    "blueLightFilter": "ブルーライトフィルター",
     "timeSettings": "時間設定",
     "gameSystemSelectSettings": "ゲームシステム選択設定",
     "gameSelectSettings": "ゲーム選択設定",
@@ -888,7 +889,7 @@
         "Switch to the Night profile and back to Day at set times": "設定した時刻に夜プロファイルへ切り替え、昼に戻します",
         "When to switch to Night and back to Day": "夜に切り替える時刻と昼に戻す時刻",
         "Switches to the Night profile": "夜プロファイルに切り替えます",
-        "Switches back to the Day profile": "昼プロファイルに戻します"
+        "Switches back to the Day or Warm profile, whichever was last in use": "昼または暖色プロファイルのうち、最後に使っていた方に戻します"
     },
     "gameSystems": {
         "MEDIA": "メディア"

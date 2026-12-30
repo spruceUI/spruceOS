@@ -84,6 +84,7 @@
     "displaySettings": "Näytön asetukset",
     "displayProfile": "Profiili",
     "displayProfileMainMenu": "Näyttöprofiili",
+    "blueLightFilter": "Sinivalosuodatin",
     "timeSettings": "Päivämäärä/aika",
     "gameSystemSelectSettings": "Järjestelmävalinnan asetukset",
     "gameSelectSettings": "Pelilistan asetukset",
@@ -886,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Vaihtaa Yö-profiiliin ja takaisin Päivään asetettuina aikoina",
         "When to switch to Night and back to Day": "Milloin vaihdetaan Yöhön ja takaisin Päivään",
         "Switches to the Night profile": "Vaihtaa Yö-profiiliin",
-        "Switches back to the Day profile": "Vaihtaa takaisin Päivä-profiiliin"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Vaihtaa takaisin Päivä- tai Lämmin-profiiliin, kumpi oli viimeksi käytössä"
     },
     "gameSystems": {
         "MEDIA": "Media"

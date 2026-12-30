@@ -321,10 +321,11 @@ set_volume_delta() {
 }
 
 # Display levels (backlight, brightness, contrast, saturation, hue, disp_red/green/blue) of the display profile
-# picked in PyUI (.display_profile). Day keeps the plain keys, night the same keys prefixed
-# with night_. PyUI's DeviceUserConfig uses the same keys: read and save levels only through these.
-# $1: level name; $2: printed when nothing is saved; $3: (optional) day or night, to read that
-# profile instead of the current one. A night level not saved yet is the day's.
+# picked in PyUI (.display_profile). Day keeps the plain keys, warm (less blue light) and night
+# the same keys prefixed with warm_ and night_. PyUI's DeviceUserConfig uses the same keys: read
+# and save levels only through these.
+# $1: level name; $2: printed when nothing is saved; $3: (optional) day, warm or night, to read
+# that profile instead of the current one. A level not saved yet is the day's.
 #
 # With no usable $SYSTEM_JSON, as on a new card's first boot, the levels are the shipped default's,
 # which PyUI will start from. The file is not created here: its default volume is 0, and the boot
@@ -334,7 +335,8 @@ get_display_level() {
     for _level_file in "$SYSTEM_JSON" "$SYSTEM_JSON_DEFAULT"; do
         [ -s "$_level_file" ] || continue
         _level_saved="$(jq -r --arg key "$1" --arg profile "$3" '
-            (if $profile == "night" or ($profile == "" and .display_profile == "night") then .["night_" + $key] else null end) // .[$key] // empty
+            (if $profile == "" then .display_profile else $profile end) as $current
+            | (if $current == "night" or $current == "warm" then .[$current + "_" + $key] else null end) // .[$key] // empty
             ' "$_level_file" 2>/dev/null)" && break
     done
     echo "${_level_saved:-$2}"
@@ -343,7 +345,8 @@ get_display_level() {
 # $1: level name; $2: the level, a number. Saves only, the caller drives the panel.
 save_display_level() {
     json_update "$SYSTEM_JSON" --arg key "$1" --arg level "$2" '
-        .[(if .display_profile == "night" then "night_" else "" end) + $key] = ($level | tonumber)'
+        .[(if .display_profile == "night" or .display_profile == "warm" then .display_profile + "_" else "" end) + $key]
+            = ($level | tonumber)'
 }
 
 # Current device backlight value and setter, used by the brightness shortcuts.
@@ -419,15 +422,27 @@ device_supports_display_profiles() {
     return 1
 }
 
-# $1: day or night. Makes it the current display profile and puts its levels on the panel.
+# The profile night mode ends with: day or warm, whichever was last in use. Every switch to
+# one of them, here or in PyUI, saves it.
+get_daytime_display_profile() {
+    local _daytime
+    _daytime="$(jq -r '.daytime_display_profile // empty' "$SYSTEM_JSON" 2>/dev/null)"
+    case "$_daytime" in
+        warm) echo warm ;;
+        *) echo day ;;
+    esac
+}
+
+# $1: day, warm or night. Makes it the current display profile and puts its levels on the panel.
 device_set_display_profile() {
     case "$1" in
-        day|night) ;;
+        day|warm|night) ;;
         *) log_message "Unknown display profile: $1"; return 1 ;;
     esac
     # Before the save: PyUI reacts to the save, and dims again if its screensaver is on.
     apply_backlight "$(get_display_level backlight 10 "$1")"
-    if ! json_update "$SYSTEM_JSON" --arg profile "$1" '.display_profile = $profile'; then
+    if ! json_update "$SYSTEM_JSON" --arg profile "$1" '
+        .display_profile = $profile | if $profile == "night" then . else .daytime_display_profile = $profile end'; then
         log_message "Failed to save display profile $1 to $SYSTEM_JSON"
         apply_backlight "$(get_display_level backlight 10)"
         return 1
@@ -435,19 +450,32 @@ device_set_display_profile() {
     apply_saved_display_settings
 }
 
-# The current profile's saved levels, the backlight aside.
+# The current profile's saved levels, the backlight aside. $1: see apply_saved_display_rgb.
 apply_saved_display_settings() {
     local _setting
     for _setting in brightness contrast saturation hue; do
         command -v "apply_display_$_setting" >/dev/null 2>&1 || continue
         "apply_display_$_setting" "$(get_display_level "$_setting" 10)"
     done
+    apply_saved_display_rgb "$1"
+}
+
+# A panel with colour gains defines apply_display_rgb, which takes red, green and blue: 0-255,
+# where 128 changes nothing. $1: (optional) skip_neutral, when the panel is known to be at 128.
+apply_saved_display_rgb() {
+    local _red _green _blue
+    command -v apply_display_rgb >/dev/null 2>&1 || return 0
+    _red="$(get_display_level disp_red 128)"
+    _green="$(get_display_level disp_green 128)"
+    _blue="$(get_display_level disp_blue 128)"
+    [ "$1" = skip_neutral ] && [ "$_red $_green $_blue" = "128 128 128" ] && return 0
+    apply_display_rgb "$_red" "$_green" "$_blue"
 }
 
 # Puts the saved display levels on the panel at boot: PyUI applies a level only when it changes.
 restore_display() {
     apply_backlight "$(get_display_level backlight 10)"
-    apply_saved_display_settings
+    apply_saved_display_settings skip_neutral
 }
 
 device_resume_backlight() {
