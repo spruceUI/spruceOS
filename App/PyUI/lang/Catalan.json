@@ -765,6 +765,7 @@
         "Themes may override this": "Els temes ho poden canviar",
         "Multi-disc games only": "Només jocs de diversos discs",
         "Not on Miyoo Mini": "No disponible a la Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "segons abans d'activar l'acció de mantenir premut",
         "when hold action triggered": "quan s'activa l'acció de mantenir premut",
         "off: warnings and errors; on: debug details": "desactivat: avisos i errors; activat: detalls de depuració",

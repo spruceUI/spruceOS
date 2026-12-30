@@ -879,6 +879,7 @@
         "Themes may override this": "Tema dapat mengganti ini",
         "Multi-disc games only": "Hanya game multi-disk",
         "Not on Miyoo Mini": "Tidak di Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "detik sebelum aksi tahan dijalankan",
         "when hold action triggered": "saat aksi tahan dijalankan",
         "off: warnings and errors; on: debug details": "nonaktif: peringatan dan galat; aktif: detail debug",

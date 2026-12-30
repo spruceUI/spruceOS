@@ -879,6 +879,7 @@
         "Themes may override this": "A témák felülírhatják ezt",
         "Multi-disc games only": "Csak többlemezes játékok",
         "Not on Miyoo Mini": "Nem Miyoo Minin",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "másodperc a nyomva tartási művelet indulásáig",
         "when hold action triggered": "amikor a nyomva tartási művelet elindul",
         "off: warnings and errors; on: debug details": "ki: figyelmeztetések és hibák; be: hibakeresési részletek",

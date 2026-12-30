@@ -881,6 +881,7 @@
         "Themes may override this": "Teme ovo mogu nadjačati",
         "Multi-disc games only": "Samo igre s više diskova",
         "Not on Miyoo Mini": "Nije na Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "sekundi do pokretanja radnje držanja",
         "when hold action triggered": "kad se pokrene radnja držanja",
         "off: warnings and errors; on: debug details": "isključeno: upozorenja i greške; uključeno: detalji za debug",

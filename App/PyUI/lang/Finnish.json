@@ -879,6 +879,7 @@
         "Themes may override this": "Teemat voivat ohittaa tämän",
         "Multi-disc games only": "Vain monilevyiset pelit",
         "Not on Miyoo Mini": "Ei Miyoo Minissä",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "sekuntia ennen pitotoiminnon käynnistymistä",
         "when hold action triggered": "kun pitotoiminto käynnistyy",
         "off: warnings and errors; on: debug details": "pois: varoitukset ja virheet; päällä: vianetsinnän tiedot",

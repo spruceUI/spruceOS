@@ -881,6 +881,7 @@
         "Themes may override this": "Temele pot suprascrie această setare",
         "Multi-disc games only": "Doar jocuri cu mai multe discuri",
         "Not on Miyoo Mini": "Nu pe Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "secunde până la declanșarea acțiunii de ținere",
         "when hold action triggered": "când se declanșează acțiunea de ținere",
         "off: warnings and errors; on: debug details": "oprit: avertismente și erori; pornit: detalii de depanare",

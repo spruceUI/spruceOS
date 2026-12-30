@@ -881,6 +881,7 @@
         "Themes may override this": "ຮູບແບບອາດໃຊ້ຄ່າຂອງຕົນເອງແທນ",
         "Multi-disc games only": "ສະເພາະເກມຫຼາຍແຜ່ນ",
         "Not on Miyoo Mini": "ບໍ່ມີໃນ Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "ວິນາທີກ່ອນເຮັດວຽກການກົດຄ້າງ",
         "when hold action triggered": "ເມື່ອການກົດຄ້າງເຮັດວຽກ",
         "off: warnings and errors; on: debug details": "ປິດ: ຄຳເຕືອນ ແລະ ຂໍ້ຜິດພາດ; ເປີດ: ລາຍລະອຽດ debug",

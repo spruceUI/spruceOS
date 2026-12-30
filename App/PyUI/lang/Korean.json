@@ -881,6 +881,7 @@
         "Themes may override this": "테마에 따라 무시될 수 있음",
         "Multi-disc games only": "멀티 디스크 게임 전용",
         "Not on Miyoo Mini": "Miyoo Mini에서는 사용 불가",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "길게 누르기 동작까지의 시간(초)",
         "when hold action triggered": "길게 누르기 동작이 실행될 때",
         "off: warnings and errors; on: debug details": "끔: 경고 및 오류, 켬: 디버그 상세 정보",

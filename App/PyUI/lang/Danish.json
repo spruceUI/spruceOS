@@ -879,6 +879,7 @@
         "Themes may override this": "Temaer kan tilsidesætte dette",
         "Multi-disc games only": "Kun spil med flere diske",
         "Not on Miyoo Mini": "Ikke på Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "sekunder før holdhandlingen udløses",
         "when hold action triggered": "når holdhandlingen udløses",
         "off: warnings and errors; on: debug details": "fra: advarsler og fejl; til: fejlfindingsdetaljer",

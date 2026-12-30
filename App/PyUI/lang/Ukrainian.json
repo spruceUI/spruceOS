@@ -881,6 +881,7 @@
         "Themes may override this": "Теми можуть це перевизначати",
         "Multi-disc games only": "Лише для багатодискових ігор",
         "Not on Miyoo Mini": "Не на Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "секунд до спрацювання дії утримання",
         "when hold action triggered": "коли спрацьовує дія утримання",
         "off: warnings and errors; on: debug details": "вимк.: попередження й помилки; увімк.: подробиці налагодження",

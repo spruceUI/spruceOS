@@ -881,6 +881,7 @@
         "Themes may override this": "Os temas podem sobrepor-se a isto",
         "Multi-disc games only": "Apenas jogos multidisco",
         "Not on Miyoo Mini": "Não disponível na Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "segundos até acionar a ação de manter",
         "when hold action triggered": "quando a ação de manter é acionada",
         "off: warnings and errors; on: debug details": "desligado: avisos e erros; ligado: detalhes de depuração",

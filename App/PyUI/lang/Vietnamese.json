@@ -881,6 +881,7 @@
         "Themes may override this": "Giao diện có thể ghi đè cài đặt này",
         "Multi-disc games only": "Chỉ cho game nhiều đĩa",
         "Not on Miyoo Mini": "Không có trên Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "số giây trước khi kích hoạt hành động giữ",
         "when hold action triggered": "khi hành động giữ được kích hoạt",
         "off: warnings and errors; on: debug details": "tắt: cảnh báo và lỗi; bật: chi tiết gỡ lỗi",

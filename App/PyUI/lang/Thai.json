@@ -881,6 +881,7 @@
         "Themes may override this": "ธีมอาจแทนที่ค่านี้",
         "Multi-disc games only": "เฉพาะเกมหลายแผ่น",
         "Not on Miyoo Mini": "ไม่มีบน Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "วินาทีก่อนเริ่มการทำงานแบบกดค้าง",
         "when hold action triggered": "เมื่อการทำงานแบบกดค้างเริ่มขึ้น",
         "off: warnings and errors; on: debug details": "ปิด: คำเตือนและข้อผิดพลาด; เปิด: รายละเอียดดีบัก",

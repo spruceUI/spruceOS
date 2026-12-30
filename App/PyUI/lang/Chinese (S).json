@@ -881,6 +881,7 @@
         "Themes may override this": "主题可能会覆盖此设置",
         "Multi-disc games only": "仅限多碟游戏",
         "Not on Miyoo Mini": "Miyoo Mini 不可用",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "触发长按操作前的秒数",
         "when hold action triggered": "触发长按操作时",
         "off: warnings and errors; on: debug details": "关：警告和错误；开：调试详情",

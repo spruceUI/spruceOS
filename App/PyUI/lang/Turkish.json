@@ -881,6 +881,7 @@
         "Themes may override this": "Temalar bunu geçersiz kılabilir",
         "Multi-disc games only": "Yalnızca çok diskli oyunlar",
         "Not on Miyoo Mini": "Miyoo Mini'de yok",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "basılı tutma eylemi tetiklenmeden önceki saniye",
         "when hold action triggered": "basılı tutma eylemi tetiklendiğinde",
         "off: warnings and errors; on: debug details": "kapalı: uyarılar ve hatalar; açık: hata ayıklama ayrıntıları",

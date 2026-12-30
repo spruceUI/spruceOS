@@ -881,6 +881,7 @@
         "Themes may override this": "テーマにより上書きされる場合があります",
         "Multi-disc games only": "複数ディスクのゲームのみ",
         "Not on Miyoo Mini": "Miyoo Miniは非対応",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "長押し動作が発動するまでの秒数",
         "when hold action triggered": "長押し動作の発動時",
         "off: warnings and errors; on: debug details": "オフ: 警告とエラー、オン: デバッグ詳細",
