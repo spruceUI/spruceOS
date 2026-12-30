@@ -37,6 +37,16 @@ class ControllerSettingsMenu(settings_menu.SettingsMenu):
                         )
                 )
 
+        button_remapper = Device.get_device().get_button_remapper()
+        option_list.append(
+            self.build_defined_list_entry(
+                primary_text=Language.label("buttonLayout", "Button Layout"),
+                all_options=button_remapper.get_layout_options(),
+                get_value_func=button_remapper.get_layout,
+                set_value_func=button_remapper.set_layout
+            )
+        )
+
         option_list.append(
                 GridOrListEntry(
                         primary_text=Language.remap_buttons(),

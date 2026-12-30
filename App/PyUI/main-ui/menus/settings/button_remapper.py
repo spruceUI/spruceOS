@@ -20,6 +20,17 @@ class ButtonRemapper:
         ControllerInput.DPAD_RIGHT,
     }
 
+    CUSTOM_LAYOUT = "Custom"
+    LAYOUTS = {
+        "Nintendo": {},
+        "Xbox": {
+            ControllerInput.A: ControllerInput.B,
+            ControllerInput.B: ControllerInput.A,
+            ControllerInput.X: ControllerInput.Y,
+            ControllerInput.Y: ControllerInput.X,
+        },
+    }
+
     def __init__(self, system_config : DeviceUserConfig):
         self.system_config = system_config
         self.button_mapping = self.system_config.get_button_mapping()
@@ -29,6 +40,30 @@ class ButtonRemapper:
         if(controller_input in self.button_mapping):
             controller_input = self.button_mapping[controller_input]
         return controller_input
+
+    def get_layout(self):
+        for name, mapping in self.LAYOUTS.items():
+            if self.button_mapping == mapping:
+                return name
+        return self.CUSTOM_LAYOUT
+
+    def get_layout_options(self):
+        """The layouts to choose from, with Custom only while the buttons are remapped some other way."""
+        layouts = list(self.LAYOUTS)
+        if self.get_layout() == self.CUSTOM_LAYOUT:
+            layouts.append(self.CUSTOM_LAYOUT)
+        return layouts
+
+    def set_layout(self, layout):
+        """Replace the whole button mapping with the layout's. Custom keeps the mapping as it is."""
+        if layout not in self.LAYOUTS:
+            return
+        self.button_mapping = dict(self.LAYOUTS[layout])
+        self.save_mapping()
+
+    def save_mapping(self):
+        self.system_config.set_button_mapping(self.button_mapping)
+        self.system_config.save_config()
 
     def build_remap_buttons_options(self):
         option_list = []
@@ -138,8 +173,7 @@ class ButtonRemapper:
             self.update_map(physical_button,virtual_value)
             self.update_map(current_phyical_button_for_virtual_value,current_virtual_value)
 
-        self.system_config.set_button_mapping(self.button_mapping)
-        self.system_config.save_config()
+        self.save_mapping()
 
     def remap_single_button(self, physical_button):
         option_list = []
