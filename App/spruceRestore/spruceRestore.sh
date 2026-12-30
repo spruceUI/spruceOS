@@ -94,7 +94,20 @@ restore_theme_configs() {
         if [ -d "$dest_dir" ]; then
             for f in "$theme_name"/config*json "$theme_name"/igm.json; do
                 [ -f "$f" ] || continue
+                dest="$dest_dir/$(basename "$f")"
+                # Keep the theme's own config for PyUI's theme reset. An empty .orig means the
+                # theme has none of this size: PyUI scaled it, and a reset scales it again.
+                if [ "${f##*/}" != "igm.json" ] && [ ! -e "$dest.orig" ]; then
+                    if [ ! -f "$dest" ]; then
+                        : > "$dest.orig"
+                    elif ! cmp -s "$f" "$dest"; then
+                        cp -f "$dest" "$dest.orig"
+                    fi
+                fi
                 cp -f "$f" "$dest_dir"/
+            done
+            for f in "$theme_name"/config*.json.locked; do
+                [ -f "$f" ] && cp -f "$f" "$dest_dir"/
             done
             log_message "Restored configs for theme $base_theme"
 

@@ -63,6 +63,7 @@ from menus.settings.wifi_menu import WifiMenu
 from menus.settings.cfw_system_sub_menu import CfwSystemSubMenu
 from themes.theme import Theme
 from themes.theme_options import ThemeOptions
+from themes.theme_reset import ThemeReset
 from utils.consts import Consts
 from utils.py_ui_config import PyUiConfig
 from views.view_type import ViewType
@@ -1138,6 +1139,47 @@ class ThemeSettingsTest(SettingsTestCase):
         self.ui.press("down", "right", "b")
         menu.show_theme_options_menu()
 
+    def test_locking_the_settings(self):
+        self.start()
+        menu = ThemeSettingsMenu()
+        with mock.patch.object(ThemeReset, "lock") as lock:
+            self.use(menu, "Lock Current Settings", RIGHT)
+            self.ui.press("b")
+            self.use(menu, "Lock Current Settings", A)
+            lock.assert_not_called()
+            self.ui.press("a")
+            self.use(menu, "Lock Current Settings", A)
+            lock.assert_called_once()
+            self.assertIn("Theme settings locked", self.ui.seen_texts())
+            lock.side_effect = OSError("full")
+            self.ui.press("a")
+            with self.assertLogs("pyui-tests", "ERROR"):
+                self.use(menu, "Lock Current Settings", A)
+        self.assertIn("Could not lock the theme settings", self.ui.seen_texts())
+
+    def test_resetting_the_settings(self):
+        self.start()
+        menu = ThemeSettingsMenu()
+        self.assertEqual(self.labels(menu)[-2:], ["Lock Current Settings", "Reset Theme Settings"])
+        with mock.patch.object(ThemeReset, "reset", return_value=False) as reset:
+            self.use(menu, "Reset Theme Settings", RIGHT)
+            self.ui.press("b")
+            self.use(menu, "Reset Theme Settings", A)
+            reset.assert_not_called()
+            self.ui.press("a")
+            self.use(menu, "Reset Theme Settings", A)
+            self.assertIn("No changes to reset", self.ui.seen_texts())
+            self.assertNotIn("The variant and colors stay as they are", self.ui.seen_texts())
+            reset.side_effect = OSError("full")
+            self.ui.press("a")
+            with self.assertLogs("pyui-tests", "ERROR"):
+                self.use(menu, "Reset Theme Settings", A)
+            self.assertIn("Could not reset the theme settings", self.ui.seen_texts())
+            reset.side_effect, reset.return_value = None, True
+            self.ui.press("a")
+            with self.assertRaises(SystemExit):
+                self.use(menu, "Reset Theme Settings", A)
+
     def test_choosing_a_theme(self):
         self.start()
         themes = self.ui.theme_dir.parent
@@ -1263,6 +1305,15 @@ class ThemeOptionsMenuTest(SettingsTestCase):
         self.ui.press("right", "b", "a")
         with self.assertRaises(SystemExit):
             ThemeSettingsMenu().show_theme_options_menu()
+
+    def test_a_reset_drops_a_pending_choice(self):
+        menu = ThemeSettingsMenu()
+        self.use(menu, "Variant", RIGHT)
+        self.ui.press("a")
+        with mock.patch.object(ThemeReset, "reset", return_value=True), self.assertRaises(SystemExit):
+            self.use(menu, "Reset Theme Settings", A)
+        self.assertIn("The variant and colors stay as they are", self.ui.seen_texts())
+        self.assertEqual(self.selected()["variant"], "round")
 
 
 class ExtraSettingsTest(SettingsTestCase):

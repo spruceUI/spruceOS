@@ -180,6 +180,15 @@ EOF
                 fi
             done
 
+            # What PyUI's theme reset goes back to belongs to the config just overwritten.
+            for kept in "$theme_path"/config*.json.orig "$theme_path"/config*.json.locked; do
+                [ -f "$kept" ] || continue
+                name=$(basename "${kept%.*}")
+                if printf '%s\n' "$shipped_list" | grep -qxF -e "config.json" -e "$name"; then
+                    rm -f "$kept"
+                fi
+            done
+
             for base in skin icons; do
                 for folder in "$theme_path"/${base}_*; do
                     [ -d "$folder" ] || continue
