@@ -22,6 +22,7 @@
 #   VOL_UP/DOWN_CMD                   spruce/scripts/step-volume.sh up/down (volume_up/volume_down)
 #   CONTRAST/SATURATION/BRIGHTNESS/HUE_CMD  set-display.sh, if it defines apply_display_<setting>
 #                                     (and device_has_display_setting, when defined, agrees)
+#   RGB_CMD                           the same for apply_display_rgb, given red, green and blue
 #   HUE_IS_COLOR_TEMPERATURE          true where apply_display_hue sets the colour temperature
 #                                     (its platform file exports it): PyUI then offers Warm
 #   FW_VERSION                        device_get_fw_version, if defined
@@ -174,7 +175,7 @@ spruce_env_default VOL_DOWN_CMD "/mnt/SDCARD/spruce/scripts/step-volume.sh down"
 # Hardware goes through PyUI's action scripts, for the hooks this device's functions define.
 command -v apply_backlight >/dev/null 2>&1 &&
     spruce_env_default BACKLIGHT_CMD "/mnt/SDCARD/App/PyUI/set-backlight.sh"
-for _setting in contrast saturation brightness hue; do
+for _setting in contrast saturation brightness hue rgb; do
     command -v "apply_display_$_setting" >/dev/null 2>&1 || continue
     # A device may define this hook, for a panel that has only some of them.
     ! command -v device_has_display_setting >/dev/null 2>&1 || device_has_display_setting "$_setting" &&

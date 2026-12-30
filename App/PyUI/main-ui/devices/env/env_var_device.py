@@ -276,19 +276,21 @@ class EnvVarDevice(DeviceCommon):
     def _set_hue_to_config(self):
         self._apply_colour("HUE_CMD", self.system_config.hue)
 
-    # Only a PANEL_COLORS panel has colour gains.
-    def _apply_colour_gains(self):
+    # RGB_CMD is given all three gains, 0-255, where 128 changes nothing.
+    def _set_disp_rgb_to_config(self):
         if self.panel is not None:
             self.panel.apply(self.system_config)
+        else:
+            self._run_setting_cmd("RGB_CMD", self.get_disp_red(), self.get_disp_green(), self.get_disp_blue())
 
     def _set_disp_red_to_config(self):
-        self._apply_colour_gains()
+        self._set_disp_rgb_to_config()
 
     def _set_disp_green_to_config(self):
-        self._apply_colour_gains()
+        self._set_disp_rgb_to_config()
 
     def _set_disp_blue_to_config(self):
-        self._apply_colour_gains()
+        self._set_disp_rgb_to_config()
 
     # The volume in the settings file is not the real one when it is the firmware's.
     def on_system_config_changed(self):
@@ -479,7 +481,7 @@ class EnvVarDevice(DeviceCommon):
         return bool(os.environ.get("HUE_CMD"))
 
     def supports_rgb_calibration(self):
-        return self.panel is not None
+        return self.panel is not None or bool(os.environ.get("RGB_CMD"))
 
     @property
     def HUE_IS_COLOR_TEMPERATURE(self):

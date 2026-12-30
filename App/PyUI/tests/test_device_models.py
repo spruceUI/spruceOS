@@ -31,7 +31,6 @@ from devices.darkmoss import darkmoss_device, rg351p
 from devices.device import Device
 from devices import device_common
 from devices.device_common import DeviceCommon
-from devices.miyoo.flip.drm_gamma import DrmGamma
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.mini import miyoo_mini_common
 from devices.miyoo.mini.mi_disp_panel import MiDispPanel
@@ -755,15 +754,19 @@ class DisplayHardwareTest(DeviceModelTestCase):
 
     @on_each(ALL)
     def test_warm_is_offered_where_it_filters_blue(self, name, device):
+        os.environ.pop("RGB_CMD", None)
+        if name == "MIYOO_FLIP":
+            self.assertNotIn("warm", device.display_profiles())
+            os.environ["RGB_CMD"] = "/x/rgb.sh"
         expected = name in self.WARM or (name in DARKMOSS and device.PANEL_CALIBRATION)
         with mock.patch.object(darkmoss_device.shutil, "which", return_value="/usr/bin/gammastep"):
             self.assertEqual("warm" in device.display_profiles(), expected)
 
     def test_colour_balance_on_the_flip(self):
         device = self.host.build("MIYOO_FLIP")
-        with mock.patch.object(DrmGamma, "apply") as apply:
-            device.set_disp_blue(77)
-        apply.assert_called_once_with(128, 128, 77)
+        os.environ["RGB_CMD"] = "/x/display.sh rgb"
+        device.set_disp_blue(77)
+        self.assertEqual(self.host.commands, [["/x/display.sh", "rgb", "128", "128", "77"]])
 
     def test_colours_on_the_a30(self):
         self.levels(self.host.build("MIYOO_A30"))
@@ -1901,6 +1904,11 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         self.assertEqual(json.loads(self.host.read(self.STOCK)),
                          {"brightness": 8, "lumination": 8, "contrast": 8, "saturation": 8, "keep": "me"})
         self.assertEqual(self.host.commands, [["/x/light.sh", "8"], ["/x/contrast.sh", "8"]])
+
+    def test_colour_gains_go_to_one_command(self):
+        device = self.build(RGB_CMD="/x/display.sh rgb")
+        device.set_display_profile("warm")
+        self.assertEqual(self.host.commands, [["/x/display.sh", "rgb", "128", "108", "77"]])
 
     def test_warm_needs_a_hue_that_is_the_colour_temperature(self):
         self.assertNotIn("warm", self.build(HUE_IS_COLOR_TEMPERATURE="true").display_profiles())

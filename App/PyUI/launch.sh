@@ -142,6 +142,9 @@ case "$PLATFORM" in
         export SDL_VIDEODRIVER=KMSDRM
         export SDL_RENDER_DRIVER=opengles2
 
+        # spruce-device-env.sh sets this for ENV_VAR; PyUI's own Flip class needs it too.
+        export RGB_CMD="/mnt/SDCARD/App/PyUI/set-display.sh rgb"
+
         DEVICE="MIYOO_FLIP"
         [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
 

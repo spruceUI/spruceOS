@@ -26,7 +26,6 @@ from devices.anbernic import anbernic_xx_common
 from devices.anbernic.anbernic_xx_common import AnbernicXXCommon
 from devices.darkmoss import darkmoss_common, rg351p
 from devices.darkmoss.darkmoss_common import DarkmossPanelCalibration
-from devices.miyoo.flip.drm_gamma import DrmGamma
 from devices.desktop import desktop_capture, desktop_controller_interface
 from devices.desktop.desktop_controller_interface import DesktopControllerInterface, DesktopQuit, ScriptFinished
 from devices.desktop.desktop_script import Capture, Press, Wait
@@ -592,22 +591,6 @@ class DisplayProfileTest(unittest.TestCase):
                 self.assertEqual(device.display_profile(), expected)
             menu.build_options_list()[0].get_value()(ControllerInput.DPAD_LEFT)
             self.assertEqual(menu.build_options_list()[0].get_value_text(), "<    Night    >")
-
-
-class DrmGammaTest(unittest.TestCase):
-    def test_table(self):
-        lut = DrmGamma().table((128, 64, 0), 1024)
-        self.assertEqual(len(lut), 1024)
-        self.assertEqual([(entry.red, entry.green, entry.blue) for entry in (lut[0], lut[1023])],
-                         [(0, 0, 0), (65535, 32768, 12288)])  # never black: the lowest gain is 24
-        bright = DrmGamma().table((255, 128, 128), 256)
-        self.assertEqual((bright[200].red, bright[200].green), (65535, 51400))
-
-    def test_no_drm_is_an_error_the_flip_can_log(self):
-        gamma = DrmGamma()
-        gamma.LIBRARY = "libnone.so"
-        with self.assertRaises(OSError):
-            gamma.apply(128, 128, 128)
 
 
 class MainMenuDisplayProfileTest(unittest.TestCase):

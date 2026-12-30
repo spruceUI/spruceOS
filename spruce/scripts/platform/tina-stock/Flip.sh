@@ -733,7 +733,7 @@ apply_display_hue() {
 
 # The connector has no colour gains, so these go in the display controller's gamma table.
 apply_display_rgb() {
-    "$DEVICE_PYTHON3_PATH" /mnt/SDCARD/App/PyUI/main-ui/devices/miyoo/flip/drm_gamma.py "$1" "$2" "$3"
+    "$DEVICE_PYTHON3_PATH" /mnt/SDCARD/spruce/scripts/platform/utils/flip/drm_gamma.py "$1" "$2" "$3"
 }
 
 # 179 is the panel's DRM connector; its properties run 0-100.

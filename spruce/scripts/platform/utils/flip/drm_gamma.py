@@ -1,7 +1,6 @@
-"""The red, green and blue gains of a DRM panel, through its display controller's gamma table.
+"""Set a DRM panel's colour gains, in its display controller's gamma table: drm_gamma.py RED GREEN BLUE
 
-The CFW's scripts run this file too, for when PyUI is not up: drm_gamma.py RED GREEN BLUE.
-So it imports nothing of PyUI's.
+Each is 0-255, and 128 changes nothing. Flip.sh's apply_display_rgb runs it.
 """
 import ctypes
 import os

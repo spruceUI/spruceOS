@@ -160,9 +160,13 @@ class DeviceCommon(AbstractDevice):
         if(self.supports_hue_calibration()):
             self._set_hue_to_config()
         if(self.supports_rgb_calibration()):
-            self._set_disp_red_to_config()
-            self._set_disp_green_to_config()
-            self._set_disp_blue_to_config()
+            self._set_disp_rgb_to_config()
+
+    # All three. A device that sets them together overrides it, to do so once.
+    def _set_disp_rgb_to_config(self):
+        self._set_disp_red_to_config()
+        self._set_disp_green_to_config()
+        self._set_disp_blue_to_config()
 
     def on_system_config_changed(self):
         """The config file watcher's callback: something, often a CFW script, saved the file."""
