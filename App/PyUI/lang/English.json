@@ -879,6 +879,7 @@
         "Themes may override this": "Themes may override this",
         "Multi-disc games only": "Multi-disc games only",
         "Not on Miyoo Mini": "Not on Miyoo Mini",
+        "in game only; in menus, tap opens the menu": "in game only; in menus, tap opens the menu",
         "seconds before triggering hold action": "seconds before triggering hold action",
         "when hold action triggered": "when hold action triggered",
         "off: warnings and errors; on: debug details": "off: warnings and errors; on: debug details",

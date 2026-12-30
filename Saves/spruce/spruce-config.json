@@ -181,6 +181,7 @@
             },
             "tapMenuAction": {
                 "display": "Tap Menu button action",
+                "description": "in game only; in menus, tap opens the menu",
                 "options": [
                     "Emulator menu",
                     "Game Switcher",
