@@ -206,6 +206,53 @@ show before and after.
 - Attach them to the pull request itself: `gh pr create --attach './menu.png#What it shows'`, or
   `gh pr edit <number> --attach ...` for one that is already open. Don't commit them to the repo.
 
+## 9. One interface for a feature with several providers
+
+When something can be done by more than one provider or method (box art, manuals, cheats, updates,
+any online service), it has **one interface**, and everything outside the providers uses only
+that. Nobody else imports a provider, checks which one is in use, or knows its addresses, IDs,
+login or errors. Swapping, adding or removing a provider then touches one list and no callers.
+
+- **The interface** is an `ABC` that says what the feature needs, in the feature's words and not in
+  one provider's. What only some providers have (an account, a list to pick from) is an ordinary
+  method with a default that means "none", never an `isinstance` or a name check in the caller.
+- **Each provider** implements it in its own module. It may use its own API client; the client
+  isn't the interface.
+- **One module** chooses the providers and their order. It is the only one that imports them.
+  Falling back from one to the next is an implementation of the same interface, made of the others.
+- **Tests**: each provider against the interface, callers with a stand-in for it, and one test that
+  fails if any other module names a provider.
+
+A second way of doing something PyUI already does goes behind the interface it has. If there is
+none, because there was only one way until now, **add the interface first**, move the existing code
+behind it, then add the new provider. Never add an `if` for the second one, or a parallel class
+that callers choose between. A feature with one provider and no second in sight needs no interface.
+
+**Box art** is the model to copy, in `main-ui/utils/scrapers/`:
+
+| Module | What it is |
+|---|---|
+| `box_art_source.py` | `BoxArtSource`, the interface |
+| `libretro_box_art_source.py`, `screenscraper_box_art_source.py` | The providers |
+| `box_art_sources.py` | `BoxArtSources.ORDER`, the providers in order; one the user prefers (`preferred()`) goes first |
+| `box_art_scraper.py` | `BoxArtScraper`, which menus use to download art; it knows only `BoxArtSource` |
+
+So a new place to get box art from is a new `BoxArtSource` and an entry in `ORDER`. A new menu or
+task that needs art calls `BoxArtScraper`, and never fetches an image itself.
+
+Wrong:
+```python
+if self.screenscraper.ready():
+    self._download_from_screenscraper(...)
+else:
+    self._download_from_libretro(...)
+```
+
+Right:
+```python
+self.source.download(request)
+```
+
 ## Before you finish
 
 Check your diff for each rule, from the repo root:

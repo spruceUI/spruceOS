@@ -26,10 +26,17 @@ from menus.games.utils.rom_select_options_builder import RomSelectOptions
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.scrapers import box_art_scraper, manual_scraper, screenscraper
 from utils.scrapers.box_art_scraper import BoxArtScraper
+from utils.scrapers.box_art_source import BoxArtRequest, BoxArtSource
+from utils.scrapers.box_art_sources import BoxArtSources, FallbackBoxArtSource
 from utils.scrapers.boxart_library import BoxArtLibrary
+from utils.scrapers.host_ping import HostPing
+from utils.scrapers.image_downloader import ImageDownloader
+from utils.scrapers.libretro_box_art_source import LibretroBoxArtSource
+from utils.scrapers.libretro_systems import LibretroSystems
 from utils.scrapers.manual_scraper import ManualScraper, ManualSearchAborted
 from utils.scrapers.name_matcher import GameNameMatcher
 from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError, ScreenScraperGame
+from utils.scrapers.screenscraper_box_art_source import ScreenScraperBoxArtSource
 
 
 class GameNameMatcherTest(unittest.TestCase):
@@ -163,14 +170,35 @@ class ScreenScraperRequestTest(unittest.TestCase):
                 self.client.start()
                 self.assertEqual(self.client.threads, threads)
 
-    def test_start_needs_both_logins_and_a_user_record(self):
+    def test_start_needs_the_developer_login_and_a_user_record(self):
         self.answer({"response": {}})
         with self.assertRaises(ScreenScraperError):
             self.client.start()
-        self.client.password = ""
+        self.client.devpassword = ""
         with self.assertRaises(ScreenScraperError):
             self.client.start()
         self.assertEqual(self.urlopen.call_count, 1)
+
+    def test_without_an_account(self):
+        self.client.username = self.client.password = ""
+        self.client.threads = 4
+        self.assertTrue(self.client.ready())
+        # Nothing said about it counts as open.
+        for reply in ({"response": {"serveurs": {"closefornomember": "0"}}}, {"response": {"serveurs": "x"}}, {"response": "x"}, {}):
+            self.answer(reply)
+            self.assertEqual((self.client.start(), self.client.threads), ({}, 1))
+        self.answer({"response": {"jeu": {"medias": [{"type": "box-2D", "region": "us", "url": "http://ss/us?x=1"}]}}})
+        self.assertTrue(self.client.box_art_url(9, "/r/a.gb", "Game", "USA", 1, 1))
+        self.assertEqual(self.query()["devid"], "dev")
+        self.assertFalse({"ssid", "sspassword"} & set(self.query()))
+
+    def test_closed_for_users_without_an_account(self):
+        self.client.username = ""
+        for closed in ("1", 1):
+            self.answer({"response": {"serveurs": {"closefornomember": closed}}})
+            with self.assertRaises(ScreenScraperError) as raised:
+                self.client.start()
+            self.assertEqual(raised.exception.kind, ScreenScraperError.CLOSED)
 
     def test_stop_keeps_the_first_reason(self):
         self.assertTrue(self.client.ready())
@@ -293,7 +321,7 @@ class ManualScraperTest(unittest.TestCase):
         self.assertTrue(self.scraper.delete_manual_for_rom(self.system, self.rom, "a"))
         self.assertFalse(self.target.exists())
 
-    def test_a_search_needs_wifi_an_account_and_a_known_system(self):
+    def test_a_search_needs_wifi_the_developer_login_and_a_known_system(self):
         self.assertIsNotNone(self.scraper.prepare_manual_search(self.system))
         self.client.start.assert_called_once()
         self.device.is_wifi_enabled.return_value = False
@@ -302,7 +330,9 @@ class ManualScraperTest(unittest.TestCase):
         self.device.is_wifi_enabled.return_value = True
         with self.assertRaises(ManualSearchAborted):
             self.scraper.prepare_manual_search(SimpleNamespace(system_name="NOT_A_SYSTEM"))
-        self.client.signed_in.return_value = False
+        self.client.signed_in.return_value = False  # an account is optional
+        self.assertIsNotNone(self.scraper.prepare_manual_search(self.system))
+        self.client.has_dev_credentials.return_value = False
         with self.assertRaises(ManualSearchAborted):
             self.scraper.prepare_manual_search(self.system)
 
@@ -329,22 +359,16 @@ class BoxArtScraperTest(unittest.TestCase):
         folder = TestSupport.temp_dir(self)
         self.roms = folder / "Roms"
         self.scraper = object.__new__(BoxArtScraper)  # the constructor reads the device and the card
-        self.scraper.__dict__.update(
-            roms_dir=str(self.roms), db_dir=str(folder), preferred_region="USA", name_matcher=GameNameMatcher("USA"), _cache={},
-            _arcade_xml_cache=None, _folder_to_system=None, cancelled=False, _stop_reported=False,
-            game_system_utils=mock.Mock(), screenscraper=mock.Mock(**{"ready.return_value": False}))
-        self.db = folder
+        self.scraper.__dict__.update(roms_dir=str(self.roms), _folder_to_system=None, cancelled=False,
+                                     game_system_utils=mock.Mock(), source=mock.Mock(spec=BoxArtSource))
         self.image = str(folder / "a.png")
         self.device = TestSupport.use_device(self, mock.Mock(**{
             "get_game_images_folder_name.return_value": "Imgs", "get_boxart_large_resize_dimensions.return_value": (640, 480)}))
 
-    def add_list(self, system, *names):
-        (self.db / f"{system}_games.txt").write_text("\n".join(names), encoding="utf-8")
-
     def test_a_batch_skips_games_with_nowhere_to_save(self):
-        self.scraper.__dict__.update(check_wifi=lambda: True, get_ra_alias=lambda system: "alias", download_boxart=mock.Mock(),
-                                     **{name: mock.Mock() for name in ("start_screenscraper", "report_screenscraper_stop",
-                                                                       "log_and_display_message", "_emit_boxart_scrape_progress")})
+        self.scraper.__dict__.update(check_wifi=lambda: True, download_boxart=mock.Mock(),
+                                     **{name: mock.Mock() for name in ("_show_notices", "log_and_display_message",
+                                                                       "_emit_boxart_scrape_progress")})
         with mock.patch.object(box_art_scraper, "BoxArtResizer") as resizer, mock.patch.object(box_art_scraper, "Progress"):
             self.scraper.download_boxart_batch("GB", [("lost", None, "/lost.gb"), ("a", self.image, "/a.gb")])
         self.scraper.download_boxart.assert_called_once_with("GB", "a", self.image, "/a.gb")
@@ -364,66 +388,278 @@ class BoxArtScraperTest(unittest.TestCase):
         scraper.download_remote_image_for_system.assert_not_called()
         mocks["BoxArtResizer"].patch_boxart_list.assert_not_called()
 
-    def test_match_keeps_the_images_real_name(self):
-        self.add_list("GB", "Tetris (World).png", "Zelda.png")
-        self.assertEqual(self.scraper.find_image_name("GB", "tetris (Japan)"), "Tetris (World).png")
-        self.assertIsNone(self.scraper.find_image_name("GB", "Pokemon Red"))
-        self.assertIsNone(self.scraper.find_image_name("NES", "Tetris"))
-
-    def test_arcade_names_come_from_the_mame_list(self):
-        self.add_list("ARCADE", "Street Fighter II.png")
-        self.assertIsNone(self.scraper.find_image_name("CPS1", "sf2"))
-        self.scraper._arcade_xml_cache = None
-        (self.db / "mame_names.xml").write_text(
-            "<l><game><path>./sf2.zip</path><name>Street Fighter II</name></game><game><path>./x.zip</path></game></l>")
-        self.assertEqual(self.scraper.find_image_name("CPS1", "sf2"), "Street Fighter II.png")
-        self.assertIsNone(self.scraper.find_image_name("CPS1", "Street Fighter II"))
-
-    def test_disc_arcade_games_may_match_by_title(self):
-        self.add_list("NAOMI", "Crazy Taxi.png")
-        self.assertEqual(self.scraper.find_image_name("NAOMI", "Crazy Taxi"), "Crazy Taxi.png")
-
-    def test_libretro_falls_back_to_a_related_system(self):
-        self.add_list("GBC", "Tetris DX.png")
-        self.add_list("GB", "Alleyway.png")
-        with mock.patch.object(self.scraper, "download_remote_image", return_value=True) as download:
-            self.assertTrue(self.scraper.download_boxart("GB", "Tetris DX", self.image))
-            download.assert_called_once_with("Nintendo - Game Boy Color", "Tetris DX.png", self.image)
-            self.assertFalse(self.scraper.download_boxart("GB", "Unknown Game", self.image))
-            self.assertFalse(self.scraper.download_boxart("NOT_A_SYSTEM", "Tetris DX", self.image))
-            self.scraper.cancelled = True
-            self.assertFalse(self.scraper.download_boxart("GB", "Tetris DX", self.image))
-
-    def test_the_mirror_is_tried_when_libretro_fails(self):
-        with mock.patch.object(self.scraper, "_download_file", side_effect=[False, True]) as download:
-            self.assertTrue(self.scraper.download_remote_image("Nintendo - Game Boy", "A & B.png", self.image))
-        first, second = (c.args[0] for c in download.call_args_list)
-        self.assertEqual(first, "http://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy/Named_Boxarts/A%20%26%20B.png")
-        self.assertIn("/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/A%20%26%20B.png", second)
-
-    def test_screenscraper_errors_stop_it_for_the_run(self):
-        self.scraper.screenscraper.ready.return_value = True
-        self.scraper.screenscraper.box_art_url.side_effect = ScreenScraperError("quota")
-        self.assertFalse(self.scraper._download_from_screenscraper("GB", "a", "/r/a.gb", self.image))
-        self.scraper.screenscraper.stop.assert_called_once_with("quota")
-
-    def test_only_a_png_or_a_jpeg_is_an_image(self):
-        path = self.db / "x"
-        for head, expected in ((b"\x89PNG\r\n", True), (b"\xff\xd8\xff\xe0", True), (b"NOMEDIA", False), (b"", False)):
-            path.write_bytes(head)
-            self.assertIs(self.scraper._is_image(str(path)), expected)
-        self.assertFalse(self.scraper._is_image(str(self.db / "gone")))
-
     def test_an_alternative_folder_name_is_mapped_to_its_system(self):
         self.scraper.game_system_utils.get_active_systems.return_value = [
             SimpleNamespace(system_name="GB", folder_paths=["/r/GB", "/r/Game Boy"])]
         self.assertEqual(self.scraper._resolve_canonical_system_name("Game Boy"), "GB")
         self.assertEqual(self.scraper._resolve_canonical_system_name("Other"), "Other")
 
+    def test_the_source_is_asked_for_the_art(self):
+        self.scraper.source.download.return_value = True
+        self.assertTrue(self.scraper.download_boxart("GB", "a", self.image, "/a.gb"))
+        request = self.scraper.source.download.call_args.args[0]
+        self.assertEqual((request.system_name, request.rom_name, request.image_path, request.rom_path),
+                         ("GB", "a", self.image, "/a.gb"))
+        self.assertFalse(request.cancelled())
+        self.scraper.cancelled = True
+        self.assertTrue(request.cancelled())
+        self.assertFalse(self.scraper.download_boxart("GB", "a", self.image))
+        self.scraper.source.download.assert_called_once()
+
+
+class LibretroBoxArtSourceTest(unittest.TestCase):
+    def setUp(self):
+        self.db = TestSupport.temp_dir(self)
+        self.image = str(self.db / "a.png")
+        TestSupport.use_device(self, mock.Mock(**{"get_system_config.return_value.get_preferred_region.return_value": "USA"}))
+        self.source = LibretroBoxArtSource()
+        self.source.db_dir = str(self.db)
+        self.source.downloader = mock.Mock(**{"download.return_value": True})
+
+    def add_list(self, system, *names):
+        (self.db / f"{system}_games.txt").write_text("\n".join(names), encoding="utf-8")
+
+    def urls(self):
+        return [call.args[0] for call in self.source.downloader.download.call_args_list]
+
+    def test_match_keeps_the_images_real_name(self):
+        self.add_list("GB", "Tetris (World).png", "Zelda.png")
+        self.assertEqual(self.source.find_image_name("GB", "tetris (Japan)"), "Tetris (World).png")
+        self.assertIsNone(self.source.find_image_name("GB", "Pokemon Red"))
+        self.assertIsNone(self.source.find_image_name("NES", "Tetris"))
+
+    def test_arcade_names_come_from_the_mame_list(self):
+        self.add_list("ARCADE", "Street Fighter II.png")
+        self.assertIsNone(self.source.find_image_name("CPS1", "sf2"))
+        self.source._arcade_xml_cache = None
+        (self.db / "mame_names.xml").write_text(
+            "<l><game><path>./sf2.zip</path><name>Street Fighter II</name></game><game><path>./x.zip</path></game></l>")
+        self.assertEqual(self.source.find_image_name("CPS1", "sf2"), "Street Fighter II.png")
+        self.assertIsNone(self.source.find_image_name("CPS1", "Street Fighter II"))
+
+    def test_disc_arcade_games_may_match_by_title(self):
+        self.add_list("NAOMI", "Crazy Taxi.png")
+        self.assertEqual(self.source.find_image_name("NAOMI", "Crazy Taxi"), "Crazy Taxi.png")
+
+    def test_a_related_system_is_tried_too(self):
+        self.add_list("GBC", "Tetris DX.png")
+        self.add_list("GB", "Alleyway.png")
+        self.assertTrue(self.source.download(BoxArtRequest("GB", "Tetris DX", self.image)))
+        self.assertEqual(self.urls(), ["http://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy%20Color/Named_Boxarts/Tetris%20DX.png"])
+        self.assertFalse(self.source.download(BoxArtRequest("GB", "Unknown Game", self.image)))
+        self.assertFalse(self.source.download(BoxArtRequest("NOT_A_SYSTEM", "Tetris DX", self.image)))
+        self.assertEqual(len(self.urls()), 1)
+
+    def test_the_mirror_is_tried_when_libretro_fails(self):
+        self.source.downloader.download.side_effect = [False, True, False, False]
+        self.assertTrue(self.source.download_named("GB", "A & B.png", self.image))
+        first, second = self.urls()
+        self.assertEqual(first, "http://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy/Named_Boxarts/A%20%26%20B.png")
+        self.assertIn("/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/A%20%26%20B.png", second)
+        self.assertFalse(self.source.download_named("GB", "A & B.png", self.image))
+
+    def test_either_server_will_do(self):
+        for up, expected, told in (("thumbnails.libretro.com", True, 0), ("github.com", True, 1), (None, False, 2)):
+            notify = mock.Mock()
+            with mock.patch.object(HostPing, "reaches", side_effect=lambda host: host == up):
+                self.assertEqual(self.source.reachable(notify), expected)
+            self.assertEqual(notify.call_count, told)
+
+    def test_the_list_of_art_for_a_system(self):
+        self.assertIsNone(self.source.image_names("GBA"))
+        self.add_list("GBA", "a.png", "b.png")
+        self.assertEqual(self.source.image_names("GBA"), ["a.png", "b.png"])
+
     def test_every_related_system_has_a_libretro_name(self):
-        for system, others in BoxArtScraper.CROSS_SYSTEM_FALLBACKS.items():
+        for system, others in LibretroBoxArtSource.CROSS_SYSTEM_FALLBACKS.items():
             for name in (system, *others):
-                self.assertTrue(self.scraper.get_ra_alias(name), name)
+                self.assertTrue(LibretroSystems().name_for(name), name)
+
+
+class ScreenScraperBoxArtSourceTest(unittest.TestCase):
+    def setUp(self):
+        TestSupport.use_device(self, mock.Mock(**{"get_boxart_large_resize_dimensions.return_value": (640, 480)}))
+        self.source = ScreenScraperBoxArtSource()
+        self.client = self.source.client = mock.MagicMock(stopped=None, username="me", threads=1)
+        self.client.stop.side_effect = lambda kind: setattr(self.client, "stopped", kind)
+        self.source.downloader = mock.Mock(**{"download.return_value": True})
+
+    def download(self, system="GB", rom="/r/a.gb"):
+        return self.source.download(BoxArtRequest(system, "a", "/a.png", rom))
+
+    def test_a_game_is_looked_up_by_its_rom(self):
+        self.client.box_art_url.return_value = "http://art"
+        self.assertTrue(self.download())
+        self.assertEqual(self.client.box_art_url.call_args.args[1:3], ("/r/a.gb", "a"))
+        self.assertEqual(self.source.downloader.download.call_args.args[:2], ("http://art", "/a.png"))
+        self.client.box_art_url.return_value = None
+        self.assertFalse(self.download())
+        self.client.box_art_url.reset_mock()
+        self.assertFalse(self.download(rom=None))
+        self.assertFalse(self.download(system="NOT_A_SYSTEM"))
+        self.client.ready.return_value = False
+        self.assertFalse(self.download())
+        self.client.box_art_url.assert_not_called()
+
+    def test_errors_stop_it_for_the_run(self):
+        self.client.box_art_url.side_effect = ScreenScraperError("quota")
+        self.assertFalse(self.download())
+        self.client.stop.assert_called_once_with("quota")
+        self.assertIn("limit is used up", self.source.take_notices()[0])
+        self.assertEqual(self.source.take_notices(), [])
+
+    def test_access_is_checked_at_the_start(self):
+        self.client.has_dev_credentials.return_value = False
+        self.source.start()
+        self.client.start.assert_not_called()
+        self.client.has_dev_credentials.return_value = True
+        self.client.start.return_value = {}
+        self.source.start()
+        self.assertEqual(self.source.take_notices(), [])
+        self.client.start.side_effect = ScreenScraperError(ScreenScraperError.LOGIN)
+        self.source.start()
+        self.assertIn("rejected the login", self.source.take_notices()[0])
+
+    def test_without_an_account_it_stops_quietly(self):
+        self.client.signed_in.return_value = False
+        self.client.start.side_effect = ScreenScraperError(ScreenScraperError.CLOSED)
+        self.source.start()
+        self.client.stop.assert_called_once_with(ScreenScraperError.CLOSED)
+        self.assertEqual(self.source.take_notices(), [])
+
+    def test_it_is_only_reachable_when_it_can_be_used(self):
+        for ready, answers, expected in ((True, True, True), (True, False, False), (False, True, False)):
+            self.client.ready.return_value = ready
+            with mock.patch.object(HostPing, "reaches", return_value=answers):
+                self.assertIs(self.source.reachable(mock.Mock()), expected)
+
+    def test_only_a_png_or_a_jpeg_is_an_image(self):
+        folder = TestSupport.temp_dir(self)
+        path = folder / "x"
+        for head, expected in ((b"\x89PNG\r\n", True), (b"\xff\xd8\xff\xe0", True), (b"NOMEDIA", False), (b"", False)):
+            path.write_bytes(head)
+            self.assertIs(self.source._is_image(str(path)), expected)
+        self.assertFalse(self.source._is_image(str(folder / "gone")))
+
+    def test_accounts_need_the_developer_login(self):
+        self.assertEqual(len(self.source.accounts()), 1)
+        self.client.has_dev_credentials.return_value = False
+        self.assertEqual(self.source.accounts(), [])
+
+    def test_signing_in_and_out(self):
+        account = self.source.accounts()[0]
+        with mock.patch.object(ScreenScraper, "save_login") as save, mock.patch.object(ScreenScraper, "sign_out") as sign_out:
+            for kind, expected in ((ScreenScraperError.LOGIN, "did not accept"), ("other", "Could not check")):
+                self.client.account.side_effect = ScreenScraperError(kind)
+                self.assertIn(expected, account.sign_in("me", "secret"))
+            self.client.account.side_effect = None
+            self.client.signed_in.return_value = False
+            self.assertIn("did not accept", account.sign_in(" ", "secret"))
+            save.assert_not_called()
+            self.client.signed_in.return_value = True
+            self.assertIsNone(account.sign_in(" me ", "secret"))
+            save.assert_called_once_with("me", "secret")
+            account.sign_out()
+            sign_out.assert_called_once_with()
+
+
+class PlainBoxArtSource(BoxArtSource):
+    """Only what a source must have."""
+
+    def reachable(self, notify):
+        return True
+
+    def supports(self, system_name):
+        return True
+
+    def download(self, request):
+        return False
+
+
+class BoxArtSourcesTest(unittest.TestCase):
+    def setUp(self):
+        self.first, self.second = mock.Mock(spec=BoxArtSource), mock.Mock(spec=BoxArtSource)
+        self.both = FallbackBoxArtSource([self.first, self.second])
+        self.request = BoxArtRequest("GB", "a", "/a.png")
+
+    def test_the_first_source_with_the_art_wins(self):
+        self.assertTrue(self.both.download(self.request))
+        self.second.download.assert_not_called()
+        self.first.download.return_value = False
+        self.assertTrue(self.both.download(self.request))
+        self.second.download.assert_called_once_with(self.request)
+        self.second.download.return_value = False
+        self.assertFalse(self.both.download(self.request))
+
+    def test_a_source_without_the_system_is_passed_over(self):
+        self.first.supports.return_value = False
+        self.assertTrue(self.both.supports("GB"))
+        self.assertTrue(self.both.download(self.request))
+        self.first.download.assert_not_called()
+
+    def test_stopping_between_sources(self):
+        self.request.cancelled = mock.Mock(side_effect=[False, True])
+        self.first.download.return_value = False
+        self.assertFalse(self.both.download(self.request))
+        self.second.download.assert_not_called()
+
+    def test_one_reachable_source_is_enough(self):
+        for first, second, expected in ((True, False, True), (False, True, True), (False, False, False)):
+            self.first.reachable.return_value, self.second.reachable.return_value = first, second
+            self.assertEqual(self.both.reachable(mock.Mock()), expected)
+
+    def test_a_source_that_is_down_is_told_only_when_all_are(self):
+        self.first.reachable.side_effect = lambda notify: notify("first is down")
+        for second, told in ((True, []), (False, ["first is down"])):
+            self.second.reachable.return_value = second
+            messages = []
+            self.both.reachable(messages.append)
+            self.assertEqual(messages, told)
+
+    def test_a_named_image_comes_from_the_source_that_listed_it(self):
+        self.first.image_names.return_value = None
+        self.second.image_names.return_value = ["a.png"]
+        self.assertEqual(self.both.image_names("GB"), ["a.png"])
+        self.assertTrue(self.both.download_named("GB", "a.png", "/a.png"))
+        self.first.download_named.assert_not_called()
+        self.second.image_names.return_value = None
+        self.assertIsNone(self.both.image_names("GB"))
+        self.assertFalse(self.both.download_named("GB", "a.png", "/a.png"))
+
+    def test_the_rest_is_gathered_from_all(self):
+        self.first.take_notices.return_value, self.second.take_notices.return_value = ["one"], ["two"]
+        self.first.accounts.return_value, self.second.accounts.return_value = [], ["account"]
+        self.both.start()
+        self.first.start.assert_called_once_with()
+        self.second.start.assert_called_once_with()
+        self.assertEqual((self.both.take_notices(), self.both.accounts()), (["one", "two"], ["account"]))
+
+    def test_a_source_need_not_have_the_extras(self):
+        source = PlainBoxArtSource()
+        source.start()
+        self.assertEqual((source.take_notices(), source.accounts(), source.image_names("GB"), source.download_named("GB", "a", "b")),
+                         ([], [], None, False))
+        self.assertFalse(source.preferred())
+
+    def test_the_sources_can_be_swapped(self):
+        TestSupport.use_device(self, mock.Mock())
+        for signed_in, expected in ((False, [LibretroBoxArtSource, ScreenScraperBoxArtSource]),
+                                    (True, [ScreenScraperBoxArtSource, LibretroBoxArtSource])):
+            with mock.patch.object(ScreenScraper, "signed_in", return_value=signed_in):
+                self.assertEqual([type(source) for source in BoxArtSources().create().sources], expected)
+        with mock.patch.object(BoxArtSources, "ORDER", (PlainBoxArtSource,)):
+            self.assertEqual([type(source) for source in BoxArtScraper().source.sources], [PlainBoxArtSource])
+
+    def test_nothing_else_names_a_source(self):
+        """AGENTS.md rule 9: the rest of PyUI uses BoxArtSource, so that the sources can be swapped."""
+        main_ui = Path(box_art_scraper.__file__).resolve().parents[2]
+        modules = [cls.__module__.rsplit(".", 1)[1] for cls in BoxArtSources.ORDER]
+        may = {f"{module}.py" for module in modules} | {"box_art_sources.py"}
+        private = (*modules, "box_art_url", "thumbnails.libretro.com")
+        # The ScreenScraper client also finds the box art's address, for its source alone.
+        found = [(path.name, name) for path in main_ui.rglob("*.py") if path.name not in may
+                 for name in private if name in path.read_text(encoding="utf-8")]
+        self.assertEqual(found, [("screenscraper.py", "box_art_url")])
 
 
 class BoxArtLibraryTest(unittest.TestCase):
@@ -598,14 +834,11 @@ class BoxArtRunTest(unittest.TestCase):
     def setUp(self):
         self.ui = HeadlessUi(self)
         self.scraper = BoxArtScraper()
-        self.scraper.db_dir = str(self.ui.root)
-        self.scraper.screenscraper = mock.Mock(stopped=None, **{"ready.return_value": False, "has_dev_credentials.return_value": False})
+        self.source = self.scraper.source = mock.Mock(spec=BoxArtSource, **{"take_notices.return_value": []})
         for name in ("patch_boxart_list",):
             patcher = mock.patch.object(BoxArtResizer, name)
             setattr(self, name, patcher.start())
             self.addCleanup(patcher.stop)
-        self.alias = "alias"
-        self.replace("get_ra_alias", lambda system: self.alias)
 
     def replace(self, name, value):
         patcher = mock.patch.object(self.scraper, name, value)
@@ -613,30 +846,26 @@ class BoxArtRunTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
         return value
 
-    def pings(self, *reachable):
-        return self.replace("_ping", mock.Mock(side_effect=lambda host, **kwargs: host in reachable))
-
     def test_ping(self):
-        with mock.patch.object(box_art_scraper.subprocess, "call", side_effect=[0, 1]) as call:
-            self.assertEqual([self.scraper._ping("a", 3, 4), self.scraper._ping("a")], [True, False])
+        with mock.patch("utils.scrapers.host_ping.subprocess.call", side_effect=[0, 1]) as call:
+            self.assertEqual([HostPing().reaches("a", 3, 4), HostPing().reaches("a")], [True, False])
         self.assertEqual(call.call_args_list[0].args[0], ["ping", "-c", "3", "-W", "4", "a"])
-        for reachable, online in ((["1.1.1.1"], True), ([], False)):
-            self.pings(*reachable)
-            self.assertEqual(self.scraper.is_wifi_connected(), online)
+        for online in (True, False):
+            with mock.patch.object(HostPing, "reaches", return_value=online):
+                self.assertEqual(self.scraper.is_wifi_connected(), online)
         self.assertIn("Cloudflare ping failed; device is offline. Aborting.", self.ui.seen_texts())
 
-    def test_either_source_of_art_will_do(self):
+    def test_a_run_needs_wifi_and_a_source(self):
         with mock.patch.object(self.ui.device, "is_wifi_enabled", return_value=False):
             self.assertFalse(self.scraper.check_wifi())
+            self.source.reachable.assert_not_called()
         with mock.patch.object(self.ui.device, "is_wifi_enabled", return_value=True):
-            for reachable, expected in ((["thumbnails.libretro.com"], True), (["github.com"], True), ([], False)):
-                self.pings(*reachable)
-                self.assertEqual(self.scraper.check_wifi(), expected)
-            self.scraper.screenscraper.ready.return_value = True
-            self.assertTrue(self.scraper.check_wifi())
+            for reachable in (True, False):
+                self.source.reachable.return_value = reachable
+                self.assertEqual(self.scraper.check_wifi(), reachable)
 
     def tasks(self, system="GBA"):
-        return [(task[3], task[4]) for task in self.scraper.get_scrape_tasks_for_system(system)]
+        return [(task[2], task[3]) for task in self.scraper.get_scrape_tasks_for_system(system)]
 
     def test_only_games_without_art_are_scraped(self):
         self.ui.add_rom("GBA", "Beta.gba", image=True)
@@ -645,10 +874,8 @@ class BoxArtRunTest(unittest.TestCase):
         self.assertEqual(sorted(self.tasks()), [("", "Alpha.gba"), ("", "Gamma.gba"), ("Hacks", "Delta.gba")])
         with mock.patch.object(self.scraper, "_get_supported_extensions", return_value=[]):
             self.assertEqual(self.tasks(), [])
-        self.alias = ""
+        self.source.supports.return_value = False
         self.assertEqual(self.tasks(), [])
-        self.scraper.screenscraper.ready.return_value = True
-        self.assertEqual(len(self.tasks()), 3)
 
     def test_extensions(self):
         self.assertEqual(self.scraper._get_supported_extensions("GBA"), {".gba", ".zip"})
@@ -675,11 +902,11 @@ class BoxArtRunTest(unittest.TestCase):
         self.replace("_cancel_pressed", lambda: True)
         # A download takes a moment, so that B is seen before the last of them.
         self.replace("download_boxart", lambda *args: not threading.Event().wait(0.01))
-        self.scraper.run_scraper_tasks(1, [("GBA", "alias", str(self.ui.roms / "GBA" / "Imgs"), "", f"{n}.gba", "") for n in range(200)])
+        self.scraper.run_scraper_tasks(1, [("GBA", str(self.ui.roms / "GBA" / "Imgs"), "", f"{n}.gba", "") for n in range(200)])
         self.assertIn("Scraping stopped.", self.ui.texts())
         self.assertLess(len(self.patch_boxart_list.call_args.args[0]), 200)
         self.scraper.cancelled = True
-        self.assertIsNone(self.scraper.process_rom("GBA", "alias", "", "", "a.gba"))
+        self.assertIsNone(self.scraper.process_rom("GBA", "", "", "a.gba"))
 
     def test_b_stops_it(self):
         for pressed, expected in (("b", True), ("a", False)):
@@ -699,36 +926,33 @@ class BoxArtRunTest(unittest.TestCase):
         self.replace("check_wifi", lambda: True)
         self.scraper.download_boxart_batch("GBA", [])
         self.assertIn("No roms are missing boxart for GBA.", self.ui.seen_texts())
-        self.alias = ""
+        self.source.supports.return_value = False
         self.scraper.download_boxart_batch("GBA", [("a", "b")])
         self.assertTrue(any("Remote system name not found" in text for text in self.ui.seen_texts()))
         self.patch_boxart_list.assert_not_called()
 
     def test_the_list_of_art_for_a_system(self):
+        self.source.image_names.return_value = None
         self.assertIsNone(self.scraper.get_image_list_for_system("GBA"))
-        (self.ui.root / "GBA_games.txt").write_text("a.png\nb.png\n")
-        self.assertEqual(self.scraper.get_image_list_for_system("GBA"), ["a.png", "b.png"])
+        self.assertIn("Image list file not found for GBA.", self.ui.seen_texts())
+        self.source.image_names.return_value = ["a.png"]
+        self.assertEqual(self.scraper.get_image_list_for_system("GBA"), ["a.png"])
 
-    def test_the_account_is_checked_at_the_start(self):
-        client = self.scraper.screenscraper
-        self.scraper.start_screenscraper()
-        client.start.assert_not_called()
-        client.has_dev_credentials.return_value = client.signed_in.return_value = True
-        client.start.return_value = {}
-        self.scraper.start_screenscraper()
-        error = ScreenScraperError("no")
-        error.kind = ScreenScraperError.QUOTA
-        client.start.side_effect = error
-        client.stop.side_effect = lambda kind: setattr(client, "stopped", kind)
-        self.scraper.start_screenscraper()
-        self.scraper.report_screenscraper_stop()
-        shown = [frame for frame in self.ui.frames if any("limit is used up" in text for text in frame)]
-        self.assertEqual(len(shown), 1)
+    def test_what_a_source_has_to_say_is_shown(self):
+        self.replace("check_wifi", lambda: True)
+        self.source.download.return_value = False
+        self.source.take_notices.side_effect = [["Source stopped"], []]
+        self.scraper.download_boxart_batch("GBA", [("a", "/a.png", "/a.gba"), ("b", "/b.png", "/b.gba")])
+        self.source.start.assert_called_once_with()
+        self.assertIn("Source stopped", self.ui.seen_texts())
+        # One game is not worth checking the source's account for.
+        self.source.take_notices.side_effect = None
+        self.scraper.download_boxart_batch("GBA", [("a", "/a.png", "/a.gba")])
+        self.source.start.assert_called_once_with()
 
     def test_choosing_art_by_name(self):
-        download = self.replace("download_remote_image", mock.Mock())
         self.scraper.download_remote_image_for_system("GBA", "a.png", "/x/a.png")
-        download.assert_called_once_with("alias", "a.png", "/x/a.png")
+        self.source.download_named.assert_called_once_with("GBA", "a.png", "/x/a.png")
 
     def test_a_download_replaces_the_art_only_when_it_is_whole(self):
         target = self.ui.root / "art.png"
@@ -736,7 +960,7 @@ class BoxArtRunTest(unittest.TestCase):
 
         def get(answer, accept=None):
             with mock.patch("urllib.request.urlopen", **answer):
-                return self.scraper._download_file("http://x", str(target), accept)
+                return ImageDownloader().download("http://x", str(target), lambda: self.scraper.cancelled, accept)
         with self.assertLogs("pyui-tests", "ERROR"):
             self.assertFalse(get({"side_effect": OSError("down")}))
         self.assertFalse(get({"return_value": io.BytesIO(b"new")}, accept=lambda path: False))
