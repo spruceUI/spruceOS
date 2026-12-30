@@ -177,6 +177,18 @@ run_firstboot_archive_extract() {
     return "$rc"
 }
 
+# Only ever remove an archive that was actually unpacked. A damaged one, or one the
+# card had no room for, is kept and tried again at the next first boot.
+unpack_firstboot_archive() {
+    [ -f "$1" ] || return 0
+    if run_firstboot_archive_extract "$@"; then
+        rm -f "$1"
+    else
+        log_message "Firstboot: keeping $1, extraction failed"
+        return 1
+    fi
+}
+
 run_firstboot_package_phase() {
     flag_add "$FIRSTBOOT_PACKAGE_PHASE_FLAG" --tmp
     SCUMMVM_DIR="/mnt/SDCARD/Emu/SCUMMVM"
@@ -205,47 +217,38 @@ run_firstboot_package_phase() {
     if [ "$DEVICE_SUPPORTS_PORTMASTER" = "true" ]; then
         mkdir -p /mnt/SDCARD/Persistent/
         if [ ! -d "$PORTMASTER_ROOT" ] ; then
-            run_firstboot_archive_extract "$PORTMASTER_7Z" /mnt/SDCARD/Persistent/ /mnt/SDCARD/Saves/spruce/portmaster_extract.log "PortMaster"
+            # Half an install would pass for a whole one at the next first boot
+            unpack_firstboot_archive "$PORTMASTER_7Z" /mnt/SDCARD/Persistent/ /mnt/SDCARD/Saves/spruce/portmaster_extract.log "PortMaster" ||
+                rm -rf "$PORTMASTER_ROOT"
         elif [ "$PORTMASTER_ARCHIVE_COUNT" -eq 1 ]; then
             log_message "Firstboot: PortMaster installed but older than the bundle, overlaying"
-            run_firstboot_portmaster_overlay
+            if run_firstboot_portmaster_overlay; then
+                rm -f "$PORTMASTER_7Z"
+            else
+                # The new version file may be in place already, and would stop the next try
+                log_message "Firstboot: keeping $PORTMASTER_7Z, extraction failed"
+                rm -f "$PORTMASTER_ROOT/PortMaster/version"
+            fi
+        elif [ -f "$PORTMASTER_7Z" ] && [ -z "$bundle_ver" ]; then
+            log_message "Firstboot: keeping $PORTMASTER_7Z, its version can't be read"
         else
             log_message "Firstboot: PortMaster already installed and current, skipping archive extraction"
+            rm -f "$PORTMASTER_7Z"
         fi
-
-        rm -f "$PORTMASTER_7Z"
     fi
 
-    if [ -f "$SCUMMVM_7Z" ]; then
-        run_firstboot_archive_extract "$SCUMMVM_7Z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
-    fi
-
-    run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_extra.7z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
-    run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_theme.7z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
-
+    for archive in "$SCUMMVM_7Z" "$SCUMMVM_DIR/scummvm_extra.7z" "$SCUMMVM_DIR/scummvm_theme.7z"; do
+        unpack_firstboot_archive "$archive" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
+    done
     if [ "$PLATFORM" = "MiyooMini" ]; then
-        run_firstboot_archive_extract "$SCUMMVM_DIR/scummvm_mini_plugins.7z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
-    fi
-
-    rm -f "$SCUMMVM_7Z"
-    rm -f "$SCUMMVM_DIR"/scummvm_extra.7z "$SCUMMVM_DIR"/scummvm_theme.7z
-    if [ "$PLATFORM" = "MiyooMini" ]; then
-        rm -f "$SCUMMVM_DIR"/scummvm_mini_plugins.7z
+        unpack_firstboot_archive "$SCUMMVM_DIR/scummvm_mini_plugins.7z" "$SCUMMVM_DIR" /mnt/SDCARD/Saves/spruce/scummvm_extract.log "ScummVM"
     fi
     chmod +x "$SCUMMVM_DIR"/scummvm.64 "$SCUMMVM_DIR"/scummvm.a30 "$SCUMMVM_DIR"/scummvm.mini "$SCUMMVM_DIR"/fixjoy 2>/dev/null
 
-    # Only ever remove an archive we actually unpacked. This rm used to sit
-    # outside the guard, so a platform that skipped AdvanceMAME had the archive
-    # deleted without it ever being extracted - and the card may later move to a
-    # device that does want it. The scummvm_mini_plugins pair above is the shape
-    # to copy: extract and remove under the same condition.
-    if [ -n "$ADVMAME_7Z" ] && [ -f "$ADVMAME_7Z" ]; then
-        if run_firstboot_archive_extract "$ADVMAME_7Z" "$ADVMAME_DIR" /mnt/SDCARD/Saves/spruce/advmame_extract.log "AdvanceMAME"; then
-            rm -f "$ADVMAME_7Z"
-        else
-            log_message "Firstboot: keeping $ADVMAME_7Z, extraction failed"
-        fi
-    fi
+    # Empty on a platform that skips AdvanceMAME: its archive stays, as the card may later move to a
+    # device that does want it.
+    [ -z "$ADVMAME_7Z" ] ||
+        unpack_firstboot_archive "$ADVMAME_7Z" "$ADVMAME_DIR" /mnt/SDCARD/Saves/spruce/advmame_extract.log "AdvanceMAME"
 
     chmod +x "$ADVMAME_DIR"/advmame 2>/dev/null
 

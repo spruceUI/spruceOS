@@ -1493,7 +1493,7 @@ extract_7z_with_progress() {
     fi
 
     TOTAL_FILES=$(7zr l -scsUTF-8 "$UPDATE_FILE" |
-        awk '$1 ~ /^[0-9][0-9][0-9][0-9]-/ { count++ } END { print count }')
+        awk '$1 ~ /^[0-9][0-9][0-9][0-9]-/ { count++ } END { print count + 0 }')
 
     [ "$TOTAL_FILES" -eq 0 ] && TOTAL_FILES=1
 
@@ -1512,9 +1512,12 @@ extract_7z_with_progress() {
         sleep 2
     fi
 
-    7zr x -y -scsUTF-8 -bb1 -o"$DEST_DIR" "$UPDATE_FILE" 2>>"$LOG_LOCATION" |
+    # A pipeline returns its last command's status, so 7zr's own goes through the pipe as the last line
+    { 7zr x -y -scsUTF-8 -bb1 -o"$DEST_DIR" "$UPDATE_FILE" 2>>"$LOG_LOCATION"; echo "7zr status $?"; } | (
+    RET=1
     while read -r line || [ -n "$line" ]; do
         case "$line" in
+            "7zr status "*) RET="${line##* }"; continue ;;
             "- "*) FILE="${line#- }" ;;
             "Extracting  "*) FILE="${line#Extracting  }" ;;
             "Inflating  "*) FILE="${line#Inflating  }" ;;
@@ -1536,17 +1539,19 @@ extract_7z_with_progress() {
                 75
         fi
     done
+    exit "$RET"
+    )
 
     RET=$?
 
     if [ "$RET" -ne 0 ]; then
-        log_update_message "Warning: Some files may have been skipped during extraction. Check $LOG_LOCATION for details."
+        log_message "Warning: Some files may have been skipped during extraction. Check $LOG_LOCATION for details."
         if [ "$SUPPRESS_PROGRESS_UI" != "1" ]; then
             display_image_and_text "$LOGO" 35 25 \
                 "Extraction completed with warnings. Check the log for details." 75
         fi
     else
-        log_update_message "Extraction process completed successfully"
+        log_message "Extraction process completed successfully"
         if [ "$SUPPRESS_PROGRESS_UI" != "1" ]; then
             display_image_and_text "$LOGO" 35 25 "Extraction completed!" 75
         fi
