@@ -72,7 +72,7 @@ case "$PLATFORM" in
 ############################################################
     "Brick" | "BrickPro" | "SmartPro" | "SmartProS" )
         # MinUI's "match stock audio": swaps L/R, which the Smart Pro S does not need
-        if [ "$PLATFORM" != "SmartProS" ]; then
+        if [ "$PLATFORM" != "SmartProS" ] && [ -z "$PYUI_PRESTART_ENV" ]; then
             tinymix set 9 1
             tinymix set 1 0
         fi
@@ -100,10 +100,17 @@ case "$PLATFORM" in
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json"
 
         # Convert to positional args
+        launch_args=$#
         set -- $cmd "$@"
 
+        if [ -n "$PYUI_PRESTART_ENV" ]; then
+            exec_pyui_prestart "$@" >/dev/null 2>&1
+        fi
+
         log_message "Starting PyUI on $PLATFORM"
-        if [ $button_listener_mode -eq 1 ]; then
+        if [ $launch_args -eq 0 ] && run_prestarted_pyui; then
+            :
+        elif [ $button_listener_mode -eq 1 ]; then
             "$@"
         elif [ "$redirect_output" -eq 1 ]; then
             "$@" >> /mnt/SDCARD/App/PyUI/run.txt 2>&1

@@ -248,6 +248,7 @@ check_if_fw_needs_update_trimui() {
 # Devices with extra watchdogs (the Brick and its Fn keys) override
 # launch_startup_watchdogs and call this first.
 launch_trimui_startup_watchdogs() {
+    device_before_watchdogs
     launch_common_startup_watchdogs_v2
 
     SYSTEM_CPU=${DEVICE_MAX_CORES_ONLINE%"${DEVICE_MAX_CORES_ONLINE#?}"}

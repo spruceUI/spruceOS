@@ -8,6 +8,8 @@ How it works
 ------------
   - runtime.sh calls prestart_pyui (spruce/scripts/boot/pyui_prestart.sh) as soon as
     its helpers are loaded. The Miyoo Mini's startup script does it even earlier.
+    TrimUI's Brick, Brick Pro and Smart Pro call it from device_init, once the C library
+    and SDL that PyUI uses are mounted (trimui_a133p.sh).
     That runs launch.sh with PYUI_PRESTART_ENV set.
   - PyUI imports its modules and then waits (utils/prestart.py). It has read no
     settings and has not touched the display or the sound by then.

@@ -149,6 +149,11 @@ take_screenshot() {
 }
 
 
+# The vendor daemons, on the bases that have any.
+start_stock_services_a133p() {
+    :
+}
+
 init_gpio_a133p() {
     log_message "Missing init_gpio_a133p method for this A133P device"
 }

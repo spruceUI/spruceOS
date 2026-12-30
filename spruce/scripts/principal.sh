@@ -84,7 +84,7 @@ while true; do
         fi
         prepare_for_pyui_launch
 
-        log_activity_event "PyUI" "START"
+        log_activity_event "PyUI" "START" &
         /mnt/SDCARD/App/PyUI/launch.sh
         log_activity_event "PyUI" "STOP"
 

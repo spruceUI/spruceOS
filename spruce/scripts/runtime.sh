@@ -58,7 +58,7 @@ manage_ds_bootmenu_stubs &
 DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 ensure_dev_shm
 ensure_dev_fd
-battery_snapshot boot
+battery_snapshot boot &
 restore_volume_after_audio_service &
 # WiFi and RAOfflineProxy start after the menu's first frame (boot/after_first_frame.sh),
 # or below, on boots that run something else first.
