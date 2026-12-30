@@ -69,6 +69,7 @@ get_core_folder() {
         "km_duckswanstation_xtreme_amped_libretro.so") echo "DuckSwanStation Xtreme Amped" ;;
         "km_flycast_xtreme_libretro.so") echo "Flycast Xtreme" ;;
         "km_ludicrousn64_2k22_xtreme_amped_libretro.so") echo "LudicrousN64 2K22 Xtreme Amped" ;;
+        "km_vjag_xtreme_amped_libretro.so") echo "VJag Xtreme Amped" ;;
         "km_parallel_n64_xtreme_amped_turbo_libretro.so") echo "ParaLLEl N64 Xtreme Amped Turbo" ;;
         "gloopy_libretro.so") echo "Gloopy" ;;
         "lowresnx_libretro.so") echo "lowresnx" ;;
@@ -87,6 +88,8 @@ get_core_folder() {
         "mgba_libretro.so") echo "mGBA" ;;
         "mkxp-z_libretro.so") echo "mkxp-z" ;;
         "mu_libretro.so") echo "Mu" ;;
+        "mupen64plus_libretro.so") echo "Mupen64Plus GLES2" ;;
+        "mupen64plus_next_libretro.so") echo "Mupen64Plus-Next" ;;
         "neocd_libretro.so") echo "NeoCD" ;;
         "nestopia_libretro.so") echo "Nestopia" ;;
         "np2kai_libretro.so") echo "Neko Project II" ;;
@@ -135,8 +138,10 @@ get_core_folder() {
         "vemulator_libretro.so") echo "VeMUlator" ;;
         "vice_x64_libretro.so") echo "VICE x64" ;;
         "vice_xvic_libretro.so") echo "VICE xvic" ;;
+        "virtualjaguar_libretro.so") echo "Virtual Jaguar" ;;
         "x1_libretro.so") echo "x1" ;;
         "librexroar_libretro.so") echo "LibReXRoar" ;;
+        "yabadabadoo_libretro.so") echo "Yabadabadoo" ;;
         "yabasanshiro_libretro.so") echo "YabaSanshiro" ;;
         *) echo "UNKNOWN" ;;
     esac

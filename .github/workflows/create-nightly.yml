@@ -322,7 +322,7 @@ jobs:
               App/PyUI/tests|App/PyUI/tests/*)
                 return 0
                 ;;
-              spruce/scripts/tests|spruce/scripts/tests/*)
+              spruce/tests|spruce/tests/*)
                 return 0
                 ;;
 
@@ -568,7 +568,7 @@ jobs:
             -xr!.git \
             -xr!.github \
             -xr!App/PyUI/tests \
-            -x!spruce/scripts/tests \
+            -x!spruce/tests \
             -x!tools \
             -xr!.gitkeep \
             -x!.gitignore \

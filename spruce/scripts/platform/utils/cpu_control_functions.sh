@@ -87,9 +87,9 @@ save_cores_online() {
     for cpu_path in /sys/devices/system/cpu/cpu[0-7]*; do
         [ -e "$cpu_path/online" ] || continue
         cpu="${cpu_path##*cpu}"
-        val=$(<"$cpu_path/online")
-        if [ "$val" -eq 1 ]; then
-            core_list+="$cpu"
+        read -r val < "$cpu_path/online"
+        if [ "$val" = 1 ]; then
+            core_list="$core_list$cpu"
         fi
     done
 
@@ -103,7 +103,7 @@ save_cores_online() {
 # Restore online cores from /tmp/cores_online
 restore_cores_online() {
     if [ -f /tmp/cores_online ]; then
-        cores=$(< /tmp/cores_online)
+        read -r cores < /tmp/cores_online
         cores_online "$cores"
     else
         log_message "No saved cores found in /tmp/cores_online"

@@ -1,9 +1,9 @@
 #!/bin/sh
 # Runs helperFunctions.sh's device detection against fake device files: every script of a boot must
 # get the same answer from the saved result (/tmp/spruce_platform) as from detecting it.
-# Usage: sh spruce/scripts/tests/test_platform_cache.sh
+# Usage: sh spruce/tests/test_platform_cache.sh
 
-helpers="$(cd "$(dirname "$0")/.." && pwd)/helperFunctions.sh"
+helpers="$(cd "$(dirname "$0")/../scripts" && pwd)/helperFunctions.sh"
 root="$(mktemp -d)"
 trap 'rm -rf "$root"' EXIT
 failures=0

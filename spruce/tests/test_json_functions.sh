@@ -2,7 +2,7 @@
 # Runs under the calling shell: try it with busybox ash and dash.
 # shellcheck disable=SC2030,SC2031 # subshells are the other writers
 
-script_dir="$(CDPATH="" cd -- "$(dirname "$0")/.." && pwd)"
+script_dir="$(CDPATH="" cd -- "$(dirname "$0")/../scripts" && pwd)"
 test_dir="$(mktemp -d "${TEST_ROOT:-/tmp}/spruce-json.XXXXXX")" || exit 1
 trap 'rm -rf "$test_dir" "$JSON_LOCK_DIR"' EXIT
 export JSON_LOCK_DIR="$test_dir/locks"

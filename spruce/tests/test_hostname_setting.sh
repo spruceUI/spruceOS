@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-script_dir="$(CDPATH="" cd -- "$(dirname "$0")/.." && pwd)"
+script_dir="$(CDPATH="" cd -- "$(dirname "$0")/../scripts/applySetting" && pwd)"
 repo="$(CDPATH="" cd -- "$script_dir/../../.." && pwd)"
 test_dir="$(mktemp -d /tmp/spruce-hostname-setting.XXXXXX)"
 trap 'find "$test_dir" -type f -exec rm -f -- {} +; find "$test_dir" -depth -type d -exec rmdir -- {} +' EXIT

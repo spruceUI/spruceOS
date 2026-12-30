@@ -4,7 +4,7 @@ set -eu
 test_dir="$(mktemp -d /tmp/spruce-m3u.XXXXXX)"
 trap 'find "$test_dir" -type f -exec rm -f -- {} +; find "$test_dir" -depth -type d -exec rmdir -- {} +' EXIT
 sdcard="$test_dir/SDCARD"
-script_dir="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+script_dir="$(CDPATH= cd -- "$(dirname "$0")/../scripts/emu" && pwd)"
 
 mkdir -p "$sdcard/spruce/scripts" "$sdcard/Roms"
 cat > "$sdcard/spruce/scripts/helperFunctions.sh" <<'EOF'
