@@ -928,7 +928,8 @@ run_upgrade_scripts() {
 
     cd "$UPGRADE_SCRIPTS_DIR" || return 1
 
-    for script in *.sh; do
+    # By version number: *.sh alone would put 4.10.0 before 4.9.0, which is then skipped.
+    for script in $(ls | awk -F. '/^[0-9]+\.[0-9]+\.[0-9]+.*\.sh$/ { printf "%05d%05d%05d\t%s\n", $1, $2, $3, $0 }' | sort | cut -f2); do
         [ -f "$script" ] || continue
 
         script_version=$(echo "$script" | cut -d'.' -f1-3)
