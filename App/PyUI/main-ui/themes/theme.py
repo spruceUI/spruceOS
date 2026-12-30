@@ -13,7 +13,6 @@ from menus.games.utils.daijisho_theme_index import DaijishoThemeIndex
 from menus.language.language import Language
 from themes.theme_options import ThemeOptions
 from themes.theme_patcher import ThemePatcher
-from themes.theme_reset import ThemeReset
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from views.view_type import ViewType
@@ -226,7 +225,6 @@ class Theme():
             key: value for key, value in cls._data.items()
             if not key.startswith('_') and not callable(value)
         }
-        ThemeReset(cls._loaded_file_path).keep_original()
         with open(cls._loaded_file_path, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=4)
         PyUiLogger.get_logger().info(f"Wrote Theme : {cls._data.get('description', 'UNKNOWN')}")

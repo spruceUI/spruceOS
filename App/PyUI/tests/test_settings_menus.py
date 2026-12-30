@@ -1139,6 +1139,19 @@ class ThemeSettingsTest(SettingsTestCase):
         self.ui.press("down", "right", "b")
         menu.show_theme_options_menu()
 
+    def test_opening_the_menu_keeps_the_original(self):
+        self.start()
+        config = self.ui.theme_dir / "config.json"
+        original = self.ui.theme_dir / "config.json.orig"
+        original.unlink(missing_ok=True)
+        self.addCleanup(original.unlink, missing_ok=True)
+        Theme.save_changes()
+        self.assertFalse(original.exists())
+        shipped = config.read_bytes()
+        self.ui.press("b")
+        ThemeSettingsMenu().show_theme_options_menu()
+        self.assertEqual(original.read_bytes(), shipped)
+
     def test_saving_the_default(self):
         self.start()
         menu = ThemeSettingsMenu()

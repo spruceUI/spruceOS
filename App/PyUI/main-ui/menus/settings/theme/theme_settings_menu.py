@@ -269,6 +269,7 @@ class ThemeSettingsMenu():
         return option_list
 
     def show_theme_options_menu(self):
+        ThemeReset(Theme._loaded_file_path).keep_original()
         selected = Selection(None, None, 0)
         list_view = None
         self.theme_changed = False

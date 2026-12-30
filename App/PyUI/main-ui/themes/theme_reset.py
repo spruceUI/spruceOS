@@ -9,7 +9,7 @@ from utils.logger import PyUiLogger
 class ThemeReset:
     """The settings "Reset theme settings" goes back to, kept beside each theme config.
 
-    config.json.orig is the config as it was before the first change; an empty one (made by
+    config.json.orig is the config as it was when Theme Settings was first opened; an empty one (made by
     spruceRestore.sh) means PyUI scaled the config from config.json and can do so again.
     config.json.default is what the user saved as default, and wins over it.
     archiveUnpacker.sh, spruceBackup.sh and spruceRestore.sh know these names too.
@@ -28,7 +28,7 @@ class ThemeReset:
         os.replace(tmp, dest)
 
     def keep_original(self):
-        """Called before a config is written. A failure must not stop the setting from being saved."""
+        """Called when Theme Settings opens. A failure must not keep it from opening."""
         try:
             if os.path.isfile(self._config) and not os.path.exists(self._original):
                 self._copy(self._config, self._original)

@@ -569,6 +569,8 @@ class ThemeResetTest(ThemeTestCase):
         return ThemeReset(Theme._loaded_file_path)
 
     def change(self, value):
+        """A change made in Theme Settings, which keeps the original when it opens."""
+        self.kept().keep_original()
         Theme._data["FontSize"] = value
         Theme.save_changes()
 
@@ -617,7 +619,7 @@ class ThemeResetTest(ThemeTestCase):
         self.assertFalse(self.kept().reset(str(self.theme)))
         self.assertTrue((self.theme / "config.json").exists())
 
-    def test_a_setting_is_saved_when_the_original_cannot_be_kept(self):
+    def test_settings_can_be_changed_when_the_original_cannot_be_kept(self):
         with mock.patch("themes.theme_reset.shutil.copyfile", side_effect=OSError("full")), \
                 self.assertLogs("pyui-tests", "ERROR"):
             self.change(11)
