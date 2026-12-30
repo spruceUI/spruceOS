@@ -1438,5 +1438,15 @@
     "manualScraperStoppedByService": "A ScreenScraper nem érhető el.",
     "manualScraperOneFailed": "Nem sikerült letölteni a kézikönyvet.",
     "screenscraperSignedInBoxartManuals": "Bejelentkezve mint {user}. A borítók mostantól a ScreenScraperről érkeznek, és kézikönyvek is letölthetők.",
-    "screenscraperSignOutPromptManuals": "Kijelentkezel {user} fiókjából? A borítók a libretrótól érkeznek majd, és kézikönyvek többé nem tölthetők le."
+    "screenscraperSignOutPromptManuals": "Kijelentkezel {user} fiókjából? A borítók a libretrótól érkeznek majd, és kézikönyvek többé nem tölthetők le.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

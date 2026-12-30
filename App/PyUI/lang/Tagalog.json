@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "Hindi available ang ScreenScraper.",
     "manualScraperOneFailed": "Hindi ma-download ang manwal.",
     "screenscraperSignedInBoxartManuals": "Naka-sign in bilang {user}. Mula ngayon, sa ScreenScraper manggagaling ang mga cover at puwedeng mag-download ng mga manwal.",
-    "screenscraperSignOutPromptManuals": "Mag-sign out kay {user}? Sa libretro manggagaling ang mga cover at hindi na makakapag-download ng mga manwal."
+    "screenscraperSignOutPromptManuals": "Mag-sign out kay {user}? Sa libretro manggagaling ang mga cover at hindi na makakapag-download ng mga manwal.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

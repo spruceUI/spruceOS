@@ -1437,5 +1437,15 @@
     "manualScraperStoppedByService": "ScreenScraper əlçatan deyil.",
     "manualScraperOneFailed": "Təlimatı yükləmək mümkün olmadı.",
     "screenscraperSignedInBoxartManuals": "{user} kimi daxil olundu. Üz qabıqları artıq ScreenScraper-dən gəlir və təlimatları yükləmək mümkündür.",
-    "screenscraperSignOutPromptManuals": "{user} hesabından çıxılsın? Üz qabıqları libretro-dan gələcək və təlimatları yükləmək mümkün olmayacaq."
+    "screenscraperSignOutPromptManuals": "{user} hesabından çıxılsın? Üz qabıqları libretro-dan gələcək və təlimatları yükləmək mümkün olmayacaq.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

@@ -1426,5 +1426,15 @@
     "manualScraperStoppedByService": "ScreenScraper no està disponible.",
     "manualScraperOneFailed": "No s'ha pogut baixar el manual.",
     "screenscraperSignedInBoxartManuals": "Sessió iniciada com a {user}. Les caràtules ara provenen de ScreenScraper i es poden descarregar manuals.",
-    "screenscraperSignOutPromptManuals": "Vols tancar la sessió de {user}? Les caràtules provindran de libretro i ja no es podran descarregar manuals."
+    "screenscraperSignOutPromptManuals": "Vols tancar la sessió de {user}? Les caràtules provindran de libretro i ja no es podran descarregar manuals.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

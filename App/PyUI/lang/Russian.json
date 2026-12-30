@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper недоступен.",
     "manualScraperOneFailed": "Не удалось загрузить руководство.",
     "screenscraperSignedInBoxartManuals": "Выполнен вход как {user}. Обложки теперь загружаются с ScreenScraper, также можно скачивать руководства.",
-    "screenscraperSignOutPromptManuals": "Выйти из учётной записи {user}? Обложки будут загружаться с libretro, а скачивание руководств станет недоступно."
+    "screenscraperSignOutPromptManuals": "Выйти из учётной записи {user}? Обложки будут загружаться с libretro, а скачивание руководств станет недоступно.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

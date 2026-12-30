@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper li ken ala.",
     "manualScraperOneFailed": "mi ken ala pana e lipu sona.",
     "screenscraperSignedInBoxartManuals": "sina lon nimi {user}. sitelen pi musi li kama tan ScreenScraper; sina ken kama jo e lipu sona.",
-    "screenscraperSignOutPromptManuals": "sina wile weka tan nimi {user} anu seme? sitelen pi musi li kama tan libretro; sina ken ala kama jo e lipu sona."
+    "screenscraperSignOutPromptManuals": "sina wile weka tan nimi {user} anu seme? sitelen pi musi li kama tan libretro; sina ken ala kama jo e lipu sona.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

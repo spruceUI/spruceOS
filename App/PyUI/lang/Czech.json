@@ -1438,5 +1438,15 @@
     "manualScraperStoppedByService": "ScreenScraper není dostupný.",
     "manualScraperOneFailed": "Manuál se nepodařilo stáhnout.",
     "screenscraperSignedInBoxartManuals": "Přihlášeni jako {user}. Obaly nyní poskytuje ScreenScraper a lze stahovat manuály.",
-    "screenscraperSignOutPromptManuals": "Odhlásit uživatele {user}? Obaly bude poskytovat libretro a manuály již nebude možné stahovat."
+    "screenscraperSignOutPromptManuals": "Odhlásit uživatele {user}? Obaly bude poskytovat libretro a manuály již nebude možné stahovat.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

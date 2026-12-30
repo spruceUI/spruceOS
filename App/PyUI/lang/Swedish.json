@@ -1438,5 +1438,15 @@
     "manualScraperStoppedByService": "ScreenScraper är inte tillgängligt.",
     "manualScraperOneFailed": "Det gick inte att ladda ner manualen.",
     "screenscraperSignedInBoxartManuals": "Inloggad som {user}. Omslag hämtas nu från ScreenScraper och manualer kan laddas ner.",
-    "screenscraperSignOutPromptManuals": "Logga ut {user}? Omslag hämtas från libretro och manualer kan inte längre laddas ner."
+    "screenscraperSignOutPromptManuals": "Logga ut {user}? Omslag hämtas från libretro och manualer kan inte längre laddas ner.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

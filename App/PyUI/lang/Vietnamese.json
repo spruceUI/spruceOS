@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper không khả dụng.",
     "manualScraperOneFailed": "Không thể tải hướng dẫn.",
     "screenscraperSignedInBoxartManuals": "Đã đăng nhập với tên {user}. Ảnh bìa hiện được cung cấp bởi ScreenScraper và có thể tải hướng dẫn.",
-    "screenscraperSignOutPromptManuals": "Đăng xuất {user}? Ảnh bìa sẽ được cung cấp bởi libretro và bạn sẽ không thể tải hướng dẫn nữa."
+    "screenscraperSignOutPromptManuals": "Đăng xuất {user}? Ảnh bìa sẽ được cung cấp bởi libretro và bạn sẽ không thể tải hướng dẫn nữa.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

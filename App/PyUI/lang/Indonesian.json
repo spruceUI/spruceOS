@@ -1438,5 +1438,15 @@
     "manualScraperStoppedByService": "ScreenScraper tidak tersedia.",
     "manualScraperOneFailed": "Tidak dapat mengunduh manual.",
     "screenscraperSignedInBoxartManuals": "Masuk sebagai {user}. Sampul kini berasal dari ScreenScraper dan manual dapat diunduh.",
-    "screenscraperSignOutPromptManuals": "Keluar dari {user}? Sampul akan berasal dari libretro dan manual tidak dapat diunduh lagi."
+    "screenscraperSignOutPromptManuals": "Keluar dari {user}? Sampul akan berasal dari libretro dan manual tidak dapat diunduh lagi.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

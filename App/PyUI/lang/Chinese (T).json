@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper 目前無法使用。",
     "manualScraperOneFailed": "無法下載說明書。",
     "screenscraperSignedInBoxartManuals": "已登入為 {user}。封面圖現在由 ScreenScraper 提供，且可下載說明書。",
-    "screenscraperSignOutPromptManuals": "要登出 {user} 嗎？封面圖將改由 libretro 提供，且無法再下載說明書。"
+    "screenscraperSignOutPromptManuals": "要登出 {user} 嗎？封面圖將改由 libretro 提供，且無法再下載說明書。",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

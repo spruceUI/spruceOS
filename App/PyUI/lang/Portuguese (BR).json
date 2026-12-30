@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "O ScreenScraper está indisponível.",
     "manualScraperOneFailed": "Não foi possível baixar o manual.",
     "screenscraperSignedInBoxartManuals": "Conectado como {user}. As capas agora vêm do ScreenScraper e os manuais podem ser baixados.",
-    "screenscraperSignOutPromptManuals": "Sair da conta {user}? As capas virão do libretro e não será mais possível baixar manuais."
+    "screenscraperSignOutPromptManuals": "Sair da conta {user}? As capas virão do libretro e não será mais possível baixar manuais.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

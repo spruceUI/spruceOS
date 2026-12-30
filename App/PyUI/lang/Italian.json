@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper non è disponibile.",
     "manualScraperOneFailed": "Impossibile scaricare il manuale.",
     "screenscraperSignedInBoxartManuals": "Accesso effettuato come {user}. Le copertine ora provengono da ScreenScraper ed è possibile scaricare i manuali.",
-    "screenscraperSignOutPromptManuals": "Disconnettere {user}? Le copertine proverranno da libretro e non sarà più possibile scaricare i manuali."
+    "screenscraperSignOutPromptManuals": "Disconnettere {user}? Le copertine proverranno da libretro e non sarà più possibile scaricare i manuali.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

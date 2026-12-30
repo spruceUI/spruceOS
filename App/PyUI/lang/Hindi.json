@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper उपलब्ध नहीं है।",
     "manualScraperOneFailed": "मैनुअल डाउनलोड नहीं हो सका।",
     "screenscraperSignedInBoxartManuals": "{user} के रूप में साइन इन किया गया। बॉक्स आर्ट अब ScreenScraper से आता है और मैनुअल डाउनलोड किए जा सकते हैं।",
-    "screenscraperSignOutPromptManuals": "{user} से साइन आउट करें? बॉक्स आर्ट libretro से आएगा और मैनुअल डाउनलोड नहीं किए जा सकेंगे।"
+    "screenscraperSignOutPromptManuals": "{user} से साइन आउट करें? बॉक्स आर्ट libretro से आएगा और मैनुअल डाउनलोड नहीं किए जा सकेंगे।",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

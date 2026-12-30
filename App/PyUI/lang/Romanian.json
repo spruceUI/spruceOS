@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper nu este disponibil.",
     "manualScraperOneFailed": "Manualul nu a putut fi descărcat.",
     "screenscraperSignedInBoxartManuals": "Autentificat ca {user}. Coperțile sunt acum furnizate de ScreenScraper și manualele pot fi descărcate.",
-    "screenscraperSignOutPromptManuals": "Deconectezi contul {user}? Coperțile vor fi furnizate de libretro și manualele nu vor mai putea fi descărcate."
+    "screenscraperSignOutPromptManuals": "Deconectezi contul {user}? Coperțile vor fi furnizate de libretro și manualele nu vor mai putea fi descărcate.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

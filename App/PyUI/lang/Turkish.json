@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper kullanılamıyor.",
     "manualScraperOneFailed": "Kılavuz indirilemedi.",
     "screenscraperSignedInBoxartManuals": "{user} olarak giriş yapıldı. Kapak görselleri artık ScreenScraper'dan geliyor ve kılavuzlar indirilebiliyor.",
-    "screenscraperSignOutPromptManuals": "{user} oturumu kapatılsın mı? Kapak görselleri libretro'dan gelecek ve kılavuzlar artık indirilemeyecek."
+    "screenscraperSignOutPromptManuals": "{user} oturumu kapatılsın mı? Kapak görselleri libretro'dan gelecek ve kılavuzlar artık indirilemeyecek.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

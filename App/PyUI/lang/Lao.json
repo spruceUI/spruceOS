@@ -1439,5 +1439,15 @@
     "manualScraperStoppedByService": "ScreenScraper ບໍ່ພ້ອມໃຊ້.",
     "manualScraperOneFailed": "ບໍ່ສາມາດດາວໂຫຼດຄູ່ມືໄດ້.",
     "screenscraperSignedInBoxartManuals": "ເຂົ້າລະບົບເປັນ {user} ແລ້ວ. ຮູບປົກມາຈາກ ScreenScraper ແລະສາມາດດາວໂຫຼດຄູ່ມືໄດ້.",
-    "screenscraperSignOutPromptManuals": "ອອກຈາກລະບົບ {user} ບໍ? ຮູບປົກຈະມາຈາກ libretro ແລະຈະບໍ່ສາມາດດາວໂຫຼດຄູ່ມືໄດ້ອີກ."
+    "screenscraperSignOutPromptManuals": "ອອກຈາກລະບົບ {user} ບໍ? ຮູບປົກຈະມາຈາກ libretro ແລະຈະບໍ່ສາມາດດາວໂຫຼດຄູ່ມືໄດ້ອີກ.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }
