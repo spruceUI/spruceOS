@@ -37,6 +37,18 @@ init_gpio_a133p() {
     echo -n in > /sys/class/gpio/gpio243/direction
 }
 
+# In the background, awaited by runtime.sh before the frontend. The actions follow the daemons:
+# they apply the switch's position over what those set.
+start_services_and_button_actions() {
+    start_stock_services_a133p
+
+    # Install the configured switch action into /usr/trimui/scene so the physical
+    # switch follows Settings -> Button Settings -> Switch action. --now also
+    # adopts, once, whatever action was already installed - on the Brick line that
+    # is whatever the old fn_editor app last wrote, and it outlives the SD card.
+    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now
+}
+
 device_init() {
     device_init_a133p
 
@@ -44,11 +56,9 @@ device_init() {
         cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash
         chmod +x /bin/bash
     fi
-    # Install the configured switch action into /usr/trimui/scene so the physical
-    # switch follows Settings -> Button Settings -> Switch action. --now also
-    # adopts, once, whatever action was already installed - on the Brick line that
-    # is whatever the old fn_editor app last wrote, and it outlives the SD card.
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now
+
+    start_services_and_button_actions &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 }
 
 send_menu_button_to_retroarch() {

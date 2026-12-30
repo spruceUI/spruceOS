@@ -48,6 +48,28 @@ os.close(fd)
 EOF
 }
 
+# In the background, awaited by runtime.sh before the frontend. The actions follow the daemons:
+# they apply the switch's position over what those set.
+start_services_and_button_actions() {
+    start_stock_services_a133p
+
+    # Install the configured switch action into /usr/trimui/scene so the physical
+    # switch follows Settings -> Button Settings -> Switch action. --now also
+    # adopts, once, whatever action was already installed - on the Brick line that
+    # is whatever the old fn_editor app last wrote, and it outlives the SD card.
+    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now
+}
+
+# Not before the menu: until this runs, the keys do what the last boot set up.
+device_after_first_frame() {
+    # Same for the two Fn keys. fnkey_watchdog.sh runs whatever absolute path it
+    # finds in /usr/trimui/fnkeys/f{1,2}key_launch, and until now nothing wrote
+    # those files at all - the retired fn_editor wrote a JSON format the watchdog
+    # never read, so the Fn keys silently did nothing.
+    /mnt/SDCARD/spruce/scripts/FN_Button/apply-fnkey-action f1 --now
+    /mnt/SDCARD/spruce/scripts/FN_Button/apply-fnkey-action f2 --now
+}
+
 device_init() {
     device_init_a133p
 
@@ -55,18 +77,9 @@ device_init() {
         cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash
         chmod +x /bin/bash
     fi
-    # Install the configured switch action into /usr/trimui/scene so the physical
-    # switch follows Settings -> Button Settings -> Switch action. --now also
-    # adopts, once, whatever action was already installed - on the Brick line that
-    # is whatever the old fn_editor app last wrote, and it outlives the SD card.
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-switch-action --now
 
-    # Same for the two Fn keys. fnkey_watchdog.sh runs whatever absolute path it
-    # finds in /usr/trimui/fnkeys/f{1,2}key_launch, and until now nothing wrote
-    # those files at all - the retired fn_editor wrote a JSON format the watchdog
-    # never read, so the Fn keys silently did nothing.
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-fnkey-action f1 --now
-    /mnt/SDCARD/spruce/scripts/FN_Button/apply-fnkey-action f2 --now
+    start_services_and_button_actions &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 }
 
 launch_startup_watchdogs() {

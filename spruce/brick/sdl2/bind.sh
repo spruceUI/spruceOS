@@ -1,7 +1,8 @@
 #!/bin/sh
 # Bind all /usr/trimui/lib files into /mnt/SDCARD/brick/sdl2
 
-. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+# The boot has exported PLATFORM already.
+[ -n "$PLATFORM" ] || . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
 
 DST_DIR="/mnt/SDCARD/spruce/brick/sdl2"
 
@@ -32,7 +33,7 @@ case "$PLATFORM" in
 		libtmenu.so
 		do
 			# Ensure destination file exists
-			touch "$DST_DIR/$f"
+			[ -e "$DST_DIR/$f" ] || touch "$DST_DIR/$f"
 			# Bind mount the source file over it
 			mount --bind "$SRC_DIR/$f" "$DST_DIR/$f"
 		done
@@ -60,7 +61,7 @@ case "$PLATFORM" in
 			# Parameter expansion: no subshell per file.
 			BIND_PATH="$DST_DIR/${f##*/}"
 			# Ensure destination file exists
-			touch "$BIND_PATH"
+			[ -e "$BIND_PATH" ] || touch "$BIND_PATH"
 			# Bind mount the source file over it
 			mount --bind "$f" "$BIND_PATH"
 		done

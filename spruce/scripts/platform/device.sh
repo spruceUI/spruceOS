@@ -215,6 +215,11 @@ device_prestarts_pyui() {
     return 1
 }
 
+# Runs, in the background, just before the TrimUI boards' startup watchdogs. Default: nothing to wait for.
+device_before_watchdogs() {
+    :
+}
+
 # Runs in the background once the menu has drawn its first frame, or once the boot does something
 # else first (boot/after_first_frame.sh): for what the menu does not need and would wait for.
 device_after_first_frame() {

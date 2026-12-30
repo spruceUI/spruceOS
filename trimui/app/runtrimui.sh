@@ -5,9 +5,9 @@
 # wait for SDCARD to be mounted
 mounted=$(cat /proc/mounts | grep mmcblk1p1)
 cnt=0
-while [ "$mounted" = "" ] && [ $cnt -lt 6 ] ; do
-   sleep 0.5
-   cnt=$(expr $cnt + 1)
+while [ "$mounted" = "" ] && [ $cnt -lt 60 ] ; do
+   sleep 0.05
+   cnt=$((cnt + 1))
    mounted=$(cat /proc/mounts | grep mmcblk1p1)
 done
 

@@ -109,8 +109,37 @@ check_if_fw_needs_update() {
     check_if_fw_needs_update_trimui
 }
 
+# Starting ten scripts at once takes the CPU from PyUI's own start, so let the menu draw first.
+# At once on boots that show no menu first; after 6 s at most, so they run even if PyUI never draws.
+device_before_watchdogs() {
+    _frame_waits=0
+    while [ ! -d /tmp/spruce_boot_jobs_started ] && [ "$_frame_waits" -lt 60 ]; do
+        sleep 0.1
+        _frame_waits=$((_frame_waits + 1))
+    done
+}
+
+GLIBC_PREPARE_PID=""
+
+device_init_prepare() {
+    /mnt/SDCARD/spruce/brick/glibc/bind.sh prepare >> /mnt/SDCARD/Saves/spruce/spruce.log 2>&1 &
+    GLIBC_PREPARE_PID=$!
+    # Too large for PyUI's own list of files to read ahead, but its start waits for this one.
+    if ! flag_check "save_active"; then
+        cat "$DEVICE_PYTHON3_PATH" >/dev/null 2>&1 &
+    fi
+}
+
+# PyUI can start early, but not before the C library, SDL and MainUI are mounted:
+# device_init_a133p sets this once they are, then starts it.
+A133P_PYUI_CAN_START=0
+device_prestarts_pyui() {
+    [ "$A133P_PYUI_CAN_START" = 1 ]
+}
+
 runtime_mounts_a133p() {
 
+    [ -n "$GLIBC_PREPARE_PID" ] && wait "$GLIBC_PREPARE_PID"
     /mnt/SDCARD/spruce/brick/glibc/bind.sh >> /mnt/SDCARD/Saves/spruce/spruce.log 2>&1
     mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
     _mount_pids="$!"
@@ -126,7 +155,7 @@ runtime_mounts_a133p() {
     _mount_pids="$_mount_pids $!"
     # By pid: a bare wait would also wait for the read-ahead of PyUI's files.
     wait $_mount_pids
-    touch /mnt/SDCARD/spruce/flip/bin/MainUI
+    [ -e /mnt/SDCARD/spruce/flip/bin/MainUI ] || touch /mnt/SDCARD/spruce/flip/bin/MainUI
     mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
 }
 
@@ -212,16 +241,36 @@ remount_sd_async_a133p() {
     esac
 }
 
+# The mixer reset and the stock daemons, for the boards' device_init to run in the background,
+# with what must follow them, and add to DEVICE_INIT_WAIT_PIDS.
+start_stock_services_a133p() {
+    amixer set 'Soft Volume Master' 255 # reset this to max so we're not double attenuating vol with two different mixer controls
+    # Together, as the stock runtrimui.sh starts them
+    run_trimui_blobs "trimui_inputd trimui_scened trimui_btmanager hardwareservice" 0
+    # The frontend looks the pad up by name, so it has to be there first.
+    _pad_waits=0
+    until grep -q 'Name="TRIMUI Player1"' /proc/bus/input/devices || [ "$_pad_waits" -ge 50 ]; do
+        sleep 0.02
+        _pad_waits=$((_pad_waits + 1))
+    done
+}
+
 device_init_a133p() {
     # Stock is "8 7 1 7": a long burst on ttyS0 at 115200 holds CPU0 long enough for
     # an i2c transfer to time out, and the stock handler panics on the late IRQ.
     # dmesg and pstore still record every level.
     echo "3 4 1 7" > /proc/sys/kernel/printk
-    stop_stock_wpa_supplicant_a133p
-    runtime_mounts_a133p
     remount_sd_async_a133p
+    runtime_mounts_a133p
 
     export LD_LIBRARY_PATH="/usr/trimui/lib:/usr/lib:/lib"
+    A133P_PYUI_CAN_START=1
+    prestart_pyui
+
+    # After the mounts: it runs programs, and none may start with a half-swapped C library.
+    stop_stock_wpa_supplicant_a133p &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
+
     chmod a+x /usr/bin/notify
 
     seed_stock_system_json
@@ -240,9 +289,6 @@ device_init_a133p() {
         /etc/bluetooth/bluetoothd restart
         /mnt/SDCARD/spruce/scripts/bluetooth.sh boot
     ) &
-    amixer set 'Soft Volume Master' 255 # reset this to max so we're not double attenuating vol with two different mixer controls
-    run_trimui_blobs "trimui_inputd trimui_scened trimui_btmanager hardwareservice"
-
     (
         # Set volume on startup by simulating button presses
         # Alternative is shared memory to keymon
