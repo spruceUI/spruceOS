@@ -42,6 +42,17 @@
       "selected": "DraStic-Steward",
       "overrides": {}
     },
+    "Emulator_MiyooMini": {
+      "display": "Emulator",
+      "devices": [
+        "MIYOO_MINI_FAMILY"
+      ],
+      "options": [
+        "DraStic-Steward"
+      ],
+      "selected": "DraStic-Steward",
+      "overrides": {}
+    },
     "Emulator_SmartPro": {
       "display": "Emulator",
       "devices": [
