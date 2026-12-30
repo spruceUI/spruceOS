@@ -885,7 +885,7 @@
         "Switch to the Night profile and back to Day at set times": "Schakelt op vaste tijden naar het profiel Nacht en terug naar Dag",
         "When to switch to Night and back to Day": "Wanneer naar Nacht en terug naar Dag wordt geschakeld",
         "Switches to the Night profile": "Schakelt naar het profiel Nacht",
-        "Switches back to the Day profile": "Schakelt terug naar het profiel Dag"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Schakelt terug naar het profiel Dag of Warm, het laatst gebruikte"
     },
     "gameSystems": {
         "MEDIA": "Media"

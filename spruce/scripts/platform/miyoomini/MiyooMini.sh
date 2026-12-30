@@ -371,6 +371,17 @@ apply_display_hue() {
     /mnt/SDCARD/spruce/miyoomini/bin/mm_set_display.py hue "$1"
 }
 
+# The driver's node is there only while something holds the display open. The lowest gain is
+# PyUI's (mi_disp_panel.py): at 0 the screen is black.
+apply_display_rgb() {
+    local _node=/proc/mi_modules/mi_disp/mi_disp0 _red="$1" _green="$2" _blue="$3"
+    [ -e "$_node" ] || return 1
+    [ "$_red" -lt 24 ] && _red=24
+    [ "$_green" -lt 24 ] && _green=24
+    [ "$_blue" -lt 24 ] && _blue=24
+    echo "colortemp 0 0 0 0 $_blue $_green $_red" > "$_node"
+}
+
 # So PyUI's settings don't go through the functions above: it sets the colours itself (PANEL_COLORS).
 device_has_display_setting() {
     return 1

@@ -887,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "설정한 시간에 야간 프로필로 바꾸고 다시 주간으로 되돌립니다",
         "When to switch to Night and back to Day": "야간으로 바꾸고 주간으로 되돌리는 시간",
         "Switches to the Night profile": "야간 프로필로 바꿉니다",
-        "Switches back to the Day profile": "주간 프로필로 되돌립니다"
+        "Switches back to the Day or Warm profile, whichever was last in use": "주간 또는 따뜻한 색 프로필 중 마지막으로 쓰던 것으로 되돌립니다"
     },
     "gameSystems": {
         "MEDIA": "미디어"

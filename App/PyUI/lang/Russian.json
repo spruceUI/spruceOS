@@ -887,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Переключает на профиль «Ночь» и обратно на «День» в заданное время",
         "When to switch to Night and back to Day": "Когда переключаться на «Ночь» и обратно на «День»",
         "Switches to the Night profile": "Переключает на профиль «Ночь»",
-        "Switches back to the Day profile": "Возвращает профиль «День»"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Возвращает профиль «День» или «Тёплый», который использовался последним"
     },
     "gameSystems": {
         "MEDIA": "Медиа"

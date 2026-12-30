@@ -22,6 +22,8 @@
 #   VOL_UP/DOWN_CMD                   spruce/scripts/step-volume.sh up/down (volume_up/volume_down)
 #   CONTRAST/SATURATION/BRIGHTNESS/HUE_CMD  set-display.sh, if it defines apply_display_<setting>
 #                                     (and device_has_display_setting, when defined, agrees)
+#   HUE_IS_COLOR_TEMPERATURE          true where apply_display_hue sets the colour temperature
+#                                     (its platform file exports it): PyUI then offers Warm
 #   FW_VERSION                        device_get_fw_version, if defined
 #   HAS_FFMPEG                        ffmpeg on PATH, which PyUI's image resizing runs
 #   ROMS/FAVORITES/RECENTS/APPS_CONFIG/COLLECTIONS/STATE_PATH  spruce's fixed paths

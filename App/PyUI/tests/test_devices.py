@@ -26,6 +26,7 @@ from devices.anbernic import anbernic_xx_common
 from devices.anbernic.anbernic_xx_common import AnbernicXXCommon
 from devices.darkmoss import darkmoss_common, rg351p
 from devices.darkmoss.darkmoss_common import DarkmossPanelCalibration
+from devices.miyoo.flip.drm_gamma import DrmGamma
 from devices.desktop import desktop_capture, desktop_controller_interface
 from devices.desktop.desktop_controller_interface import DesktopControllerInterface, DesktopQuit, ScriptFinished
 from devices.desktop.desktop_script import Capture, Press, Wait
@@ -456,6 +457,39 @@ class DisplayProfileTest(unittest.TestCase):
         device.set_display_profile("night")
         self.assertEqual(self.levels(device), list(night.values()))
 
+    def test_a_new_profile_starts_from_day_not_from_the_one_in_use(self):
+        device = self.device(display_profile="night", night_backlight=1)
+        device.set_display_profile("warm")
+        self.assertEqual(device.lumination(), 8)
+
+    def test_warm_starts_with_less_blue(self):
+        device = self.device()
+        device.set_display_profile("warm")
+        self.assertEqual(self.levels(device), [8, 7, 11, 14, 9, 120, 109, 84])  # by red, green and blue
+        device.set_disp_blue(50)
+        device.set_display_profile("day")
+        self.assertEqual(self.levels(device), list(self.DAY.values()))
+        device.set_display_profile("warm")
+        self.assertEqual(device.get_disp_blue(), 50)
+
+    def test_warm_by_colour_temperature(self):
+        for hue, warm_hue in ((10, 16), (18, 20)):
+            device = self.device(hue=hue)
+            device.supports_rgb_calibration = lambda: False
+            device.supports_hue_calibration = lambda: True
+            self.assertEqual(device.display_profiles(), ["day", "night"])  # a hue that rotates colours is no filter
+            device.HUE_IS_COLOR_TEMPERATURE = True
+            self.assertEqual(device.display_profiles(), ["day", "warm", "night"])
+            device.set_display_profile("warm")
+            self.assertEqual(device.hue(), warm_hue)
+            self.assertEqual((device.get_disp_green(), device.get_disp_blue()), (130, 140))
+
+    def test_the_profile_night_mode_goes_back_to(self):
+        device = self.device()
+        for profile, daytime in (("night", None), ("warm", "warm"), ("night", "warm"), ("day", "day"), ("night", "day")):
+            device.set_display_profile(profile)
+            self.assertEqual(self.saved().get("daytime_display_profile"), daytime)
+
     def test_a_switch_applies_the_levels_the_device_supports(self):
         device = self.device()
         device.set_display_profile("night")
@@ -553,21 +587,37 @@ class DisplayProfileTest(unittest.TestCase):
                 mock.patch.object(device, "get_system_config", return_value=device.system_config, create=True):
             entry = menu.build_options_list()[0]
             self.assertEqual((entry.get_primary_text(), entry.get_value_text()), ("Profile", "<    Day    >"))
-            for expected in ("night", "day"):
+            for expected in ("warm", "night", "day"):
                 menu.build_options_list()[0].get_value()(ControllerInput.DPAD_RIGHT)  # the menu rebuilds its rows after each press
                 self.assertEqual(device.display_profile(), expected)
             menu.build_options_list()[0].get_value()(ControllerInput.DPAD_LEFT)
             self.assertEqual(menu.build_options_list()[0].get_value_text(), "<    Night    >")
 
 
+class DrmGammaTest(unittest.TestCase):
+    def test_table(self):
+        lut = DrmGamma().table((128, 64, 0), 1024)
+        self.assertEqual(len(lut), 1024)
+        self.assertEqual([(entry.red, entry.green, entry.blue) for entry in (lut[0], lut[1023])],
+                         [(0, 0, 0), (65535, 32768, 12288)])  # never black: the lowest gain is 24
+        bright = DrmGamma().table((255, 128, 128), 256)
+        self.assertEqual((bright[200].red, bright[200].green), (65535, 51400))
+
+    def test_no_drm_is_an_error_the_flip_can_log(self):
+        gamma = DrmGamma()
+        gamma.LIBRARY = "libnone.so"
+        with self.assertRaises(OSError):
+            gamma.apply(128, 128, 128)
+
+
 class MainMenuDisplayProfileTest(unittest.TestCase):
     def rows(self, supported, simple_mode=False):
         from menus.settings import basic_settings_menu
-        config = SimpleNamespace(simple_mode_enabled=lambda: simple_mode, get_theme=lambda: "SPRUCE",
-                                 DISPLAY_PROFILES=DeviceUserConfig.DISPLAY_PROFILES)
+        config = SimpleNamespace(simple_mode_enabled=lambda: simple_mode, get_theme=lambda: "SPRUCE")
         self.device = mock.MagicMock()
         self.device.supports_display_calibration.return_value = supported
         self.device.display_profile.return_value = "day"
+        self.device.display_profiles.return_value = ["day", "warm", "night"]
         self.device.get_volume.return_value = 50
         self.device.get_system_config.return_value = config
         for patcher in (mock.patch.object(basic_settings_menu.Device, "get_device", return_value=self.device),
@@ -589,14 +639,14 @@ class MainMenuDisplayProfileTest(unittest.TestCase):
         self.display_settings.return_value.show_menu.assert_called_once_with()
         self.device.set_display_profile.assert_not_called()
         rows[2].get_value()(ControllerInput.DPAD_RIGHT)
-        self.device.set_display_profile.assert_called_once_with("night")
+        self.device.set_display_profile.assert_called_once_with("warm")
 
     def test_a_picks_from_a_list(self):
         row = self.rows(True)[2]
-        for picked, calls in ((None, []), (1, [mock.call("night")])):
+        for picked, calls in ((None, []), (2, [mock.call("night")])):
             with mock.patch.object(self.menu, "get_selected_index", return_value=picked) as picker:
                 row.get_value()(ControllerInput.A)
-            self.assertEqual(picker.call_args.args[1], ["Day", "Night"])
+            self.assertEqual(picker.call_args.args[1], ["Day", "Warm", "Night"])
             self.assertEqual(self.device.set_display_profile.call_args_list, calls)
 
     def test_hidden_in_simple_mode(self):

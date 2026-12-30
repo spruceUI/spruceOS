@@ -41,6 +41,10 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
+    def display_profiles(self):
+        pass
+
+    @abstractmethod
     def set_display_profile(self, profile):
         pass
 

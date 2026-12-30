@@ -885,7 +885,7 @@
         "Switch to the Night profile and back to Day at set times": "poHmey wIvlu'pu'bogh: ram mIw chu', ghIq jaj mIw chu'qa'",
         "When to switch to Night and back to Day": "ghorgh ram mIw jaj mIw je chu'",
         "Switches to the Night profile": "ram mIw chu'",
-        "Switches back to the Day profile": "jaj mIw chu'qa'"
+        "Switches back to the Day or Warm profile, whichever was last in use": "jaj mIw tuj mIw ghap chu'qa'"
     },
     "gameSystems": {
         "MEDIA": "HaSta QoQ je"

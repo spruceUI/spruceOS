@@ -19,6 +19,7 @@ from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
 class TrimUIDevice(DeviceCommon):
+    HUE_IS_COLOR_TEMPERATURE = True
 
     @staticmethod
     def pad_event_path(default="/dev/input/event3"):

@@ -887,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Trece la profilul Noapte și înapoi la Zi la orele stabilite",
         "When to switch to Night and back to Day": "Când se trece la Noapte și înapoi la Zi",
         "Switches to the Night profile": "Trece la profilul Noapte",
-        "Switches back to the Day profile": "Revine la profilul Zi"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Revine la profilul Zi sau Cald, ultimul folosit"
     },
     "gameSystems": {
         "MEDIA": "Media"

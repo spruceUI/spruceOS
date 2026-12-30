@@ -887,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Lumilipat sa profile na Gabi at bumabalik sa Araw sa mga itinakdang oras",
         "When to switch to Night and back to Day": "Kung kailan lilipat sa Gabi at babalik sa Araw",
         "Switches to the Night profile": "Lumilipat sa profile na Gabi",
-        "Switches back to the Day profile": "Bumabalik sa profile na Araw"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Bumabalik sa profile na Araw o Mainit, kung alin ang huling ginamit"
     },
     "gameSystems": {
         "MEDIA": "Media"

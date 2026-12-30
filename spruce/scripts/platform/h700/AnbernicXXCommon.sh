@@ -721,6 +721,8 @@ get_volume_level() {
 }
 
 # Hue 0-20 is the display engine's colour temperature, -200 to 200: 10 is neutral.
+# With this set, PyUI offers the Warm display profile.
+export HUE_IS_COLOR_TEMPERATURE="true"
 apply_display_hue() {
     echo $(( ($1 - 10) * 20 )) > /sys/class/disp/disp/attr/color_temperature
 }

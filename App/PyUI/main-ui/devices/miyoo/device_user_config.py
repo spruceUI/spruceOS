@@ -76,7 +76,11 @@ class DeviceUserConfig:
     # and write the same keys, so the names must not change on one side only.
     DISPLAY_PROFILE_KEY = "display_profile"
     DEFAULT_DISPLAY_PROFILE = "day"
-    DISPLAY_PROFILES = (DEFAULT_DISPLAY_PROFILE, "night")
+    WARM_DISPLAY_PROFILE = "warm"
+    NIGHT_DISPLAY_PROFILE = "night"
+    DISPLAY_PROFILES = (DEFAULT_DISPLAY_PROFILE, WARM_DISPLAY_PROFILE, NIGHT_DISPLAY_PROFILE)
+    # The last profile picked that isn't night: what the CFW's night mode schedule goes back to.
+    DAYTIME_PROFILE_KEY = "daytime_display_profile"
     DISPLAY_LEVEL_DEFAULTS = {
         "backlight": 10, "brightness": 10, "contrast": 10, "saturation": 10, "hue": 10,
         "disp_red": 128, "disp_green": 128, "disp_blue": 128,
@@ -86,14 +90,18 @@ class DeviceUserConfig:
         profile = self.config.get(self.DISPLAY_PROFILE_KEY)
         return profile if profile in self.DISPLAY_PROFILES else self.DEFAULT_DISPLAY_PROFILE
 
-    def set_display_profile(self, profile):
+    def set_display_profile(self, profile, first_levels=None):
+        """first_levels: what a profile used for the first time has different from day's levels."""
         if profile not in self.DISPLAY_PROFILES:
             raise ValueError(f"Unknown display profile: {profile}")
-        # A profile used for the first time starts from the levels on screen now.
-        current = self.get_display_levels()
         self.config[self.DISPLAY_PROFILE_KEY] = profile
-        for key, value in current.items():
+        if profile != self.NIGHT_DISPLAY_PROFILE:
+            self.config[self.DAYTIME_PROFILE_KEY] = profile
+        for key, value in {**self.get_day_levels(), **(first_levels or {})}.items():
             self.config.setdefault(self._display_level_key(key), value)
+
+    def get_day_levels(self):
+        return {key: self.config.get(key, default) for key, default in self.DISPLAY_LEVEL_DEFAULTS.items()}
 
     def get_display_levels(self):
         """The current profile's level for each of DISPLAY_LEVEL_DEFAULTS."""

@@ -886,7 +886,7 @@
         "Switch to the Night profile and back to Day at set times": "Switch to the Night profile and back to Day at set times",
         "When to switch to Night and back to Day": "When to switch to Night and back to Day",
         "Switches to the Night profile": "Switches to the Night profile",
-        "Switches back to the Day profile": "Switches back to the Day profile"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Switches back to the Day or Warm profile, whichever was last in use"
     },
     "gameSystems": {
         "MEDIA": "Media"

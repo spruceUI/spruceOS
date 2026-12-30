@@ -887,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "ប្តូរទៅទម្រង់ពេលយប់ និងត្រឡប់ទៅពេលថ្ងៃវិញតាមម៉ោងកំណត់",
         "When to switch to Night and back to Day": "ពេលណាត្រូវប្តូរទៅពេលយប់ និងត្រឡប់ទៅពេលថ្ងៃវិញ",
         "Switches to the Night profile": "ប្តូរទៅទម្រង់ពេលយប់",
-        "Switches back to the Day profile": "ត្រឡប់ទៅទម្រង់ពេលថ្ងៃវិញ"
+        "Switches back to the Day or Warm profile, whichever was last in use": "ត្រឡប់ទៅទម្រង់ពេលថ្ងៃ ឬទម្រង់ពណ៌ក្តៅ ដែលបានប្រើចុងក្រោយ"
     },
     "gameSystems": {
         "MEDIA": "មេឌៀ"

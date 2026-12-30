@@ -887,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Belirlenen saatlerde Gece profiline ve tekrar Gündüz profiline geçer",
         "When to switch to Night and back to Day": "Gece profiline ve tekrar Gündüze ne zaman geçileceği",
         "Switches to the Night profile": "Gece profiline geçer",
-        "Switches back to the Day profile": "Gündüz profiline geri döner"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Gündüz veya Sıcak profilinden en son kullanılana geri döner"
     },
     "gameSystems": {
         "MEDIA": "Medya"

@@ -37,6 +37,7 @@ class DarkmossDevice(DeviceCommon):
     VOLUME_BACKLIGHT_CMDS = False
     BACKLIGHT_TABLE = None
     PANEL_CALIBRATION = True
+    HUE_IS_COLOR_TEMPERATURE = True
     # Where SYSTEM_JSON_NAME's shipped default lives: a subclass outside this folder points at its own.
     DEFAULT_JSON_DIR = Path(__file__).resolve().parent / "json"
 

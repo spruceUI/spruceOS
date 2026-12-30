@@ -452,6 +452,9 @@ class MiyooMiniCommon(MiyooDevice):
 
     def supports_hue_calibration(self):
         return False
+
+    def supports_rgb_calibration(self):
+        return True
     
     def supports_popup_menu(self):
         return False

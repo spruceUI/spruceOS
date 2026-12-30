@@ -31,6 +31,7 @@ from devices.darkmoss import darkmoss_device, rg351p
 from devices.device import Device
 from devices import device_common
 from devices.device_common import DeviceCommon
+from devices.miyoo.flip.drm_gamma import DrmGamma
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.mini import miyoo_mini_common
 from devices.miyoo.mini.mi_disp_panel import MiDispPanel
@@ -748,6 +749,21 @@ class DisplayHardwareTest(DeviceModelTestCase):
         folder = "/sys/devices/virtual/disp/disp/attr/"
         self.assertEqual([self.host.read(folder + node) for node in ("enhance_bright", "enhance_contrast", "enhance_saturation", "color_temperature")],
                          ["55", "60", "65", "20"])
+
+    # The rest have no control that takes blue out: a hue that rotates the colours, or none.
+    WARM = {"MIYOO_FLIP", *TRIMUIS[:3], *MINIS, *SPRIG_MINIS}
+
+    @on_each(ALL)
+    def test_warm_is_offered_where_it_filters_blue(self, name, device):
+        expected = name in self.WARM or (name in DARKMOSS and device.PANEL_CALIBRATION)
+        with mock.patch.object(darkmoss_device.shutil, "which", return_value="/usr/bin/gammastep"):
+            self.assertEqual("warm" in device.display_profiles(), expected)
+
+    def test_colour_balance_on_the_flip(self):
+        device = self.host.build("MIYOO_FLIP")
+        with mock.patch.object(DrmGamma, "apply") as apply:
+            device.set_disp_blue(77)
+        apply.assert_called_once_with(128, 128, 77)
 
     def test_colours_on_the_a30(self):
         self.levels(self.host.build("MIYOO_A30"))
@@ -1886,6 +1902,11 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
                          {"brightness": 8, "lumination": 8, "contrast": 8, "saturation": 8, "keep": "me"})
         self.assertEqual(self.host.commands, [["/x/light.sh", "8"], ["/x/contrast.sh", "8"]])
 
+    def test_warm_needs_a_hue_that_is_the_colour_temperature(self):
+        self.assertNotIn("warm", self.build(HUE_IS_COLOR_TEMPERATURE="true").display_profiles())
+        self.assertIn("warm", self.build(HUE_CMD="/x/hue.sh").display_profiles())  # adds to the one above
+        self.assertNotIn("warm", self.build(HUE_IS_COLOR_TEMPERATURE="false").display_profiles())
+
     def test_pyui_can_set_the_panels_colours_itself(self):
         with mock.patch.object(MiDispPanel, "apply") as apply:
             device = self.build(PANEL_COLORS="MI_DISP", CONTRAST_CMD="/x/contrast.sh")
@@ -1895,7 +1916,8 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
             starter, = [thread.target for thread in self.host.threads if thread.target == device._show_firmware_state]
             starter()
             apply.assert_called_once_with(device.system_config)
-            for name in ("contrast", "saturation", "brightness", "hue"):
+            self.assertIn("warm", device.display_profiles())
+            for name in ("contrast", "saturation", "brightness", "hue", "disp_red", "disp_green", "disp_blue"):
                 apply.reset_mock()
                 getattr(device, f"_set_{name}_to_config")()
                 apply.assert_called_once_with(device.system_config)

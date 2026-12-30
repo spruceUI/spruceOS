@@ -885,7 +885,7 @@
         "Switch to the Night profile and back to Day at set times": "A megadott időpontokban Éjszaka profilra vált, majd vissza Nappalra",
         "When to switch to Night and back to Day": "Mikor váltson Éjszakára és vissza Nappalra",
         "Switches to the Night profile": "Az Éjszaka profilra vált",
-        "Switches back to the Day profile": "Visszavált a Nappal profilra"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Visszavált a Nappal vagy a Meleg profilra, amelyik utoljára használatban volt"
     },
     "gameSystems": {
         "MEDIA": "Média"

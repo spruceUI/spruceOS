@@ -885,7 +885,7 @@
         "Switch to the Night profile and back to Day at set times": "Ve stanovený čas přepne na profil Noc a zpět na Den",
         "When to switch to Night and back to Day": "Kdy přepnout na Noc a zpět na Den",
         "Switches to the Night profile": "Přepne na profil Noc",
-        "Switches back to the Day profile": "Přepne zpět na profil Den"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Přepne zpět na profil Den nebo Teplý podle toho, který byl použit naposledy"
     },
     "gameSystems": {
         "MEDIA": "Média"

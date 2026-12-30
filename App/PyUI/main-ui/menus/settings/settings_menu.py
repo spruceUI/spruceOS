@@ -449,7 +449,7 @@ class SettingsMenu(ABC):
         device = Device.get_device()
         return self.build_defined_list_entry(
             primary_text=primary_text,
-            all_options=[profile.capitalize() for profile in device.get_system_config().DISPLAY_PROFILES],
+            all_options=[profile.capitalize() for profile in device.display_profiles()],
             get_value_func=lambda: device.display_profile().capitalize(),
             set_value_func=lambda value: device.set_display_profile(value.lower())
         )

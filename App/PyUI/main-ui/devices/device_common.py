@@ -121,9 +121,33 @@ class DeviceCommon(AbstractDevice):
 
     def set_display_profile(self, profile):
         self.system_config.reload_config()
-        self.system_config.set_display_profile(profile)
+        first_levels = self.warm_display_levels() if profile == self.system_config.WARM_DISPLAY_PROFILE else None
+        self.system_config.set_display_profile(profile, first_levels)
         self.system_config.save_config()
         self._apply_display_levels()
+
+    # Whether the Hue setting is the panel's colour temperature, warmer above 10, and not a
+    # rotation of the colours, which takes no blue out.
+    HUE_IS_COLOR_TEMPERATURE = False
+    WARM_GREEN = 0.84
+    WARM_BLUE = 0.6
+    WARM_HUE_STEPS = 6
+
+    def warm_display_levels(self):
+        """The levels that filter blue light, from day's. Empty when the panel has no means to."""
+        day = self.system_config.get_day_levels()
+        if self.supports_rgb_calibration():
+            return {"disp_green": round(day["disp_green"] * self.WARM_GREEN),
+                    "disp_blue": round(day["disp_blue"] * self.WARM_BLUE)}
+        if self.HUE_IS_COLOR_TEMPERATURE and self.supports_hue_calibration():
+            return {"hue": min(20, day["hue"] + self.WARM_HUE_STEPS)}
+        return {}
+
+    def display_profiles(self):
+        """The display profiles to offer: warm only where it can filter blue light."""
+        config = self.system_config
+        return [profile for profile in config.DISPLAY_PROFILES
+                if profile != config.WARM_DISPLAY_PROFILE or self.warm_display_levels()]
 
     def _apply_display_levels(self):
         self._set_lumination_to_config()

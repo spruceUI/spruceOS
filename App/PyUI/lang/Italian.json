@@ -887,7 +887,7 @@
         "Switch to the Night profile and back to Day at set times": "Passa al profilo Notte e torna a Giorno agli orari impostati",
         "When to switch to Night and back to Day": "Quando passare a Notte e tornare a Giorno",
         "Switches to the Night profile": "Passa al profilo Notte",
-        "Switches back to the Day profile": "Torna al profilo Giorno"
+        "Switches back to the Day or Warm profile, whichever was last in use": "Torna al profilo Giorno o Caldo, l'ultimo in uso"
     },
     "gameSystems": {
         "MEDIA": "Multimedia"
