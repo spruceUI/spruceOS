@@ -37,6 +37,12 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
         elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
             Device.get_device().raise_lumination()
     
+    def blue_light_filter_adjust(self, input: ControllerInput):
+        if(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
+            Device.get_device().lower_blue_light_filter()
+        elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
+            Device.get_device().raise_blue_light_filter()
+
     def hue_adjust(self, input: ControllerInput):
         if(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
             Device.get_device().lower_hue()
@@ -82,6 +88,19 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
                         value=self.lumination_adjust
                     )
             )
+
+        if(Device.get_device().supports_blue_light_filter()):
+            option_list.append(
+                    GridOrListEntry(
+                            primary_text=Language.label("blueLightFilter", "Blue Light Filter"),
+                            value_text="<    " + str(Device.get_device().blue_light_filter()) + "    >",
+                            image_path=None,
+                            image_path_selected=None,
+                            description=None,
+                            icon=None,
+                            value=self.blue_light_filter_adjust
+                        )
+                )
 
         if(Device.get_device().supports_brightness_calibration()):
             option_list.append(

@@ -472,7 +472,7 @@ class DisplayProfileTest(unittest.TestCase):
         self.assertEqual(device.get_disp_blue(), 50)
 
     def test_warm_by_colour_temperature(self):
-        for hue, warm_hue in ((10, 16), (18, 20)):
+        for hue, warm_hue in ((10, 15), (18, 20)):
             device = self.device(hue=hue)
             device.supports_rgb_calibration = lambda: False
             device.supports_hue_calibration = lambda: True
@@ -482,6 +482,53 @@ class DisplayProfileTest(unittest.TestCase):
             device.set_display_profile("warm")
             self.assertEqual(device.hue(), warm_hue)
             self.assertEqual((device.get_disp_green(), device.get_disp_blue()), (130, 140))
+
+    def test_the_blue_light_filter_by_gains(self):
+        device = self.device(disp_red=128, disp_green=128, disp_blue=128)
+        device.lower_blue_light_filter()
+        self.assertEqual((device.blue_light_filter(), device.get_disp_blue()), (0, 128))
+        for level in range(1, 11):
+            device.raise_blue_light_filter()
+            self.assertEqual(device.blue_light_filter(), level)
+        self.assertEqual((device.get_disp_red(), device.get_disp_green(), device.get_disp_blue()), (128, 87, 26))
+        device.raise_blue_light_filter()
+        self.assertEqual(device.blue_light_filter(), 10)
+        for level in range(9, -1, -1):
+            device.lower_blue_light_filter()
+            self.assertEqual(device.blue_light_filter(), level)
+        self.assertEqual((device.get_disp_green(), device.get_disp_blue()), (128, 128))
+        device.set_display_profile("warm")
+        self.assertEqual(device.blue_light_filter(), 5)
+        device.raise_blue_light_filter()
+        self.assertEqual((self.saved()["disp_blue"], self.saved()["warm_disp_blue"]), (128, 67))
+
+    def test_the_blue_light_filter_by_hue(self):
+        device = self.device(hue=4)
+        device.supports_rgb_calibration = lambda: False
+        device.supports_hue_calibration = lambda: True
+        self.assertFalse(device.supports_blue_light_filter())
+        device.HUE_IS_COLOR_TEMPERATURE = True
+        self.assertEqual(device.blue_light_filter(), 0)
+        device.raise_blue_light_filter()
+        self.assertEqual((device.blue_light_filter(), device.hue()), (1, 11))
+        device._set_hue_to_config.assert_called_once_with()
+
+    def test_the_blue_light_filter_row(self):
+        from controller.controller_inputs import ControllerInput
+        from menus.settings import display_settings_menu
+        device = self.device(disp_blue=128)
+        menu = object.__new__(display_settings_menu.DisplaySettingsMenu)
+        def row():
+            rows = [e for e in menu.build_options_list() if e.get_primary_text() == "Blue Light Filter"]
+            return rows[0] if rows else None
+        with mock.patch.object(display_settings_menu.Device, "get_device", return_value=device), \
+                mock.patch.object(device, "get_system_config", return_value=device.system_config, create=True):
+            row().get_value()(ControllerInput.DPAD_RIGHT)
+            self.assertEqual(row().get_value_text(), "<    1    >")
+            row().get_value()(ControllerInput.DPAD_LEFT)
+            self.assertEqual(row().get_value_text(), "<    0    >")
+            device.supports_rgb_calibration = lambda: False
+            self.assertIsNone(row())
 
     def test_the_profile_night_mode_goes_back_to(self):
         device = self.device()
