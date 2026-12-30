@@ -134,7 +134,7 @@ class BoxArtProgressTest(unittest.TestCase):
 
 class CheatMatchingTest(unittest.TestCase):
     def setUp(self):
-        # Matching and messages need no device: skip the constructor, which makes a scraper.
+        # Matching and messages need no device: skip the constructor, which reads the config.
         self.downloader = object.__new__(cheat_downloader.CheatDownloader)
 
     def test_title_key(self):
@@ -221,11 +221,6 @@ class CheatDownloaderRunTest(unittest.TestCase):
             patcher = mock.patch(target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        scraper = mock.Mock()
-        scraper.get_ra_alias.side_effect = lambda name: "Nintendo - Game Boy" if name == "GB" else None
-        patcher = mock.patch("utils.cheat_downloader.BoxArtScraper", return_value=scraper)
-        patcher.start()
-        self.addCleanup(patcher.stop)
         patcher = mock.patch.object(CheatDownloader, "_cancel_pressed", return_value=False)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -313,8 +308,7 @@ class CheatDownloaderRunTest(unittest.TestCase):
 
 class CheatCancelTest(unittest.TestCase):
     def test_b_is_remembered(self):
-        with mock.patch.object(cheat_downloader, "BoxArtScraper"):
-            downloader = CheatDownloader()
+        downloader = CheatDownloader()
         with mock.patch.object(cheat_downloader.BoxArtScraper, "_cancel_pressed", side_effect=[False, True]) as pressed:
             self.assertEqual([downloader._cancel_pressed() for _ in range(3)], [False, True, True])
         self.assertEqual(pressed.call_count, 2)

@@ -45,19 +45,13 @@ class ManualScraper:
         else:
             Display.display_message(message, duration)
 
-    def _check_account(self):
-        """True when a ScreenScraper account can be used; otherwise tell the user what to do."""
-        if not self.client.has_dev_credentials():
-            message = Language.label(
-                "manualScraperNotAvailable", "ScreenScraper manuals are not available in this build."
-            )
-        elif not self.client.signed_in():
-            message = Language.label(
-                "manualScraperSignInRequired", "Sign in to ScreenScraper from the {app} app to download manuals."
-            ).replace("{app}", Language.label("boxartScraperTitle", "Boxart Scraper"))
-        else:
+    def _check_available(self):
+        """True when this build can use ScreenScraper; otherwise tell the user."""
+        if self.client.has_dev_credentials():
             return True
-        self._message(message, duration=3000)
+        self._message(Language.label(
+            "manualScraperNotAvailable", "ScreenScraper manuals are not available in this build."
+        ), duration=3000)
         return False
 
     def _check_wifi(self):
@@ -162,10 +156,10 @@ class ManualScraper:
         return True
 
     def _prerequisites(self, game_system):
-        """The ScreenScraper system id once Wi-Fi, account and system are fine, else None (user told)."""
+        """The ScreenScraper system id once Wi-Fi, build and system are fine, else None (user told)."""
         if not self._check_wifi():
             return None
-        if not self._check_account():
+        if not self._check_available():
             return None
         system_id = self.get_system_id(game_system)
         if system_id is None:
@@ -175,7 +169,7 @@ class ManualScraper:
         return system_id
 
     def prepare_manual_search(self, game_system):
-        """Check prerequisites and start one authenticated session for the manual search flow.
+        """Check prerequisites and start one session for the manual search flow.
 
         Raises ManualSearchAborted when the search cannot go on (the user was told why).
         """

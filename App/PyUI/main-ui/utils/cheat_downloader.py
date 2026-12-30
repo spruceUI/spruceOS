@@ -19,6 +19,7 @@ from display.display import Display
 from menus.language.language import Language
 from utils.scrapers.ss_regions import SsRegions
 from utils.scrapers.box_art_scraper import BoxArtScraper
+from utils.scrapers.libretro_systems import LibretroSystems
 from utils.idle_shutdown import PausesIdleShutdown
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
@@ -32,7 +33,6 @@ from utils.progress_renderer import (
 
 class CheatDownloader:
     def __init__(self):
-        self.scraper = BoxArtScraper()
         self.cancelled = False
         # Where RetroArch reads cheat files, and where the downloaded set is kept: the CFW's
         # folders, so they come from its config.
@@ -112,7 +112,7 @@ class CheatDownloader:
         return roms
 
     def _cheat_folder(self, system_name: str):
-        return CheatDownloader.CHEAT_FOLDERS.get(system_name) or self.scraper.get_ra_alias(system_name)
+        return CheatDownloader.CHEAT_FOLDERS.get(system_name) or LibretroSystems().name_for(system_name)
 
     @PausesIdleShutdown()
     def run(self):

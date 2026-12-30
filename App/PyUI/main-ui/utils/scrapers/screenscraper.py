@@ -2,7 +2,7 @@
 
 Box art uses ROM hashes only; manual lookup can fall back to title searches.
 spruce's developer credentials come from ss.bin, which the release workflows write from GitHub
-secrets; the user's login is kept in plain text, as Skyscraper and Scrappy keep it.
+secrets. The user's own login is optional, and raises ScreenScraper's limits; it is kept in plain text, as Skyscraper and Scrappy keep it.
 """
 
 import base64
@@ -247,7 +247,7 @@ class ScreenScraper:
         return bool(self.username and self.password)
 
     def ready(self) -> bool:
-        return self.has_dev_credentials() and self.signed_in() and self.stopped is None
+        return self.has_dev_credentials() and self.stopped is None
 
     # save_login and sign_out are static on purpose:
     # they only write or remove the saved login file (USER_FILE) and use no instance state, so
@@ -279,9 +279,9 @@ class ScreenScraper:
             "devpassword": self.devpassword,
             "softname": ScreenScraper.SOFTNAME,
             "output": "json",
-            "ssid": self.username,
-            "sspassword": self.password,
         }
+        if self.signed_in():
+            params.update(ssid=self.username, sspassword=self.password)
         params.update(extra)
         return urlencode(params)
 
@@ -342,16 +342,28 @@ class ScreenScraper:
         return user
 
     def start(self) -> dict:
-        """Require both ScreenScraper logins and use the user's allowed thread count."""
-        if not self.has_dev_credentials() or not self.signed_in():
-            raise ScreenScraperError(ScreenScraperError.LOGIN, "developer and user credentials are required")
-        user = self.account()
+        """Check that ScreenScraper can be used and take the allowed thread count: the user's, or
+        one without an account. Returns the user's record, {} without an account."""
+        if not self.has_dev_credentials():
+            raise ScreenScraperError(ScreenScraperError.LOGIN, "developer credentials are required")
+        if self.signed_in():
+            user = self.account()
+        else:
+            self._check_open_to_anyone()
+            user = {}
         try:
             self.threads = max(1, int(user.get("maxthreads", 1)))
         except (TypeError, ValueError):
             self.threads = 1
         self._slots = threading.BoundedSemaphore(self.threads)
         return user
+
+    def _check_open_to_anyone(self):
+        """ScreenScraper turns away users without an account when it is busy."""
+        response = (self._get("ssinfraInfos.php") or {}).get("response", {})
+        servers = response.get("serveurs") if isinstance(response, dict) else None
+        if isinstance(servers, dict) and str(servers.get("closefornomember")) == "1":
+            raise ScreenScraperError(ScreenScraperError.CLOSED, "closed for users without an account")
 
     @contextmanager
     def slot(self):

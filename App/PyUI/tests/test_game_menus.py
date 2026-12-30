@@ -59,8 +59,8 @@ from themes.theme import Theme
 from utils.cfw_system_config import CfwSystemConfig
 from utils.py_ui_config import PyUiConfig
 from utils.py_ui_state import PyUiState
+from utils.scrapers.box_art_source import BoxArtAccount, BoxArtAccountTexts
 from utils.scrapers.manual_scraper import ManualSearchAborted
-from utils.scrapers.screenscraper import ScreenScraper, ScreenScraperError
 from views.selection import Selection
 from views.view_type import ViewType
 
@@ -1021,13 +1021,16 @@ class AppMenuTest(GameMenuTestCase):
 
 
 class BoxArtScraperMenuTest(GameMenuTestCase):
+    TEXTS = BoxArtAccountTexts(sign_in="Sign in to Art", sign_out="Art: me (sign out)", username_prompt="name", password_prompt="password",
+                               checking="Checking...", signed_in="Signed in as me.", sign_out_title="Sign out of Art",
+                               sign_out_prompt=["Sign out me?", "Really?"])
+
     def setUp(self):
         self.start()
-        self.client = mock.Mock(username="me")
-        self.client.has_dev_credentials.return_value = True
-        self.client.signed_in.return_value = False
-        patcher = mock.patch("menus.app.box_art_scraper_menu.ScreenScraper", return_value=self.client)
-        self.scraper = patcher.start()
+        self.account = mock.Mock(spec=BoxArtAccount, **{"is_signed_in.return_value": False, "texts.return_value": self.TEXTS})
+        patcher = mock.patch("menus.app.box_art_scraper_menu.BoxArtSources")
+        self.accounts = patcher.start().return_value.create.return_value.accounts
+        self.accounts.return_value = [self.account]
         self.addCleanup(patcher.stop)
 
     def test_choices(self):
@@ -1036,41 +1039,45 @@ class BoxArtScraperMenuTest(GameMenuTestCase):
                 mock.patch.object(menu, "sign_out") as sign_out:
             self.play(menu.run, "a", "down", "a", "b")
             art.return_value.scrape_boxart.assert_called_once_with()
-            sign_in.assert_called_once_with()
-            self.client.signed_in.return_value = True
+            sign_in.assert_called_once_with(self.account)
+            self.account.is_signed_in.return_value = True
             self.play(menu.run, "down", "a", "b")
-            sign_out.assert_called_once_with("me")
-        self.assertIn("ScreenScraper: me (sign out)", self.ui.seen_texts())
+            sign_out.assert_called_once_with(self.account)
+        self.assertIn("Art: me (sign out)", self.ui.seen_texts())
+
+    def test_without_accounts_there_is_only_the_download(self):
+        self.accounts.return_value = []
+        self.play(BoxArtScraperMenu().run, "b")
+        self.assertIn("Download missing box art", self.ui.seen_texts())
+        self.assertNotIn("Sign in to Art", self.ui.seen_texts())
 
     def sign_in(self, *answers, wifi=True):
         self.device_wifi = self.patch(self.ui.device, "is_wifi_enabled", lambda: wifi)
         answers = list(answers)
         self.typed(lambda *a, **k: answers.pop(0))
-        BoxArtScraperMenu().sign_in()
+        BoxArtScraperMenu().sign_in(self.account)
         return self.ui.texts()
 
     def test_signing_in(self):
         self.assertIn("Wifi must be connected", self.sign_in(wifi=False))
         self.sign_in(None)
         self.sign_in("me", "")
-        self.scraper.save_login.assert_not_called()
-        self.sign_in(" me ", "secret")
-        self.scraper.save_login.assert_called_once_with("me", "secret")
+        self.account.sign_in.assert_not_called()
+        self.account.sign_in.return_value = None
+        self.assertIn("Signed in as me.", self.sign_in("me", "secret"))
+        self.account.sign_in.assert_called_once_with("me", "secret")
 
     def test_a_login_that_is_refused(self):
-        for kind, expected in ((ScreenScraperError.LOGIN, "did not accept"), ("other", "Could not check")):
-            error = ScreenScraperError("no")
-            error.kind = kind
-            self.client.start.side_effect = error
-            self.assertIn(expected, " ".join(self.sign_in("me", "secret")))
-        self.scraper.save_login.assert_not_called()
+        self.account.sign_in.return_value = "Wrong password"
+        self.assertIn("Wrong password", self.sign_in("me", "secret"))
 
     def test_signing_out(self):
         self.ui.press("b", "a")
-        BoxArtScraperMenu().sign_out("me")
-        self.scraper.sign_out.assert_not_called()
-        BoxArtScraperMenu().sign_out("me")
-        self.scraper.sign_out.assert_called_once_with()
+        BoxArtScraperMenu().sign_out(self.account)
+        self.account.sign_out.assert_not_called()
+        self.assertLessEqual({"Sign out me?", "Really?"}, self.ui.seen_texts())
+        BoxArtScraperMenu().sign_out(self.account)
+        self.account.sign_out.assert_called_once_with()
 
 
 class MainMenuTest(GameMenuTestCase):
