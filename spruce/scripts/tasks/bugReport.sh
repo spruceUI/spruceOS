@@ -55,12 +55,14 @@ redact_mac() {
 # connection at least as precisely as a MAC and diagnose nothing on these
 # devices. Link-local (fe80::) and loopback (::1) are neither routable nor
 # identifying, so they survive - they are also the only two that ever say
-# anything useful here.
+# anything useful here. Matched at the start of the address only: a global one
+# can have either in the middle.
 # Line-wise, and the address token must contain TWO colons - "addr:" is three
 # hex characters followed by a colon, so a looser pattern eats the label and
 # prints "inet6 <redacted>r:". Learned from a real report.
 redact_ip6() {
-    sed -e '/inet6/{' -e '/fe80:/b' -e '/::1/b' \
+    sed -e '/inet6/{' -e '/inet6 *\(addr: *\)\{0,1\}fe80:/b' \
+        -e '/inet6 *\(addr: *\)\{0,1\}::1\([^0-9a-fA-F:]\|$\)/b' \
         -e 's/[0-9a-fA-F]*:[0-9a-fA-F]*:[0-9a-fA-F:]*/<ipv6-redacted>/' -e '}' 2>/dev/null
 }
 
