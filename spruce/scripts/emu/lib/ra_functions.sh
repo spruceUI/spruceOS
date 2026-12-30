@@ -476,7 +476,8 @@ get_cached_core_path() {
 
     cache_file="/mnt/SDCARD/Saves/spruce/last_core_run/${EMU_NAME}/${rom_basename}"
 
-    if [ -f "$cache_file" ]; then
+    # UNKNOWN: saved while core_mappings.sh had no name for the core, so not a core to move saves from
+    if [ -f "$cache_file" ] && [ "$(cat "$cache_file")" != "UNKNOWN" ]; then
         cat "$cache_file"
     else
 		core_basename=$(basename "$CORE_PATH")
