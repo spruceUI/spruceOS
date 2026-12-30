@@ -193,6 +193,19 @@ self.build_defined_list_entry(
 )
 ```
 
+## 8. Images in the pull request for anything visual
+
+A change to what the user sees has images attached to its pull request. That means any visible
+change, however small: a new or renamed menu entry, a prompt, a message, an icon, a layout or a
+color, not just new features. Show every screen that changed; for a change to an existing screen,
+show before and after.
+
+- Render the real screens: `App/PyUI/main-ui/desktop.py --headless --script "..."` saves one with
+  each `shot:<name>` step (see `App/PyUI/docs/desktop_readme.txt`).
+- Look at the images before using them.
+- Attach them to the pull request itself: `gh pr create --attach './menu.png#What it shows'`, or
+  `gh pr edit <number> --attach ...` for one that is already open. Don't commit them to the repo.
+
 ## Before you finish
 
 Check your diff for each rule, from the repo root:

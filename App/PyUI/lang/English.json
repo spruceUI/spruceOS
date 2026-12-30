@@ -1425,5 +1425,15 @@
     "manualScraperStoppedByService": "ScreenScraper is unavailable.",
     "manualScraperOneFailed": "Could not download the manual.",
     "screenscraperSignedInBoxartManuals": "Signed in as {user}. Box art now comes from ScreenScraper, and manuals can be downloaded.",
-    "screenscraperSignOutPromptManuals": "Sign out {user}? Box art will come from libretro and manuals can no longer be downloaded."
+    "screenscraperSignOutPromptManuals": "Sign out {user}? Box art will come from libretro and manuals can no longer be downloaded.",
+    "themeSettingsSaveDefault": "Save Current as Default",
+    "themeSettingsSaveDefaultPrompt": "Save the current settings as default?",
+    "themeSettingsSaveDefaultHint": "A reset will go back to them",
+    "themeSettingsDefaultSaved": "Saved as default",
+    "themeSettingsSaveDefaultFailed": "Could not save the default settings",
+    "themeSettingsReset": "Reset Theme Settings",
+    "themeSettingsResetPrompt": "Reset to the default settings?",
+    "themeSettingsResetHint": "The variant and colors stay as they are",
+    "themeSettingsResetFailed": "Could not reset the theme settings",
+    "themeSettingsNothingToReset": "No changes to reset"
 }

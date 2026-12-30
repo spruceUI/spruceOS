@@ -224,6 +224,10 @@ echo "---------------------"
 
 delete_list_from_dir "$SDCARD_DELETE_LIST" "$SDCARD_PATH"
 
+# The update overwrites this theme's configs, so what PyUI's theme reset kept of the old ones goes.
+# Settings the user saved as default (.default) stay.
+rm -f /mnt/SDCARD/Themes/SPRUCE/config*.json.orig
+
 echo "---------------------"
 echo "File cleanup complete"
 echo "---------------------"

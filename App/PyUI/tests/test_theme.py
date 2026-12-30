@@ -17,7 +17,9 @@ from display.font_purpose import FontPurpose
 from display.resize_type import ResizeType
 from themes.default_theme_patcher import DefaultThemePatcher
 from themes.theme import Theme
+from themes.theme_options import ThemeOptions
 from themes.theme_patcher import ThemePatcher
+from themes.theme_reset import ThemeReset
 from utils.py_ui_config import PyUiConfig
 from views.view_type import ViewType
 
@@ -550,6 +552,97 @@ class SoundTest(ThemeTestCase):
             audio.calls.clear()
             Theme.bgm_setting_changed()
         self.assertEqual(audio.calls, [("stop",)])
+
+
+class ThemeResetTest(ThemeTestCase):
+    def setUp(self):
+        self.start()
+        self.theme = self.ui.root / "Reset"
+        TestSupport.write_json(self.theme / "config.json", {"FontSize": 10, "color": "#111111"})
+        self.load()
+        self.addCleanup(Theme.set_theme_path, self.path, 640, 480, setup_audio=False)
+
+    def load(self, width=640, height=480):
+        Theme.set_theme_path(str(self.theme), width, height, setup_audio=False)
+
+    def kept(self):
+        return ThemeReset(Theme._loaded_file_path)
+
+    def change(self, value):
+        """A change made in Theme Settings, which keeps the original when it opens."""
+        self.kept().keep_original()
+        Theme._data["FontSize"] = value
+        Theme.save_changes()
+
+    def config(self, name="config.json"):
+        return json.loads((self.theme / name).read_text(encoding="utf-8"))
+
+    def test_back_to_the_original(self):
+        self.assertFalse(self.kept().reset(str(self.theme)))
+        shipped = (self.theme / "config.json").read_bytes()
+        for _ in range(2):
+            self.change(11)
+            self.change(12)
+            self.assertTrue(self.kept().reset(str(self.theme)))
+            self.assertEqual((self.theme / "config.json").read_bytes(), shipped)
+            self.load()
+
+    def test_back_to_the_saved_default(self):
+        self.change(11)
+        self.kept().save_default()
+        self.change(12)
+        self.assertTrue(self.kept().reset(str(self.theme)))
+        self.assertEqual(self.config()["FontSize"], 11)
+        self.assertEqual(self.config("config.json.orig")["FontSize"], 10)
+
+    def test_a_damaged_default_falls_back_to_the_original(self):
+        self.change(11)
+        (self.theme / "config.json.default").write_text("{")
+        self.assertTrue(self.kept().reset(str(self.theme)))
+        self.assertEqual(self.config()["FontSize"], 10)
+
+    def test_a_scaled_config_has_its_own_original(self):
+        TestSupport.write_json(self.theme / "config_720x720.json", {"FontSize": 15})
+        self.load(720, 720)
+        self.change(16)
+        self.assertTrue(self.kept().reset(str(self.theme)))
+        self.assertEqual([self.config("config_720x720.json")["FontSize"], self.config()["FontSize"]], [15, 10])
+
+    def test_an_empty_original_has_the_config_scaled_again(self):
+        TestSupport.write_json(self.theme / "config_720x720.json", {"FontSize": 16})
+        (self.theme / "config_720x720.json.orig").write_text("")
+        self.load(720, 720)
+        self.assertTrue(self.kept().reset(str(self.theme)))
+        self.assertEqual([path.name for path in self.theme.iterdir()], ["config.json"])
+        self.load()
+        (self.theme / "config.json.orig").write_text("")
+        self.assertFalse(self.kept().reset(str(self.theme)))
+        self.assertTrue((self.theme / "config.json").exists())
+
+    def test_settings_can_be_changed_when_the_original_cannot_be_kept(self):
+        with mock.patch("themes.theme_reset.shutil.copyfile", side_effect=OSError("full")), \
+                self.assertLogs("pyui-tests", "ERROR"):
+            self.change(11)
+        self.assertEqual(self.config()["FontSize"], 11)
+
+    def test_theme_options(self):
+        TestSupport.write_json(self.theme / "options" / "manifest.json", {
+            "formatVersion": 1, "variants": {"default": "a", "list": [{"id": "a"}, {"id": "b"}]},
+            "colors": {"roles": [{"id": "text"}], "configKeys": {"color": "text"}}})
+        TestSupport.write_json(self.theme / "options" / "variants" / "b" / "config.json", {"FontSize": 20, "color": "#111111"})
+        manifest = ThemeOptions.load_manifest(str(self.theme))
+        self.change(11)
+        self.kept().save_default()
+        # Colors chosen later are kept by a reset
+        ThemeOptions.write_selected(str(self.theme), manifest, {"variant": "a", "colors": {"text": "#222222"}})
+        ThemeOptions.apply(str(self.theme))
+        self.assertTrue(self.kept().reset(str(self.theme)))
+        self.assertEqual([self.config()["FontSize"], self.config()["color"]], [11, "#222222"])
+        # A variant with its own config replaces the theme's settings, and these with them
+        ThemeOptions.write_selected(str(self.theme), manifest, {"variant": "b", "colors": {"text": "#222222"}})
+        ThemeOptions.apply(str(self.theme))
+        self.assertEqual(sorted(path.name for path in self.theme.iterdir()), ["config.json", "options"])
+        self.assertFalse(self.kept().reset(str(self.theme)))
 
 
 class ConvertThemeTest(ThemeTestCase):

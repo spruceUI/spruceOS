@@ -555,6 +555,7 @@ class ThemeOptions:
         config_WxH.json already has the new colours (apply patched it) and holds the user's settings.
         Returns the number of paths deleted.
         """
+        from themes.theme_reset import ThemeReset
         shipped = ThemeOptions.shipped_sizes(theme_dir)
         removed = 0
         for name in sorted(ThemeOptions._listdir(theme_dir)):
@@ -573,6 +574,8 @@ class ThemeOptions:
             except OSError as err:
                 ThemeOptions._warn("theme options: could not delete resized copy %r: %s" % (name, err))
                 continue
+            if ThemeOptions._SIZED_FILE_RE.match(name):
+                ThemeReset(full).forget()
             removed += 1
         return removed
 
@@ -583,6 +586,7 @@ class ThemeOptions:
         applied.json is written last, so an interrupted apply runs again next time.
         The caller restarts PyUI afterwards.
         """
+        from themes.theme_reset import ThemeReset
         manifest = ThemeOptions.load_manifest(theme_dir)
         if manifest is None:
             return 0
@@ -634,6 +638,9 @@ class ThemeOptions:
             else:
                 ThemeOptions._copy_atomic(src, dest)
                 written += 1
+                name = os.path.normpath(rel)
+                if name == "config.json" or ThemeOptions._SIZED_FILE_RE.match(name):
+                    ThemeReset(dest).forget()
                 config_replaced = config_replaced or os.path.normpath(rel) == "config.json"
             tick()
 

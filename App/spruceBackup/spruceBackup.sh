@@ -47,6 +47,17 @@ backup_theme_configs() {
         log_message "Backed up $(basename "$config") for $theme_name"
     done
 
+    # Theme settings saved as default; ones that are gone must not come back from an older backup.
+    rm -f "$backup_root"/*/config*.json.default
+    for saved in /mnt/SDCARD/Themes/*/config*.json.default; do
+        [ -f "$saved" ] || continue
+        theme_name="$(basename "$(dirname "$saved")")"
+
+        mkdir -p "$backup_root/$theme_name"
+        cp -f "$saved" "$backup_root/$theme_name/"
+        log_message "Backed up $(basename "$saved") for $theme_name"
+    done
+
     for selected in /mnt/SDCARD/Themes/*/options/selected.json; do
         # an unmatched glob expands to the pattern itself
         [ -f "$selected" ] || continue

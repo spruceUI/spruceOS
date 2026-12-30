@@ -1,6 +1,8 @@
 
 
 from controller.controller_inputs import ControllerInput
+from devices.device import Device
+from display.display import Display
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from menus.settings.screensaver_settings_menu import ScreenSaverSettingsMenu
 from menus.settings.theme.theme_options_apply import ThemeOptionsApply
@@ -14,6 +16,9 @@ from menus.settings.theme.theme_settings_system_select_menu import ThemeSettings
 from menus.settings.theme.theme_settings_top_bar import ThemeSettingsTopAndBottomBar
 from themes.theme_options import ThemeOptions
 from themes.theme import Theme
+from themes.theme_reset import ThemeReset
+from utils.logger import PyUiLogger
+from utils.user_prompt import UserPrompt
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
@@ -57,6 +62,47 @@ class ThemeSettingsMenu():
     def launch_screensaver_settings(self,input):
         if(ControllerInput.A == input):
             ScreenSaverSettingsMenu().show_menu()
+
+    def save_as_default(self, input):
+        if ControllerInput.A != input:
+            return
+        if not UserPrompt.prompt_yes_no(
+                Language.get("themeSettingsSaveDefault", "Save Current as Default"),
+                [Language.get("themeSettingsSaveDefaultPrompt", "Save the current settings as default?"),
+                 Language.get("themeSettingsSaveDefaultHint", "A reset will go back to them")]):
+            return
+        try:
+            ThemeReset(Theme._loaded_file_path).save_default()
+        except OSError:
+            PyUiLogger.get_logger().exception("Saving the default theme settings failed")
+            Display.display_message(Language.get("themeSettingsSaveDefaultFailed", "Could not save the default settings"), 2500)
+            return
+        Display.display_message(Language.get("themeSettingsDefaultSaved", "Saved as default"), 1200)
+
+    def reset_settings(self, input):
+        if ControllerInput.A != input:
+            return
+        theme_dir = Theme.get_theme_path()
+        manifest = ThemeOptions.load_manifest(theme_dir)
+        messages = [Language.get("themeSettingsResetPrompt", "Reset to the default settings?")]
+        if manifest is not None:
+            messages.append(Language.get("themeSettingsResetHint", "The variant and colors stay as they are"))
+        if not UserPrompt.prompt_yes_no(Language.get("themeSettingsReset", "Reset Theme Settings"), messages):
+            return
+        try:
+            done = ThemeReset(Theme._loaded_file_path).reset(theme_dir)
+        except OSError:
+            PyUiLogger.get_logger().exception("Resetting the theme settings failed")
+            Display.display_message(Language.get("themeSettingsResetFailed", "Could not reset the theme settings"), 2500)
+            return
+        if not done:
+            Display.display_message(Language.get("themeSettingsNothingToReset", "No changes to reset"), 2500)
+            return
+        # The restart would apply a variant or color choice that is still pending.
+        if manifest is not None and ThemeOptions.needs_apply(theme_dir, manifest):
+            applied = ThemeOptions.read_applied(theme_dir, manifest) or ThemeOptions.default_selection(manifest)
+            ThemeOptions.write_selected(theme_dir, manifest, applied)
+        Device.get_device().exit_pyui()
 
     def change_variant(self, input, theme_dir, manifest, variants):
         sel = ThemeOptions.read_selected(theme_dir, manifest)
@@ -206,10 +252,24 @@ class ThemeSettingsMenu():
                 )
         )
 
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.get("themeSettingsSaveDefault", "Save Current as Default"),
+                value=self.save_as_default
+            )
+        )
+
+        option_list.append(
+            GridOrListEntry(
+                primary_text=Language.get("themeSettingsReset", "Reset Theme Settings"),
+                value=self.reset_settings
+            )
+        )
 
         return option_list
 
     def show_theme_options_menu(self):
+        ThemeReset(Theme._loaded_file_path).keep_original()
         selected = Selection(None, None, 0)
         list_view = None
         self.theme_changed = False

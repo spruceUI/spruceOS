@@ -230,8 +230,7 @@ class Theme():
         PyUiLogger.get_logger().info(f"Wrote Theme : {cls._data.get('description', 'UNKNOWN')}")
         from display.display import Display
         Display.clear_cache()
-    
-        
+
     @classmethod
     def _resolve_png_path(cls, base_folder, parts):
         path = os.path.join(cls._path, base_folder, *parts)
