@@ -1,5 +1,6 @@
 #!/bin/sh
-# Starts PyUI before the boot's shell work is done, on devices that opt in (device_prestarts_pyui).
+# Starts PyUI before the shell work ahead of the menu is done, at boot and after a game, on devices
+# that opt in (device_prestarts_pyui).
 # It imports its modules, then waits for launch.sh to hand it the real launch's environment and
 # touches nothing before that. See App/PyUI/docs/prestart_readme.txt. Sourced, never run.
 
@@ -15,7 +16,23 @@ prestart_pyui() {
     echo $! > "$PYUI_PRESTART_PID_FILE"
 }
 
-# Becomes PyUI, so run it in the background. Only on boots that go to the menu, as far as can be
+# For standard_launch.sh, once the emulator has exited: loading PyUI's libraries beside a program that
+# still uses the display can fail for lack of memory.
+prestart_pyui_after_game() {
+    device_prestarts_pyui || return 0
+    # A shutdown ends principal.sh before the game, and no menu follows.
+    killall -q -0 principal.sh || return 0
+    [ -p "$PYUI_PRESTART_PIPE" ] && return 0
+    # In a subshell, so that it isn't a child of the game's script: save_poweroff.sh kills the last of those.
+    (
+        cd /
+        unset TZ    # principal.sh sets it for the game only
+        run_pyui_prestart &
+        echo $! > "$PYUI_PRESTART_PID_FILE"
+    )
+}
+
+# Becomes PyUI, so run it in the background. Only when the menu comes next, as far as can be
 # told this early.
 run_pyui_prestart() {
     for _flag in shutting_down save_active run_upgrades "first_boot_$(get_firstboot_key)"; do
@@ -28,7 +45,7 @@ run_pyui_prestart() {
     . /mnt/SDCARD/App/PyUI/launch.sh
 }
 
-# For runtime.sh, when something other than the menu turns out to come first.
+# For runtime.sh and principal.sh, when something other than the menu turns out to come first.
 cancel_pyui_prestart() {
     [ -f "$PYUI_PRESTART_PID_FILE" ] || return 0
     kill -9 "$(cat "$PYUI_PRESTART_PID_FILE")" 2>/dev/null

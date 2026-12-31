@@ -1,8 +1,9 @@
-Starting PyUI early in the boot
-===============================
+Starting PyUI early, at boot and after a game
+=============================================
 
 Loading Python and PyUI's modules takes 1-2 s on a cold boot, and so does the shell
-work before the menu. On a device with two or more cores the two can overlap.
+work before the menu. After a game the menu starts from scratch too, behind a second or
+two of clean-up. On a device with two or more cores the two can overlap.
 
 How it works
 ------------
@@ -21,6 +22,15 @@ How it works
 It is skipped when the boot is known not to go to the menu (first boot, a game to
 resume, upgrades), and cancelled when that turns out later (a boot action, archives
 to unpack).
+
+After a game
+------------
+run_retroarch, or for other emulators standard_launch.sh, calls prestart_pyui_after_game as
+soon as the emulator has exited; the rest is as above. Not while the emulator runs: PyUI's libraries need memory that it holds.
+It is skipped when the device is powering off (principal.sh is gone by then), and
+principal.sh cancels it if something else than the menu comes next. Apps don't go
+through standard_launch.sh, so PyUI starts the usual way after those, and so it does on
+the TrimUI boards, whose device_prestarts_pyui says yes only during the boot.
 
 Turning it on for a device
 --------------------------

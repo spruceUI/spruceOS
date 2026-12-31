@@ -34,6 +34,7 @@ export ROM_FILE="$(readlink -f "$ROM_FILE")"
 . /mnt/SDCARD/spruce/scripts/emu/lib/led_functions.sh
 . /mnt/SDCARD/spruce/scripts/emu/lib/network_functions.sh
 . /mnt/SDCARD/spruce/scripts/emu/lib/ra_functions.sh
+. /mnt/SDCARD/spruce/scripts/boot/pyui_prestart.sh
 
  ########################
 ##### MAIN EXECUTION #####
@@ -244,6 +245,8 @@ case $EMU_NAME in
 		run_retroarch
 		;;
 esac
+
+prestart_pyui_after_game # does nothing if run_retroarch has done it
 
 kill -9 $(pgrep -f enforceSmartCPU.sh) || true
 sync
