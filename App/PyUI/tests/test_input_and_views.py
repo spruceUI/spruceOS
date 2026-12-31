@@ -221,6 +221,21 @@ class ControllerTest(unittest.TestCase):
                 Controller._redraw_requested = True
                 self.assertEqual(Controller._default_timeout(), 0)
 
+    def test_a_press_is_followed_by_few_redraws_until_a_long_title_scrolls(self):
+        # ms since the last change, ms from the press to it, frames that looked the same since -> seconds
+        for since_change, after_press, unchanged, expected in (
+                (10, 20, 0, 0),         # changed just now: look again at once
+                (10, 20, 1, 0.24), (300, 20, 2, 0.2), (990, 20, 4, 0.01),   # a frame is due at 1 s
+                (1030, 20, 5, 0.05),    # the title may scroll now
+                (10, 1010, 1, 0.05),    # it scrolls: no button made this change
+                (10, -5, 1, 0.24)):     # pressed again since
+            with self.subTest(since_change=since_change, after_press=after_press), \
+                    mock.patch.multiple(Display, _last_change_time=self.now - since_change / 1000,
+                                        _last_present_time=self.now - 0.01, _unchanged_frames=unchanged), \
+                    mock.patch.multiple(Controller, last_input_time=0,
+                                        _last_press_time=self.now - (since_change + after_press) / 1000):
+                self.assertAlmostEqual(Controller._default_timeout(), expected)
+
     def test_the_screensaver_starts_after_the_themes_timeout(self):
         display = mock.Mock()
         with mock.patch.object(controller_module.Theme, "get_screensaver_timeout_sec", return_value=60), \

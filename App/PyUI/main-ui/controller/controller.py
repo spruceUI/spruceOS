@@ -57,6 +57,11 @@ class Controller:
     # SETTLING_FRAME_SECONDS: a button pressed during a redraw waits for it to end.
     # It is just under the 0.066 s between two steps of a scrolling title.
     SETTLING_FRAME_SECONDS = 0.06
+    # After a change a button made, nothing moves by itself until a long title starts
+    # to scroll, so the next press should not find a redraw in its way. A divisor of
+    # TITLE_SCROLL_DELAY_SECONDS, so that a frame is due just as the title starts.
+    PRESSED_FRAME_SECONDS = 0.25
+    TITLE_SCROLL_DELAY_SECONDS = 1.0
     IDLE_AFTER_SECONDS = 1.5
     IDLE_AFTER_FRAMES = 6
     IDLE_FRAME_SECONDS = 1.0
@@ -134,8 +139,13 @@ class Controller:
         now = time.monotonic()
         last_activity = max(Display.last_change_time(), Controller._last_press_time)
         # Counted from the last change, so that a scrolling title keeps its pace.
-        settling = Controller.SETTLING_FRAME_SECONDS
-        settling_wait = settling - (now - Display.last_change_time()) % settling if Display.unchanged_frames() else 0
+        quiet = now - Display.last_change_time()
+        a_button_changed_it = Display.last_change_time() - Controller._last_press_time < Controller.TITLE_SCROLL_DELAY_SECONDS
+        if a_button_changed_it and quiet < Controller.TITLE_SCROLL_DELAY_SECONDS:
+            settling = Controller.PRESSED_FRAME_SECONDS
+        else:
+            settling = Controller.SETTLING_FRAME_SECONDS
+        settling_wait = settling - quiet % settling if Display.unchanged_frames() else 0
         if now - last_activity < Controller.IDLE_AFTER_SECONDS:
             return settling_wait
         # A loop that draws nothing (waiting for one button) has no frames to count.

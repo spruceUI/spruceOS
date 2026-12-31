@@ -217,7 +217,7 @@ class HeadlessUi:
         # No waiting for the next 60th of a second, and none for messages to be read.
         self._patch(mock.patch.object(Display, "pace_frame"))
         # Below zero, so that it is over at once however coarse the host's clock is.
-        self._patch(mock.patch.object(Controller, "SETTLING_FRAME_SECONDS", -1e-6))
+        self._patch(mock.patch.multiple(Controller, SETTLING_FRAME_SECONDS=-1e-6, PRESSED_FRAME_SECONDS=-1e-6))
         self.sleeps = []
         self._patch(mock.patch("time.sleep", self.sleeps.append))
         self.frames = []
