@@ -159,7 +159,7 @@ class EveryDeviceTest(DeviceModelTestCase):
                          "supports_rgb_calibration", "supports_display_calibration", "supports_timezone_setting",
                          "supports_automatic_timezone", "supports_caching_rom_lists", "is_wifi_enabled", "is_bluetooth_enabled",
                          "is_hdmi_connected", "is_lid_closed", "are_headphones_plugged_in", "should_scale_screen",
-                         "might_require_surface_format_conversion", "uses_deinit_v2", "double_init_sdl_display",
+                         "might_require_surface_format_conversion", "uses_deinit_v2", "uses_render_canvas",
                          "keep_running_on_error", "wants_gles_context"):
             self.assertIsInstance(getattr(device, question)(), bool, question)
 
@@ -1924,12 +1924,12 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
     def test_the_limits_of_a_display_driver(self):
         def limits(device):
             return (device.max_texture_width(), device.max_texture_height(), device.get_boxart_large_resize_dimensions(),
-                    device.double_init_sdl_display(), device.supports_popup_menu(), device.supports_volume())
+                    device.uses_render_canvas(), device.supports_popup_menu(), device.supports_volume())
 
-        self.assertEqual(limits(self.build()), (sys.maxsize, sys.maxsize, (640, 480), False, True, True))
+        self.assertEqual(limits(self.build()), (sys.maxsize, sys.maxsize, (640, 480), True, True, True))
         self.assertEqual(limits(self.build(MAX_TEXTURE_WIDTH="800", MAX_TEXTURE_HEIGHT="600", BOXART_LARGE_SIZE="400x300",
-                                           DOUBLE_INIT_SDL_DISPLAY="true", SUPPORTS_POPUP_MENU="false", SUPPORTS_VOLUME="false")),
-                         (800, 600, (400, 300), True, False, False))
+                                           USES_RENDER_CANVAS="false", SUPPORTS_POPUP_MENU="false", SUPPORTS_VOLUME="false")),
+                         (800, 600, (400, 300), False, False, False))
 
     def test_games_can_be_started_with_a_library(self):
         with mock.patch.object(MiyooTrimCommon, "run_game") as run_game:

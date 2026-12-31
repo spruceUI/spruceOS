@@ -288,7 +288,7 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
-    def double_init_sdl_display(self):
+    def uses_render_canvas(self):
         pass
 
     @abstractmethod

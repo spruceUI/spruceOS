@@ -478,6 +478,27 @@ class ScreenTest(DisplayTestCase):
         self.assertEqual(Display.bg_path, Theme.background())
         self.assertIsNotNone(Display.background_texture)
 
+    def test_a_device_without_a_canvas_is_set_up_once(self):
+        self.start()
+        Display.deinit_display()
+        self.device(uses_render_canvas=False)
+        with mock.patch.object(Display, "_init_display", wraps=Display._init_display) as init_display:
+            Display.init()
+        init_display.assert_called_once_with()
+        self.assertIsNone(Display.render_canvas)
+        self.assertIsNotNone(Display.background_texture)
+        self.fill(RED)
+        self.assertColour(self.pixels().at(320, 240), RED)
+        Display.present()
+
+    def test_the_current_screen_screensaver_gets_its_canvas_at_the_first_start(self):
+        self.start()
+        Display.deinit_display()
+        self.device(uses_render_canvas=False)
+        with mock.patch.object(Theme, "get_screensaver_bg_image", return_value=ScreenSaver.SCREEN_SENTINEL):
+            Display.init()
+        self.assertTrue(Display.render_canvas)
+
     def test_closing_the_display(self):
         for version in (1, 2):
             with self.subTest(version=version):
