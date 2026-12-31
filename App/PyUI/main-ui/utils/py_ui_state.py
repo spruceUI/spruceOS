@@ -30,8 +30,9 @@ class PyUiState:
 
     @classmethod
     def _write_to_file(cls, filepath):
-        # In the background: menus save on their way to the next screen
-        cls.writer.write(filepath, json.dumps(cls._data, indent=4))
+        # In the background: menus save on their way to the next screen. Without an indent, which
+        # takes json its slow Python encoder.
+        cls.writer.write(filepath, json.dumps(cls._data))
 
     @classmethod
     def _read_from_file(cls, filepath):

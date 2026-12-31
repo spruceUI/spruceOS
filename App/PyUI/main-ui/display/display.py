@@ -3,6 +3,7 @@ import time
 from devices.device import Device
 from display.font_purpose import FontPurpose
 from display.loaded_font import LoadedFont
+from display.next_frame import NextFrame
 from display.render_mode import RenderMode
 from display.resize_type import ResizeType
 from display.x_render_option import XRenderOption
@@ -116,6 +117,8 @@ class Display:
     _glyph_cache = {}
     _glyph_is_provided = None
     _glyph_supports_32bit = False
+    _text_sizes = {} # (font purpose, text, fallback font allowed) -> its size
+    MAX_TEXT_SIZES = 2000
     _glyph_advances = {} # (font purpose, uses fallback font) -> GlyphAdvances of that font
     
     _last_frame_time = 0
@@ -133,8 +136,11 @@ class Display:
     # The MenuRehearsal whose menu is being drawn: its frames are not shown
     rehearsal = None
 
-    # The RecordedDraws of what is being drawn now, if it is kept
+    # The Recording of what is being drawn now, if it is kept
     recording = None
+
+    # Draws the background and the bars ahead, on devices that can
+    next_frame = NextFrame()
 
     _image_texture_cache = ImageTextureCache()
     _text_texture_cache = TextTextureCache()
@@ -404,6 +410,7 @@ class Display:
         
         cls._glyph_cache.clear()
         cls._glyph_advances.clear()
+        cls._text_sizes.clear()
 
     @classmethod
     def reinitialize(cls, bg=None):
@@ -422,6 +429,7 @@ class Display:
 
     @classmethod
     def _unload_bg_texture(cls):
+        cls.next_frame.forget()
         if cls.background_texture:
             sdl2.SDL_DestroyTexture(cls.background_texture)
             cls.background_texture = None
@@ -532,10 +540,13 @@ class Display:
               force_top_and_bottom_bar = False,
               bottom_bar_hints = None):
         cls.top_bar_text = top_bar_text
+        background_is_there = cls.next_frame.take_background()
         cls._frame_draws.append(("clear", cls.bg_path, cls.is_custom_theme_background,
                                  cls.bg_canvas, cls.background_texture))
             
-        if cls.is_custom_theme_background:
+        if background_is_there:
+            pass
+        elif cls.is_custom_theme_background:
             #cls.render_image(cls.bg_path, Device.get_device().screen_width()//2, Device.get_device().screen_height()//2, RenderMode.MIDDLE_CENTER_ALIGNED, Device.get_device().screen_width(), Device.get_device().screen_height(), ResizeType.ZOOM)
             cls.render_image(cls.bg_path, 0, 0, RenderMode.TOP_LEFT_ALIGNED, Device.get_device().screen_width(), Device.get_device().screen_height(), ResizeType.ZOOM)
         elif cls.bg_canvas is not None:
@@ -1333,6 +1344,8 @@ class Display:
     @classmethod
     def present(cls, fade=False):
             Shutdown.get_shutdown().checkpoint()
+            if cls.next_frame.is_drawn() and not cls._frame_draws:
+                return  # nothing was drawn since the last frame, and that is not there any more
             present_start = time.perf_counter()
 
             if Theme.render_top_and_bottom_bar_last():
@@ -1362,11 +1375,14 @@ class Display:
             cls.image_render_timer = 0
 
             Device.get_device().post_present_operations()
+            cls.next_frame.draw_ahead()
             cls.start = time.perf_counter()
 
     @classmethod
     def _copy_canvas_to_window(cls, fade=False):
         sdl2.SDL_SetRenderTarget(cls.renderer.renderer, None)
+        if not cls.render_canvas and Device.get_device().screen_rotation() == 0:
+            return  # there was no memory for one: it was all drawn to the window
 
         if Device.get_device().should_scale_screen():
             scaled_canvas = cls.scale_texture_to_fit(cls.render_canvas, Device.get_device().output_screen_width(), Device.get_device().output_screen_height())
@@ -1588,10 +1604,17 @@ class Display:
     
     @classmethod
     def get_text_dimensions(cls, purpose, text="A", allow_fallback_font_for_missing_glyphs=True):
-        if allow_fallback_font_for_missing_glyphs and cls.requires_fallback_font(text, purpose):
-            return cls.get_text_dimensions_using_font(cls.fallback_fonts[purpose].font, text)
-        else:
-            return cls.get_text_dimensions_using_font(cls.fonts[purpose].font, text)
+        key = (purpose, text, allow_fallback_font_for_missing_glyphs)
+        size = cls._text_sizes.get(key)
+        if size is None:
+            fonts = cls.fonts
+            if allow_fallback_font_for_missing_glyphs and cls.requires_fallback_font(text, purpose):
+                fonts = cls.fallback_fonts
+            size = cls.get_text_dimensions_using_font(fonts[purpose].font, text)
+            if len(cls._text_sizes) >= cls.MAX_TEXT_SIZES:
+                cls._text_sizes.clear()
+            cls._text_sizes[key] = size
+        return size
 
     @classmethod
     def get_text_dimensions_using_font(cls, font, text):

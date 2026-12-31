@@ -810,6 +810,20 @@ class CarouselTest(ViewTestCase):
                         self.assertGreater(len(self.ui.frames) - before, 6)
                         self.assertEqual(view.animated_count, 1)
 
+    def test_each_frame_starts_with_an_empty_screen(self):
+        self.start()
+        present, first_draws = Display.present.__func__, []
+
+        def spy(cls, *args):
+            first_draws.append(cls._frame_draws[0][0])
+            present(cls, *args)
+        for vertical in (False, True):
+            view = self.view(veritcal_carousel=vertical)
+            with mock.patch.object(Display, "present", classmethod(spy)):
+                self.label_after(view, "right")
+        self.assertGreater(len(first_draws), 12)
+        self.assertEqual(set(first_draws), {"clear"})
+
     def test_a_page_is_not_animated(self):
         self.start()
         view = self.view()

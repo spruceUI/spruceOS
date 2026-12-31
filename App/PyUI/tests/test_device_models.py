@@ -1291,6 +1291,12 @@ class MiyooMiniTest(DeviceModelTestCase):
         self.mini()
         self.assertNotIn("LD_PRELOAD", os.environ)
 
+    def test_it_keeps_the_back_buffer_if_its_sdl_has_two(self):
+        device = self.mini()
+        for value, kept in (("1", True), ("0", False)):
+            with mock.patch.dict(os.environ, SDL_MMIYOO_DOUBLE_BUFFER=value):
+                self.assertIs(device.keeps_back_buffer(), kept)
+
     def test_start_up_waits_for_the_memory_cleaner(self):
         self.host.write("/proc/77/stat", "77 (free mma) S 1 1")
         os.environ["PYUI_MMA_CLEANUP_PID"] = "77"
