@@ -1507,6 +1507,21 @@ class BasicSettingsTest(SettingsTestCase):
         self.assertFalse(BasicSettingsMenu().show_menu())
         self.assertEqual(self.ui.unplayed, [])
 
+    def test_fonts_are_reloaded_only_after_a_change(self):
+        self.start()
+        menu = BasicSettingsMenu()
+        with mock.patch.object(Display, "clear_text_cache") as clear:
+            for _ in range(2):
+                self.ui.press("down", "b")
+                menu.show_menu()
+            clear.assert_not_called()
+
+            def changed():
+                menu.theme_changed = True
+            self.ui.press(changed, "down", "left", "b")
+            menu.show_menu()
+        clear.assert_called_once_with()
+
     def test_without_a_main_menu_the_shoulders_move_on(self):
         self.start(theme={"skipMainMenu": True})
         for button, expected in (("l1", L1), ("r1", R1), ("b", B)):

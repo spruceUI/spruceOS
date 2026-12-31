@@ -253,6 +253,24 @@ class AppFoldersTest(unittest.TestCase):
         apps = MiyooAppFinder(str(folder) + os.sep).get_apps()
         self.assertEqual([a.get_label() for a in apps], ["One"])
 
+    def test_miyoo_finder_reads_a_config_again_only_when_it_changed(self):
+        folder = TestSupport.temp_dir(self)
+        one, two = (self.make_app(folder, name) / "config.json" for name in ("One", "Two"))
+        finder = MiyooAppFinder(str(folder))
+        labels = lambda: sorted(app.get_label() for app in finder.get_apps())
+        with mock.patch("apps.miyoo.miyoo_app_finder.MiyooAppConfig", side_effect=MiyooAppConfig) as read:
+            for _ in range(2):
+                self.assertEqual(labels(), ["One", "Two"])
+            self.assertEqual(read.call_count, 2)
+            TestSupport.write_json(one, {"label": "Renamed", "launch": "launch.sh"})
+            self.assertEqual(labels(), ["Renamed", "Two"])
+            self.assertEqual(read.call_count, 3)
+        two.write_text("{damaged")
+        self.make_app(folder, "Three")
+        self.assertEqual(labels(), ["Renamed", "Three"])
+        one.unlink()
+        self.assertEqual(labels(), ["Three"])
+
     def test_the_device_app_folder_falls_back_to_apps(self):
         device = GameSystemFoldersTest.device()
         with mock.patch("utils.cached_exists.CachedExists.exists", return_value=False):

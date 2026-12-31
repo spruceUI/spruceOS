@@ -311,7 +311,9 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
                 self.theme_ever_changed = True
 
             if(list_view is None or self.theme_changed):
-                Display.clear_text_cache()
+                # Slow: every font is opened and every text drawn again
+                if(self.theme_changed):
+                    Display.clear_text_cache()
                 list_view = ViewCreator.create_view(
                     view_type=ViewType.ICON_AND_DESC,
                     top_bar_text=Language.settings(), 

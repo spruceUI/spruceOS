@@ -53,6 +53,10 @@ class Controller:
     # sleeps until a button, request_redraw() or the screensaver, and the screen
     # is drawn every IDLE_FRAME_SECONDS (the clock, the battery icon) instead of
     # as fast as the device can.
+    # Until then, a screen that has stopped changing is only drawn every
+    # SETTLING_FRAME_SECONDS: a button pressed during a redraw waits for it to end.
+    # It is just under the 0.066 s between two steps of a scrolling title.
+    SETTLING_FRAME_SECONDS = 0.06
     IDLE_AFTER_SECONDS = 1.5
     IDLE_AFTER_FRAMES = 6
     IDLE_FRAME_SECONDS = 1.0
@@ -129,12 +133,15 @@ class Controller:
             return 0
         now = time.monotonic()
         last_activity = max(Display.last_change_time(), Controller._last_press_time)
+        # Counted from the last change, so that a scrolling title keeps its pace.
+        settling = Controller.SETTLING_FRAME_SECONDS
+        settling_wait = settling - (now - Display.last_change_time()) % settling if Display.unchanged_frames() else 0
         if now - last_activity < Controller.IDLE_AFTER_SECONDS:
-            return 0
+            return settling_wait
         # A loop that draws nothing (waiting for one button) has no frames to count.
         drew_since_last_wait = Display.last_present_time() > Controller.last_input_time
         if drew_since_last_wait and Display.unchanged_frames() < Controller.IDLE_AFTER_FRAMES:
-            return 0
+            return settling_wait
         # From the last frame, or from the last wait in a loop that draws nothing.
         since = max(Display.last_present_time(), Controller.last_input_time)
         return max(since + Controller.IDLE_FRAME_SECONDS - now, 0)

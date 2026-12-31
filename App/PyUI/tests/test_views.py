@@ -9,6 +9,7 @@ from tests.ui_support import HeadlessUi
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from display.display import Display
+from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from display.resize_type import ResizeType
 from display.x_render_option import XRenderOption
@@ -504,6 +505,28 @@ class DescriptiveListTest(ViewTestCase):
         self.assertLessEqual(view.current_top, 25)
         self.assertGreater(view.current_bottom, 25)
         self.assertEqual(view.get_row_geometry(), (Display.get_top_bar_height() + 5, view.each_entry_height))
+
+    def test_the_row_height_comes_from_the_fonts_not_from_every_row(self):
+        self.start(theme={"useTextForLineHeight": True})
+        self.assertTrue(Theme.get_use_text_for_line_height())
+        rows = [GridOrListEntry(f"Game {n}", description=f"About {n}") for n in range(30)]
+        with mock.patch.object(Display, "get_text_dimensions_using_font", side_effect=Display.get_text_dimensions_using_font) as measure:
+            view = ViewCreator.create_view(ViewType.ICON_AND_DESC, rows, "T", 0)
+        self.assertLess(measure.call_count, 10)
+        tallest = sum(max(Display.get_text_dimensions(purpose, text)[1] for text in texts) for purpose, texts in (
+            (FontPurpose.DESCRIPTIVE_LIST_TITLE, [row.get_primary_text() for row in rows]),
+            (FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION, [row.get_description() for row in rows])))
+        self.assertGreaterEqual(view.each_entry_height, tallest + Theme.get_descriptive_list_text_offset_y())
+
+    def test_a_row_in_the_fallback_font_is_measured_with_it(self):
+        self.start()
+        view, heights = self.view(), {}
+        fonts, fallback = {FontPurpose.LIST: mock.Mock(font="own")}, {FontPurpose.LIST: mock.Mock(font="fallback")}
+        with mock.patch.multiple(Display, fonts=fonts, fallback_fonts=fallback), \
+                mock.patch.object(Display, "requires_fallback_font", side_effect=lambda text, purpose: not text.isascii()), \
+                mock.patch.object(Display, "get_text_dimensions_using_font", side_effect=lambda font, text: (0, {"own": 20, "fallback": 30}[font])) as measure:
+            self.assertEqual([view._get_text_height(FontPurpose.LIST, text, heights) for text in ("a", "\u30b2", "b", "\u30a2")], [20, 30, 20, 30])
+        self.assertEqual(measure.call_count, 2)
 
     def test_the_image_may_stand_in_for_the_icon(self):
         self.start()

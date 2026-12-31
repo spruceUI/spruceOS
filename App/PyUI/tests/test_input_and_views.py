@@ -34,6 +34,7 @@ from controller.sdl import sdl2_controller_interface
 from controller.sdl.sdl2_controller_interface import Sdl2ControllerInterface
 from devices.miyoo.device_user_config import DeviceUserConfig
 from devices.miyoo.user_config import UserConfig
+from display.display import Display
 from menus.settings.button_remapper import ButtonRemapper
 from themes.default_theme_patcher import DefaultThemePatcher
 from utils.cached_exists import CachedExists
@@ -208,6 +209,17 @@ class ControllerTest(unittest.TestCase):
         Controller.hold_screensaver(False)
         self.assertTrue(Controller._screensaver_allowed())
         self.assertEqual(Controller.screensaver_input_tracking_time, self.now)
+
+    def test_how_long_a_screen_waits_before_it_is_drawn_again(self):
+        # ms since the last change, frames that looked the same since -> seconds until the next one
+        for since_change, unchanged, expected in ((10, 0, 0), (10, 1, 0.05), (70, 3, 0.05), (1400, 9, 0.04), (1600, 2, 0.02), (1600, 6, 0.99)):
+            with self.subTest(since_change=since_change, unchanged=unchanged), \
+                    mock.patch.multiple(Display, _last_change_time=self.now - since_change / 1000,
+                                        _last_present_time=self.now - 0.01, _unchanged_frames=unchanged), \
+                    mock.patch.multiple(Controller, _last_press_time=0, last_input_time=0):
+                self.assertAlmostEqual(Controller._default_timeout(), expected)
+                Controller._redraw_requested = True
+                self.assertEqual(Controller._default_timeout(), 0)
 
     def test_the_screensaver_starts_after_the_themes_timeout(self):
         display = mock.Mock()
