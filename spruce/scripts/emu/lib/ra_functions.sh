@@ -430,6 +430,7 @@ run_retroarch() {
 		log_message "Running CMD: HOME=\"$RA_DIR/\" LD_PRELOAD=\"$ra_preload\" \"$RA_DIR/$RA_BIN\" $RA_PARAMS -L \"$CORE_PATH\" \"$ROM_FILE\""
 		HOME="$RA_DIR/" LD_PRELOAD="$ra_preload" "$RA_DIR/$RA_BIN" $RA_PARAMS -L "$CORE_PATH" "$ROM_FILE"
 	fi
+	prestart_pyui_after_game # before the tidying up below, which takes about half a second on a Miyoo Mini
 	backup_rac_creds_to_spruce_cfg
 	ra_close_setup_saves_and_states_for_core_differences
 }

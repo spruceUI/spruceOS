@@ -18,6 +18,7 @@
 
 # Source the helper functions
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+. /mnt/SDCARD/spruce/scripts/boot/pyui_prestart.sh
 
 # A CPU mode change still in flight makes set_performance a no-op.
 CPU_LOCK_WAIT_TICKS=30
@@ -56,12 +57,14 @@ while true; do
     # us there is nothing to hand to, so the flag is only honoured under one.
     if [ -n "$SPRUCE_BOOT_SESSION" ] && flag_check "exit_to_stock"; then
         log_message "exit_to_stock flag present; leaving principal.sh for the boot session"
+        cancel_pyui_prestart
         exit 0
     fi
 
     # A staged command runs without passing through launch.sh, so only it needs
     # the graphics cleanup here; launch.sh does its own before the menu.
     if [ -f /tmp/cmd_to_run.sh ]; then
+        cancel_pyui_prestart
         stop_pyui_message_writer
     else
         kill_pyui_message_writer
