@@ -1009,7 +1009,9 @@ class AppMenuTest(GameMenuTestCase):
             self.assertEqual(Path(AppUtils.get_icon(str(folder), given)), folder / name)
         self.assertEqual(AppUtils.get_icon(None, str(folder / "own.png")), str(folder / "own.png"))
         with mock.patch.object(Theme, "get_app_icon", return_value=str(folder / "icon.png")):
-            self.assertEqual(AppUtils.get_icon(str(folder), "own.png"), str(folder / "icon.png"))
+            with mock.patch.object(Theme, "get_cfw_default_icon") as default:  # slow, so only without one
+                self.assertEqual(AppUtils.get_icon(str(folder), "own.png"), str(folder / "icon.png"))
+            default.assert_not_called()
         self.assertIsNone(AppUtils.get_icon(None, "never.png"))
 
     def test_an_app_with_no_icon_or_description(self):

@@ -13,6 +13,9 @@ from views.view import View
 
 
 class ListView(View):
+    # Letters that reach furthest below the line: some fonts make them a pixel or two taller.
+    TALL_TEXT = "Qgjpqy|()"
+
     def __init__(self):
         super().__init__()
         self.current_top = 0
@@ -246,6 +249,15 @@ class ListView(View):
         else:
             return text
 
+    def _get_text_height(self, purpose, text, heights):
+        """The height of a row's text, from its font: measuring every row of a list is slow.
+        heights keeps what was measured, per font."""
+        key = (purpose, Display.requires_fallback_font(text, purpose))
+        if(key not in heights):
+            font = (Display.fallback_fonts if key[1] else Display.fonts)[purpose].font
+            _, heights[key] = Display.get_text_dimensions_using_font(font, self.TALL_TEXT)
+        return heights[key]
+
     def _calculate_line_height(self, include_description_line):
         padding = int(10 * Device.get_device().screen_height() / 480)
         text_line_height = Display.get_line_height(FontPurpose.LIST)
@@ -257,10 +269,11 @@ class ListView(View):
                     icon_w, icon_h = Display.get_image_dimensions(gridOrListEntry.get_icon())
                     icon_line_height = max(icon_line_height, icon_h)
         if(include_description_line):
+            heights = {}
             for gridOrListEntry in self.options:
                 if(gridOrListEntry.get_description() is not None):
-                    _, title_h = Display.get_text_dimensions(FontPurpose.DESCRIPTIVE_LIST_TITLE, gridOrListEntry.get_primary_text())
-                    _, description_h = Display.get_text_dimensions(FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION, gridOrListEntry.get_description())
+                    title_h = self._get_text_height(FontPurpose.DESCRIPTIVE_LIST_TITLE, gridOrListEntry.get_primary_text(), heights)
+                    description_h = self._get_text_height(FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION, gridOrListEntry.get_description(), heights)
                     text_line_height = max(text_line_height, Theme.get_descriptive_list_text_offset_y() + title_h + description_h + padding)
 
         if(self.selected_bg is not None):

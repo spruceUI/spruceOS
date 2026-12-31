@@ -11,7 +11,9 @@ class AppUtils:
     def get_icon(app_folder, icon_path_from_config):
         icon_priority = []
         if(icon_path_from_config is not None):
-            icon_priority.append(AppUtils._convert_to_theme_version_of_icon(icon_path_from_config))
+            theme_icon = AppUtils._convert_to_theme_version_of_icon(icon_path_from_config)
+            if(theme_icon is not None and os.path.isfile(theme_icon)):
+                return theme_icon  # most apps have one: finding the others is slow
             icon_priority.append(icon_path_from_config)
             if(app_folder is not None):
                 icon_priority.append(os.path.join(app_folder,icon_path_from_config))
