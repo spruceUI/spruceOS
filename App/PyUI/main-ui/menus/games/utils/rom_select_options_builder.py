@@ -7,7 +7,6 @@ from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
-from games.utils.box_art_resizer import BoxArtResizer
 from games.utils.game_system import GameSystem
 from games.utils.rom_utils import RomUtils
 from menus.games.muos_game_system_config import MuosGameSystemConfig
@@ -233,6 +232,7 @@ class RomSelectOptionsBuilder:
 
                 if(not RomSelectOptionsBuilder._user_doesnt_want_to_resize):
                     RomSelectOptionsBuilder._user_doesnt_want_to_resize = True
+                    from games.utils.box_art_resizer import BoxArtResizer  # slow to load, rarely needed
                     BoxArtResizer.process_rom_folders()
                 if CachedExists.exists(image_qoi_path) and Device.get_device().supports_qoi():
                     return image_qoi_path

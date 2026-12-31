@@ -205,26 +205,9 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         
         # Step 2–3: Check if the system is active
         for folder in folders:
-            game_system_config = None
-            try:
-                game_system_config = FileBasedGameSystemConfig(folder,os.path.join(self.emu_path, folder))
-            except Exception as e:
-                #PyUiLogger().get_logger().info(f"{folder} contains a broken config.json : {e}")
-                pass
-
-            if(game_system_config is not None 
-               and (self.contains_needed_files(game_system_config) 
-                                                   or UserConfig.show_all_game_systems())):
-                devices = game_system_config.get_devices()
-                supported_device = Device.supports_device(devices)
-
-                if(supported_device):
-                    folder_paths = self.build_paths_array(folder, game_system_config)
-                    if(len(folder_paths) > 0):
-                        display_name = game_system_config.get_label()
-                        game_system = GameSystem(folder_paths,display_name, game_system_config)
-                        if(UserConfig.show_all_game_systems() or self.rom_utils.has_roms(game_system)):
-                            active_systems.append(game_system)
+            game_system = self.get_active_system(folder)
+            if(game_system is not None):
+                active_systems.append(game_system)
 
         # Step 4: Sort the list alphabetically
         if("Alphabetical" == UserConfig.game_system_sort_mode()):        
@@ -259,6 +242,23 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
         # Step 5: Return the list
         return active_systems
  
+    def get_active_system(self, system_name) -> GameSystem | None:
+        try:
+            game_system_config = FileBasedGameSystemConfig(system_name, os.path.join(self.emu_path, system_name))
+        except Exception:
+            return None  # no config.json, or a broken one
+
+        show_all = UserConfig.show_all_game_systems()
+        if(not (self.contains_needed_files(game_system_config) or show_all)):
+            return None
+        if(not Device.supports_device(game_system_config.get_devices())):
+            return None
+        folder_paths = self.build_paths_array(system_name, game_system_config)
+        if(len(folder_paths) == 0):
+            return None
+        game_system = GameSystem(folder_paths, game_system_config.get_label(), game_system_config)
+        return game_system if show_all or self.rom_utils.has_roms(game_system) else None
+
     def contains_needed_files(self, game_system_config):
         required_files_groups = game_system_config.required_files_groups()
 

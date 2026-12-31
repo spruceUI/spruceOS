@@ -1,11 +1,11 @@
 
+from functools import cached_property
 import os
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from games.utils.device_specific.game_system_utils import GameSystemUtils
 from games.utils.game_system import GameSystem
 from menus.games.game_select_menu import GameSelectMenu
-from menus.games.game_system_select_menu_popup import GameSystemSelectMenuPopup
 from menus.games.utils.rom_select_options_builder import RomSelectOptions
 from menus.common.bottom_bar import BottomBarHint
 from menus.language.language import Language
@@ -112,18 +112,46 @@ class GameSystemSelectMenu:
             "zxs": "ZX Spectrum"
         }
     
-    def __init__(self, app_menu, favorites_menu, collections_menu, recents_menu, settings_menu):
-        self.app_menu = app_menu
-        self.favorites_menu = favorites_menu
-        self.collections_menu = collections_menu
-        self.recents_menu = recents_menu
-        self.settings_menu = settings_menu
+    def __init__(self, menus):
+        """menus: the MainMenu, whose other menus are only made and imported when one is opened."""
+        self.menus = menus
         self.game_utils : GameSystemUtils = Device.get_device().get_game_system_utils()
         self.rom_select_menu : GameSelectMenu = GameSelectMenu()
         self.use_emu_cfg = False
-        self.game_system_select_menu_popup = GameSystemSelectMenuPopup()
         
-        self.systems_list, self.selected = self.build_system_list()
+        self.last_system = self._get_last_system()
+        if(self.last_system is None):
+            self.systems_list  # made now, not in the first frame
+
+    # Made when first needed: waiting for all systems to be looked at would hold up the list of
+    # games that shows after every game
+    @cached_property
+    def _list_and_selection(self):
+        return self.build_system_list()
+
+    @cached_property
+    def systems_list(self):
+        return self._list_and_selection[0]
+
+    @cached_property
+    def selected(self):
+        return self._list_and_selection[1]
+
+    def _get_last_system(self):
+        """The system whose games were showing as PyUI was left, if they are to show again."""
+        name = PyUiState.get("lastSystemName")
+        if(not name or not PyUiState.get_in_game_selection_screen()):
+            return None
+        system = self.game_utils.get_active_system(name)
+        # Recents and the like are remembered in its place
+        if(system is None or system.display_name != PyUiState.get_last_system_selection()):
+            return None
+        return system
+
+    @cached_property
+    def game_system_select_menu_popup(self):
+        from menus.games.game_system_select_menu_popup import GameSystemSelectMenuPopup
+        return GameSystemSelectMenuPopup()
 
     @staticmethod
     def get_system_name_for_icon(sys_config):        
@@ -200,6 +228,7 @@ class GameSystemSelectMenu:
         
     def game_system_selected(self, input_value, game_system : GameSystem):
         if(ControllerInput.A == input_value):
+            PyUiState.set("lastSystemName", game_system.system_name)
             PyUiState.set_last_system_selection(game_system.display_name)
             return_value = self.rom_select_menu.run_rom_selection(game_system)
             if(return_value is not None):
@@ -243,7 +272,7 @@ class GameSystemSelectMenu:
                         image_path_selected=self.get_main_menu_icon_selected("recents",Theme.recent_selected()),
                         description = Language.label("launchRecents", "Launch Recents"),
                         icon=self.get_main_menu_icon_selected("recents",Theme.recent_selected()),
-                        value=lambda input_value: self.run_extra(input_value, "Recents", self.recents_menu.run_rom_selection)
+                        value=lambda input_value: self.run_extra(input_value, "Recents", self.menus.recents_menu.run_rom_selection)
                     )  )
             if(Theme.get_favorites_enabled()):
                 systems_list.append(GridOrListEntry(
@@ -253,7 +282,7 @@ class GameSystemSelectMenu:
                         image_path_selected=self.get_main_menu_icon_selected("favorites",Theme.favorite_selected()),
                         description = Language.label("launchFavorites", "Launch Favorites"),
                         icon=self.get_main_menu_icon_selected("favorites",Theme.favorite_selected()),
-                        value=lambda input_value: self.run_extra(input_value, "Favorites", self.favorites_menu.run_rom_selection)
+                        value=lambda input_value: self.run_extra(input_value, "Favorites", self.menus.favorites_menu.run_rom_selection)
                     ) )         
             if(Theme.get_collections_enabled()):
                 systems_list.append(GridOrListEntry(
@@ -263,7 +292,7 @@ class GameSystemSelectMenu:
                         image_path_selected=self.get_main_menu_icon_selected("collections",Theme.collection_selected()),
                         description = Language.label("launchCollections", "Launch Collections"),
                         icon=self.get_main_menu_icon_selected("collections",Theme.collection_selected()),
-                        value=lambda input_value: self.run_extra(input_value, "Collections", self.collections_menu.run_rom_selection)
+                        value=lambda input_value: self.run_extra(input_value, "Collections", self.menus.collections_menu.run_rom_selection)
                     )          )    
 
 
@@ -279,7 +308,7 @@ class GameSystemSelectMenu:
                         image_path_selected=self.get_main_menu_icon_selected("apps",Theme.app_selected()),
                         description = Language.label("launchApplications", "Launch Applications"),
                         icon=self.get_main_menu_icon_selected("apps",Theme.app_selected()),
-                        value=lambda input_value: self.run_extra(input_value, "Apps",self.app_menu.run_app_selection)
+                        value=lambda input_value: self.run_extra(input_value, "Apps",self.menus.app_menu.run_app_selection)
              ))        
             if(Theme.get_settings_enabled() or (Theme.merge_main_menu_and_game_menu() and not Theme.skip_main_menu())):
                 systems_list.append(GridOrListEntry(
@@ -289,7 +318,7 @@ class GameSystemSelectMenu:
                         image_path_selected=self.get_main_menu_icon_selected("settings",Theme.settings_selected()),
                         description = Language.label("launchSettings", "Launch Settings"),
                         icon=self.get_main_menu_icon_selected("settings",Theme.settings_selected()),
-                        value=lambda input_value: self.settings_menu.show_menu() if ControllerInput.A == input_value else None
+                        value=lambda input_value: self.menus.settings_menu.show_menu() if ControllerInput.A == input_value else None
                     )  )
 
 
@@ -336,16 +365,19 @@ class GameSystemSelectMenu:
         return hints
 
     def run_system_selection(self) :
-        if(self.selected is not None):
-            if(PyUiState.get_in_game_selection_screen()):
+        last_system, self.last_system = self.last_system, None  # as startup found it
+        if(PyUiState.get_in_game_selection_screen() and (last_system is not None or self.selected is not None)):
+            if(last_system is not None):
+                return_value = self.game_system_selected(ControllerInput.A, last_system)
+            else:
                 return_value = self.selected.get_selection().get_value()(ControllerInput.A)
-                if(return_value is not None):
-                    if(ControllerInput.B == return_value):
-                        PyUiState.set_in_game_selection_screen(None)
-                    elif(Theme.skip_main_menu() and (ControllerInput.L1 == return_value or ControllerInput.R1 == return_value)):
-                        return return_value
+            if(return_value is not None):
+                if(ControllerInput.B == return_value):
+                    PyUiState.set_in_game_selection_screen(None)
+                elif(Theme.skip_main_menu() and (ControllerInput.L1 == return_value or ControllerInput.R1 == return_value)):
+                    return return_value
 
-        else:
+        if(self.selected is None):
             self.selected = Selection(None,None,0)
             
         view = None

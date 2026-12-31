@@ -58,7 +58,7 @@ class MainMenu:
     @cached_property
     def system_select_menu(self):
         from menus.games.game_system_select_menu import GameSystemSelectMenu
-        return GameSystemSelectMenu(self.app_menu, self.favorites_menu, self.collections_menu, self.recents_menu, self.settings_menu)
+        return GameSystemSelectMenu(self)
 
     @cached_property
     def popup_menu(self):

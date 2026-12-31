@@ -13,6 +13,7 @@ from tests.ui_support import HeadlessUi, OutOfInput
 
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
+from devices.device import Device
 from display.display import Display
 from display.font_purpose import FontPurpose
 from display.resize_type import ResizeType
@@ -227,7 +228,7 @@ class GameSelectTest(GameMenuTestCase):
     def test_the_options_and_popup_open_for_the_selected_game(self):
         self.start()
         menu = GameSelectMenu()
-        with mock.patch("menus.games.roms_menu_common.GameConfigMenu") as options:
+        with mock.patch("menus.games.game_config_menu.GameConfigMenu") as options:
             self.play(lambda: menu.run_rom_selection(self.system()), "down", "x", "b")
         self.assertEqual(os.path.basename(options.call_args.args[1].rom_file_path), "Beta.gba")
         self.assertIn(Language.add_favorite(), self.names(options.call_args.args[2]()))
@@ -798,7 +799,7 @@ class SystemSelectTest(GameMenuTestCase):
     def build(self, **menus):
         names = ("app_menu", "favorites_menu", "collections_menu", "recents_menu", "settings_menu")
         self.menus = {name: mock.Mock() for name in names}
-        return GameSystemSelectMenu(*self.menus.values())
+        return GameSystemSelectMenu(SimpleNamespace(**self.menus))
 
     def test_choosing_a_system(self):
         self.start()
@@ -817,6 +818,47 @@ class SystemSelectTest(GameMenuTestCase):
         self.play(menu.run_system_selection, "a", "b", "b")
         self.assertEqual(self.launched(), ["Alpha.gba"])
         self.assertIsNone(PyUiState.get_in_game_selection_screen())
+
+    def left_in(self, name, label):
+        PyUiState.set("lastSystemName", name)
+        PyUiState.set_last_system_selection(label)
+        PyUiState.set_in_game_selection_screen(True)
+
+    def test_after_a_game_its_list_does_not_wait_for_the_other_systems(self):
+        self.start()
+        self.play(self.build().run_system_selection, "right", "a", "a", "b", "b")
+        self.assertEqual(PyUiState.get("lastSystemName"), "GBA")
+        self.left_in("GBA", "Game Boy Advance")
+        with mock.patch.object(GameSystemSelectMenu, "build_system_list", autospec=True,
+                               side_effect=GameSystemSelectMenu.build_system_list) as build:
+            menu = self.build()
+            build.assert_not_called()
+            self.play(menu.run_system_selection, "a", build.assert_not_called, "b", build.assert_called_once, "a", "b", "b")
+            build.assert_called_once()
+        self.assertEqual(self.launched(), ["Alpha.gba", "Alpha.gba"])
+        self.assertEqual(menu.selected.get_index(), 1)
+        self.assertIsNone(PyUiState.get_in_game_selection_screen())
+
+    def test_the_system_left_may_be_gone_or_not_what_was_open(self):
+        self.start()
+        for name, label in (("GONE", "Game Boy Advance"), ("GBA", Language.recents()), (None, "Famicom")):
+            with self.subTest(name=name, label=label):
+                self.left_in(name, label)
+                menu = self.build()
+                self.assertIsNone(menu.last_system)
+                self.assertEqual(self.names(menu.systems_list), ["Famicom", "Game Boy Advance"])
+        self.left_in("GBA", "Game Boy Advance")
+        PyUiState.set_in_game_selection_screen(False)
+        self.assertIsNone(self.build().last_system)
+
+    def test_a_single_system_is_judged_like_all_of_them(self):
+        def setup(ui):
+            ui.add_system("EMPTY", label="No games")
+        self.start(setup=setup)
+        utils = Device.get_device().get_game_system_utils()
+        self.assertEqual([utils.get_active_system(system.system_name) for system in utils.get_active_systems()], utils.get_active_systems())
+        for name in ("EMPTY", "NOT THERE"):
+            self.assertIsNone(utils.get_active_system(name))
 
     def test_tabs(self):
         self.start(theme={"skipMainMenu": True})

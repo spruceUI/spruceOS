@@ -6,9 +6,6 @@ from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
 from games.utils.rom_list_verifier import RomListVerifier
-from menus.games.game_config_menu import GameConfigMenu
-from menus.games.game_select_menu_popup import GameSelectMenuPopup
-from menus.games.in_game_menu_listener import InGameMenuListener
 from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
@@ -22,6 +19,7 @@ from views.grid_or_list_entry import GridOrListEntry
 from views.rom_grid_or_list_entry import RomGridOrListEntry
 from views.selection import Selection
 from abc import ABC, abstractmethod
+from functools import cached_property
 
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
@@ -29,10 +27,19 @@ from views.view_type import ViewType
 
 class RomsMenuCommon(ABC):
     def __init__(self, ):
-        self.in_game_menu_listener = InGameMenuListener()
-        self.popup_menu = GameSelectMenuPopup()
-        
         self.support_only_game_launching = Device.get_device().get_system_config().game_selection_only_mode_enabled()
+
+    # Imported when first used, here and for GameConfigMenu: they bring in the scrapers and the
+    # network modules, which kept the list waiting after every game. MenuPreloader loads them next.
+    @cached_property
+    def in_game_menu_listener(self):
+        from menus.games.in_game_menu_listener import InGameMenuListener
+        return InGameMenuListener()
+
+    @cached_property
+    def popup_menu(self):
+        from menus.games.game_select_menu_popup import GameSelectMenuPopup
+        return GameSelectMenuPopup()
 
     def _remove_extension(self,file_name):
         return os.path.splitext(file_name)[0]
@@ -384,6 +391,7 @@ class RomsMenuCommon(ABC):
                     )
                     selected_index = selected.get_index()
                     gen_additional_game_options = lambda selected=selected.get_selection().get_value(), rom_list=rom_list, self=self: self._get_menu_button_game_options(selected, rom_list)
+                    from menus.games.game_config_menu import GameConfigMenu
                     GameConfigMenu(
                         selected.get_selection().get_value().game_system, 
                         selected.get_selection().get_value(), 
