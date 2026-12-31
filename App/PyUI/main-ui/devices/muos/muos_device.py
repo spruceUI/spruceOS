@@ -20,6 +20,7 @@ from utils.logger import PyUiLogger
 
 from devices.device_common import DeviceCommon
 from utils.py_ui_config import PyUiConfig
+from utils.pyui_exit import PyUiExit
 from views.grid_or_list_entry import GridOrListEntry
 
 
@@ -239,7 +240,7 @@ class MuosDevice(DeviceCommon):
         return os.path.join(self.parent_dir,"Collections/")
 
     def launch_stock_os_menu(self):
-        os._exit(0)
+        PyUiExit().exit_now()
 
     def get_state_path(self):
         return os.path.join(self.parent_dir,"pyui-state.json")

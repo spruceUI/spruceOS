@@ -85,6 +85,12 @@ class KeyQueueTest(unittest.TestCase):
         self.assertIsNone(self.keys.get_input(0))
         self.assertIsNone(self.keys.last_input())
 
+    def test_a_pending_key_can_be_seen_without_taking_it(self):
+        self.assertFalse(self.keys.has_pending_input())
+        self.keys.inject_input(ControllerInput.A)
+        self.assertTrue(self.keys.has_pending_input())
+        self.assertEqual(self.keys.get_input(0), ControllerInput.A)
+
     def test_clear_input_stops_although_a_key_is_held(self):
         self.keys.held_controller_inputs[UP] = 0
         self.keys.clear_input()
@@ -791,6 +797,12 @@ class Sdl2ControllerTest(unittest.TestCase):
         self.push(sdl2.SDL_CONTROLLERBUTTONUP, button=self.X_BUTTON)
         self.assertIsNone(self.pads.get_input(10))
         self.assertIsNone(self.pads.get_input(0))
+
+    def test_a_pending_button_can_be_seen_without_taking_it(self):
+        self.assertFalse(self.pads.has_pending_input())
+        self.push(sdl2.SDL_CONTROLLERBUTTONDOWN, button=self.X_BUTTON)
+        self.assertTrue(self.pads.has_pending_input())
+        self.assertEqual(self.pads.get_input(10), ControllerInput.X)
 
     def test_a_wake_ends_the_wait_without_an_input(self):
         self.pads.wake()

@@ -61,6 +61,12 @@ class ControllerInterface(ABC):
     def wake(self):
         pass
 
+    # Whether a button is waiting for get_input(), without taking it. Work done
+    # while the user is idle stops for one (menus/menu_rehearsal.py). False where
+    # the interface cannot tell: the button then waits for that work.
+    def has_pending_input(self):
+        return False
+
     # The write end of a nonblocking pipe for signal.set_wakeup_fd: a signal ends
     # a get_input() wait as wake() does (utils/shutdown.py). None where the
     # interface cannot watch one; the wait then runs to its timeout.

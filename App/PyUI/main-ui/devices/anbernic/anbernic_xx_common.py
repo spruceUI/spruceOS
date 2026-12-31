@@ -27,6 +27,7 @@ from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.utils.process_runner import ProcessRunner
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.py_ui_config import PyUiConfig
+from utils.pyui_exit import PyUiExit
 
 from devices.device_common import DeviceCommon
 
@@ -240,7 +241,7 @@ class AnbernicXXCommon(DeviceCommon):
         return "/mnt/SDCARD/Collections/"
 
     def launch_stock_os_menu(self):
-        os._exit(0)
+        PyUiExit().exit_now()
 
     def get_state_path(self):
         return "/mnt/SDCARD/Saves/pyui-state.json"

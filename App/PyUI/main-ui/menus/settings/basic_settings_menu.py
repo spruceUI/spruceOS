@@ -19,6 +19,7 @@ from menus.common.bottom_bar import BottomBarHint
 from themes.theme import Theme
 from utils.cfw_system_config import CfwSystemConfig
 from utils.py_ui_config import PyUiConfig
+from utils.pyui_exit import PyUiExit
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
@@ -331,11 +332,11 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
             if(Theme.skip_main_menu() and (ControllerInput.L1 == selected.get_input() or ControllerInput.B == selected.get_input())):
                 if(self.theme_ever_changed):
-                    os._exit(0)
+                    PyUiExit().exit_now()
                 return selected.get_input()
             if(Theme.skip_main_menu() and ControllerInput.R1 == selected.get_input()):
                 if(self.theme_ever_changed):
-                    os._exit(0)
+                    PyUiExit().exit_now()
                 return ControllerInput.R1
             elif(selected.get_input() in control_options):
                 selected.get_selection().get_value()(selected.get_input())

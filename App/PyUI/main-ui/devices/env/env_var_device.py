@@ -35,6 +35,7 @@ from menus.settings.button_remapper import ButtonRemapper
 from utils.throttle import Throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
+from utils.pyui_exit import PyUiExit
 from games.utils.game_entry import GameEntry
 
 
@@ -361,7 +362,7 @@ class EnvVarDevice(DeviceCommon):
         return self.audio_player
     
     def launch_stock_os_menu(self):
-        os._exit(0)
+        PyUiExit().exit_now()
 
     def get_favorites_path(self):
         return os.environ["FAVORITES_PATH"]
