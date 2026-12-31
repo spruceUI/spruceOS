@@ -3,6 +3,7 @@ import time
 from devices.device import Device
 from devices.miyoo.user_config import UserConfig
 from display.font_purpose import FontPurpose
+from display.recorded_draws import RecordedDraws
 from display.render_mode import RenderMode
 from menus.language.language import Language
 from themes.theme import Theme
@@ -11,6 +12,7 @@ from utils.py_ui_config import PyUiConfig
 
 class TopBar:
     def __init__(self):
+        self.recorded = RecordedDraws()
         self.title = ""
         self.volume_changed_time = 0
         self.volume = 0
@@ -28,6 +30,20 @@ class TopBar:
         self.measured_font = None
 
     def render_top_bar(self, title, hide_top_bar_icons = False) :
+        self.recorded.draw(self._what_it_shows(title, hide_top_bar_icons),
+                           lambda: self._work_out_top_bar(title, hide_top_bar_icons))
+
+    def _what_it_shows(self, title, hide_top_bar_icons):
+        """All it depends on but the theme's settings, which RecordedDraws looks after."""
+        device = Device.get_device()
+        has_wifi = device.supports_wifi() and device.is_wifi_enabled()
+        shows_volume = time.time() - self.volume_changed_time < 3 and device.supports_volume()
+        tabs = (self.selected_tab, Language.games(), Language.apps(), Language.settings()) if Theme.skip_main_menu() else None
+        return (title, hide_top_bar_icons, tabs, device.get_battery_percent(), device.get_charge_status(),
+                device.get_wifi_status() if has_wifi else None, device.get_bluetooth_status(),
+                self.volume if shows_volume else None, self.get_current_time_hhmm())
+
+    def _work_out_top_bar(self, title, hide_top_bar_icons):
         if(Theme.skip_main_menu()):
             self.render_top_bar_menu_skipped(title, hide_top_bar_icons)
         else:
