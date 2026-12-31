@@ -16,6 +16,10 @@ class MenuPreloader:
     # Most used first. Each brings in the modules it imports itself.
     MODULES = (
         "menus.games.game_system_select_menu",
+        "menus.games.game_config_menu",
+        "menus.games.game_select_menu_popup",
+        "menus.games.in_game_menu_listener",
+        "menus.games.game_system_select_menu_popup",
         "views.grid_view",
         "views.descriptive_list_view",
         "views.non_descriptive_list_view",

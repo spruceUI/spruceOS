@@ -32,6 +32,11 @@ class GameSystemUtils(ABC):
     def get_game_system_by_name(self, system_name) -> GameSystem:
         pass
 
+    def get_active_system(self, system_name) -> GameSystem | None:
+        """The system of that name if get_active_systems would list it, without looking at the
+        others. None if it would not, or if only a full scan can tell."""
+        return None
+
     @abstractmethod
     def get_active_systems(self) -> list[GameSystem]:
         pass

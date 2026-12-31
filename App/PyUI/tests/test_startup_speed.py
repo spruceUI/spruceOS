@@ -11,6 +11,7 @@ from tests.support import TestSupport
 TestSupport.use_pyui_config(unittest.TestCase())
 
 from menus.app.apps_list_manager import AppEntry
+from menus.menu_preloader import MenuPreloader
 from menus.games.utils.roms_list_manager import RomsListEntry
 from devices.device_factory import DeviceFactory
 from utils.prestart import Prestart
@@ -32,6 +33,26 @@ class StartupImportsTest(unittest.TestCase):
         result = subprocess.run([sys.executable, "-c", code], cwd=TestSupport.MAIN_UI, capture_output=True, text=True,
                                 env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
         self.assertEqual(result.stdout.strip(), "[]", result.stderr)
+
+
+class GameListImportsTest(unittest.TestCase):
+    # What a game list, the first screen after every game, needs only once a button is pressed
+    LATER = ("dataclasses", "urllib.request", "ssl", "email", "http.client", "concurrent.futures",
+             "menus.games.game_config_menu", "menus.games.game_select_menu_popup", "menus.games.in_game_menu_listener",
+             "menus.games.game_system_select_menu_popup", "utils.progress_renderer", "apps.script_app")
+
+    def test_it_does_without_what_only_a_press_needs(self):
+        code = ("import sys; from unittest import mock\n"
+                "for name in ('sdl2', 'sdl2.ext', 'sdl2.sdlttf', 'sdl2.sdlimage', 'sdl2.sdlmixer'): sys.modules[name] = mock.MagicMock()\n"
+                "for name in %r: sys.modules.pop(name, None)\n"
+                "import mainui, menus.games.game_system_select_menu, views.image_list_view, views.text_list_view, views.grid_view\n"
+                "print([name for name in %r if name in sys.modules])" % (self.LATER, self.LATER))
+        result = subprocess.run([sys.executable, "-c", code], cwd=TestSupport.MAIN_UI, capture_output=True, text=True,
+                                env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+        self.assertEqual(result.stdout.strip(), "[]", result.stderr)
+
+    def test_all_of_it_is_loaded_right_after_the_first_frame(self):
+        self.assertLessEqual({name for name in self.LATER if name.startswith("menus.")}, set(MenuPreloader.MODULES[:5]))
 
 
 class FieldEqualityTest(unittest.TestCase):
