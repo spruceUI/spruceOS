@@ -15,7 +15,8 @@ BottomBarHint = namedtuple("BottomBarHint", ("button", "label"))
 
 class BottomBar:
     def __init__(self):
-        self.recorded = RecordedDraws()
+        self.recorded = RecordedDraws(self, ("bottom_bar_w", "bottom_bar_h", "back_icon_w", "back_icon_h"))
+        self.bottom_bar_w = 0
         self.bottom_bar_h = 0
         self.back_icon_w = 0
         self.back_icon_h = 0
@@ -24,7 +25,7 @@ class BottomBar:
         hints = self._resolve_hints(bottom_bar_hints)
         # All it depends on but the theme's settings, which RecordedDraws looks after. The standard
         # labels are for themes without hints; the heights are those of the bar drawn before it.
-        shows = (bottom_bar_text, render_bottom_bar_icons_and_images, hints, self._resolve_hints(None),
+        shows = (bottom_bar_text, render_bottom_bar_icons_and_images, tuple(hints), tuple(self._resolve_hints(None)),
                  self.bottom_bar_h, self.back_icon_h)
         self.recorded.draw(shows, lambda: self._work_out_bottom_bar(bottom_bar_text, render_bottom_bar_icons_and_images, hints))
 

@@ -394,6 +394,13 @@ class ImageListTest(ViewTestCase):
                 self.assertLessEqual({"Ant", "Bat"}, set(self.ui.texts()))
                 self.assertEqual(self.ui.images().count("icon-folder.png"), 1)
 
+    def test_an_image_is_only_looked_up_for_the_selected_row(self):
+        self.start()
+        looked_up = []
+        view = self.view(image_path=None, image_path_searcher=lambda name: looked_up.append(name) or self.art())
+        self.choose(view, "down", "a")
+        self.assertEqual(looked_up, ["Ant", "Bat"])
+
     def test_text_is_on_the_side_its_layout_says(self):
         for mode, on_right in (("TEXT_LEFT_IMAGE_RIGHT", False), ("TEXT_RIGHT_IMAGE_LEFT", True)):
             view = self.view(mode)

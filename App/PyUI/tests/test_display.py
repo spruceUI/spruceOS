@@ -15,7 +15,7 @@ from tests.ui_support import HeadlessUi
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.charge.charge_status import ChargeStatus
-from display.display import Display, ImageTextureCache
+from display.display import Display, ImageTextureCache, TextSizes
 from devices.wifi.wifi_status import WifiStatus
 from display.font_purpose import FontPurpose
 from display.on_screen_keyboard import OnScreenKeyboard
@@ -251,6 +251,30 @@ class TextTest(DisplayTestCase):
         self.assertLessEqual(right, 100 + width)
         self.assertLessEqual(bottom, 100 + height)
         self.assertEqual(Display.get_line_height(FontPurpose.LIST), height)
+
+    def test_text_is_measured_once_per_font(self):
+        with mock.patch.object(sdl2.sdlttf, "TTF_SizeUTF8", side_effect=sdl2.sdlttf.TTF_SizeUTF8) as measure:
+            sizes = [Display.get_text_dimensions(purpose, "Hello") for purpose in (FontPurpose.LIST, FontPurpose.LIST, FontPurpose.BATTERY_PERCENT)]
+            self.assertEqual(sizes[0], sizes[1])
+            self.assertEqual(measure.call_count, 2)
+            Display.clear_text_cache()  # loads the fonts again, maybe at another size
+            self.assertEqual(Display.get_text_dimensions(FontPurpose.LIST, "Hello"), sizes[0])
+            self.assertEqual(measure.call_count, 3)
+
+    def test_measured_text_does_not_pile_up(self):
+        Display._text_sizes.clear()
+        with mock.patch.object(TextSizes, "MOST_KEPT", 3):
+            for number in range(10):
+                Display.get_text_dimensions(FontPurpose.LIST, str(number))
+        (sizes,) = Display._text_sizes.values()
+        self.assertLessEqual(len(sizes), 3)
+        self.assertIn("9", sizes)
+
+    def test_text_with_a_texture_is_not_split_again(self):
+        size = Display.render_text("Hello", 0, 0, WHITE, FontPurpose.LIST)
+        with mock.patch.object(Display, "split_message") as split:
+            self.assertEqual(Display.render_text("Hello", 0, 0, WHITE, FontPurpose.LIST), size)
+        split.assert_not_called()
 
     def test_nothing_to_draw(self):
         for text in ("", None):
@@ -1072,7 +1096,8 @@ class BarsTest(unittest.TestCase):
 
     def assert_as_if_worked_out(self, *args, **kwargs):
         reused = self.frame(*args, **kwargs)
-        Display.top_bar.recorded, Display.bottom_bar.recorded = RecordedDraws(), RecordedDraws()
+        for bar in (Display.top_bar, Display.bottom_bar):
+            bar.recorded = RecordedDraws(bar, bar.recorded._remembers)
         self.assertEqual(reused, self.frame(*args, **kwargs))
 
     def test_the_same_bars_are_not_worked_out_again(self):
@@ -1134,6 +1159,44 @@ class BarsTest(unittest.TestCase):
                 self.assert_as_if_worked_out(**other)
                 self.settle()
                 self.assertEqual(self.frame(), games)
+
+    def test_the_bars_of_the_last_few_screens_are_kept(self):
+        self.start()
+        screens = [{"title": "Home", "hints": self.HINTS[:1]}, {"title": "Games"}, {"title": "GB", "hide_top_bar_icons": True}]
+        for screen in screens * 2:
+            self.settle(**screen)
+        for screen in screens * 2:
+            with self.subTest(screen):
+                self.assertEqual(self.times_worked_out(**screen), 0)
+                state = {name: getattr(bar, name) for bar in (Display.top_bar, Display.bottom_bar) for name in bar.recorded._remembers}
+                self.assertEqual(Display.get_current_top_bar_title(), screen["title"])
+                self.assert_as_if_worked_out(**screen)
+                for bar in (Display.top_bar, Display.bottom_bar):
+                    for name in bar.recorded._remembers:
+                        self.assertEqual(getattr(bar, name), state[name], name)
+                for other in screens:  # assert_as_if_worked_out forgot them
+                    self.settle(**other)
+
+    def test_only_a_few_are_kept(self):
+        self.start()
+        recorded = RecordedDraws()
+        for key in range(RecordedDraws.MOST_KEPT + 1):
+            recorded.draw(key, lambda: None)
+        for key, times in ((RecordedDraws.MOST_KEPT, 0), (1, 0), (0, 1)):
+            render = mock.Mock()
+            recorded.draw(key, render)
+            self.assertEqual(render.call_count, times, key)
+
+    def test_a_long_title_starts_over_after_another_screen(self):
+        self.start()
+        title = "A title that is much too long for the bar it is in " * 3
+        self.settle("Games")
+        self.settle(title)
+        start = self.frame(title)[0]
+        Display.top_bar.title_scroll_amount = 5
+        self.assertNotEqual(self.frame(title)[0], start)
+        self.assertEqual(self.times_worked_out("Games"), 0)
+        self.assertEqual(self.frame(title)[0], start)
 
     def test_the_language(self):
         for theme in ({"skipMainMenu": True, "showBottomBarButtons": "On"}, {"showBottomBarButtons": "Contextual"}):

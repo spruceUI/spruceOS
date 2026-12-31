@@ -434,6 +434,12 @@ class RomFileNameTest(unittest.TestCase):
         self.assertEqual(strip(system, "/r/PICO/Dr. Mario.png"), "Dr. Mario")
         self.assertEqual(strip(None, "/r/PICO/cart.p8.png"), "cart.p8")
 
+    def test_the_known_extensions_are_only_asked_for_when_one_may_be_left(self):
+        config = mock.Mock(**{"get_extlist.return_value": {".gb"}})
+        strip = RomFileNameUtils.get_rom_name_without_extensions
+        self.assertEqual(strip(SimpleNamespace(game_system_config=config), "/r/GB/Tetris (World).gb"), "Tetris (World)")
+        config.get_extlist.assert_not_called()
+
 
 class MiyooGameListTest(unittest.TestCase):
     def game_list(self, xml):
@@ -775,6 +781,7 @@ class RomImageAndNameTest(GameLibraryTestCase):
         self.replace(RomListVerifier, "schedule", lambda key, verify: None)
         entries = self.builder.build_rom_list(self.system)
         self.assertEqual([e.get_primary_text() for e in entries], ["Hacks", "Alleyway", "zelda"])
+        self.assertEqual(self.builder.count_roms(self.system), 3)
         only_z = self.builder.build_rom_list(self.system, lambda file, path, name: name.startswith("z"))
         self.assertEqual([e.get_primary_text() for e in only_z], ["zelda"])
 

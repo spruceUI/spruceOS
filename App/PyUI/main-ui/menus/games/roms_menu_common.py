@@ -181,10 +181,13 @@ class RomsMenuCommon(ABC):
         rom_list = self._get_rom_list()
 
         filtered_roms = []
+        supported = {}  # by system: most lists have a single one
         for rom_info_ui_entry in rom_list:
-            if(verify_system and rom_info_ui_entry.game_system.game_system_config):
-                devices = rom_info_ui_entry.game_system.game_system_config.get_devices()
-                supported_device = Device.supports_device(devices)
+            game_system = rom_info_ui_entry.game_system if verify_system else None
+            if(verify_system and game_system.game_system_config):
+                supported_device = supported.get(id(game_system))
+                if supported_device is None:
+                    supported_device = supported[id(game_system)] = bool(Device.supports_device(game_system.game_system_config.get_devices()))
                 if supported_device:
                     filtered_roms.append(rom_info_ui_entry)
             else:
@@ -199,6 +202,10 @@ class RomsMenuCommon(ABC):
             self._build_rom_list(verify_system),
             refresh_rom_list=lambda: self._build_rom_list(verify_system)
         )
+
+    def _rom_file_path_of(self, entry):
+        # A ROM's entry makes its value each time it is asked for
+        return entry.rom_file_path if isinstance(entry, RomGridOrListEntry) else entry.get_value().rom_file_path
 
     def _keep_selection_on_refresh(self, rom_list, selected):
         """Stay on the same game after the list has been rebuilt underneath us."""
@@ -276,6 +283,7 @@ class RomsMenuCommon(ABC):
     def _run_rom_selection_for_rom_list(self, page_name, rom_list, refresh_rom_list=None) :
         selected = Selection(None,None,0)
         view = None
+        shown_rom_list = None
         rom_list_generation = RomListVerifier.generation()
         folder = self._selection_folder()
         last_game_file_path, last_subfolder = PyUiState.get_last_game_selection(page_name, folder=folder)
@@ -290,7 +298,7 @@ class RomsMenuCommon(ABC):
 
         if(self.default_to_last_game_selection()):
             for index, entry in enumerate(rom_list):
-                if(entry.get_value().rom_file_path == last_game_file_path):
+                if(self._rom_file_path_of(entry) == last_game_file_path):
                     selected = Selection(None,None,index)
 
         while(selected is not None):
@@ -306,8 +314,9 @@ class RomsMenuCommon(ABC):
             Display.set_page_bg(page_name)
             if(view is None):
                 view = self.create_view(page_name,rom_list,selected)
-            else:
-                view.set_options(rom_list)
+            elif(rom_list is not shown_rom_list):
+                view.set_options(rom_list)  # goes through every game, so not after each press
+            shown_rom_list = rom_list
 
             accepted_inputs = [ControllerInput.A, ControllerInput.X, ControllerInput.MENU, ControllerInput.SELECT]
             if(Theme.skip_main_menu()):

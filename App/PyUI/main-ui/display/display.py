@@ -38,6 +38,20 @@ class GlyphAdvances(dict):
         advance = self[char] = Display._measure_glyph_advance(self.font, char)
         return advance
 
+class TextSizes(dict):
+    # The size of each text in one font, measured the first time it is looked up
+    MOST_KEPT = 2000
+
+    def __init__(self, font):
+        super().__init__()
+        self.font = font
+
+    def __missing__(self, text):
+        if len(self) >= self.MOST_KEPT:
+            self.clear()
+        size = self[text] = Display.get_text_dimensions_using_font(self.font, text)
+        return size
+
 class FontCache(dict):
     """Open a purpose's font when it is first needed, keeping ownership in this cache."""
 
@@ -117,6 +131,7 @@ class Display:
     _glyph_is_provided = None
     _glyph_supports_32bit = False
     _glyph_advances = {} # (font purpose, uses fallback font) -> GlyphAdvances of that font
+    _text_sizes = {} # (font purpose, uses fallback font) -> TextSizes of that font
     
     _last_frame_time = 0
     _after_present = []
@@ -404,6 +419,7 @@ class Display:
         
         cls._glyph_cache.clear()
         cls._glyph_advances.clear()
+        cls._text_sizes.clear()
 
     @classmethod
     def reinitialize(cls, bg=None):
@@ -772,10 +788,12 @@ class Display:
     @classmethod
     def render_text_using_font(cls, loaded_font, text, x, y, color, purpose: FontPurpose, render_mode=RenderMode.TOP_LEFT_ALIGNED,
                     crop_w=None, crop_h=None, alpha=None):
-        text = Display.split_message(text, purpose, clip_to_device_width=False)[0]
-        if(text is None or len(text) == 0):
-            return 0, 0
         cache : CachedImageTexture = cls._text_texture_cache.get_texture(text, purpose, color)
+        if cache is None:  # one that has a texture was split before that was made
+            text = Display.split_message(text, purpose, clip_to_device_width=False)[0]
+            if(text is None or len(text) == 0):
+                return 0, 0
+            cache = cls._text_texture_cache.get_texture(text, purpose, color)
         cached = True
         texture_w = None
         texture_h = None
@@ -1588,10 +1606,13 @@ class Display:
     
     @classmethod
     def get_text_dimensions(cls, purpose, text="A", allow_fallback_font_for_missing_glyphs=True):
-        if allow_fallback_font_for_missing_glyphs and cls.requires_fallback_font(text, purpose):
-            return cls.get_text_dimensions_using_font(cls.fallback_fonts[purpose].font, text)
-        else:
-            return cls.get_text_dimensions_using_font(cls.fonts[purpose].font, text)
+        fallback = allow_fallback_font_for_missing_glyphs and cls.requires_fallback_font(text, purpose)
+        font = (cls.fallback_fonts if fallback else cls.fonts)[purpose].font
+        key = (purpose, fallback)
+        sizes = cls._text_sizes.get(key)
+        if sizes is None or sizes.font is not font:
+            sizes = cls._text_sizes[key] = TextSizes(font)
+        return sizes[text]
 
     @classmethod
     def get_text_dimensions_using_font(cls, font, text):

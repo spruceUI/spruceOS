@@ -96,6 +96,11 @@ class PyUiStateTest(PatchTestCase):
         PyUiState.writer.flush()
         self.assertEqual(json.loads(self.path.read_text()), {})
 
+    def test_it_is_encoded_the_fast_way(self):
+        # With an indent json uses its Python encoder, on the way to the next screen
+        with mock.patch("json.encoder._make_iterencode", side_effect=AssertionError("the slow encoder")):
+            PyUiState.set_last_system_selection("GB")
+
     def test_leaving_at_once_waits_for_what_is_being_saved(self):
         PyUiState.set_last_system_selection("GB")
         saved = []
