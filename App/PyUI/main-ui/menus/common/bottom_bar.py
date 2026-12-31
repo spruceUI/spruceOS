@@ -3,6 +3,7 @@ from collections import namedtuple
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.font_purpose import FontPurpose
+from display.recorded_draws import RecordedDraws
 from display.render_mode import RenderMode
 from menus.language.language import Language
 from themes.theme import Theme
@@ -14,11 +15,20 @@ BottomBarHint = namedtuple("BottomBarHint", ("button", "label"))
 
 class BottomBar:
     def __init__(self):
+        self.recorded = RecordedDraws()
         self.bottom_bar_h = 0
         self.back_icon_w = 0
         self.back_icon_h = 0
 
     def render_bottom_bar(self, bottom_bar_text=None, render_bottom_bar_icons_and_images=True, bottom_bar_hints=None):
+        hints = self._resolve_hints(bottom_bar_hints)
+        # All it depends on but the theme's settings, which RecordedDraws looks after. The standard
+        # labels are for themes without hints; the heights are those of the bar drawn before it.
+        shows = (bottom_bar_text, render_bottom_bar_icons_and_images, hints, self._resolve_hints(None),
+                 self.bottom_bar_h, self.back_icon_h)
+        self.recorded.draw(shows, lambda: self._work_out_bottom_bar(bottom_bar_text, render_bottom_bar_icons_and_images, hints))
+
+    def _work_out_bottom_bar(self, bottom_bar_text, render_bottom_bar_icons_and_images, hints):
         bottom_bar_bg = Theme.bottom_bar_bg()
         from display.display import Display
 
@@ -32,7 +42,7 @@ class BottomBar:
                 self.render_bottom_bar_text(bottom_bar_text)
             elif(render_bottom_bar_icons_and_images and Theme.show_bottom_bar_buttons()):
                 if(Theme.context_buttons_enabled()):
-                    self.render_context_bottom_bar(self._resolve_hints(bottom_bar_hints))
+                    self.render_context_bottom_bar(hints)
                 else:
                     self.render_standard_bottom_bar()
         else:

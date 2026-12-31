@@ -19,9 +19,13 @@ from display.display import Display, ImageTextureCache
 from devices.wifi.wifi_status import WifiStatus
 from display.font_purpose import FontPurpose
 from display.on_screen_keyboard import OnScreenKeyboard
+from display.recorded_draws import RecordedDraws
 from display.render_mode import RenderMode
 from display.resize_type import ResizeType
 from display.screensaver import ScreenSaver
+from menus.common.bottom_bar import BottomBar, BottomBarHint
+from menus.common.top_bar import TopBar
+from menus.language.language import Language
 from themes.theme import Theme
 from utils.scrapers.boxart_library import BoxArtLibrary
 
@@ -1023,6 +1027,169 @@ class TopBarIconsTest(unittest.TestCase):
         Display.present()
         self.assertNotIn(indicator, ui.images())
         self.assertNotIn(indicator, self.icons(supports_volume=False).images())
+
+
+class BarsTest(unittest.TestCase):
+    """The bars are only worked out again when something they show has changed."""
+    HINTS = [BottomBarHint(ControllerInput.A, "Open"), BottomBarHint(ControllerInput.B, "Back")]
+
+    def start(self, **kwargs):
+        self.ui = HeadlessUi(self, **kwargs)
+        self.answers = {"supports_wifi": True, "is_wifi_enabled": True, "get_wifi_status": WifiStatus.GREAT, "supports_volume": True,
+                        "get_bluetooth_status": "off", "get_battery_percent": 50, "get_charge_status": ChargeStatus.DISCONNECTED}
+        for name in self.answers:
+            setattr(self.ui.device, name, lambda name=name: self.answers[name])
+        patcher = mock.patch.object(TopBar, "get_current_time_hhmm", return_value="10:00")
+        self.clock = patcher.start()
+        self.addCleanup(patcher.stop)
+        Display.top_bar, Display.bottom_bar = TopBar(), BottomBar()
+
+    def frame(self, title="Games", hints=HINTS, **kwargs):
+        """Everything one clear() copies to the screen, and the draws it notes down."""
+        copies = []
+        copy = sdl2.SDL_RenderCopy
+
+        def spy(renderer, texture, source, destination):
+            copies.append((ctypes.cast(texture, ctypes.c_void_p).value,
+                           *((rect.x, rect.y, rect.w, rect.h) if rect else None for rect in (source, destination))))
+            return copy(renderer, texture, source, destination)
+        Display._frame_draws = []
+        with mock.patch.object(sdl2, "SDL_RenderCopy", spy):
+            Display.clear(title, bottom_bar_hints=hints, **kwargs)
+        return copies, Display._frame_draws
+
+    def times_worked_out(self, *args, **kwargs):
+        """How many of the two bars a frame works out."""
+        with mock.patch.object(TopBar, "_work_out_top_bar", autospec=True, side_effect=TopBar._work_out_top_bar) as top, \
+                mock.patch.object(BottomBar, "_work_out_bottom_bar", autospec=True, side_effect=BottomBar._work_out_bottom_bar) as bottom:
+            self.frame(*args, **kwargs)
+        return top.call_count + bottom.call_count
+
+    def settle(self, *args, **kwargs):
+        # Twice: the bottom bar is laid out with the height it had the frame before
+        self.frame(*args, **kwargs)
+        self.frame(*args, **kwargs)
+
+    def assert_as_if_worked_out(self, *args, **kwargs):
+        reused = self.frame(*args, **kwargs)
+        Display.top_bar.recorded, Display.bottom_bar.recorded = RecordedDraws(), RecordedDraws()
+        self.assertEqual(reused, self.frame(*args, **kwargs))
+
+    def test_the_same_bars_are_not_worked_out_again(self):
+        self.start()
+        self.settle()
+        self.assertEqual(self.times_worked_out(), 0)
+        self.assertGreater(len(self.frame()[0]), 8)
+        self.assert_as_if_worked_out()
+
+    def test_what_they_show_is_never_old(self):
+        def answer(**answers):
+            return lambda: self.answers.update(answers)
+        changes = {
+            "battery": answer(get_battery_percent=20), "charging": answer(get_charge_status=ChargeStatus.CHARGING),
+            "wifi": answer(get_wifi_status=WifiStatus.BAD), "wifi off": answer(is_wifi_enabled=False),
+            "bluetooth": answer(get_bluetooth_status="audio"), "volume": lambda: Display.top_bar.volume_changed(35),
+            "clock": lambda: setattr(self.clock, "return_value", "10:01"),
+            "a theme setting": lambda: Theme.set_display_battery_percent(not Theme.display_battery_percent()),
+            "the clock setting": lambda: Theme.set_show_clock(False),
+            "the buttons setting": lambda: Theme.set_show_bottom_bar_buttons("Off"),
+            "fonts": Display.clear_text_cache, "images": Display.clear_image_cache,
+        }
+        for name, change in changes.items():
+            with self.subTest(name):
+                self.start()
+                self.settle()
+                before = self.frame()[1]
+                change()
+                self.settle()
+                if name not in ("fonts", "images"):
+                    self.assertNotEqual(self.frame()[1], before)
+                self.assert_as_if_worked_out()
+
+    def test_the_bottom_bar_is_laid_out_with_the_heights_so_far(self):
+        for change in ({"back_icon_h": 90}, {"bottom_bar_h": 90}):
+            self.start()
+            self.settle()
+            vars(Display.bottom_bar).update(change)
+            self.assertEqual(self.times_worked_out(), 1)
+
+    def test_the_volume_goes_away(self):
+        self.start()
+        self.settle()
+        before = self.frame()
+        Display.top_bar.volume_changed(35)
+        self.assertNotEqual(self.frame(), before)
+        Display.top_bar.volume_changed_time -= 4
+        self.assertEqual(self.frame(), before)
+
+    def test_another_screen_and_back(self):
+        self.start()
+        self.settle()
+        games = self.frame()
+        for other in ({"title": "Apps"}, {"hints": self.HINTS[:1]}, {"hide_top_bar_icons": True}, {"bottom_bar_text": "Hello"},
+                      {"render_bottom_bar_icons_and_images": False}):
+            with self.subTest(other):
+                self.settle(**other)
+                self.assertNotEqual(self.frame(**other)[1], games[1])
+                self.assert_as_if_worked_out(**other)
+                self.settle()
+                self.assertEqual(self.frame(), games)
+
+    def test_the_language(self):
+        for theme in ({"skipMainMenu": True, "showBottomBarButtons": "On"}, {"showBottomBarButtons": "Contextual"}):
+            with self.subTest(theme):
+                self.start(theme=theme)
+                hints = self.HINTS if theme.get("skipMainMenu") else None
+                self.settle(hints=hints)
+                before = self.frame(hints=hints)[1]
+                with mock.patch.object(Language, "label", side_effect=lambda key, default: "xx " + default), \
+                        mock.patch.object(Language, "games", return_value="Spiele"):
+                    self.settle(hints=hints)
+                    self.assertNotEqual(self.frame(hints=hints)[1], before)
+                    self.assert_as_if_worked_out(hints=hints)
+
+    def test_the_selected_tab(self):
+        self.start(theme={"skipMainMenu": True})
+        self.settle()
+        before = self.frame()[1]
+        Display.set_selected_tab("App")
+        self.assertNotEqual(self.frame()[1], before)
+        self.assert_as_if_worked_out()
+
+    def test_a_scrolling_title_keeps_moving(self):
+        self.start()
+        title = "A title that is much too long for the bar it is in " * 3
+        self.settle(title)
+        before = self.frame(title)[0]
+        Display.top_bar.title_scroll_started -= 2
+        Display.top_bar.title_scroll_last_update -= 2
+        self.assertNotEqual(self.frame(title)[0], before)
+
+    def test_only_what_is_still_there_next_time_is_kept(self):
+        self.start()
+        color = (1, 2, 3)
+        for name, render in {
+            "text with an alpha": lambda: Display.render_text("A", 0, 0, color, FontPurpose.LIST, alpha=100),
+            "box": lambda: Display.render_box(color, 0, 0, 5, 5),
+            "textures freed while drawing": lambda: (Display.render_text("A", 0, 0, color, FontPurpose.LIST), Display.clear_text_cache()),
+        }.items():
+            with self.subTest(name):
+                recorded, calls = RecordedDraws(), []
+                for _ in range(2):
+                    recorded.draw("key", lambda: (calls.append(1), render()))
+                self.assertEqual(len(calls), 2)
+
+    def test_one_that_was_broken_off_is_not_kept(self):
+        self.start()
+        recorded = RecordedDraws()
+        recorded.draw("key", lambda: None)
+        with self.assertRaises(ValueError):
+            recorded.draw("other", mock.Mock(side_effect=ValueError))
+        self.assertIsNone(Display.recording)
+        for key in ("other", "key"):
+            render = mock.Mock()
+            recorded.draw(key, render)
+            render.assert_called_once_with()
 
 
 if __name__ == "__main__":

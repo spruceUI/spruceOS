@@ -54,6 +54,7 @@ class FontCache(dict):
 class ImageTextureCache:
     def __init__(self):
         self.cache = {} 
+        self.times_cleared = 0  # its textures are gone since
 
     def get_texture(self, texture_id) -> CachedImageTexture:
         return self.cache.get(texture_id)
@@ -66,6 +67,7 @@ class ImageTextureCache:
         for entry in self.cache.values():
             sdl2.SDL_DestroyTexture(entry.texture)
         self.cache.clear()
+        self.times_cleared += 1
 
     def size(self):
         return len(self.cache)
@@ -79,6 +81,7 @@ class CachedTextTexture:
 class TextTextureCache:
     def __init__(self):
         self.cache = {} 
+        self.times_cleared = 0  # its textures are gone since
 
     def get_texture(self, texture_id, font, color) -> CachedTextTexture:
         return self.cache.get((texture_id, font, color))
@@ -91,6 +94,7 @@ class TextTextureCache:
         for entry in self.cache.values():
             sdl2.SDL_DestroyTexture(entry.texture)
         self.cache.clear()
+        self.times_cleared += 1
         
 class Display:
     debug = False
@@ -128,6 +132,9 @@ class Display:
 
     # The MenuRehearsal whose menu is being drawn: its frames are not shown
     rehearsal = None
+
+    # The RecordedDraws of what is being drawn now, if it is kept
+    recording = None
 
     _image_texture_cache = ImageTextureCache()
     _text_texture_cache = TextTextureCache()
@@ -629,6 +636,8 @@ class Display:
             dst_rect = sdl2.SDL_Rect(adj_x, adj_y, scale_width, scale_height)
 
             sdl2.SDL_RenderCopy(cls.renderer.renderer, texture, src_rect, dst_rect)
+            if cls.recording is not None:
+                cls.recording.add_copy(texture, src_rect, dst_rect)
 
             return scale_width, scale_height
         else:
@@ -650,6 +659,8 @@ class Display:
             if crop_w is None and crop_h is None:
                 rect = sdl2.SDL_Rect(adj_x, adj_y, render_w, render_h)
                 sdl2.SDL_RenderCopy(cls.renderer.renderer, texture, None, rect)
+                if cls.recording is not None:
+                    cls.recording.add_copy(texture, None, rect)
             else:
                 if crop_w is None or crop_w > orig_w:
                     crop_w = orig_w
@@ -664,6 +675,8 @@ class Display:
                 src_rect = sdl2.SDL_Rect(crop_x, 0, crop_w, crop_h)
                 dst_rect = sdl2.SDL_Rect(adj_x, adj_y, crop_w, crop_h)
                 sdl2.SDL_RenderCopy(cls.renderer.renderer, texture, src_rect, dst_rect)
+                if cls.recording is not None:
+                    cls.recording.add_copy(texture, src_rect, dst_rect)
 
             return render_w, render_h
 
@@ -796,6 +809,8 @@ class Display:
                     return 0, 0
 
             if(alpha is not None):
+                if cls.recording is not None:
+                    cls.recording.cannot_repeat()  # its texture is not kept
                 sdl2.SDL_SetTextureBlendMode(texture, sdl2.SDL_BLENDMODE_BLEND)
                 sdl2.SDL_SetTextureAlphaMod(texture, alpha)
                 w,h = cls._render_surface_texture(
@@ -848,6 +863,8 @@ class Display:
         if not text or viewport_width is None or viewport_width <= 0:
             return cls.render_text(text, x, y, color, purpose, render_mode)
 
+        if cls.recording is not None:
+            cls.recording.cannot_repeat()
         text = cls.split_message(text, purpose, clip_to_device_width=False)[0]
         if not text:
             return 0, 0
@@ -1105,6 +1122,8 @@ class Display:
     @classmethod
     def render_box(cls, color, x, y, w, h):
         cls._frame_draws.append(("box", color, x, y, w, h))
+        if cls.recording is not None:
+            cls.recording.cannot_repeat()
         sdl2.SDL_SetRenderDrawColor(cls.renderer.renderer, color[0], color[1], color[2], 255)
         rect = sdl2.SDL_Rect(x, y, w, h)
         sdl2.SDL_RenderFillRect(cls.renderer.renderer, rect)
