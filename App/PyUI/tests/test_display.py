@@ -18,6 +18,7 @@ from devices.charge.charge_status import ChargeStatus
 from display.display import Display, ImageTextureCache
 from devices.wifi.wifi_status import WifiStatus
 from display.font_purpose import FontPurpose
+from display.next_frame import NextFrame
 from display.on_screen_keyboard import OnScreenKeyboard
 from display.recorded_draws import RecordedDraws
 from display.render_mode import RenderMode
@@ -236,6 +237,21 @@ class ImageTest(DisplayTestCase):
 
 
 class TextTest(DisplayTestCase):
+    def test_a_text_is_measured_once(self):
+        self.start()
+        size = Display.get_text_dimensions(FontPurpose.LIST, "Alpha")
+        with mock.patch.object(Display, "get_text_dimensions_using_font", return_value=(1, 2)) as measure:
+            self.assertEqual(Display.get_text_dimensions(FontPurpose.LIST, "Alpha"), size)
+            measure.assert_not_called()
+            Display.clear_text_cache()
+            Display.deinit_fonts()
+            Display.init_fonts()
+            self.assertEqual(Display.get_text_dimensions(FontPurpose.LIST, "Alpha"), (1, 2))
+            with mock.patch.object(Display, "MAX_TEXT_SIZES", 3):
+                for number in range(9):
+                    Display.get_text_dimensions(FontPurpose.LIST, str(number))
+                    self.assertLessEqual(len(Display._text_sizes), 3)
+
     def setUp(self):
         self.start()
         self.fill(BLACK)
@@ -251,6 +267,12 @@ class TextTest(DisplayTestCase):
         self.assertLessEqual(right, 100 + width)
         self.assertLessEqual(bottom, 100 + height)
         self.assertEqual(Display.get_line_height(FontPurpose.LIST), height)
+
+    def test_text_with_a_texture_is_not_split_again(self):
+        size = Display.render_text("Hello", 0, 0, WHITE, FontPurpose.LIST)
+        with mock.patch.object(Display, "split_message") as split:
+            self.assertEqual(Display.render_text("Hello", 0, 0, WHITE, FontPurpose.LIST), size)
+        split.assert_not_called()
 
     def test_nothing_to_draw(self):
         for text in ("", None):
@@ -506,6 +528,13 @@ class ScreenTest(DisplayTestCase):
         turned = Display.rotate_canvas()
         self.assertTrue(turned)
         sdl2.SDL_DestroyTexture(turned)
+
+    def test_without_a_canvas_nothing_is_copied(self):
+        self.start()
+        self.patch(Display, "render_canvas", None)
+        with mock.patch.object(sdl2, "SDL_RenderCopy") as copy:
+            Display._copy_canvas_to_window()
+        copy.assert_not_called()
 
     def test_a_scaled_screen(self):
         self.start()
@@ -1072,7 +1101,8 @@ class BarsTest(unittest.TestCase):
 
     def assert_as_if_worked_out(self, *args, **kwargs):
         reused = self.frame(*args, **kwargs)
-        Display.top_bar.recorded, Display.bottom_bar.recorded = RecordedDraws(), RecordedDraws()
+        for bar in (Display.top_bar, Display.bottom_bar):
+            bar.recorded = RecordedDraws(bar, bar.recorded._sets)
         self.assertEqual(reused, self.frame(*args, **kwargs))
 
     def test_the_same_bars_are_not_worked_out_again(self):
@@ -1135,6 +1165,34 @@ class BarsTest(unittest.TestCase):
                 self.settle()
                 self.assertEqual(self.frame(), games)
 
+    def test_the_bars_of_the_last_few_screens_are_kept(self):
+        self.start()
+        screens = [{"title": "Home", "hints": self.HINTS[:1]}, {"title": "Games"}, {"title": "GB", "hide_top_bar_icons": True}]
+        for screen in screens * 2:
+            self.settle(**screen)
+        for screen in screens * 2:
+            with self.subTest(screen):
+                self.assertEqual(self.times_worked_out(**screen), 0)
+                state = {name: getattr(bar, name) for bar in (Display.top_bar, Display.bottom_bar) for name in bar.recorded._sets}
+                self.assertEqual(Display.get_current_top_bar_title(), screen["title"])
+                self.assert_as_if_worked_out(**screen)
+                for bar in (Display.top_bar, Display.bottom_bar):
+                    for name in bar.recorded._sets:
+                        self.assertEqual(getattr(bar, name), state[name], name)
+                for other in screens:  # assert_as_if_worked_out forgot them
+                    self.settle(**other)
+
+    def test_a_long_title_starts_over_after_another_screen(self):
+        self.start()
+        title = "A title that is much too long for the bar it is in " * 3
+        self.settle("Games")
+        self.settle(title)
+        start = self.frame(title)[0]
+        Display.top_bar.title_scroll_amount = 5
+        self.assertNotEqual(self.frame(title)[0], start)
+        self.assertEqual(self.times_worked_out("Games"), 0)
+        self.assertEqual(self.frame(title)[0], start)
+
     def test_the_language(self):
         for theme in ({"skipMainMenu": True, "showBottomBarButtons": "On"}, {"showBottomBarButtons": "Contextual"}):
             with self.subTest(theme):
@@ -1179,6 +1237,25 @@ class BarsTest(unittest.TestCase):
                     recorded.draw("key", lambda: (calls.append(1), render()))
                 self.assertEqual(len(calls), 2)
 
+    def test_the_last_few_are_kept(self):
+        self.start()
+        self.settle()
+        self.settle("Apps", self.HINTS[:1])
+        self.assertEqual(self.times_worked_out(), 0)
+        self.assertEqual(self.times_worked_out("Apps", self.HINTS[:1]), 0)
+        for number in range(RecordedDraws.KEPT):
+            self.settle(f"Title {number}")
+        self.assertEqual(self.times_worked_out("Apps", self.HINTS[:1]), 2 - 1)  # only the title was used up
+
+    def test_a_repeated_one_sets_what_others_read_of_it(self):
+        self.start()
+        owner, recorded = mock.Mock(size=0), None
+        recorded = RecordedDraws(owner, ("size",))
+        for size in (10, 20):
+            recorded.draw(size, lambda: setattr(owner, "size", size))
+        recorded.draw(10, self.fail)
+        self.assertEqual(owner.size, 10)
+
     def test_one_that_was_broken_off_is_not_kept(self):
         self.start()
         recorded = RecordedDraws()
@@ -1190,6 +1267,123 @@ class BarsTest(unittest.TestCase):
             render = mock.Mock()
             recorded.draw(key, render)
             render.assert_called_once_with()
+
+
+class NextFrameTest(DisplayTestCase):
+    """With the background and the bars drawn ahead, every frame shown is the same as without."""
+    HINTS = [BottomBarHint(ControllerInput.A, "Open"), BottomBarHint(ControllerInput.B, "Back")]
+
+    def start(self, ahead=True, **kwargs):
+        super().start(**kwargs)
+        self.device(keeps_back_buffer=ahead, supports_popup_menu=False)
+        self.patch(TopBar, "get_current_time_hhmm", mock.Mock(return_value="10:00"))
+        Display.top_bar, Display.bottom_bar = TopBar(), BottomBar()
+        # As on the Mini, whose SDL has no memory for a canvas
+        sdl2.SDL_SetRenderTarget(Display.renderer.renderer, None)
+        sdl2.SDL_DestroyTexture(Display.render_canvas)
+        Display.render_canvas = None
+        self.patch(Display, "next_frame", NextFrame())
+        Display.next_frame.start()
+        self.shown = []
+        present = Display.renderer.present
+        self.patch(Display.renderer, "present", lambda: (self.shown.append(self.pixels().data), present()))
+
+    def frame(self, title="Games", hints=HINTS, row="A row", **kwargs):
+        Display.clear(title, bottom_bar_hints=hints, **kwargs)
+        for y in (5, 200):  # the first is where the top bar is
+            Display.render_text(row, 100, y, WHITE, FontPurpose.LIST)
+        Display.present()
+
+    def assert_shows_the_same(self, *steps, **kwargs):
+        # A theme's images behind the bars cover what is wrong below them
+        for bar_images in (True, False):
+            with self.subTest(bar_images=bar_images):
+                self.compare_frames(steps, bar_images, kwargs)
+
+    def compare_frames(self, steps, bar_images, kwargs):
+        shown = []
+        for ahead in (True, False):
+            self.start(ahead, **kwargs)
+            if not bar_images:
+                for name in ("get_title_bar_bg", "bottom_bar_bg"):
+                    self.patch(Theme, name, mock.Mock(return_value=None))
+            for step in steps:
+                step()
+            self.assertEqual(Display.next_frame.is_drawn(), ahead)
+            shown.append(self.shown)
+            self.doCleanups()  # so that both start from the same
+        self.assertGreaterEqual(len(shown[0]), 2)
+        # Lists of large bytes: a diff of them would take minutes
+        self.assertTrue(shown[0] == shown[1])
+
+    def test_it_is_only_used_where_it_can_be(self):
+        self.start()
+        for buffer, popups, used in ((True, False, True), (False, False, False), (True, True, False)):
+            with self.subTest(buffer=buffer, popups=popups):
+                self.device(keeps_back_buffer=buffer, supports_popup_menu=popups)
+                Display.next_frame.start()
+                self.frame()
+                self.assertEqual(Display.next_frame.is_drawn(), used)
+
+    def test_it_is_not_used_before_the_menu_starts_it(self):
+        self.start()
+        Display.next_frame = NextFrame()
+        self.frame()
+        self.assertFalse(Display.next_frame.is_drawn())
+
+    def test_it_is_not_used_with_a_canvas(self):
+        self.start()
+        self.patch(Display, "render_canvas", Display.background_texture)
+        Display.next_frame.draw_ahead()
+        self.assertFalse(Display.next_frame.is_drawn())
+
+    def test_the_next_frame_does_not_draw_them_again(self):
+        self.start()
+        self.frame()
+        self.frame()
+        with mock.patch.object(sdl2, "SDL_RenderCopy") as copy:
+            Display.clear("Games", bottom_bar_hints=self.HINTS)
+        copy.assert_not_called()
+
+    def test_the_same_frames_are_shown(self):
+        self.assert_shows_the_same(self.frame, self.frame, lambda: self.frame(row="Another"), self.frame)
+
+    def test_a_bar_that_changed(self):
+        self.assert_shows_the_same(
+            self.frame, lambda: self.frame("A"), lambda: self.frame("A longer title"), lambda: self.frame(hints=[]),
+            lambda: self.frame("", self.HINTS[:1]), self.frame,
+            lambda: self.frame(render_bottom_bar_icons_and_images=False), self.frame)
+
+    def test_bars_drawn_over_the_rows(self):
+        self.assert_shows_the_same(self.frame, self.frame, theme={"renderTopAndBottomBarLast": True})
+        self.assert_shows_the_same(
+            self.frame, self.frame, lambda: Theme.set_render_top_and_bottom_bar_last(True), self.frame, self.frame)
+
+    def test_textures_freed_in_between(self):
+        for free in (Display.clear_text_cache, Display.clear_image_cache):
+            self.assert_shows_the_same(self.frame, self.frame, free, self.frame, self.frame)
+
+    def test_another_background(self):
+        def change():
+            Display.set_new_bg(self.image("red.png", [[RED] * 640] * 480), is_custom_theme_background=False)
+        self.assert_shows_the_same(self.frame, change, self.frame, self.frame)
+        self.assert_shows_the_same(self.frame, lambda: self.fill(BLUE), self.frame)
+
+    def test_showing_the_same_frame_again_leaves_it_there(self):
+        self.start()
+        self.frame()
+        Display.present()  # as UserPrompt does after its message
+        self.assertEqual(len(self.shown), 1)
+        self.frame()
+        self.assertTrue(self.shown[0] == self.shown[1])
+
+    def test_a_screensaver_leaves_nothing_of_it(self):
+        self.start()
+        self.frame()
+        with mock.patch.object(Display, "_screensaver_active", True):
+            self.assertFalse(Display.next_frame.take_background())
+        self.assertFalse(Display.next_frame.is_drawn())
+        self.assertIsNone(Display.top_bar.recorded.drawn_ahead)
 
 
 if __name__ == "__main__":

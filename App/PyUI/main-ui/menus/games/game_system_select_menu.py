@@ -193,8 +193,7 @@ class GameSystemSelectMenu:
             return None, None
 
     def get_rom_count_text(self, game_system):
-        roms = RomSelectOptions.get_builder().build_rom_list(game_system, subfolder=None)
-        rom_count = len(roms)
+        rom_count = RomSelectOptions.get_builder().count_roms(game_system)
         if rom_count > 1:
             return Language.label("gameCountPlural", "{count} games").replace("{count}", str(rom_count))
         return Language.label("gameCountSingular", "{count} game").replace("{count}", str(rom_count))

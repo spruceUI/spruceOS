@@ -365,6 +365,11 @@ class RomSelectOptionsBuilder:
             return None
         
 
+    def count_roms(self, game_system) -> int:
+        """How many entries build_rom_list makes for the system, without making them."""
+        valid_files, valid_folders = self.rom_utils.get_roms(game_system, None)
+        return len(valid_files) + len(valid_folders)
+
     def build_rom_list(self, game_system,filter: Callable[[str, str, str], bool] = lambda a,b,c: True, subfolder = None,
                        prefer_savestate_screenshot: bool = False) -> list[GridOrListEntry]:
         with TimeLogger().log_timing("self.rom_utils.get_roms", PyUiLogger.get_logger()):    
@@ -433,8 +438,8 @@ class RomSelectOptionsBuilder:
                 )
 
             # Sort once
-            file_rom_list.sort(key=lambda entry: entry.get_sort_key())
-            folder_rom_list.sort(key=lambda entry: entry.get_sort_key())
+            file_rom_list.sort(key=RomGridOrListEntry.get_sort_key)
+            folder_rom_list.sort(key=RomGridOrListEntry.get_sort_key)
 
             return folder_rom_list + file_rom_list
 

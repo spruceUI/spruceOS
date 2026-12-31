@@ -12,7 +12,7 @@ from utils.py_ui_config import PyUiConfig
 
 class TopBar:
     def __init__(self):
-        self.recorded = RecordedDraws()
+        self.recorded = RecordedDraws(self, ("title", "top_bar_w", "top_bar_h", "tab_touch_bounds", "last_rendered_title"))
         self.title = ""
         self.volume_changed_time = 0
         self.volume = 0

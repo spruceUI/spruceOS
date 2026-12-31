@@ -394,6 +394,13 @@ class ImageListTest(ViewTestCase):
                 self.assertLessEqual({"Ant", "Bat"}, set(self.ui.texts()))
                 self.assertEqual(self.ui.images().count("icon-folder.png"), 1)
 
+    def test_an_image_is_only_looked_up_for_the_selected_row(self):
+        self.start()
+        looked_up = []
+        view = self.view(image_path=None, image_path_searcher=lambda name: looked_up.append(name) or self.art())
+        self.choose(view, "down", "a")
+        self.assertEqual(looked_up, ["Ant", "Bat"])
+
     def test_text_is_on_the_side_its_layout_says(self):
         for mode, on_right in (("TEXT_LEFT_IMAGE_RIGHT", False), ("TEXT_RIGHT_IMAGE_LEFT", True)):
             view = self.view(mode)
@@ -809,6 +816,20 @@ class CarouselTest(ViewTestCase):
                         self.label_after(view, button)
                         self.assertGreater(len(self.ui.frames) - before, 6)
                         self.assertEqual(view.animated_count, 1)
+
+    def test_each_frame_starts_with_an_empty_screen(self):
+        self.start()
+        present, first_draws = Display.present.__func__, []
+
+        def spy(cls, *args):
+            first_draws.append(cls._frame_draws[0][0])
+            present(cls, *args)
+        for vertical in (False, True):
+            view = self.view(veritcal_carousel=vertical)
+            with mock.patch.object(Display, "present", classmethod(spy)):
+                self.label_after(view, "right")
+        self.assertGreater(len(first_draws), 12)
+        self.assertEqual(set(first_draws), {"clear"})
 
     def test_a_page_is_not_animated(self):
         self.start()

@@ -6,8 +6,10 @@ import io
 import logging
 import os
 import re
+import subprocess
 import sys
 import threading
+import time
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -96,6 +98,11 @@ class PyUiStateTest(PatchTestCase):
         PyUiState.writer.flush()
         self.assertEqual(json.loads(self.path.read_text()), {})
 
+    def test_it_is_encoded_the_fast_way(self):
+        # With an indent json uses its Python encoder, on the way to the next screen
+        with mock.patch("json.encoder._make_iterencode", side_effect=AssertionError("the slow encoder")):
+            PyUiState.set_last_system_selection("GB")
+
     def test_leaving_at_once_waits_for_what_is_being_saved(self):
         PyUiState.set_last_system_selection("GB")
         saved = []
@@ -113,6 +120,7 @@ class BackgroundFileWriterTest(unittest.TestCase):
     def setUp(self):
         self.folder = TestSupport.temp_dir(self)
         self.path = self.folder / "new" / "a.json"
+        self.threads_before = [thread.name for thread in threading.enumerate()].count("FileWriter")
         self.writer = BackgroundFileWriter()
         self.addCleanup(self.writer.flush)
 
@@ -142,12 +150,24 @@ class BackgroundFileWriterTest(unittest.TestCase):
         self.assertEqual((self.path.read_text(), texts), ("three", ["one", "three"]))
         self.assertEqual([path.name for path in self.path.parent.iterdir()], ["a.json"])
 
-    def test_ending_pyui_waits_for_its_thread(self):
-        started, go, _ = self.hold_the_card()
-        self.writer.write(str(self.path), "one")
-        started.wait(10)
-        self.assertEqual([thread.daemon for thread in threading.enumerate() if thread.name == "FileWriter"], [False])
+    def test_ending_pyui_waits_until_all_is_written(self):
+        script = ("import sys; from tests.support import TestSupport; "
+                  "from utils.background_file_writer import BackgroundFileWriter; "
+                  "BackgroundFileWriter().write(sys.argv[1], 'one'); sys.exit()")
+        subprocess.run([sys.executable, "-c", script, str(self.path)], cwd=TestSupport.PYUI_DIR, check=True, timeout=60)
+        self.assertEqual(self.path.read_text(), "one")
+
+    def test_a_menu_that_opens_is_not_disturbed(self):
+        _, go, texts = self.hold_the_card()
         go.set()
+        with mock.patch.object(BackgroundFileWriter, "DELAY_SECONDS", 60):
+            for text in ("one", "two", "three"):
+                self.writer.write(str(self.path), text)
+            time.sleep(0.05)
+            self.assertEqual(texts, [])
+            self.writer.flush()  # does not wait for the delay
+        self.assertEqual(texts, ["three"])
+        self.assertEqual([thread.name for thread in threading.enumerate()].count("FileWriter"), self.threads_before + 1)
 
     def test_a_failure_is_logged_and_the_next_write_still_works(self):
         (self.folder / "file").write_text("")

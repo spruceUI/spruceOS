@@ -89,6 +89,31 @@ power_key_down () {
     fi
 }
 
+# Every button of the device comes by here, not just power. Start no program for the others: it
+# would take the CPU from the menu just as it draws what the button did.
+handle_event() {
+    case $1 in
+        # Power key down
+        *"key $B_POWER 1"*)
+            now=$(date +%s)
+            log_message "power_button_watchdog.sh: power_key_down"
+            if [ $((now - LAST_POWER_DOWN)) -ge 1 ]; then
+                power_key_down
+                LAST_POWER_DOWN=$(date +%s)
+            else
+                log_message "Power button pressed during cooldown at $now, LAST_POWER_DOWN=$LAST_POWER_DOWN"  
+            fi
+            ;;
+
+        # Power key up
+        *"key $B_POWER 0"*)
+            log_message "power_button_watchdog.sh: power_key_up"
+            power_key_up
+            LAST_POWER_DOWN=$(date +%s)
+            ;;
+    esac
+}
+
 while true; do
     log_message "power_button_watchdog.sh: Monitoring power button events on $EVENT_PATH_POWER"
     rm -f "$POWER_EVENT_PIPE"
@@ -102,26 +127,7 @@ while true; do
     getevent_pid=$!
 
     while read -r line; do
-        now=$(date +%s)
-        case $line in
-            # Power key down
-            *"key $B_POWER 1"*)
-                log_message "power_button_watchdog.sh: power_key_down"
-                if [ $((now - LAST_POWER_DOWN)) -ge 1 ]; then
-                    power_key_down
-                    LAST_POWER_DOWN=$(date +%s)
-                else
-                    log_message "Power button pressed during cooldown at $now, LAST_POWER_DOWN=$LAST_POWER_DOWN"  
-                fi
-                ;;
-
-            # Power key up
-            *"key $B_POWER 0"*)
-                    log_message "power_button_watchdog.sh: power_key_up"
-                    power_key_up
-                    LAST_POWER_DOWN=$(date +%s)
-                ;;
-            esac
+        handle_event "$line"
     done < "$POWER_EVENT_PIPE"
 
     kill "$getevent_pid" 2>/dev/null

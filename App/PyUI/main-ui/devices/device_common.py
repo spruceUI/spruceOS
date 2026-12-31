@@ -680,6 +680,9 @@ class DeviceCommon(AbstractDevice):
     def double_init_sdl_display(self):
         return False
 
+    def keeps_back_buffer(self):
+        return False
+
     def create_window(self, width, height):
         """The window Display draws into, given the display's current size: fullscreen on
         a handheld."""

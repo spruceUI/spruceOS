@@ -28,6 +28,7 @@ class Theme():
     _button_press_wav = None
     _default_multiplier = 1.0
     _play_button_press_sounds = True
+    _colors = {}  # "#RRGGBB" -> (R, G, B)
     _asset_cache = {}  # shared cache for asset + icon lookups
     _generated_assets = set()  # generated once per path, even if generation failed
     _grid_game_default_size = 140
@@ -836,12 +837,16 @@ class Theme():
 
     @classmethod
     def hex_to_color(cls,hex_string):
-        hex_string = hex_string.lstrip('#')
-        if len(hex_string) != 6:
+        color = cls._colors.get(hex_string)
+        if color is not None:
+            return color
+        digits = hex_string.lstrip('#')
+        if len(digits) != 6:
             raise ValueError("Hex string must be in the format '#RRGGBB'")
-        R = int(hex_string[0:2], 16)
-        G = int(hex_string[2:4], 16)
-        B = int(hex_string[4:6], 16)
+        R = int(digits[0:2], 16)
+        G = int(digits[2:4], 16)
+        B = int(digits[4:6], 16)
+        cls._colors[hex_string] = (R, G, B)
         return (R, G, B)
 
     @classmethod

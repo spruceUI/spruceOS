@@ -706,6 +706,8 @@ class CarouselView(View):
                                             letter=letter)
 
                     Display.present()
+
+                self._clear()  # the caller goes on with a frame of its own
             
             self.animated_count += 1
         else:
@@ -802,6 +804,8 @@ class CarouselView(View):
                                             letter=letter)
 
                     Display.present()
+
+                self._clear()  # the caller goes on with a frame of its own
             
             self.animated_count += 1
         else:

@@ -65,6 +65,7 @@ from utils.py_ui_state import PyUiState
 from utils.scrapers.box_art_source import BoxArtAccount, BoxArtAccountTexts
 from utils.scrapers.manual_scraper import ManualSearchAborted
 from views.selection import Selection
+from views.text_list_view import TextListView
 from views.view_type import ViewType
 
 A, B, X, MENU = ControllerInput.A, ControllerInput.B, ControllerInput.X, ControllerInput.MENU
@@ -127,6 +128,18 @@ class GameSelectTest(GameMenuTestCase):
         self.play(lambda: GameSelectMenu().run_rom_selection(self.system()), "down", "down", "b")
         self.play(lambda: GameSelectMenu().run_rom_selection(self.system()), "a", "b")
         self.assertEqual(self.launched(), ["Gamma.gba"])
+
+    def test_the_list_is_only_gone_through_again_when_it_changed(self):
+        self.start()
+        Theme.set_game_selection_view_type(ViewType.TEXT_ONLY)
+        with mock.patch.object(TextListView, "set_options", autospec=True, side_effect=TextListView.set_options) as set_options:
+            self.play(lambda: GameSelectMenu().run_rom_selection(self.system()), "down", "down", "up", "b")
+            self.assertEqual(set_options.call_count, 1)  # by the view itself, as it is made
+            # A game added meanwhile shows once X's menu has built the list again
+            self.play(lambda: GameSelectMenu().run_rom_selection(self.system()),
+                      "x", lambda: self.ui.add_rom("GBA", "Aardvark.gba"), "b", "b")
+        self.assertGreater(set_options.call_count, 2)
+        self.assertIn("Aardvark", self.names(set_options.call_args.args[1]))
 
     def test_folders(self):
         self.start(setup=lambda ui: ui.add_rom("GBA", "Hacks/Delta.gba"))
