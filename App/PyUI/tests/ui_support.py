@@ -123,6 +123,9 @@ class ScriptedController(ControllerInterface):
             raise OutOfInput("no button presses left")
         return None
 
+    def has_pending_input(self):
+        return bool(self.queue)
+
     def clear_input(self):
         pass
 
@@ -213,6 +216,7 @@ class HeadlessUi:
             data=self.data, shots=self.root / "shots"))
         TestSupport.use_device(test_case, self.device)
         PyUiState.init(self.device.get_state_path())
+        test_case.addCleanup(PyUiState.writer.flush)  # before its folder goes
         Theme.init(str(self.theme_dir), width, height)
         # No waiting for the next 60th of a second, and none for messages to be read.
         self._patch(mock.patch.object(Display, "pace_frame"))

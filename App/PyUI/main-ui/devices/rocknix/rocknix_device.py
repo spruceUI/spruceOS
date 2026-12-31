@@ -15,6 +15,7 @@ from utils.logger import PyUiLogger
 
 from devices.device_common import DeviceCommon
 from utils.py_ui_config import PyUiConfig
+from utils.pyui_exit import PyUiExit
 from menus.language.language import Language
 
 
@@ -204,7 +205,7 @@ class RocknixDevice(DeviceCommon):
         return "/mnt/SDCARD/Collections/"
 
     def launch_stock_os_menu(self):
-        os._exit(0)
+        PyUiExit().exit_now()
 
     def get_state_path(self):
         return "/mnt/SDCARD/pyui/config/pyui-state.json"

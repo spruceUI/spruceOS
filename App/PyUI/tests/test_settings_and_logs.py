@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import sys
+import threading
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -30,6 +31,7 @@ from utils import cfw_system_config
 from utils.activity import activity_log
 from utils.activity.activity_log import ActivityLog
 from utils.activity.activity_tracker import ActivityTracker
+from utils.background_file_writer import BackgroundFileWriter
 from utils.cached_exists import CachedExists
 from utils.cfw_system_config import CfwSystemConfig
 from utils.config_copier import ConfigCopier
@@ -37,6 +39,7 @@ from utils.etension_preserving_rotating_file_handler import ExtensionPreservingR
 from utils.log_rotation import LogRotation
 from utils.logger import PyUiLogger, StreamToLogger
 from utils.py_ui_state import PyUiState
+from utils.pyui_exit import PyUiExit
 
 
 class PatchTestCase(unittest.TestCase):
@@ -90,7 +93,70 @@ class PyUiStateTest(PatchTestCase):
     def test_clear(self):
         PyUiState.set_last_system_selection("GB")
         PyUiState.clear()
+        PyUiState.writer.flush()
         self.assertEqual(json.loads(self.path.read_text()), {})
+
+    def test_leaving_at_once_waits_for_what_is_being_saved(self):
+        PyUiState.set_last_system_selection("GB")
+        saved = []
+        with mock.patch.object(os, "_exit", side_effect=lambda code: saved.append((code, json.loads(self.path.read_text())))):
+            PyUiExit().exit_now()
+        self.assertEqual(saved, [(0, {"lastSystemSelection": "GB"})])
+
+    def test_only_pyui_exit_leaves_without_waiting(self):
+        # The entry points end the process themselves, after waiting for the threads that save
+        leaving = {path.name for path in TestSupport.MAIN_UI.rglob("*.py") if "os._exit(" in path.read_text(encoding="utf-8")}
+        self.assertEqual(leaving, {"pyui_exit.py", "mainui.py", "desktop.py"})
+
+
+class BackgroundFileWriterTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = TestSupport.temp_dir(self)
+        self.path = self.folder / "new" / "a.json"
+        self.writer = BackgroundFileWriter()
+        self.addCleanup(self.writer.flush)
+
+    def hold_the_card(self):
+        """The first write waits until the returned event is set."""
+        started, go = threading.Event(), threading.Event()
+        replace, texts = self.writer._replace, []
+
+        def slow(path, text):
+            texts.append(text)
+            started.set()
+            go.wait(10)
+            replace(path, text)
+        self.writer._replace = slow
+        self.addCleanup(go.set)
+        return started, go, texts
+
+    def test_the_caller_does_not_wait_and_only_the_newest_is_written(self):
+        started, go, texts = self.hold_the_card()
+        self.writer.write(str(self.path), "one")
+        self.assertTrue(started.wait(10))
+        self.writer.write(str(self.path), "two")
+        self.writer.write(str(self.path), "three")
+        self.assertFalse(self.path.exists())
+        go.set()
+        self.writer.flush()
+        self.assertEqual((self.path.read_text(), texts), ("three", ["one", "three"]))
+        self.assertEqual([path.name for path in self.path.parent.iterdir()], ["a.json"])
+
+    def test_ending_pyui_waits_for_its_thread(self):
+        started, go, _ = self.hold_the_card()
+        self.writer.write(str(self.path), "one")
+        started.wait(10)
+        self.assertEqual([thread.daemon for thread in threading.enumerate() if thread.name == "FileWriter"], [False])
+        go.set()
+
+    def test_a_failure_is_logged_and_the_next_write_still_works(self):
+        (self.folder / "file").write_text("")
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.writer.write(str(self.folder / "file" / "a.json"), "one")
+            self.writer.flush()
+        self.writer.write(str(self.path), "two")
+        self.writer.flush()
+        self.assertEqual(self.path.read_text(), "two")
 
 
 class CachedExistsTest(unittest.TestCase):

@@ -110,6 +110,10 @@ class Sdl2ControllerInterface(ControllerInterface):
         event.type = sdl2.SDL_USEREVENT
         sdl2.SDL_PushEvent(byref(event))
 
+    def has_pending_input(self):
+        sdl2.SDL_PumpEvents()
+        return bool(sdl2.SDL_HasEvent(sdl2.SDL_CONTROLLERBUTTONDOWN))
+
     def cache_last_event(self):
         # A copy: clear_input() and the next event write into self.event
         self.cached_event = sdl2.SDL_Event.from_buffer_copy(self.event)

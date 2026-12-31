@@ -22,6 +22,7 @@ from menus.settings.button_remapper import ButtonRemapper
 from utils.throttle import Throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+from utils.pyui_exit import PyUiExit
 
 
 class DarkmossDevice(DeviceCommon):
@@ -334,7 +335,7 @@ class DarkmossDevice(DeviceCommon):
         return "/mnt/SDCARD/Collections/"
 
     def launch_stock_os_menu(self):
-        os._exit(0)
+        PyUiExit().exit_now()
 
     def get_state_path(self):
         return "/mnt/SDCARD/pyui/config/pyui-state.json"

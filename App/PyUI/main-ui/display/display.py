@@ -126,6 +126,9 @@ class Display:
     _last_present_time = 0
     _unchanged_frames = 0
 
+    # The MenuRehearsal whose menu is being drawn: its frames are not shown
+    rehearsal = None
+
     _image_texture_cache = ImageTextureCache()
     _text_texture_cache = TextTextureCache()
     _screensaver_active = False
@@ -735,6 +738,8 @@ class Display:
                     render_mode=RenderMode.TOP_LEFT_ALIGNED,
                     crop_w=None, crop_h=None, alpha=None, allow_fallback_font_for_missing_glyphs=True):
         #with log_timing("Display.render_text", PyUiLogger.get_logger()):    
+            if cls.rehearsal is not None:
+                cls.rehearsal.checkpoint()
             cls._frame_draws.append(("text", text, x, y, color, purpose, render_mode,
                                      crop_w, crop_h, alpha, allow_fallback_font_for_missing_glyphs))
             start = time.perf_counter()
@@ -1007,6 +1012,8 @@ class Display:
     @classmethod
     def render_image(cls, image_path: str, x: int, y: int, render_mode=RenderMode.TOP_LEFT_ALIGNED, target_width=None, target_height=None, resize_type=None, crop_w=None, crop_h=None):        
         #with log_timing("Display.render_image", PyUiLogger.get_logger()):    
+            if cls.rehearsal is not None:
+                cls.rehearsal.checkpoint()
             cls._frame_draws.append(("image", image_path, x, y, render_mode, target_width,
                                      target_height, resize_type, crop_w, crop_h))
             start = time.perf_counter()
@@ -1318,6 +1325,9 @@ class Display:
                 cls.bottom_bar_text = None
                 cls.bottom_bar_hints = None
 
+            if cls.rehearsal is not None:
+                cls.rehearsal.frame_drawn()
+
             cls._copy_canvas_to_window(fade)
             cls.pace_frame()
             cls.renderer.present()
@@ -1362,6 +1372,7 @@ class Display:
     def present_farewell(cls):
         """The shutdown screen in the message writer's layout, presented at once: no
         menu bars, no frame pacing, no post-present work."""
+        cls.rehearsal = None
         renderer = cls.renderer.renderer
         sdl2.SDL_SetRenderTarget(renderer, cls.render_canvas)
         sdl2.SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255)

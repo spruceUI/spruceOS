@@ -14,6 +14,7 @@ from tests.ui_support import HeadlessUi, OutOfInput
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from display.display import Display
+from display.font_purpose import FontPurpose
 from display.resize_type import ResizeType
 from games.utils.box_art_resizer import BoxArtResizer
 from games.utils.game_system import GameSystem
@@ -54,6 +55,8 @@ from menus.games.utils.rom_select_options_builder import RomSelectOptions, RomSe
 from menus.language.language import Language
 from menus.main_menu import LazySettingsMenu, MainMenu
 from menus.main_menu_popup import MainMenuPopup
+from menus.menu_preloader import MenuPreloader
+from menus.menu_rehearsal import MenuRehearsal
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from themes.theme import Theme
 from utils.cfw_system_config import CfwSystemConfig
@@ -1080,6 +1083,102 @@ class BoxArtScraperMenuTest(GameMenuTestCase):
         self.assertLessEqual({"Sign out me?", "Really?"}, self.ui.seen_texts())
         BoxArtScraperMenu().sign_out(self.account)
         self.account.sign_out.assert_called_once_with()
+
+
+class MenuRehearsalTest(GameMenuTestCase):
+    def setUp(self):
+        self.patch(MenuPreloader, "finished", True)
+        self.patch(MenuRehearsal, "IDLE_SECONDS", -1)
+
+    def drawn_text(self, text):
+        return any(text == key[0] for key in Display._text_texture_cache.cache)
+
+    def test_home_prepares_its_menus_without_showing_them(self):
+        self.start()
+        self.patch(PyUiState, "_data", {})
+        self.assertEqual(self.play(MainMenu().run_main_menu_selection), "still open")
+        for text in ("Files", "Game Boy Advance", Language.power_off()):  # Apps, Games, Settings
+            self.assertTrue(self.drawn_text(text), text)
+            self.assertNotIn(text, self.ui.seen_texts())
+        self.assertIsNone(Display.rehearsal)
+        self.assertEqual(PyUiState._data, {})
+        self.assertGreater(Display.unchanged_frames(), 2)  # it does not look as if Home changed
+
+    def test_a_menu_opens_as_usual_afterwards(self):
+        self.start()
+        menu = MainMenu()
+        idle = [lambda: None] * 8
+        steps = {"App": "Files", "Game": "Game Boy Advance", "Setting": Language.power_off()}
+        order = [option.get_value() for option in menu.build_options()]
+        buttons = []
+        for name in order:
+            if name in steps:
+                buttons += ["a", lambda text=steps[name]: self.assertIn(text, self.ui.texts()), "b"]
+            buttons.append("right")
+        self.assertEqual(self.play(menu.run_main_menu_selection, *idle, *buttons), "still open")
+
+    def test_what_is_prepared(self):
+        self.start()
+        self.patch(PyUiState, "_data", {})
+        self.assertEqual(len(MainMenu().build_rehearsal()._waiting), 3)
+        PyUiState._data["inGameSelectionScreen"] = True  # opening Games would go on to a system's games
+        self.assertEqual(len(MainMenu().build_rehearsal()._waiting), 2)
+        Theme.set_apps_enabled(False)
+        self.assertEqual(len(MainMenu().build_rehearsal()._waiting), 1)
+
+    def test_only_while_the_user_is_idle(self):
+        self.start()
+        Display._screen_changed()
+        opened = mock.Mock()
+        for target, name, value in ((MenuPreloader, "finished", False), (Controller, "last_controller_input", A),
+                                    (MenuRehearsal, "IDLE_SECONDS", 1000)):
+            with mock.patch.object(target, name, value):
+                MenuRehearsal([opened]).continue_if_idle()
+        opened.assert_not_called()
+        rehearsal = MenuRehearsal([opened])
+        for _ in range(3):
+            rehearsal.continue_if_idle()
+        opened.assert_called_once_with()
+
+    def test_a_button_ends_it_and_it_starts_again_later(self):
+        self.start()
+        drawn = []
+
+        def menu():
+            for text in ("one", "two", "three"):
+                Display.render_text(text, 0, 0, (0, 0, 0), FontPurpose.LIST)
+                drawn.append(text)
+                if len(drawn) == 1:
+                    self.ui.press("a")
+            Display.present()
+            drawn.append("shown")
+        frames = len(self.ui.frames)
+        rehearsal = MenuRehearsal([menu])
+        Controller.last_input_time = 0
+        rehearsal.continue_if_idle()
+        self.assertEqual(drawn, ["one"])
+        self.assertEqual(self.ui.unplayed, [A])  # still there for Home, which must not take it for an old one
+        self.assertTrue(Controller.get_input())
+        Controller.clear_last_input()
+        rehearsal.continue_if_idle()
+        self.assertEqual(drawn, ["one", "one", "two", "three"])
+        self.assertEqual(len(self.ui.frames), frames)
+
+    def test_a_menu_that_fails_is_left_alone(self):
+        self.start()
+        opened = mock.Mock(side_effect=ValueError("broken"))
+        rehearsal = MenuRehearsal([opened])
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING"):
+            rehearsal.continue_if_idle()
+        rehearsal.continue_if_idle()
+        opened.assert_called_once_with()
+        self.assertIsNone(Display.rehearsal)
+
+    def test_the_farewell_is_shown_even_then(self):
+        self.start()
+        Display.rehearsal = mock.Mock()
+        Display.present_farewell()
+        self.assertIsNone(Display.rehearsal)
 
 
 class MainMenuTest(GameMenuTestCase):

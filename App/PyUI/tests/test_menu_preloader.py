@@ -90,9 +90,16 @@ class MenuPreloaderTest(unittest.TestCase):
         # In a cycle, a menu opened during the preload could get a half-loaded module.
         self.assertIsNone(PyUiImports().cycle())
 
+    def setUp(self):
+        patcher = mock.patch.object(MenuPreloader, "finished", False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_loads_each_in_order(self):
         with mock.patch("menus.menu_preloader.importlib.import_module") as load:
+            load.side_effect = lambda module: self.assertFalse(MenuPreloader.finished)
             MenuPreloader().preload()
+        self.assertTrue(MenuPreloader.finished)
         self.assertEqual([call.args[0] for call in load.call_args_list], list(MenuPreloader.MODULES))
 
     def test_goes_on_after_one_that_fails(self):
@@ -104,6 +111,7 @@ class MenuPreloaderTest(unittest.TestCase):
             with self.assertLogs(TestSupport.LOGGER_NAME, level="WARNING") as logs:
                 MenuPreloader().preload()
         self.assertEqual(load_module.call_count, len(MenuPreloader.MODULES))
+        self.assertTrue(MenuPreloader.finished)
         self.assertIn(MenuPreloader.MODULES[0], logs.output[0])
 
 

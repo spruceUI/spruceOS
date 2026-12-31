@@ -250,7 +250,9 @@ def run_pyui(pyui_args):
         print(f"PyUI left the menu with {len(unplayed)} script steps not played: {unplayed}",
               file=sys.__stderr__)
         code = 1
-    # Like mainui: don't wait for background threads.
+    # Like mainui: don't wait for background threads, except for what they still save.
+    from utils.py_ui_state import PyUiState
+    PyUiState.writer.flush()
     sys.__stdout__.flush()
     os._exit(code)
 

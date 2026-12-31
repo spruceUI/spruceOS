@@ -11,6 +11,8 @@ class MenuPreloader:
     A menu opened meanwhile is safe: Python makes the UI thread wait for a module that is half
     loaded. That needs PyUI's modules to have no import cycles; a test checks it."""
 
+    finished = False  # True once they have all been tried
+
     # Most used first. Each brings in the modules it imports itself.
     MODULES = (
         "menus.games.game_system_select_menu",
@@ -42,3 +44,4 @@ class MenuPreloader:
             except Exception:
                 # Opening that menu imports it again, and reports the problem where it matters.
                 PyUiLogger.get_logger().warning(f"Could not preload {module}", exc_info=True)
+        MenuPreloader.finished = True

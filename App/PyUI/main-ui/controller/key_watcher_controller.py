@@ -298,6 +298,9 @@ class KeyWatcherController(ControllerInterface):
             self.woken = True
             self.input_ready.notify_all()
 
+    def has_pending_input(self):
+        return bool(self.input_queue)
+
     def signal_wakeup_fd(self):
         return self._signal_write_fd if self.fd is not None else None
 

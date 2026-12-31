@@ -1,11 +1,12 @@
 import json
-import os
 
+from utils.background_file_writer import BackgroundFileWriter
 from utils.logger import PyUiLogger
 
 class PyUiState:
     _data = {}
     _config_path = None
+    writer = BackgroundFileWriter()
 
     @classmethod
     def init(cls, config_path, initial_data=None):
@@ -16,30 +17,21 @@ class PyUiState:
     @classmethod
     def save(cls):
         cls._write_to_file(cls._config_path)
-        cls.load()
 
     @classmethod
     def load(cls):
+        cls.writer.flush()
         cls._read_from_file(cls._config_path)
 
     @classmethod
     def clear(cls):
         cls._data = {}
         cls._write_to_file(cls._config_path)
-        cls.load()
 
     @classmethod
     def _write_to_file(cls, filepath):
-        try:
-            os.makedirs(os.path.dirname(filepath), exist_ok=True)
-            tmp_path = f"{filepath}.tmp"
-            with open(tmp_path, 'w') as f:
-                json.dump(cls._data, f, indent=4)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp_path, filepath)
-        except Exception as e:
-            PyUiLogger.get_logger().error(f"Failed to write state to {filepath}: {e}")
+        # In the background: menus save on their way to the next screen
+        cls.writer.write(filepath, json.dumps(cls._data, indent=4))
 
     @classmethod
     def _read_from_file(cls, filepath):

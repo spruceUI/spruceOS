@@ -6,6 +6,7 @@ from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
 from menus.common.bottom_bar import BottomBarHint
+from menus.menu_rehearsal import MenuRehearsal
 from themes.theme import Theme
 from utils.logger import PyUiLogger
 from utils.py_ui_state import PyUiState
@@ -75,6 +76,15 @@ class MainMenu:
         tabbed = Theme.skip_main_menu() or Theme.merge_main_menu_and_game_menu()
         if selection == "Game" or (tabbed and selection not in ["App", "Setting"]):
             self.system_select_menu  # cached_property: reading it builds the menu
+
+    def build_rehearsal(self):
+        """Prepares the menus Home opens, so the first time is as fast as later ones. Not the
+        lists of games: they may have many, and pictures of any size."""
+        open_menu = {"App": lambda: self.app_menu.run_app_selection(), "Setting": lambda: self.settings_menu.show_menu()}
+        if not PyUiState.get_in_game_selection_screen():  # it would go on to the games of a system
+            open_menu["Game"] = lambda: self.system_select_menu.run_system_selection()
+        shown = [option.get_value() for option in self.build_options()]
+        return MenuRehearsal([open_menu[name] for name in ("Game", "App", "Setting") if name in open_menu and name in shown])
 
     def reorder_options(self,ordering, objects):
         # Create a lookup map for ordering priority
@@ -296,6 +306,7 @@ class MainMenu:
 
             image_text_list = self.build_options()
             view =  self.build_main_menu_view(image_text_list, selected)        
+            rehearsal = self.build_rehearsal()
                 
             expected_inputs = [ControllerInput.A, ControllerInput.MENU]
             from controller.controller import Controller
@@ -317,6 +328,8 @@ class MainMenu:
                         PyUiLogger.get_logger().info(f"Launching Main Menu Popup")  
                         self.popup_menu.run_popup_menu_selection()
 
-                    if(selected.get_input() is not None):
+                    if(selected.get_input() is None):
+                        rehearsal.continue_if_idle()
+                    else:
                         image_text_list = self.build_options()
                         view =  self.build_main_menu_view(image_text_list, selected)        
