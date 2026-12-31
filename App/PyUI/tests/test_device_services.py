@@ -998,7 +998,7 @@ class SharedAnswersTest(SharedDeviceTestCase):
 
     def test_what_a_device_does_not_do_unless_it_says_so(self):
         for name in ("supports_rgb_calibration", "might_require_surface_format_conversion", "are_headphones_plugged_in", "is_lid_closed",
-                     "uses_deinit_v2", "wants_gles_context", "double_init_sdl_display"):
+                     "uses_deinit_v2", "wants_gles_context"):
             self.assertIs(getattr(self.device, name)(), False, name)
         self.assertEqual((self.device.map_key(1), self.device.map_digital_input(1), self.device.map_analog_input(1, 2),
                           self.device.get_image_for_activity("x"), self.device.get_extra_settings_options(), self.device.screen_rotation()),

@@ -707,9 +707,8 @@ class EnvVarDevice(DeviceCommon):
         size = os.environ.get("BOXART_LARGE_SIZE")
         return tuple(int(side) for side in size.split("x")) if size else super().get_boxart_large_resize_dimensions()
 
-    # For a driver whose first set-up of the display is not good.
-    def double_init_sdl_display(self):
-        return os.environ.get("DOUBLE_INIT_SDL_DISPLAY", "false").lower() == "true"
+    def uses_render_canvas(self):
+        return os.environ.get("USES_RENDER_CANVAS", "true").lower() == "true"
 
     def supports_popup_menu(self):
         return os.environ.get("SUPPORTS_POPUP_MENU", "true").lower() != "false"

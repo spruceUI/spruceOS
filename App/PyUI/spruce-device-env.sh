@@ -47,7 +47,7 @@
 #   AUTOMATIC_TIMEZONE   false: never take the time zone the network suggests
 #   REQUIRES_SURFACE_FORMAT_CONVERSION  true if images do not load without it
 #   WANTS_GLES_CONTEXT   true for a GPU driver without desktop GL
-#   DOUBLE_INIT_SDL_DISPLAY  true for a display driver whose first set-up is not good
+#   USES_RENDER_CANVAS   false to draw straight to the window
 #   MAX_TEXTURE_WIDTH/HEIGHT  the largest image the display driver takes
 #   BOXART_LARGE_SIZE    "400x300": the full-size box art PyUI makes, when 640x480 is too much
 #   SUPPORTS_POPUP_MENU  false: no menu over the running screen

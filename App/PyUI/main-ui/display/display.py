@@ -178,26 +178,26 @@ class Display:
             cls._glyph_supports_32bit = False
 
 
-        with TimeLogger().log_timing("sdl2 create render canvas", PyUiLogger.get_logger()):    
-            cls.render_canvas = sdl2.SDL_CreateTexture(
-                cls.renderer.renderer,
-                sdl2.SDL_PIXELFORMAT_ARGB1555,
-                sdl2.SDL_TEXTUREACCESS_TARGET,
-                Device.get_device().screen_width(),
-                Device.get_device().screen_height()
-            )
-            cls.log_sdl_error_if_any()
+        if Device.get_device().uses_render_canvas():
+            with TimeLogger().log_timing("sdl2 create render canvas", PyUiLogger.get_logger()):    
+                cls.render_canvas = sdl2.SDL_CreateTexture(
+                    cls.renderer.renderer,
+                    sdl2.SDL_PIXELFORMAT_ARGB1555,
+                    sdl2.SDL_TEXTUREACCESS_TARGET,
+                    Device.get_device().screen_width(),
+                    Device.get_device().screen_height()
+                )
+                cls.log_sdl_error_if_any()
 
-        with TimeLogger().log_timing("sdl2.SDL_SetRenderTarget", PyUiLogger.get_logger()):    
-            sdl2.SDL_SetRenderTarget(cls.renderer.renderer, cls.render_canvas)
-            cls.log_sdl_error_if_any()
-        with TimeLogger().log_timing("sdl2.SDL_SetRenderDrawBlendMode", PyUiLogger.get_logger()):    
-            sdl2.SDL_SetRenderDrawBlendMode(cls.renderer.renderer, sdl2.SDL_BLENDMODE_BLEND)
-            cls.log_sdl_error_if_any()
-
-        if(Device.get_device().double_init_sdl_display()):
-            # reinitialize() already tears the display down.
-            Display.reinitialize()
+            with TimeLogger().log_timing("sdl2.SDL_SetRenderTarget", PyUiLogger.get_logger()):    
+                sdl2.SDL_SetRenderTarget(cls.renderer.renderer, cls.render_canvas)
+                cls.log_sdl_error_if_any()
+            with TimeLogger().log_timing("sdl2.SDL_SetRenderDrawBlendMode", PyUiLogger.get_logger()):    
+                sdl2.SDL_SetRenderDrawBlendMode(cls.renderer.renderer, sdl2.SDL_BLENDMODE_BLEND)
+                cls.log_sdl_error_if_any()
+        else:
+            from display.screen_capture import ScreenCapture
+            ScreenCapture().ensure_canvas_for_screensaver()
 
         if(Device.get_device().might_require_surface_format_conversion()):
             info = sdl2.SDL_RendererInfo()
@@ -418,10 +418,8 @@ class Display:
         cls._unload_bg_texture()
         cls._init_display()
         cls.init_fonts()
-        from display.screensaver import ScreenSaver
-        if Theme.get_screensaver_bg_image() == ScreenSaver.SCREEN_SENTINEL:
-            from display.screen_capture import ScreenCapture
-            ScreenCapture().ensure_canvas()
+        from display.screen_capture import ScreenCapture
+        ScreenCapture().ensure_canvas_for_screensaver()
         cls.restore_bg(bg)
         cls.clear("")
         cls.present()

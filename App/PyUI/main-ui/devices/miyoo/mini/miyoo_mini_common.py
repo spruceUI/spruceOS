@@ -415,8 +415,10 @@ class MiyooMiniCommon(MiyooDevice):
 
             Controller.clear_input_queue()
 
-    def double_init_sdl_display(self):
-        return True
+    def uses_render_canvas(self):
+        # The next frame can only be drawn ahead (NextFrame) without one, which saves more time.
+        # And an SDL older than spruce's garbles what is drawn on a texture.
+        return False
 
     def keeps_back_buffer(self):
         # The Mini's SDL then draws in a buffer of its own and copies it to the screen

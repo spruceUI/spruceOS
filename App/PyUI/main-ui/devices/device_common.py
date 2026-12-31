@@ -677,8 +677,9 @@ class DeviceCommon(AbstractDevice):
             os.sync()
         sys.exit()
 
-    def double_init_sdl_display(self):
-        return False
+    def uses_render_canvas(self):
+        """Whether Display draws on a texture that it copies to the window, or straight to the window."""
+        return True
 
     def keeps_back_buffer(self):
         return False

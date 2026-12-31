@@ -2,6 +2,7 @@ import sdl2
 
 from devices.device import Device
 from display.display import Display
+from themes.theme import Theme
 from utils.logger import PyUiLogger
 
 
@@ -32,9 +33,15 @@ class ScreenCapture:
         self._texture = None
         self._renderer = None
 
+    def ensure_canvas_for_screensaver(self):
+        """Have the menu drawn on a canvas if the screensaver will need to copy it."""
+        from display.screensaver import ScreenSaver
+        if Theme.get_screensaver_bg_image() == ScreenSaver.SCREEN_SENTINEL:
+            self.ensure_canvas()
+
     def ensure_canvas(self):
-        """Have the menu drawn on a canvas. After Display.reinitialize() it goes straight to the
-        window, which leaves nothing to copy from. True if there was one already."""
+        """Have the menu drawn on a canvas. After Display.reinitialize(), and always on a device
+        without a render canvas, it goes straight to the window, which leaves nothing to copy from. True if there was one already."""
         if Display.render_canvas:
             return True
         renderer = Display.renderer.sdlrenderer
