@@ -24,6 +24,7 @@ from menus.language.language import Language
 import sdl2
 
 from menus.main_menu import MainMenu
+from menus.menu_preloader import MenuPreloader
 from controller.controller import Controller
 from display.display import Display
 from themes.theme import Theme
@@ -142,6 +143,12 @@ def run_first_frame_cmd():
         PyUiLogger.get_logger().warning(f"Could not run the first frame command {cmd}: {e}")
 
 
+def save_startup_files_and_preload_menus():
+    # In this order: the list is of what the first frame needed, which the preload adds to.
+    StartupFiles().save()
+    MenuPreloader().preload()
+
+
 def finish_startup():
     """Release the startup clock and warm optional data after the first frame."""
     # What startup made stays for as long as PyUI runs: keep later collections off it.
@@ -149,7 +156,7 @@ def finish_startup():
     gc.enable()
     threading.Thread(target=Device.get_device().set_cpu_normal, daemon=True).start()
     threading.Thread(target=run_first_frame_cmd, name="FirstFrameCmd", daemon=True).start()
-    threading.Thread(target=StartupFiles().save, name="StartupFiles", daemon=True).start()
+    threading.Thread(target=save_startup_files_and_preload_menus, name="MenuPreload", daemon=True).start()
     from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
     CheevosCacheManager.initialize()
 

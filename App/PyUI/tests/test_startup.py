@@ -152,14 +152,20 @@ class StartupPartsTest(MainuiTestCase):
     def test_after_the_first_frame(self):
         device, started = self.use_device(), self.threads()
         cheevos = self.patch(CheevosCacheManager, "initialize")
-        startup_files = self.patch(mainui, "StartupFiles")
         gc.disable()
         self.addCleanup(gc.enable)
         mainui.finish_startup()
         self.assertCountEqual([target for group in started.values() for target in group],
-                              [device.set_cpu_normal, mainui.run_first_frame_cmd, startup_files.return_value.save])
+                              [device.set_cpu_normal, mainui.run_first_frame_cmd, mainui.save_startup_files_and_preload_menus])
         cheevos.assert_called_once()
         self.assertTrue(gc.isenabled())
+
+    def test_the_startup_list_is_saved_before_the_menus_are_preloaded(self):
+        calls = mock.Mock()
+        self.patch(mainui, "StartupFiles", calls.files)
+        self.patch(mainui, "MenuPreloader", calls.menus)
+        mainui.save_startup_files_and_preload_menus()
+        self.assertEqual(calls.mock_calls, [mock.call.files(), mock.call.files().save(), mock.call.menus(), mock.call.menus().preload()])
 
     def test_importing_mainui_leaves_garbage_collection_on(self):
         # Apps import it for initialize_device and have no first frame to turn it back on.
