@@ -292,6 +292,10 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
+    def keeps_back_buffer(self):
+        """True if what is drawn between two frames is not seen, and still there for the next one."""
+
+    @abstractmethod
     def get_text_width_measurement_multiplier(self):
         pass
 

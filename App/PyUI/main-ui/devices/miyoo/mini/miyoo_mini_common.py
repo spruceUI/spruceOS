@@ -417,6 +417,10 @@ class MiyooMiniCommon(MiyooDevice):
 
     def double_init_sdl_display(self):
         return True
+
+    def keeps_back_buffer(self):
+        # The Mini's SDL then draws in a buffer of its own and copies it to the screen
+        return os.environ.get("SDL_MMIYOO_DOUBLE_BUFFER") == "1"
             
     def max_texture_width(self):
         return 800

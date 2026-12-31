@@ -19,7 +19,8 @@ from tests.ui_support import HeadlessUi
 import option_select_ui
 from devices.device import Device
 from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
-from utils import button_listener, realtime_message_network_listener
+from utils import button_listener, realtime_message_network_listener, ui_thread_priority
+from utils.ui_thread_priority import UiThreadPriority
 
 NO_MODE = dict(msgDisplay=None, msgDisplayTimeMs=None, msgDisplayRealtime=None, msgDisplayRealtimePort=None,
                optionListFile=None, optionListTitle=None, buttonListenerMode=None, startupInitOnly=None)
@@ -57,7 +58,7 @@ class MainTest(MainuiTestCase):
     PARTS = ("verify_config_exists", "PyUiLogger", "PyUiConfig", "UserConfig", "CfwSystemConfig", "Language", "DeviceFactory", "Device",
              "PyUiState", "Theme", "Display", "Controller", "Shutdown", "MainMenu", "warm_wifi_status", "start_background_threads",
              "check_for_button_listener_mode", "check_for_startup_init_only", "check_for_msg_display", "check_for_msg_display_realtime",
-             "check_for_msg_display_socket_based", "check_for_option_list_file")
+             "check_for_msg_display_socket_based", "check_for_option_list_file", "UiThreadPriority")
 
     def start(self, *argv, defer_audio=False):
         """Runs main() until the main menu ends PyUI; returns the calls it made."""
@@ -87,7 +88,8 @@ class MainTest(MainuiTestCase):
                          "Shutdown.get_shutdown().listen", "DeviceFactory().initialize_device", "Device.get_device().restore_saved_timezone",
                          "PyUiState.init", "warm_wifi_status", "Theme.init", "Display.init", "Display.present", "Theme.convert_theme_if_needed",
                          "Controller.init", "Shutdown.get_shutdown().arm", "Device.get_device().perform_sdcard_ro_check", "MainMenu",
-                         "MainMenu().build_startup_menu", "start_background_threads", "Display.after_next_present",
+                         "MainMenu().build_startup_menu", "start_background_threads", "Display.after_next_present", "Display.next_frame.start",
+                         "UiThreadPriority().raise_current_thread",
                          "MainMenu().run_main_menu_selection")
         self.parts.DeviceFactory.return_value.initialize_device.assert_called_once_with("TRIMUI_BRICK", True)
         self.parts.CfwSystemConfig.init.assert_called_once_with("/cfw.json")
@@ -278,8 +280,32 @@ class EndTest(MainuiTestCase):
         self.patch(mainui.threading, "enumerate", lambda: [main, saving, watching])
         self.patch(logging, "shutdown", lambda: ended.append("log"))
         self.patch(os, "_exit", lambda code: ended.append(code))
+        self.patch(mainui.PyUiState.writer, "flush", lambda: ended.append("state"))
         mainui.exit_without_teardown()
-        self.assertEqual(ended, ["saving", "log", 0])
+        self.assertEqual(ended, ["saving", "state", "log", 0])
+
+
+class UiThreadPriorityTest(MainuiTestCase):
+    def raise_it(self, **overrides):
+        """What it asks of the system, which need not be Linux here."""
+        calls = []
+        system = dict(SCHED_RESET_ON_FORK=0x40000000, SCHED_OTHER=0, PRIO_PROCESS=0, sched_param=lambda value: value,
+                      sched_setscheduler=lambda *args: calls.append(("scheduler", *args)),
+                      setpriority=lambda *args: calls.append(("priority", *args)))
+        system.update(overrides)
+        with mock.patch.object(ui_thread_priority, "os", SimpleNamespace(**system)):
+            UiThreadPriority().raise_current_thread()
+        return calls
+
+    def test_what_it_starts_keeps_the_normal_priority(self):
+        self.assertEqual(self.raise_it(), [("scheduler", 0, 0x40000000, 0), ("priority", 0, 0, UiThreadPriority.NICE)])
+
+    def test_it_is_not_raised_if_that_would_be_passed_on(self):
+        self.assertEqual(self.raise_it(sched_setscheduler=mock.Mock(side_effect=PermissionError)), [])
+
+    def test_other_systems(self):
+        with mock.patch.object(ui_thread_priority, "os", SimpleNamespace()):
+            UiThreadPriority().raise_current_thread()
 
 
 if __name__ == "__main__":

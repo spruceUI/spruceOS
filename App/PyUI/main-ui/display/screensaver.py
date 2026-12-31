@@ -142,6 +142,7 @@ class ScreenSaver:
 
         sdl2.SDL_SetRenderTarget(Display.renderer.renderer, Display.render_canvas)
         Display.renderer.present()
+        Display.next_frame.forget()
         Device.get_device().post_present_operations()
 
     @classmethod

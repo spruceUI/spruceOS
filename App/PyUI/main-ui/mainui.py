@@ -38,6 +38,7 @@ from utils.time_logger import TimeLogger
 from utils.audio_reopen_signal import AudioReopenSignal
 from utils.shutdown import Shutdown
 from utils.startup_files import StartupFiles
+from utils.ui_thread_priority import UiThreadPriority
 
 
 
@@ -319,6 +320,8 @@ def main():
     # Keep the startup clock through the first visible frame. Optional proxy
     # reads can then run while the user is at Home, rather than competing with it.
     Display.after_next_present(finish_startup)
+    Display.next_frame.start()
+    UiThreadPriority().raise_current_thread()
     keep_running = True
     PyUiLogger.get_logger().info("Entering main loop")
     while(keep_running):
@@ -342,6 +345,7 @@ def exit_without_teardown():
     for thread in threading.enumerate():
         if thread is not main_thread and not thread.daemon:
             thread.join()
+    PyUiState.writer.flush()
     logging.shutdown()
     sys.stdout.flush()
     sys.stderr.flush()

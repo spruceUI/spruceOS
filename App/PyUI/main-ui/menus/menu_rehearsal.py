@@ -62,6 +62,7 @@ class MenuRehearsal:
             Display.rehearsal = None
             # What it drew is not part of the next frame
             Display._frame_draws = []
+            Display.next_frame.forget()
             Display._add_index_last_args = None
         # Not a gap between two waits for input: get_input would throw away what was pressed in it
         Controller.last_input_time = time.monotonic()
