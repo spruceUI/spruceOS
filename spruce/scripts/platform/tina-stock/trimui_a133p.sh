@@ -294,13 +294,27 @@ device_init_a133p() {
         # Alternative is shared memory to keymon
         # Delay is to prevent startup audio pop
         sleep 3
-        {
-            echo 1 115 1 # Vol up pressed
-            echo 1 115 0 # Vol up released
-            echo 1 114 1 # Vol down pressed
-            echo 1 114 0 # Vol down released
-            echo 0 0 0   # tell sendevent to exit
-        } | sendevent $EVENT_PATH_VOLUME
+        if [ -n "$EVENT_PATH_VOLUME" ]; then
+            {
+                echo 1 115 1 # Vol up pressed
+                echo 1 115 0 # Vol up released
+                echo 1 114 1 # Vol down pressed
+                echo 1 114 0 # Vol down released
+                echo 0 0 0   # tell sendevent to exit
+            } | sendevent $EVENT_PATH_VOLUME
+        else
+            # No volume event device (the Brick: the firmware owns the keys
+            # outright), so the simulated presses above would go nowhere and
+            # the firmware level stays at its boot value of 0. Write the
+            # stored level to the firmware command file instead. Do not
+            # persist or show the OSD: the stored level is already correct,
+            # only the firmware has not been told it yet.
+            stored_vol="$(get_volume_level)"
+            case "$stored_vol" in
+                ''|*[!0-9]*) ;;
+                *) set_volume "$stored_vol" false false ;;
+            esac
+        fi
         sleep 1
         echo 0 > /sys/class/speaker/mute
     ) &
