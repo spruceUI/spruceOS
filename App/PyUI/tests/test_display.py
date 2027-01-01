@@ -225,6 +225,50 @@ class ImageTest(DisplayTestCase):
         Display.clear_image_cache()
         self.assertEqual(Display._image_texture_cache.size(), 0)
 
+    def out_of_memory_above(self, most):
+        """Have no memory for a texture while this many images have one."""
+        create = sdl2.SDL_CreateTextureFromSurface
+
+        def create_if_room(renderer, surface):
+            if Display._image_texture_cache.size() > most:
+                sdl2.SDL_SetError(b"Out of memory")
+                return None
+            return create(renderer, surface)
+        self.patch(sdl2, "SDL_CreateTextureFromSurface", create_if_room)
+
+    def test_the_oldest_images_make_room(self):
+        Display.clear_image_cache()
+        paths = [self.image(f"{number}.png", [[RED] * 10] * 10) for number in range(9)]
+        for path in paths[:8]:
+            Display.render_image(path, 0, 0)
+        Display.render_image(paths[0], 0, 0)  # used again, so no longer the oldest
+        cleared = Display._image_texture_cache.times_cleared
+        self.out_of_memory_above(5)
+        self.assertEqual(Display.render_image(paths[8], 0, 0), (10, 10))
+        # Two at a time, until it worked
+        self.assertEqual(list(Display._image_texture_cache.cache), paths[5:8] + [paths[0], paths[8]])
+        self.assertEqual(Display._image_texture_cache.times_cleared, cleared)
+
+    def test_images_of_a_bar_drawn_again_are_not_freed(self):
+        Display.clear_image_cache()
+        bar, row, new = (self.image(f"{name}.png", [[RED] * 10] * 10) for name in ("bar", "row", "new"))
+        recorded = Display.top_bar.recorded
+        recorded.draw("key", lambda: Display.render_image(bar, 0, 0))
+        Display.render_image(row, 0, 0)
+        self.out_of_memory_above(1)
+        Display.render_image(new, 0, 0)
+        self.assertEqual(list(Display._image_texture_cache.cache), [bar, new])
+        recorded.draw("key", self.fail)
+
+    def test_the_caches_are_emptied_if_freeing_images_is_not_enough(self):
+        Display.clear_image_cache()
+        bar, new = (self.image(f"{name}.png", [[RED] * 10] * 10) for name in ("bar", "new"))
+        recorded = Display.top_bar.recorded
+        recorded.draw("key", lambda: Display.render_image(bar, 0, 0))
+        self.out_of_memory_above(0)
+        self.assertEqual(Display.render_image(new, 0, 0), (10, 10))
+        self.assertEqual(list(Display._image_texture_cache.cache), [new])
+
     def test_scaling_a_texture_letterboxes_it(self):
         surface = Display.image_load(self.image("red.png", [[RED] * 20] * 10))
         texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.renderer, surface)
