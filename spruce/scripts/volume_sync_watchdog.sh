@@ -7,11 +7,10 @@
 # on the A133P devices, and neither keeps spruce's own .vol (SYSTEM_JSON) current
 # while a key is held:
 #
-#   - the stock firmware (trimui_inputd/hardwareservice). On the Brick it owns
-#     the volume keys outright (Brick.cfg sets no EVENT_PATH_VOLUME, so spruce's
-#     buttons_watchdog never reads them) and writes the file on every key event,
-#     autorepeat included. spruce never read it back, so .vol only moved when
-#     spruce itself set the volume.
+#   - the stock firmware (trimui_inputd/hardwareservice). On the Brick it
+#     writes the file on every key event, autorepeat included. spruce never read
+#     it back, so .vol only moved when spruce itself set the volume
+#     (buttons_watchdog reads the same keys, from the pad).
 #   - spruce itself, through set_volume. On the Smart Pro buttons_watchdog does
 #     own the keys, but its hold loop steps with SAVE_TO_CONFIG=false and only
 #     writes .vol when the key is released.
