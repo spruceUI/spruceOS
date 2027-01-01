@@ -1,3 +1,4 @@
+import ctypes
 from collections import OrderedDict
 
 import sdl2
@@ -24,6 +25,10 @@ class Recording:
         renderer = Display.renderer.renderer
         for texture, source, destination in self.copies:
             sdl2.SDL_RenderCopy(renderer, texture, source, destination)
+
+    def textures(self):
+        """The addresses of the textures it copies."""
+        return {ctypes.cast(texture, ctypes.c_void_p).value for texture, _, _ in self.copies}
 
     def area(self):
         """The rectangle around all of it."""
@@ -81,6 +86,11 @@ class RecordedDraws:
         """The Recording of the last draw, or None if it can't be repeated."""
         self._forget_if_freed()
         return self._last
+
+    def textures(self):
+        """The addresses of the textures it may copy to the screen again."""
+        self._forget_if_freed()
+        return {texture for recording in self._kept.values() for texture in recording.textures()}
 
     def _record(self, key, render):
         from display.display import Display

@@ -54,11 +54,14 @@ class FontCache(dict):
 
 class ImageTextureCache:
     def __init__(self):
-        self.cache = {} 
+        self.cache = {}  # the one used last at the end
         self.times_cleared = 0  # its textures are gone since
 
     def get_texture(self, texture_id) -> CachedImageTexture:
-        return self.cache.get(texture_id)
+        entry = self.cache.pop(texture_id, None)
+        if entry is not None:
+            self.cache[texture_id] = entry
+        return entry
 
     def add_texture(self, texture_id, surface, texture):
         self.cache[texture_id] = CachedImageTexture(texture, surface.contents.w, surface.contents.h)
@@ -69,6 +72,45 @@ class ImageTextureCache:
             sdl2.SDL_DestroyTexture(entry.texture)
         self.cache.clear()
         self.times_cleared += 1
+
+    def create_texture(self, surface):
+        """A texture of the surface. While there is no memory for it, the oldest images make room.
+        None if that was not enough, or not what was wrong."""
+        pixels = surface.contents.w * surface.contents.h
+        while True:
+            texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.renderer, surface)
+            if texture:
+                return texture
+            if b"Out of memory" not in (sdl2.SDL_GetError() or b""):
+                return None
+            freed = self.free_oldest(pixels, self._recorded_textures())
+            if not freed:
+                return None
+            PyUiLogger.get_logger().info(f"Out of texture memory: freed the {freed} oldest images")
+
+    def _recorded_textures(self):
+        """The addresses of the textures that are drawn without asking a cache for them."""
+        textures = Display.top_bar.recorded.textures() | Display.bottom_bar.recorded.textures()
+        if Display.recording is not None:
+            textures |= Display.recording.textures()
+        return textures
+
+    def free_oldest(self, pixels, in_use):
+        """Free the images not used for the longest time, for room for one of this many pixels.
+        in_use: the addresses of textures to leave alone. Returns how many were freed."""
+        # More than asked for: the room has to be in one piece, and the next image needs some too
+        wanted = max(2 * pixels, sum(entry.width * entry.height for entry in self.cache.values()) // 4)
+        freed = 0
+        for texture_id, entry in list(self.cache.items()):
+            if wanted <= 0:
+                break
+            if ctypes.cast(entry.texture, ctypes.c_void_p).value in in_use:
+                continue
+            del self.cache[texture_id]
+            sdl2.SDL_DestroyTexture(entry.texture)
+            wanted -= entry.width * entry.height
+            freed += 1
+        return freed
 
     def size(self):
         return len(self.cache)
@@ -451,7 +493,7 @@ class Display:
                 PyUiLogger.get_logger().error(f"Failed to load image: {cls.bg_path}")
                 return
 
-            cls.background_texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+            cls.background_texture = cls._image_texture_cache.create_texture(surface)
             sdl2.SDL_FreeSurface(surface)
 
             if not cls.background_texture:
@@ -805,7 +847,7 @@ class Display:
                     PyUiLogger.get_logger().error(f"Failed to render text surface for {text}: {sdl2.sdlttf.TTF_GetError().decode('utf-8')}")
                     return 0, 0
 
-            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+            texture = cls._image_texture_cache.create_texture(surface)
             if not texture:
                 if not cls.log_sdl_error_and_clear_cache_text(text,purpose):
                     sdl2.SDL_FreeSurface(surface)
@@ -898,7 +940,7 @@ class Display:
                 )
                 return 0, 0
 
-            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+            texture = cls._image_texture_cache.create_texture(surface)
             if not texture:
                 PyUiLogger.get_logger().error(
                     f"Failed to create scrolling text texture for {text}: "
@@ -1074,7 +1116,7 @@ class Display:
 
 
 
-                texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+                texture = cls._image_texture_cache.create_texture(surface)
 
                 surface_width = surface.contents.w
                 surface_height = surface.contents.h
