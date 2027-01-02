@@ -9,6 +9,7 @@ get_core_folder() {
         "2048_libretro.so") echo "2048" ;;
         "81_libretro.so") echo "81" ;;
         "a5200_libretro.so") echo "a5200" ;;
+        "arq_avr_libretro.so") echo "arqAVR" ;;
         "arq_atr_libretro.so") echo "arqATR" ;;
         "arq_clsc_libretro.so") echo "arqCLSC" ;;
         "arq_gba_libretro.so") echo "arqGBA" ;;
@@ -24,6 +25,7 @@ get_core_folder() {
         "arq_psx_libretro.so") echo "arqPSX" ;;
         "arq_sat_libretro.so") echo "arqSAT" ;;
         "arq_snes_libretro.so") echo "arqSNES" ;;
+        "arq_vb_libretro.so") echo "arqVB" ;;
         "ardens_libretro.so") echo "Ardens" ;;
         "armgba_libretro.so") echo "armGBA" ;;
         "armn64_libretro.so") echo "armN64" ;;

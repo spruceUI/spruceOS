@@ -416,6 +416,13 @@ class SaveStateImageTest(GameLibraryTestCase):
         newest = self.state("FAKE-08-64", mtime=2000)
         self.assertEqual(self.utils.get_save_state_image(self.game), newest)
 
+    def test_arq_cores_use_their_core_save_folders(self):
+        for core, folder in (("arq_avr", "arqAVR"), ("arq_vb", "arqVB")):
+            with self.subTest(core=core):
+                self.device.get_core_for_game.return_value = core
+                state = self.state(folder)
+                self.assertEqual(self.utils.get_save_state_image(self.game), state)
+
     def test_the_name_without_any_extension_is_tried_too(self):
         path = self.state("FAKE-08", name="cart")
         self.assertEqual(self.utils.get_save_state_image(self.game), path)
