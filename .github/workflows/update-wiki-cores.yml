@@ -1,0 +1,69 @@
+name: Update the wiki's default cores
+
+# The page describes the latest release, which is what people reading the wiki run.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or tag to describe (default: the latest release; needs to be newer than v4.7.0)'
+        type: string
+
+jobs:
+  update-wiki-cores:
+    if: github.repository == 'spruceUI/spruceOS' && (github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: update-wiki-cores
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PAGE: Default-Emulator-Cores.md
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the version to describe
+        id: version
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          REF="${REF:-$(gh release view --json tagName --jq .tagName)}"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.version.outputs.ref }}
+          path: card
+          sparse-checkout: |
+            Emu/*/config.json
+            spruce/scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Write the page
+        env:
+          VERSION: ${{ steps.version.outputs.ref }}
+        run: |
+          sh .github/scripts/default_cores.sh card > cores.tsv
+          python3 .github/scripts/default_cores_page.py "$VERSION" < cores.tsv > "$PAGE"
+          cat "$PAGE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push it to the wiki
+        env:
+          VERSION: ${{ steps.version.outputs.ref }}
+        run: |
+          git clone --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" wiki
+          cp "$PAGE" wiki/
+          cd wiki
+          git add "$PAGE"
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Default cores in $VERSION"
+          git push
