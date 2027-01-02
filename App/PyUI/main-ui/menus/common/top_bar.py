@@ -36,11 +36,10 @@ class TopBar:
     def _what_it_shows(self, title, hide_top_bar_icons):
         """All it depends on but the theme's settings, which RecordedDraws looks after."""
         device = Device.get_device()
-        has_wifi = device.supports_wifi() and device.is_wifi_enabled()
         shows_volume = time.time() - self.volume_changed_time < 3 and device.supports_volume()
         tabs = (self.selected_tab, Language.games(), Language.apps(), Language.settings()) if Theme.skip_main_menu() else None
         return (title, hide_top_bar_icons, tabs, device.get_battery_percent(), device.get_charge_status(),
-                device.get_wifi_status() if has_wifi else None, device.get_bluetooth_status(),
+                device.get_wifi_status() if device.shows_wifi() else None, device.get_bluetooth_status(),
                 self.volume if shows_volume else None, self.get_current_time_hhmm())
 
     def _work_out_top_bar(self, title, hide_top_bar_icons):
@@ -94,7 +93,7 @@ class TopBar:
             x_offset = x_offset - w - img_padding
 
         #Wifi
-        if(Device.get_device().supports_wifi() and Device.get_device().is_wifi_enabled()):
+        if(Device.get_device().shows_wifi()):
             wifi_status = Device.get_device().get_wifi_status()
             wifi_icon = Theme.get_wifi_icon(wifi_status)
             w, h = Display.render_image(wifi_icon,x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
@@ -126,7 +125,7 @@ class TopBar:
         self.top_bar_w, self.top_bar_h = Display.render_image(top_bar_bg,0,0)
 
         wifi_icon = None
-        if(Device.get_device().supports_wifi() and Device.get_device().is_wifi_enabled()):
+        if(Device.get_device().shows_wifi()):
             wifi_status = Device.get_device().get_wifi_status()
             wifi_icon = Theme.get_wifi_icon(wifi_status)
 

@@ -390,6 +390,12 @@ class EnvVarDevice(DeviceCommon):
             return os.environ["SUPPORTS_WIFI"].lower() == "true"
         return self._check_wifi_support()
 
+    # No Wi-Fi icon until CHECK_WIFI_SUPPORT_CMD has first answered: the radio may not be there.
+    def shows_wifi(self):
+        if self._first_status_reads_running and not os.environ.get("SUPPORTS_WIFI"):
+            return False
+        return super().shows_wifi()
+
     # The command's answer is cached for 30 s.
     @Throttle(30, background=True)
     def _check_wifi_support(self):

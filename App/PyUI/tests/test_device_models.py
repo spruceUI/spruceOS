@@ -2069,6 +2069,16 @@ class EnvVarDeviceModelTest(DeviceModelTestCase):
         self.host.answers["/x/wifi.sh"] = OSError()
         self.assertFalse(self.host.read_fresh(device, "supports_wifi"))
 
+    def test_no_wifi_icon_until_the_command_has_answered(self):
+        for variables, shown in (({"CHECK_WIFI_SUPPORT_CMD": "/x/wifi.sh"}, False), ({"SUPPORTS_WIFI": "true"}, True)):
+            device = self.build(**variables)
+            with mock.patch.object(device, "is_wifi_enabled", return_value=True), mock.patch.object(device, "_check_wifi_support", return_value=True) as check:
+                device.begin_first_status_reads()
+                self.assertIs(device.shows_wifi(), shown)
+                check.assert_not_called()
+                device._first_status_reads_running = False
+                self.assertTrue(device.shows_wifi())
+
     def test_the_framebuffer(self):
         device = self.build(FRAMEBUFFER_DEVICE="/dev/fb0", FRAMEBUFFER_BACKUP_PATH="/tmp/fb.raw", FRAMEBUFFER_BLOCK_SIZE="4096")
         device.capture_framebuffer()
