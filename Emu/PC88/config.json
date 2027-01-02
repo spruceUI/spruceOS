@@ -25,6 +25,15 @@
       ],
       "selected": "Default",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "quasi88",
+        "arq_z80"
+      ],
+      "selected": "quasi88",
+      "overrides": {}
     }
   },
   "sortOrder": 6850,

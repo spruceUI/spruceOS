@@ -31,6 +31,15 @@
       ],
       "selected": "Default",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "px68k",
+        "arq_m68k"
+      ],
+      "selected": "px68k",
+      "overrides": {}
     }
   },
   "sortOrder": 7600,
