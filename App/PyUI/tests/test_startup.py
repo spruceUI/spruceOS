@@ -56,7 +56,7 @@ class MainTest(MainuiTestCase):
     """main() with every part of PyUI replaced: which are called, and in which order."""
 
     PARTS = ("verify_config_exists", "PyUiLogger", "PyUiConfig", "UserConfig", "CfwSystemConfig", "Language", "DeviceFactory", "Device",
-             "PyUiState", "Theme", "Display", "Controller", "Shutdown", "MainMenu", "warm_wifi_status", "start_background_threads",
+             "PyUiState", "Theme", "Display", "Controller", "Shutdown", "MainMenu", "start_first_status_reads", "start_background_threads",
              "check_for_button_listener_mode", "check_for_startup_init_only", "check_for_msg_display", "check_for_msg_display_realtime",
              "check_for_msg_display_socket_based", "check_for_option_list_file", "UiThreadPriority")
 
@@ -89,7 +89,7 @@ class MainTest(MainuiTestCase):
         calls = self.start("-device", "TRIMUI_BRICK", "-cfwConfig", "/cfw.json")
         self.assertOrder(calls, "verify_config_exists", "PyUiConfig.init", "UserConfig.reload_config", "CfwSystemConfig.init", "Language.init",
                          "Shutdown.get_shutdown().listen", "DeviceFactory().initialize_device", "Device.get_device().restore_saved_timezone",
-                         "PyUiState.init", "warm_wifi_status", "Theme.init", "Display.init", "Display.present", "Theme.convert_theme_if_needed",
+                         "PyUiState.init", "start_first_status_reads", "Theme.init", "Display.init", "Display.present", "Theme.convert_theme_if_needed",
                          "Controller.init", "Shutdown.get_shutdown().arm", "Device.get_device().perform_sdcard_ro_check",
                          "MainMenu().build_startup_menu", "start_background_threads", "Display.after_next_present", "Display.next_frame.start",
                          "UiThreadPriority().raise_current_thread",
@@ -117,7 +117,7 @@ class MainTest(MainuiTestCase):
                 calls = self.start(option, "1", defer_audio=True)
                 self.assertFalse(self.parts.DeviceFactory.return_value.initialize_device.call_args[0][1])
                 self.assertTrue(gc.isenabled())  # these never reach finish_startup
-                self.assertFalse({"Shutdown.get_shutdown().listen", "Shutdown.get_shutdown().arm", "warm_wifi_status", "Theme.init_audio", self.SCAN} & set(calls))
+                self.assertFalse({"Shutdown.get_shutdown().listen", "Shutdown.get_shutdown().arm", "start_first_status_reads", "Theme.init_audio", self.SCAN} & set(calls))
                 self.assertFalse(self.parts.Theme.convert_theme_if_needed.call_args[1]["apply_options"])
 
     def test_a_crash_in_a_menu_forgets_the_place_and_ends(self):
@@ -186,12 +186,13 @@ class StartupPartsTest(MainuiTestCase):
         # Apps import it for initialize_device and have no first frame to turn it back on.
         self.assertTrue(gc.isenabled())
 
-    def test_the_first_wifi_read_is_off_the_ui_thread(self):
+    def test_the_first_status_reads_are_off_the_ui_thread(self):
         device, started = self.use_device(), self.threads()
-        mainui.warm_wifi_status()
-        read, = started["WifiStatus"]
-        self.assertIs(read, device.begin_first_wifi_read.return_value)
-        read.assert_not_called()
+        mainui.start_first_status_reads()
+        self.assertEqual(started, {"RadioStatus": [device.begin_first_status_reads.return_value],
+                                   "BatteryStatus": [device.read_first_battery_status]})
+        device.begin_first_status_reads.return_value.assert_not_called()
+        device.read_first_battery_status.assert_not_called()
 
     def test_the_cfws_held_back_work(self):
         script = TestSupport.temp_dir(self) / "after.sh"

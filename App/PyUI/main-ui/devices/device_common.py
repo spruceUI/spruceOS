@@ -386,7 +386,7 @@ class DeviceCommon(AbstractDevice):
     def get_bluetooth_status(self):
         """For the top bar: None unless something is connected, then "audio" or
         "gamepad" when only that kind is, otherwise "on"."""
-        if not self.is_bluetooth_enabled():
+        if self._first_status_reads_running or not self.is_bluetooth_enabled():
             return None
         status = self._bluetooth_status()
         if status.get("radio") != "1":
@@ -494,28 +494,44 @@ class DeviceCommon(AbstractDevice):
         except ValueError:
             return None
 
-    # True until the read begin_first_wifi_read() started has ended.
-    _first_wifi_read_running = False
+    # True until the reads begin_first_status_reads() started have ended.
+    _first_status_reads_running = False
 
-    def begin_first_wifi_read(self):
-        """Have get_wifi_status() answer OFF, rather than wait for the WiFi command, until
-        the read returned here has run (on another thread). It then has the screen redrawn.
+    def begin_first_status_reads(self):
+        """Have the top bar show Wi-Fi as off and no Bluetooth, rather than wait for their
+        commands, until the reads returned here have run (on another thread). They then have
+        the screen redrawn. Only the top bar: what acts on an answer waits for the real one.
         """
-        self._first_wifi_read_running = True
+        self._first_status_reads_running = True
 
         def read():
             try:
-                self._wifi_status()
-            except Exception:
-                PyUiLogger.get_logger().exception("The first WiFi status read failed")
+                self._run_first_reads([self.supports_wifi, self._wifi_status]
+                                      + ([self._bluetooth_status] if self.is_bluetooth_enabled() else []))
             finally:
-                self._first_wifi_read_running = False
+                self._first_status_reads_running = False
             from controller.controller import Controller
             Controller.request_redraw()
         return read
 
+    def read_first_battery_status(self):
+        """Have the battery answers ready, or on their way, when the first frame asks for them.
+        That frame does wait for these: there is no answer to show until then."""
+        self._run_first_reads([self.get_battery_percent, self.get_charge_status])
+
+    def _run_first_reads(self, reads):
+        for read in reads:
+            try:
+                read()
+            except Exception:
+                PyUiLogger.get_logger().exception("A first status read failed")
+
+    def shows_wifi(self):
+        """Whether the top bar has a Wi-Fi icon."""
+        return self.is_wifi_enabled() and self.supports_wifi()
+
     def get_wifi_status(self):
-        if self._first_wifi_read_running or not self.is_wifi_enabled():
+        if self._first_status_reads_running or not self.is_wifi_enabled():
             return WifiStatus.OFF
         if self._wifi_status().get("link") != "connected":
             return WifiStatus.OFF
@@ -788,6 +804,11 @@ class DeviceCommon(AbstractDevice):
         except Exception as e:
             PyUiLogger.get_logger().warning(f"Could not watch shared config for timezone changes: {e}")
 
+    def _follow_automatic_timezone(self):
+        if self.supports_automatic_timezone():
+            self._watch_shared_timezone()
+            self._on_shared_timezone_changed()  # it may have changed before the watch began
+
     def _on_shared_timezone_changed(self):
         try:
             system_config = self.get_system_config()
@@ -814,8 +835,8 @@ class DeviceCommon(AbstractDevice):
         if not os.path.isdir(self.get_zoneinfo_dir()):
             return
 
-        if self.supports_automatic_timezone():
-            self._watch_shared_timezone()
+        # Whether there is Wi-Fi can take a command to answer, which startup need not wait for.
+        threading.Thread(target=self._follow_automatic_timezone, name="TimezoneWatch", daemon=True).start()
 
         try:
             system_config = self.get_system_config()

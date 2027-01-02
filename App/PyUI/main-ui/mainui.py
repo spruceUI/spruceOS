@@ -102,9 +102,12 @@ def background_startup():
     CollectionsManager.initialize(Device.get_device().get_collections_path())
     AppsManager.initialize(Device.get_device().get_apps_config_path())
 
-def warm_wifi_status():
-    """Read the Wi-Fi status beside theme and display setup; the first frame does not wait for it."""
-    threading.Thread(target=Device.get_device().begin_first_wifi_read(), name="WifiStatus", daemon=True).start()
+def start_first_status_reads():
+    """Read what the top bar shows beside theme and display setup. Of these, the first frame only
+    waits for the battery."""
+    device = Device.get_device()
+    threading.Thread(target=device.begin_first_status_reads(), name="RadioStatus", daemon=True).start()
+    threading.Thread(target=device.read_first_battery_status, name="BatteryStatus", daemon=True).start()
 
 
 def start_background_threads():
@@ -276,7 +279,7 @@ def main():
         # The helper modes and startupInitOnly (which has exited by now) show no menu, so
         # they skip this and the Roms scan below.
         if main_ui_mode:
-            warm_wifi_status()
+            start_first_status_reads()
 
         defer_audio = main_ui_mode and Device.get_device().defer_startup_audio()
         with TimeLogger().log_timing("Theme initialization", PyUiLogger.get_logger()):    

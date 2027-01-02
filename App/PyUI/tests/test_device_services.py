@@ -68,6 +68,8 @@ class WifiTest(DeviceServiceTestCase):
         super().setUp()
         self.outputs = {}
         self.device._wifi_cmd = lambda *args, **kwargs: self.outputs.get(args[0])
+        self.device.supports_wifi = lambda: True
+        self.device.is_bluetooth_enabled = lambda: False
 
     def status(self, **values):
         self.outputs["status"] = "junk\n" + "\n".join(f"{k} = {v}" for k, v in values.items())
@@ -90,7 +92,7 @@ class WifiTest(DeviceServiceTestCase):
         self.status(link="connected", signal=-40)
         redraw = mock.Mock()
         self.replace(Controller, "request_redraw", redraw)
-        read = self.device.begin_first_wifi_read()
+        read = self.device.begin_first_status_reads()
         with mock.patch.object(self.device, "_wifi_status", side_effect=AssertionError("waited")):
             self.assertEqual(self.device.get_wifi_status(), WifiStatus.OFF)
         redraw.assert_not_called()
@@ -101,10 +103,44 @@ class WifiTest(DeviceServiceTestCase):
     def test_a_first_read_that_fails_does_not_leave_it_off(self):
         self.status(link="connected", signal=-40)
         self.replace(Controller, "request_redraw", mock.Mock())
-        read = self.device.begin_first_wifi_read()
+        read = self.device.begin_first_status_reads()
         with mock.patch.object(self.device, "_wifi_status", side_effect=OSError()), self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
             read()
         self.assertEqual(self.device.get_wifi_status(), WifiStatus.GREAT)
+
+    def test_bluetooth_is_not_waited_for_either(self):
+        self.replace(Controller, "request_redraw", mock.Mock())
+        self.device.refresh_audio_route = mock.Mock()
+        self.device.is_bluetooth_enabled = lambda: True
+        self.device._bluetooth_status = mock.Mock(return_value={"radio": "1", "connected_icon": "audio-card"})
+        read = self.device.begin_first_status_reads()
+        self.assertIsNone(self.device.get_bluetooth_status())
+        self.device._bluetooth_status.assert_not_called()
+        # One that fails does not keep the others from being read
+        with mock.patch.object(self.device, "supports_wifi", side_effect=OSError()), self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            read()
+        self.device._bluetooth_status.assert_called_once()
+        self.assertEqual(self.device.get_bluetooth_status(), "audio")
+
+    def test_bluetooth_that_is_off_is_not_read(self):
+        self.replace(Controller, "request_redraw", mock.Mock())
+        self.device._bluetooth_status = mock.Mock()
+        self.device.begin_first_status_reads()()
+        self.device._bluetooth_status.assert_not_called()
+
+    def test_the_icon_needs_wifi_to_be_on_and_there(self):
+        for on, there in ((True, True), (True, False), (False, True)):
+            self.device.wifi_on = on
+            self.device.supports_wifi = mock.Mock(return_value=there)
+            self.assertIs(self.device.shows_wifi(), on and there)
+            self.assertEqual(self.device.supports_wifi.call_count, int(on))  # it may run a command
+
+    def test_the_battery_is_read_early(self):
+        self.device.get_battery_percent = mock.Mock(side_effect=OSError())
+        self.device.get_charge_status = mock.Mock()
+        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            self.device.read_first_battery_status()
+        self.device.get_charge_status.assert_called_once_with()
 
     def test_link_quality(self):
         for signal, quality in ((-100, 0), (-120, 0), (-75, 35), (-50, 70), (-10, 70)):
@@ -354,6 +390,24 @@ class TimezoneTest(DeviceServiceTestCase):
         self.tzset.assert_not_called()
         self.device.system_config.has_timezone.return_value = True
         self.device.restore_saved_timezone()
+        self.tzset.assert_called_once()
+
+    def test_startup_does_not_wait_to_know_whether_there_is_wifi(self):
+        answer, watched = threading.Event(), threading.Event()
+        self.addCleanup(answer.set)
+        self.device.supports_automatic_timezone = lambda: answer.wait(10)
+        self.device._watch_shared_timezone = watched.set
+        self.device.restore_saved_timezone()
+        self.tzset.assert_called_once()  # the saved zone is there already
+        self.assertFalse(watched.is_set())
+        answer.set()
+        self.assertTrue(watched.wait(10))
+
+    def test_a_zone_saved_before_the_watch_began_is_applied(self):
+        self.device.supports_automatic_timezone = lambda: True
+        self.device._watch_shared_timezone = mock.Mock()
+        self.device._follow_automatic_timezone()
+        self.device._watch_shared_timezone.assert_called_once_with()
         self.tzset.assert_called_once()
 
     def test_a_detected_zone_is_applied_once(self):
