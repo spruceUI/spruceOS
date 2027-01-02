@@ -104,6 +104,11 @@ class EarlyImportTest(unittest.TestCase):
             DeviceFactory().import_early(["mainui.py", "-device", "TRIMUI_BRICK", "-logDir", "/logs"])
         load.assert_called_once_with("devices.trimui.trim_ui_brick")
 
+    def test_the_module_of_a_device_described_by_its_environment(self):
+        with mock.patch("devices.device_factory.importlib.import_module") as load:
+            DeviceFactory().import_early(["mainui.py", "-device", "ENV_VAR"])
+        load.assert_called_once_with("devices.env.env_var_device")
+
     def test_nothing_for_another_device_or_none(self):
         with mock.patch("devices.device_factory.importlib.import_module") as load:
             for argv in (["mainui.py"], ["mainui.py", "-device"], ["mainui.py", "-device", "MIYOO_A30"], ["mainui.py", "-logDir", "TRIMUI_BRICK"]):

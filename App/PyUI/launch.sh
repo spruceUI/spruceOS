@@ -220,13 +220,23 @@ case "$PLATFORM" in
 
         [ "$PYUI_ENV_DEVICE" = "true" ] && DEVICE="ENV_VAR"
 
-        "$PYUI_BIN" \
+        launch_args=$#
+        set -- "$PYUI_BIN" \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
             -device "$DEVICE" \
             -logDir /mnt/SDCARD/Saves/spruce \
             -pyUiConfig /mnt/SDCARD/App/PyUI/py-ui-config.json \
             -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json  "$@"
 
+        if [ -n "$PYUI_PRESTART_ENV" ]; then
+            exec_pyui_prestart "$@"
+        fi
+
+        if [ $launch_args -eq 0 ] && run_prestarted_pyui; then
+            :
+        else
+            "$@"
+        fi
     ;;
 
 ############################################################
