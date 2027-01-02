@@ -52,9 +52,13 @@ start_services_and_button_actions() {
 device_init() {
     device_init_a133p
 
-    if [ ! -x /bin/bash ]; then
-        cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash
-        chmod +x /bin/bash
+    if [ ! -x /bin/bash ] || ! /bin/bash -c 'a=(1); [ "${a[0]}" = 1 ]' >/dev/null 2>&1; then
+        if /mnt/SDCARD/spruce/smartpro/bin/bash -c 'a=(1); [ "${a[0]}" = 1 ]' >/dev/null 2>&1; then
+            rm -f /bin/bash
+            cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash
+            chmod +x /bin/bash
+            log_message "SmartPro: installed spruce GNU bash to /bin/bash"
+        fi
     fi
 
     start_services_and_button_actions &
