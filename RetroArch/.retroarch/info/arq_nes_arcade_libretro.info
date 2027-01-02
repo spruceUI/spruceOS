@@ -1,16 +1,21 @@
+# Software Information
 display_name = "Arcade (arqNES Arcade)"
-authors = "Magnominus"
-supported_extensions = "zip|7z|nes|fds|unf|unif|nsf"
-corename = "arqNES Arcade"
-manufacturer = "Nintendo"
 categories = "Emulator"
+authors = "Magnominus"
+corename = "arqNES Arcade"
+supported_extensions = "zip|7z|nes|fds|unf|unif|nsf"
+license = "GPL-2.0-or-later"
+permissions = ""
+display_version = "1.11"
+
+# Hardware Information
+manufacturer = "Nintendo"
 systemname = "Arcade (various)"
 systemid = "arcade"
-database = "MAME"
-license = "GPLv2"
-permissions = ""
-display_version = "1.8"
+
+# Libretro Features
 supports_no_game = "false"
+database = "MAME"
 savestate = "true"
 savestate_features = "deterministic"
 cheats = "true"
@@ -23,4 +28,13 @@ load_subsystem = "false"
 hw_render = "false"
 needs_fullpath = "false"
 disk_control = "true"
-description = "arqNES for RetroArch arcade folders: VS. System and PlayChoice-10 sets from MAME archives, which it opens itself. NES games in archives load too, but RetroArch achievements need the arqNES core for those."
+is_experimental = "false"
+
+# Firmware / BIOS
+firmware_count = 1
+firmware0_desc = "disksys.rom (Family Computer Disk System BIOS)"
+firmware0_path = "disksys.rom"
+firmware0_opt = "true"
+notes = "(!) disksys.rom (md5): ca30b50f880eb660a320674ed365ef7a"
+
+description = "arqNES for arcade folders. Runs VS. System, PlayChoice-10, multigame cabinets and other NES-based arcade boards, and VT02 to VT369 plug-and-play games, from MAME sets. NES games in archives load too, but RetroArch achievements need the arqNES core for those."
