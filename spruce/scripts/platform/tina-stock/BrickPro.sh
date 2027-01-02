@@ -63,11 +63,6 @@ device_after_first_frame() {
 
 device_init() {
     device_init_a133p
-    if [ ! -x /bin/bash ]; then
-        cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash
-        chmod +x /bin/bash
-    fi
-
     start_services_and_button_actions &
     DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 }

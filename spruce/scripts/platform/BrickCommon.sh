@@ -73,7 +73,7 @@ device_after_first_frame() {
 device_init() {
     device_init_a133p
 
-    if [ ! -x /bin/bash ]; then
+    if [ "$PLATFORM_FAMILY" != "tina-stock" ] && [ ! -x /bin/bash ]; then
         cp /mnt/SDCARD/spruce/smartpro/bin/bash /bin/bash
         chmod +x /bin/bash
     fi

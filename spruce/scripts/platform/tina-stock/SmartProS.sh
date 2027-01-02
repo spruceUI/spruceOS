@@ -346,6 +346,7 @@ start_stock_services_SmartProS() {
 
 device_init() {
     runtime_mounts_SmartProS
+    sh /mnt/SDCARD/spruce/scripts/platform/tina-stock/ensure_bash.sh
 
     export LD_LIBRARY_PATH="/usr/trimui/lib:/usr/lib:/lib"
     chmod a+x /usr/bin/notify

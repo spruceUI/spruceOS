@@ -262,6 +262,7 @@ device_init_a133p() {
     echo "3 4 1 7" > /proc/sys/kernel/printk
     remount_sd_async_a133p
     runtime_mounts_a133p
+    sh /mnt/SDCARD/spruce/scripts/platform/tina-stock/ensure_bash.sh
 
     export LD_LIBRARY_PATH="/usr/trimui/lib:/usr/lib:/lib"
     A133P_PYUI_CAN_START=1
