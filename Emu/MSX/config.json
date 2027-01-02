@@ -36,7 +36,8 @@
       "display": "Retroarch Core",
       "options": [
         "bluemsx",
-        "fmsx"
+        "fmsx",
+        "arq_msx"
       ],
       "selected": "bluemsx",
       "overrides": {}

@@ -36,7 +36,8 @@
       "display": "Retroarch Core",
       "options": [
         "vice_x64",
-        "frodo"
+        "frodo",
+        "arq_cmdr"
       ],
       "selected": "vice_x64",
       "overrides": {}

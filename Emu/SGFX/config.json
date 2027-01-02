@@ -25,6 +25,15 @@
       ],
       "selected": "Default",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "mednafen_supergrafx",
+        "arq_pce"
+      ],
+      "selected": "mednafen_supergrafx",
+      "overrides": {}
     }
   },
   "sortOrder": 6400,

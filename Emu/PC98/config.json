@@ -25,6 +25,15 @@
       ],
       "selected": "Default",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "np2kai",
+        "arq_dos"
+      ],
+      "selected": "np2kai",
+      "overrides": {}
     }
   },
   "sortOrder": 6800,

@@ -36,7 +36,8 @@
       "display": "Retroarch Core",
       "options": [
         "cap32",
-        "crocods"
+        "crocods",
+        "arq_z80"
       ],
       "selected": "cap32",
       "overrides": {}

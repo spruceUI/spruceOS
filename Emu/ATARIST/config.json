@@ -31,6 +31,15 @@
       ],
       "selected": "Default",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "hatari",
+        "arq_m68k"
+      ],
+      "selected": "hatari",
+      "overrides": {}
     }
   },
   "sortOrder": 1000,

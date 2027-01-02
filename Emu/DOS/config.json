@@ -31,6 +31,15 @@
       ],
       "selected": "Default",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "dosbox_pure",
+        "arq_dos"
+      ],
+      "selected": "dosbox_pure",
+      "overrides": {}
     }
   },
   "sortOrder": 3500,

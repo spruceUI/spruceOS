@@ -31,6 +31,15 @@
       ],
       "selected": "Default",
       "overrides": {}
+    },
+    "Emulator": {
+      "display": "Retroarch Core",
+      "options": [
+        "mednafen_pcfx",
+        "arq_pce"
+      ],
+      "selected": "mednafen_pcfx",
+      "overrides": {}
     }
   },
   "sortOrder": 6800,

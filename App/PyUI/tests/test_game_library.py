@@ -417,7 +417,16 @@ class SaveStateImageTest(GameLibraryTestCase):
         self.assertEqual(self.utils.get_save_state_image(self.game), newest)
 
     def test_arq_cores_use_their_core_save_folders(self):
-        for core, folder in (("arq_avr", "arqAVR"), ("arq_vb", "arqVB")):
+        for core, folder in (
+            ("arq_avr", "arqAVR"),
+            ("arq_cmdr", "arqCMDR"),
+            ("arq_dos", "arqDOS"),
+            ("arq_m68k", "arqM68K"),
+            ("arq_msx", "arqMSX"),
+            ("arq_pce", "arqPCE"),
+            ("arq_vb", "arqVB"),
+            ("arq_z80", "arqZ80"),
+        ):
             with self.subTest(core=core):
                 self.device.get_core_for_game.return_value = core
                 state = self.state(folder)

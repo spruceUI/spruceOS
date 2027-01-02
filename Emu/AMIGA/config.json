@@ -36,7 +36,8 @@
       "display": "Retroarch Core",
       "options": [
         "uae4arm",
-        "puae2021"
+        "puae2021",
+        "arq_m68k"
       ],
       "selected": "uae4arm",
       "overrides": {},
@@ -57,7 +58,8 @@
       "options": [
         "uae4arm",
         "puae2021",
-        "puae"
+        "puae",
+        "arq_m68k"
       ],
       "selected": "uae4arm",
       "overrides": {},
