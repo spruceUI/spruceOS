@@ -103,14 +103,8 @@ def background_startup():
     AppsManager.initialize(Device.get_device().get_apps_config_path())
 
 def warm_wifi_status():
-    """Overlap the first blocking Wi-Fi status read with theme and display setup."""
-    def read_status():
-        try:
-            Device.get_device().get_wifi_status()
-        except Exception:
-            PyUiLogger.get_logger().exception("Wi-Fi status warm-up failed")
-
-    threading.Thread(target=read_status, name="WifiStatus", daemon=True).start()
+    """Read the Wi-Fi status beside theme and display setup; the first frame does not wait for it."""
+    threading.Thread(target=Device.get_device().begin_first_wifi_read(), name="WifiStatus", daemon=True).start()
 
 
 def start_background_threads():
@@ -157,6 +151,8 @@ def finish_startup():
     gc.enable()
     threading.Thread(target=Device.get_device().set_cpu_normal, daemon=True).start()
     threading.Thread(target=run_first_frame_cmd, name="FirstFrameCmd", daemon=True).start()
+    if not MainMenu.opens_on_games():
+        Device.get_device().get_game_system_utils().prefetch_active_systems()
     threading.Thread(target=save_startup_files_and_preload_menus, name="MenuPreload", daemon=True).start()
     from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
     CheevosCacheManager.initialize()
@@ -277,11 +273,9 @@ def main():
         check_for_button_listener_mode(args)
         check_for_startup_init_only(args)
 
-        # The Roms scan is SD-bound and the first Wi-Fi status read blocks; overlap both
-        # with the display bring-up below. The helper modes and startupInitOnly (which
-        # has exited by now) show no menu, so they skip both.
+        # The helper modes and startupInitOnly (which has exited by now) show no menu, so
+        # they skip this and the Roms scan below.
         if main_ui_mode:
-            Device.get_device().get_game_system_utils().prefetch_active_systems()
             warm_wifi_status()
 
         defer_audio = main_ui_mode and Device.get_device().defer_startup_audio()
@@ -290,6 +284,11 @@ def main():
                 selected_theme, Device.get_device().screen_width(), Device.get_device().screen_height(),
                 setup_audio=not defer_audio,
             )
+
+        # Overlaps the SD-bound Roms scan with the display bring-up when the first screen shows
+        # it. Otherwise it would only hold up that screen's own reads: see finish_startup.
+        if main_ui_mode and MainMenu.opens_on_games():
+            Device.get_device().get_game_system_utils().prefetch_active_systems()
 
         with TimeLogger().log_timing("Display initialization", PyUiLogger.get_logger()):    
             Display.init()

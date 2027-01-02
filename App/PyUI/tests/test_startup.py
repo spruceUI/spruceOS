@@ -60,7 +60,9 @@ class MainTest(MainuiTestCase):
              "check_for_button_listener_mode", "check_for_startup_init_only", "check_for_msg_display", "check_for_msg_display_realtime",
              "check_for_msg_display_socket_based", "check_for_option_list_file", "UiThreadPriority")
 
-    def start(self, *argv, defer_audio=False):
+    SCAN = "Device.get_device().get_game_system_utils().prefetch_active_systems"
+
+    def start(self, *argv, defer_audio=False, opens_on_games=True):
         """Runs main() until the main menu ends PyUI; returns the calls it made."""
         parts = mock.MagicMock()
         for name in self.PARTS:
@@ -72,6 +74,7 @@ class MainTest(MainuiTestCase):
         parts.PyUiConfig.get.return_value = "/themes"
         parts.CfwSystemConfig.get_log_level.return_value = None
         parts.MainMenu.return_value.run_main_menu_selection.side_effect = [None, SystemExit()]
+        parts.MainMenu.opens_on_games.return_value = opens_on_games
         self.patch(sys, "argv", ["mainui.py", "-logDir", "/logs", "-pyUiConfig", "/cfg.json", *argv])
         with self.assertRaises(SystemExit):
             mainui.main()
@@ -97,6 +100,10 @@ class MainTest(MainuiTestCase):
         self.parts.Display.after_next_present.assert_called_once_with(mainui.finish_startup)
         self.assertNotIn("Theme.init_audio", calls)
 
+    def test_the_games_are_scanned_early_only_for_a_first_screen_that_shows_them(self):
+        self.assertOrder(self.start(), "Theme.init", self.SCAN, "Display.init")
+        self.assertNotIn(self.SCAN, self.start(opens_on_games=False))
+
     def test_sound_may_wait_for_the_picture(self):
         calls = self.start(defer_audio=True)
         self.assertFalse(self.parts.Theme.init.call_args[1]["setup_audio"])
@@ -110,7 +117,7 @@ class MainTest(MainuiTestCase):
                 calls = self.start(option, "1", defer_audio=True)
                 self.assertFalse(self.parts.DeviceFactory.return_value.initialize_device.call_args[0][1])
                 self.assertTrue(gc.isenabled())  # these never reach finish_startup
-                self.assertFalse({"Shutdown.get_shutdown().listen", "Shutdown.get_shutdown().arm", "warm_wifi_status", "Theme.init_audio"} & set(calls))
+                self.assertFalse({"Shutdown.get_shutdown().listen", "Shutdown.get_shutdown().arm", "warm_wifi_status", "Theme.init_audio", self.SCAN} & set(calls))
                 self.assertFalse(self.parts.Theme.convert_theme_if_needed.call_args[1]["apply_options"])
 
     def test_a_crash_in_a_menu_forgets_the_place_and_ends(self):
@@ -154,6 +161,8 @@ class StartupPartsTest(MainuiTestCase):
     def test_after_the_first_frame(self):
         device, started = self.use_device(), self.threads()
         cheevos = self.patch(CheevosCacheManager, "initialize")
+        opens_on_games = self.patch(mainui.MainMenu, "opens_on_games", mock.Mock(return_value=True))
+        scan = device.get_game_system_utils.return_value.prefetch_active_systems
         gc.disable()
         self.addCleanup(gc.enable)
         mainui.finish_startup()
@@ -161,6 +170,10 @@ class StartupPartsTest(MainuiTestCase):
                               [device.set_cpu_normal, mainui.run_first_frame_cmd, mainui.save_startup_files_and_preload_menus])
         cheevos.assert_called_once()
         self.assertTrue(gc.isenabled())
+        scan.assert_not_called()  # done before the frame
+        opens_on_games.return_value = False
+        mainui.finish_startup()
+        scan.assert_called_once_with()
 
     def test_the_startup_list_is_saved_before_the_menus_are_preloaded(self):
         calls = mock.Mock()
@@ -176,12 +189,9 @@ class StartupPartsTest(MainuiTestCase):
     def test_the_first_wifi_read_is_off_the_ui_thread(self):
         device, started = self.use_device(), self.threads()
         mainui.warm_wifi_status()
-        device.get_wifi_status.assert_not_called()
         read, = started["WifiStatus"]
-        read()
-        device.get_wifi_status.side_effect = OSError()
-        with self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
-            read()
+        self.assertIs(read, device.begin_first_wifi_read.return_value)
+        read.assert_not_called()
 
     def test_the_cfws_held_back_work(self):
         script = TestSupport.temp_dir(self) / "after.sh"

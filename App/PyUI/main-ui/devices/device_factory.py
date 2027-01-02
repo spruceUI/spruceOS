@@ -9,6 +9,7 @@ from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MiyooMin
 class DeviceFactory:
     # The modules of the devices whose launcher starts PyUI early (docs/prestart_readme.txt)
     EARLY_MODULES = {
+        "ENV_VAR": "devices.env.env_var_device",
         "TRIMUI_BRICK": "devices.trimui.trim_ui_brick",
         "TRIMUI_BRICK_PRO": "devices.trimui.trim_ui_brick_pro",
         "TRIMUI_SMART_PRO": "devices.trimui.trim_ui_smart_pro",

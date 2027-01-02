@@ -15,6 +15,7 @@ from tests.support import TestSupport
 TestSupport.use_pyui_config(unittest.TestCase())
 
 import option_select_ui
+from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices import device_common
 from devices.bluetooth.bluetooth_command import BluetoothCommand, BluetoothDevice
@@ -84,6 +85,26 @@ class WifiTest(DeviceServiceTestCase):
         self.status(link="connected", signal=-40)
         self.device.wifi_on = False
         self.assertEqual(self.device.get_wifi_status(), WifiStatus.OFF)
+
+    def test_the_first_frame_does_not_wait_for_the_first_read(self):
+        self.status(link="connected", signal=-40)
+        redraw = mock.Mock()
+        self.replace(Controller, "request_redraw", redraw)
+        read = self.device.begin_first_wifi_read()
+        with mock.patch.object(self.device, "_wifi_status", side_effect=AssertionError("waited")):
+            self.assertEqual(self.device.get_wifi_status(), WifiStatus.OFF)
+        redraw.assert_not_called()
+        read()
+        redraw.assert_called_once_with()
+        self.assertEqual(self.device.get_wifi_status(), WifiStatus.GREAT)
+
+    def test_a_first_read_that_fails_does_not_leave_it_off(self):
+        self.status(link="connected", signal=-40)
+        self.replace(Controller, "request_redraw", mock.Mock())
+        read = self.device.begin_first_wifi_read()
+        with mock.patch.object(self.device, "_wifi_status", side_effect=OSError()), self.assertLogs(TestSupport.LOGGER_NAME, level="ERROR"):
+            read()
+        self.assertEqual(self.device.get_wifi_status(), WifiStatus.GREAT)
 
     def test_link_quality(self):
         for signal, quality in ((-100, 0), (-120, 0), (-75, 35), (-50, 70), (-10, 70)):

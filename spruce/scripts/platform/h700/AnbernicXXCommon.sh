@@ -450,6 +450,22 @@ take_screenshot() {
     /mnt/SDCARD/spruce/bin64/fbscreenshot "$screenshot_path" -r "${DISPLAY_ROTATION:-0}"
 }
 
+# PyUI can start early, but only through MainUI: set once that is mounted.
+H700_PYUI_CAN_START=0
+device_prestarts_pyui() {
+    [ "$H700_PYUI_CAN_START" = 1 ]
+}
+
+device_init_prepare() {
+    if ! flag_check "save_active"; then
+        # Too large for PyUI's own list of files to read ahead, but its first window waits for it. It
+        # is on the system's card, so this takes nothing from what spruce's own card has to read.
+        cat /usr/lib/libmali.so.0 >/dev/null 2>&1 &
+    fi
+    runtime_mounts_anbernic_34xxsp
+    prestart_pyui
+}
+
 runtime_mounts_anbernic_34xxsp() {
 
     #mount -o bind "${SPRUCE_ETC_DIR}/profile" /etc/profile &
@@ -473,7 +489,7 @@ runtime_mounts_anbernic_34xxsp() {
         cp /mnt/SDCARD/spruce/flip/bin/python3.10 "$MAINUI"
         chmod +x "$MAINUI"
     fi
-
+    H700_PYUI_CAN_START=1
 }
 
 # Everything device_init does that is true of the whole XX line. Kept separate
@@ -489,17 +505,21 @@ anbernic_xx_common_init() {
         chmod +x /bin/bash 2>/dev/null
     fi
 
-    runtime_mounts_anbernic_34xxsp
+    # Nothing PyUI draws depends on these, so the boot does not wait for them.
+    {
+        apply_display_hue "$(get_display_level hue 10)"
+        restore_backlight
+    } &
+    DEVICE_INIT_DISPLAY_PIDS="$DEVICE_INIT_DISPLAY_PIDS $!"
 
-    restore_backlight
-    apply_display_hue "$(get_display_level hue 10)"
-
-    stage_ra_autoconfig
-
-    add_spruce_system_user
-    # BaseOS 1.3.0 renamed the respawned session; older images still run nextui-session.
-    shield_baseos_session /sbin/frontend-session
-    shield_baseos_session /sbin/nextui-session
+    {
+        stage_ra_autoconfig
+        add_spruce_system_user
+        # BaseOS 1.3.0 renamed the respawned session; older images still run nextui-session.
+        shield_baseos_session /sbin/frontend-session
+        shield_baseos_session /sbin/nextui-session
+    } &
+    DEVICE_INIT_WAIT_PIDS="$DEVICE_INIT_WAIT_PIDS $!"
 }
 
 # RetroArch has no profile for this pad, so it announces "ANBERNIC-keys (1/1)
@@ -725,7 +745,19 @@ apply_display_hue() {
     echo $(( ($1 - 10) * 20 )) > /sys/class/disp/disp/attr/color_temperature
 }
 
-# Apply the same ioctl and scale as the former PyUI H700 device class.
+# Sets the panel's raw level through the display driver's debug files. Returns 1 unless it reads back.
+set_raw_backlight() (
+    cd /sys/kernel/debug/dispdbg 2>/dev/null || exit 1
+    {
+        echo lcd0 > name && echo setbl > command && echo "$1" > param && echo 1 > start &&
+        echo getbl > command && echo 1 > start
+    } 2>/dev/null
+    # Not "read": that asks for one byte at a time, and gets the first one every time.
+    [ "$(cat info 2>/dev/null)" = "$1" ]
+)
+
+# Apply the same scale as the former PyUI H700 device class, and its ioctl where the files above
+# don't work. Starting Python for it takes longer, and at boot holds up PyUI's own start.
 apply_backlight() {
     level="$1"
     [ "$level" -lt 0 ] && level=0
@@ -733,6 +765,7 @@ apply_backlight() {
     if [ "$level" -eq 10 ]; then raw=127; else raw=$((level * 25 / 2)); fi
     raw_floor="${H700_BACKLIGHT_RAW_FLOOR:-5}"
     [ "$raw" -lt "$raw_floor" ] && raw="$raw_floor"
+    set_raw_backlight "$raw" && return 0
     "$DEVICE_PYTHON3_PATH" -c "
 import os, fcntl, struct
 fd = os.open('/dev/disp', os.O_RDWR)

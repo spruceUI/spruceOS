@@ -494,8 +494,28 @@ class DeviceCommon(AbstractDevice):
         except ValueError:
             return None
 
+    # True until the read begin_first_wifi_read() started has ended.
+    _first_wifi_read_running = False
+
+    def begin_first_wifi_read(self):
+        """Have get_wifi_status() answer OFF, rather than wait for the WiFi command, until
+        the read returned here has run (on another thread). It then has the screen redrawn.
+        """
+        self._first_wifi_read_running = True
+
+        def read():
+            try:
+                self._wifi_status()
+            except Exception:
+                PyUiLogger.get_logger().exception("The first WiFi status read failed")
+            finally:
+                self._first_wifi_read_running = False
+            from controller.controller import Controller
+            Controller.request_redraw()
+        return read
+
     def get_wifi_status(self):
-        if not self.is_wifi_enabled():
+        if self._first_wifi_read_running or not self.is_wifi_enabled():
             return WifiStatus.OFF
         if self._wifi_status().get("link") != "connected":
             return WifiStatus.OFF

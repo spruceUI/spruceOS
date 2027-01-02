@@ -10,7 +10,8 @@ How it works
   - runtime.sh calls prestart_pyui (spruce/scripts/boot/pyui_prestart.sh) as soon as
     its helpers are loaded. The Miyoo Mini's startup script does it even earlier.
     TrimUI's Brick, Brick Pro and Smart Pro call it from device_init, once the C library
-    and SDL that PyUI uses are mounted (trimui_a133p.sh).
+    and SDL that PyUI uses are mounted (trimui_a133p.sh). Anbernic's H700 devices call it from
+    device_init_prepare, once MainUI is mounted (AnbernicXXCommon.sh).
     That runs launch.sh with PYUI_PRESTART_ENV set.
   - PyUI imports its modules and then waits (utils/prestart.py). It has read no
     settings and has not touched the display or the sound by then.
@@ -30,7 +31,7 @@ soon as the emulator has exited; the rest is as above. Not while the emulator ru
 It is skipped when the device is powering off (principal.sh is gone by then), and
 principal.sh cancels it if something else than the menu comes next. Apps don't go
 through standard_launch.sh, so PyUI starts the usual way after those, and so it does on
-the TrimUI boards, whose device_prestarts_pyui says yes only during the boot.
+the TrimUI boards and the H700 devices, whose device_prestarts_pyui says yes only during the boot.
 
 Turning it on for a device
 --------------------------
