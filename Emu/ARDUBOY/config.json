@@ -30,7 +30,8 @@
       "display": "Retroarch Core",
       "options": [
         "ardens",
-        "arduous"
+        "arduous",
+        "arq_avr"
       ],
       "selected": "ardens",
       "overrides": {}

@@ -61,6 +61,8 @@ check "Vulkan fix that isn't there" "" "$(vk_display_preload)"
 
 # --- save folder of each core
 check "core folder" "mGBA" "$(get_core_folder mgba_libretro.so)"
+check "arqAVR core folder" "arqAVR" "$(get_core_folder arq_avr_libretro.so)"
+check "arqVB core folder" "arqVB" "$(get_core_folder arq_vb_libretro.so)"
 check "unknown core" UNKNOWN "$(get_core_folder nothing_libretro.so)"
 PLATFORM_ARCHITECTURE=armhf; check "32-bit states" RACE-32 "$(get_core_folder race_libretro.so)"
 PLATFORM_ARCHITECTURE=aarch64; check "64-bit states" RACE-64 "$(get_core_folder race_libretro.so)"
