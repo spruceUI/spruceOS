@@ -1,16 +1,21 @@
+# Software Information
 display_name = "Nintendo - NES / Famicom (arqNES)"
-authors = "Magnominus"
-supported_extensions = "nes|fds|unf|unif|nsf"
-corename = "arqNES"
-manufacturer = "Nintendo"
 categories = "Emulator"
+authors = "Magnominus"
+corename = "arqNES"
+supported_extensions = "nes|fds|unf|unif|nsf"
+license = "GPL-2.0-or-later"
+permissions = ""
+display_version = "1.11"
+
+# Hardware Information
+manufacturer = "Nintendo"
 systemname = "Nintendo Entertainment System"
 systemid = "nes"
-database = "Nintendo - Nintendo Entertainment System"
-license = "GPLv2"
-permissions = ""
-display_version = "1.8"
-supports_no_game = "false"
+
+# Libretro Features
+supports_no_game = "true"
+database = "Nintendo - Nintendo Entertainment System|Nintendo - Family Computer Disk System"
 savestate = "true"
 savestate_features = "deterministic"
 cheats = "true"
@@ -23,4 +28,16 @@ load_subsystem = "false"
 hw_render = "false"
 needs_fullpath = "false"
 disk_control = "true"
-description = "A NES emulator for ARM and x86 handhelds: accurate in what games show and play, and fast."
+is_experimental = "false"
+
+# Firmware / BIOS
+firmware_count = 2
+firmware0_desc = "disksys.rom (Family Computer Disk System BIOS)"
+firmware0_path = "disksys.rom"
+firmware0_opt = "true"
+firmware1_desc = "gamegenie.nes (Game Genie, for the Game Genie option)"
+firmware1_path = "gamegenie.nes"
+firmware1_opt = "true"
+notes = "(!) disksys.rom (md5): ca30b50f880eb660a320674ed365ef7a"
+
+description = "An NES, Famicom and Disk System core for ARM and x86 handhelds, with three PPU models. Fast leaves the most headroom, while Balanced and Exact pass every AccuracyCoin test. Runs hundreds of mappers, cheat cartridges with a game on top, NSF music and many kinds of controller, and changes disk sides by itself."
