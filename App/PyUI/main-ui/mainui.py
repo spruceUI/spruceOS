@@ -151,7 +151,7 @@ def finish_startup():
     gc.enable()
     threading.Thread(target=Device.get_device().set_cpu_normal, daemon=True).start()
     threading.Thread(target=run_first_frame_cmd, name="FirstFrameCmd", daemon=True).start()
-    if not MainMenu.opens_on_games():
+    if not MainMenu().opens_on_games():
         Device.get_device().get_game_system_utils().prefetch_active_systems()
     threading.Thread(target=save_startup_files_and_preload_menus, name="MenuPreload", daemon=True).start()
     from menus.games.utils.cheevos_cache_manager import CheevosCacheManager
@@ -287,7 +287,7 @@ def main():
 
         # Overlaps the SD-bound Roms scan with the display bring-up when the first screen shows
         # it. Otherwise it would only hold up that screen's own reads: see finish_startup.
-        if main_ui_mode and MainMenu.opens_on_games():
+        if main_ui_mode and MainMenu().opens_on_games():
             Device.get_device().get_game_system_utils().prefetch_active_systems()
 
         with TimeLogger().log_timing("Display initialization", PyUiLogger.get_logger()):    

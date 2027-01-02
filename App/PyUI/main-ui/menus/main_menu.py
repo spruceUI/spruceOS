@@ -72,8 +72,7 @@ class MainMenu:
         if self.opens_on_games():
             self.system_select_menu  # cached_property: reading it builds the menu
 
-    @staticmethod
-    def opens_on_games():
+    def opens_on_games(self):
         """Whether the first screen is the systems menu. Needs the theme and the saved state loaded."""
         if Device.get_device().get_system_config().game_selection_only_mode_enabled():
             return False

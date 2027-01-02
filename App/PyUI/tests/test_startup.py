@@ -74,7 +74,7 @@ class MainTest(MainuiTestCase):
         parts.PyUiConfig.get.return_value = "/themes"
         parts.CfwSystemConfig.get_log_level.return_value = None
         parts.MainMenu.return_value.run_main_menu_selection.side_effect = [None, SystemExit()]
-        parts.MainMenu.opens_on_games.return_value = opens_on_games
+        parts.MainMenu.return_value.opens_on_games.return_value = opens_on_games
         self.patch(sys, "argv", ["mainui.py", "-logDir", "/logs", "-pyUiConfig", "/cfg.json", *argv])
         with self.assertRaises(SystemExit):
             mainui.main()
@@ -90,7 +90,7 @@ class MainTest(MainuiTestCase):
         self.assertOrder(calls, "verify_config_exists", "PyUiConfig.init", "UserConfig.reload_config", "CfwSystemConfig.init", "Language.init",
                          "Shutdown.get_shutdown().listen", "DeviceFactory().initialize_device", "Device.get_device().restore_saved_timezone",
                          "PyUiState.init", "warm_wifi_status", "Theme.init", "Display.init", "Display.present", "Theme.convert_theme_if_needed",
-                         "Controller.init", "Shutdown.get_shutdown().arm", "Device.get_device().perform_sdcard_ro_check", "MainMenu",
+                         "Controller.init", "Shutdown.get_shutdown().arm", "Device.get_device().perform_sdcard_ro_check",
                          "MainMenu().build_startup_menu", "start_background_threads", "Display.after_next_present", "Display.next_frame.start",
                          "UiThreadPriority().raise_current_thread",
                          "MainMenu().run_main_menu_selection")
